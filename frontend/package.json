@@ -28,22 +28,22 @@
     "ng-zorro-antd": "^22.2.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.9.1",
-    "zxing-wasm": "^3.1.6"
+    "zxing-wasm": "^3.1.8"
   },
   "devDependencies": {
     "@angular/build": "^22.2.7",
     "@angular/cli": "^22.2.7",
     "@angular/compiler-cli": "^22.2.6",
     "@graphql-codegen/cli": "^8.0.0",
-    "@graphql-codegen/client-preset": "^7.0.0",
+    "@graphql-codegen/client-preset": "^7.0.1",
     "@graphql-codegen/typescript": "^7.0.1",
-    "@types/leaflet": "^1.9.22",
-    "@types/node": "^26.6.6",
+    "@types/leaflet": "^1.9.23",
+    "@types/node": "^26.6.11",
     "graphql": "^17.1.0",
     "jsdom": "^31.0.1",
     "prettier": "^3.10.1",
     "typescript": "~6.0.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "@hono/node-server": "^2.0.5",
