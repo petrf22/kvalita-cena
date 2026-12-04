@@ -303,6 +303,74 @@ class WeightUnitTest(unittest.TestCase):
         self.assertEqual(parsed.warnings, ["nerozpoznaný tvar řádku: 'E'"])
 
 
+class DetachedPriceTest(unittest.TestCase):
+    """Nakloněná fotka: OCR vypíše ceny na samostatné řádky nad název i pod něj (účtenka 48)."""
+
+    BLOCK = [
+        "99,90 A", "E", "JAHODY 250G",
+        "132,90 A", "KURECI PRSNI RIZKY", "1,023 kg x 129,90 Kc/kg",
+        "119,90 A", "BORUVKY 250G",
+        "54,90 A", "TOUST VICE.B500G",
+        "NP BIO TVAR.ODT.250G", "4 x 19,90 Kc", "79,60 A",
+        "KURECI SUNKA ZAUZ.NJ", "0,198 kg x 229,00 Kc/kg", "45,30 A",
+        "MONSTER UL.STRA.0,5L", "44,90 B",
+        "MALINY 125G", "2 x 69,90 Kc", "139,80 A",
+    ]
+
+    def _summary(self, parsed):
+        return [(line.kind, line.raw_label, line.quantity, line.quantity_basis, line.unit_price,
+                 line.line_total, line.vat_code) for line in parsed.lines]
+
+    def test_ceny_se_prirazuji_podle_poradi(self):
+        parsed = lines_mod.parse_item_lines(self.BLOCK)
+        D, ITEM, PKG, KG = Decimal, lines_mod.ITEM, lines_mod.PACKAGE, lines_mod.PER_KG
+        self.assertEqual(self._summary(parsed), [
+            (ITEM, "JAHODY 250G", D(1), PKG, D("99.90"), D("99.90"), "A"),
+            (ITEM, "KURECI PRSNI RIZKY", D("1.023"), KG, D("129.90"), D("132.90"), "A"),
+            (ITEM, "BORUVKY 250G", D(1), PKG, D("119.90"), D("119.90"), "A"),
+            (ITEM, "TOUST VICE.B500G", D(1), PKG, D("54.90"), D("54.90"), "A"),
+            (ITEM, "NP BIO TVAR.ODT.250G", D(4), PKG, D("19.90"), D("79.60"), "A"),
+            (ITEM, "KURECI SUNKA ZAUZ.NJ", D("0.198"), KG, D("229.00"), D("45.30"), "A"),
+            (ITEM, "MONSTER UL.STRA.0,5L", D(1), PKG, D("44.90"), D("44.90"), "B"),
+            (ITEM, "MALINY 125G", D(2), PKG, D("69.90"), D("139.80"), "A"),
+        ])
+        self.assertEqual(parsed.warnings,
+                         ["8 cen odtržených od názvů (nakloněná fotka) přiřazeno podle pořadí"])
+
+    def test_nesedi_pocet_cen_a_polozek_blok_zustane(self):
+        block = [raw for raw in self.BLOCK if raw != "MONSTER UL.STRA.0,5L"]
+        parsed = lines_mod.parse_item_lines(block)
+        self.assertEqual(parsed.warnings[0],
+                         "8 cen bez názvu a 7 položek bez ceny — ceny se nedají přiřadit podle pořadí")
+        self.assertIn(lines_mod.UNKNOWN, [line.kind for line in parsed.lines])
+
+    def test_nesedi_mnozstvi_s_cenou_blok_zustane(self):
+        block = [("79,00 A" if raw == "79,60 A" else raw) for raw in self.BLOCK]
+        parsed = lines_mod.parse_item_lines(block)
+        self.assertEqual(parsed.warnings[0],
+                         "cena '79,00 A' nesedí s množstvím u '4 x 19,90 Kc' — "
+                         "ceny se nedají přiřadit podle pořadí")
+        self.assertIn(lines_mod.UNKNOWN, [line.kind for line in parsed.lines])
+
+    def test_vazene_zbozi_mimo_zaokrouhleni_neprojde(self):
+        # 0,198 × 229,00 = 45,342; 45,50 už není zaokrouhlení na 0,10 Kč.
+        block = [("45,50 A" if raw == "45,30 A" else raw) for raw in self.BLOCK]
+        self.assertIn("nesedí s množstvím", lines_mod.parse_item_lines(block).warnings[0])
+
+    def test_blok_bez_odtrzene_ceny_se_nemeni(self):
+        block = ["KURECI PRSNI RIZKY", "E", "0,929 kg x 229,00 Kč/kg 212,70 A",
+                 "3.000 ks x 36.90 Kč /ks", "Balsýr bloček 200g C 110.70"]
+        self.assertEqual(lines_mod.reattach_detached_prices(block), (block, []))
+
+    def test_cela_uctenka_albert(self):
+        text = "\n".join(["albert", "Hlavní 12", "123 45 Vzorov", *self.BLOCK, "Celkem", "717,20",
+                          "23/11/26 11:37 Účtenka číslo 00001"])
+        document = parse.build_document(text)
+        self.assertTrue(document["totalMatches"], document["warnings"])
+        self.assertEqual(len(document["lines"]), 8)
+        self.assertEqual(document["purchasedAt"], "2026-11-23T11:37:00+01:00")
+
+
 class PreQuantityTest(unittest.TestCase):
     """Penny tiskne množství NAD název a sazbu DPH PŘED částku (anonymizovaný tvar)."""
 
