@@ -78,6 +78,16 @@ class AlbertProfileTest(unittest.TestCase):
         document = parse.build_document(_text("albert-nesedi"))
         self.assertFalse(document["totalMatches"])
 
+    def test_celkem_s_castkou_na_dalsim_radku(self):
+        # OCR nakloněné fotky zalomí součet: „Celkem" / „816,80" (účtenka 48).
+        document = parse.build_document(
+            "albert\nHlavní 12\n123 45 Vzorov\nJAHODY 250G 99,90 A\nCelkem\n99,90\n"
+            "23/11/26 11:37 Účtenka číslo 00001\nPRODEJ\n99.90 Kc\n")
+        self.assertEqual(document["printedTotal"], "99.90")
+        self.assertTrue(document["totalMatches"], document["warnings"])
+        self.assertEqual(document["warnings"], [])
+        self.assertEqual(document["purchasedAt"], "2026-11-23T11:37:00+01:00")
+
 
 class GenericProfileTest(unittest.TestCase):
     TEXT = """PEKÁRNA U MLÝNA s.r.o.

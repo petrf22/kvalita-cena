@@ -6,7 +6,7 @@ Tvar účtenky:
     B. Němcové 960               <- ulice
     337 01 Rokycany              <- PSČ a město
     ...blok položek...
-    Celkem 986,20                <- konec bloku položek
+    Celkem 986,20                <- konec bloku položek (OCR ho občas zalomí: „Celkem" / „986,20")
     18/08/26 16:09 ...           <- z patičky se bere JEN datum a čas
 
 Vše ostatní z patičky (číslo karty, SEQ ID, autorizační kód, čísla pokladny a obsluhy,
@@ -30,6 +30,9 @@ TIMEZONE = ZoneInfo("Europe/Prague")
 _NAME_RE = re.compile(r"albert", re.IGNORECASE)
 _POSTAL_CITY_RE = re.compile(r"^(?P<postal>\d{3}\s?\d{2})\s+(?P<city>\D.*)$")
 _TOTAL_RE = re.compile(rf"^Celkem\b\D*(?P<total>{AMOUNT})\s*(?:Kč|Kc|CZK)?\s*$", re.IGNORECASE)
+# Celkem, jehož částku OCR zalomilo na další řádek (nakloněná fotka, účtenka 48).
+_TOTAL_LABEL_RE = re.compile(r"^Celkem\s*$", re.IGNORECASE)
+_LONE_AMOUNT_RE = re.compile(rf"^(?P<total>{AMOUNT})\s*(?:Kč|Kc|CZK)?\s*$", re.IGNORECASE)
 _DATETIME_RE = re.compile(
     r"\b(?P<day>\d{2})[/.](?P<month>\d{2})[/.](?P<year>\d{2})\s+(?P<hour>\d{2}):(?P<minute>\d{2})\b"
 )
@@ -76,6 +79,8 @@ def split_body(raw_lines: list[str]) -> tuple[list[str], Footer]:
     end, printed_total = len(raw_lines), None
     for index in range(start, len(raw_lines)):
         total = _TOTAL_RE.match(raw_lines[index])
+        if total is None and _TOTAL_LABEL_RE.match(raw_lines[index]) and index + 1 < len(raw_lines):
+            total = _LONE_AMOUNT_RE.match(raw_lines[index + 1])
         if total:
             end, printed_total = index, parse_amount(total["total"])
             break
