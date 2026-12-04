@@ -10,6 +10,13 @@ zboží je jednotková cena 289,00 Kč/kg, NIKDY zaplacených 87,30 Kč za 0,302
 Tištěné poznámky bez údaje o zboží (cena po slevě v závorce, „Věkový limit", tára pod
 váženým zbožím, značka váhového zboží zalomená na vlastní řádek) se přeskakují záměrně a JEN podle pevného výčtu tvarů — každý jiný řádek bez ceny se dál hlásí jako
 nerozpoznaný, aby se položka nemohla ztratit potichu.
+
+Na nakloněné fotce leží cenový sloupec o půl řádku jinde než názvy a OCR vypíše každou cenu
+na samostatný řádek, nad název i pod něj (účtenka 48). `reattach_detached_prices` takové
+ceny vrátí k položkám podle POŘADÍ: naklonění cenu posune o řádek, nikdy ji nepřehodí
+s jinou položkou. Přiřadí je jen tehdy, když počet cen sedí s počtem položek bez ceny
+a u každé položky s množstvím dá množství × cena za jednotku přiřazenou částku; jinak
+nechá blok beze změny a nerozpoznané řádky se hlásí jako dřív. Zbytek ohlídá součet účtenky.
 """
 
 from __future__ import annotations
@@ -89,6 +96,21 @@ _WEIGHT_MARKER_RE = re.compile(r"\s+([A-Z])$")
 # nic neznamená a hlásí se dál jako nerozpoznaný řádek.
 _WEIGHT_MARKER_LINE_RE = re.compile(r"^[A-Z]$")
 
+# 99,90 A — cena, kterou OCR nakloněné fotky odtrhlo od názvu na samostatný řádek.
+_DETACHED_PRICE_RE = re.compile(rf"^(?P<total>{AMOUNT})(?:\s+(?P<vat>[A-Z]))?$")
+# Řádky s množstvím, jimž OCR odtrhlo zaplacenou částku: „4 x 19,90 Kč" a
+# „1,023 kg x 129,90 Kč/kg". Jen tvary, které po doplnění částky přečte QTY_RE/WEIGHT_RE.
+_QTY_NO_TOTAL_RE = re.compile(
+    rf"^(?P<qty>[0-9]+)\s*x\s*(?P<unit>{AMOUNT})\s*(?:Kč|Kc|CZK)?$", re.IGNORECASE)
+_WEIGHT_NO_TOTAL_RE = re.compile(
+    rf"^(?P<qty>[0-9]+(?:[.,][0-9]+)?)\s*(?P<uom>{_UOM})\s*x\s*(?P<unit>{UNIT_AMOUNT})\s*"
+    rf"(?:Kč|Kc|CZK)?\s*/\s*(?P<peruom>{_UOM})$",
+    re.IGNORECASE,
+)
+# Albert zaokrouhluje zaplacenou částku váhového zboží na 0,10 Kč (0,198 kg × 229,00 = 45,342
+# → 45,30), takže u váhy se při přiřazování odtržené ceny připouští polovina toho kroku.
+_WEIGHT_ROUNDING_TOLERANCE = Decimal("0.05")
+
 
 @dataclass
 class ParsedLine:
@@ -143,9 +165,95 @@ def _weight_basis(uom: str, peruom: str, qty: Decimal,
     return qty, basis, unit, note
 
 
+# Řádky, které parse_item_lines nebere jako název čekající na cenu.
+_NOT_A_NAME = (WEIGHT_RE, QTY_RE, SIMPLE_RE, PRE_QTY_RE, AFTER_DISCOUNT_RE)
+
+
+@dataclass
+class _OpenItem:
+    """Položka, které OCR odtrhlo cenu: název a případně řádek s množstvím pod ním."""
+
+    last_index: int
+    # (množství × cena za jednotku, tolerance) z řádku s množstvím
+    expected: tuple[Decimal, Decimal] | None = None
+
+
+def _expected_total(raw: str) -> tuple[Decimal, Decimal] | None:
+    """Kolik má stát řádek s množstvím bez zaplacené částky; None, když to řádek s množstvím není."""
+    pieces = _QTY_NO_TOTAL_RE.match(raw)
+    if pieces:
+        return Decimal(pieces["qty"]) * parse_amount(pieces["unit"]), _LINE_TOLERANCE
+    weight = _WEIGHT_NO_TOTAL_RE.match(raw)
+    if weight:
+        qty, _, unit, _ = _weight_basis(weight["uom"], weight["peruom"],
+                                        parse_amount_or_number(weight["qty"]), parse_amount(weight["unit"]))
+        return qty * unit, _WEIGHT_ROUNDING_TOLERANCE
+    return None
+
+
+def reattach_detached_prices(raw_lines: list[str]) -> tuple[list[str], list[str]]:
+    """Vrátí ceny odtržené OCR na samostatné řádky k jejich položkám (docstring modulu).
+
+    Výsledkem jsou řádky v tvaru, který parse_item_lines už umí („JAHODY 250G 99,90 A",
+    „1,023 kg x 129,90 Kc/kg 132,90 A"), a varování. Když se ceny přiřadit nedají jednoznačně,
+    vrací vstup beze změny.
+    """
+    if not any(_DETACHED_PRICE_RE.match(raw) for raw in raw_lines):
+        return raw_lines, []
+
+    prices: list[re.Match[str]] = []
+    items: list[_OpenItem] = []
+    kept: list[str] = []
+    current: _OpenItem | None = None
+    for raw in raw_lines:
+        price = _DETACHED_PRICE_RE.match(raw)
+        if price:
+            prices.append(price)
+            continue
+        if _WEIGHT_MARKER_LINE_RE.match(raw):
+            # Značka váhového zboží; při odtržených cenách stojí kdekoli kolem názvu a údaj
+            # o váze nese řádek s množstvím.
+            continue
+        if _INFO_LINE_RE.match(raw) or _TARE_LINE_RE.match(raw):
+            kept.append(raw)
+            continue
+        expected = _expected_total(raw)
+        if expected is not None and current is not None and current.expected is None:
+            kept.append(raw)
+            current.last_index, current.expected = len(kept) - 1, expected
+            continue
+        kept.append(raw)
+        if expected is None and not any(regex.match(raw) for regex in _NOT_A_NAME):
+            # Řádek bez částky je název položky, které chybí cena.
+            current = _OpenItem(last_index=len(kept) - 1)
+            items.append(current)
+        else:
+            # Hotová položka (cena na řádku), nebo množství nad názvem (Penny) — do párování
+            # nevstupuje a uzavře rozpracovanou položku.
+            current = None
+
+    if len(prices) != len(items):
+        return raw_lines, [f"{len(prices)} cen bez názvu a {len(items)} položek bez ceny — "
+                           "ceny se nedají přiřadit podle pořadí"]
+    for item, price in zip(items, prices):
+        if item.expected is not None:
+            expected, tolerance = item.expected
+            if abs(expected - parse_amount(price["total"])) > tolerance:
+                return raw_lines, [f"cena {price.group(0)!r} nesedí s množstvím u "
+                                   f"{kept[item.last_index]!r} — ceny se nedají přiřadit podle pořadí"]
+
+    for item, price in zip(items, prices):
+        line = kept[item.last_index]
+        if item.expected is None:
+            line, _ = strip_weight_marker(line)
+        kept[item.last_index] = f"{line} {price.group(0)}"
+    return kept, [f"{len(prices)} cen odtržených od názvů (nakloněná fotka) přiřazeno podle pořadí"]
+
+
 def parse_item_lines(raw_lines: list[str]) -> ParseResult:
     """Blok položek na strukturované řádky. Vstup je už očištěný (normalize.clean_lines)."""
     result = ParseResult()
+    raw_lines, result.warnings = reattach_detached_prices(raw_lines)
     pending_name: str | None = None
     # (množství, základ, jednotková cena, poznámka) z řádku NAD názvem
     pending_qty: tuple[Decimal, str, Decimal, str | None] | None = None

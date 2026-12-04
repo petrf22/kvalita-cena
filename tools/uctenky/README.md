@@ -90,6 +90,11 @@ Změna se projeví do 60 s.
    (`normalize.UNIT_AMOUNT`); obecná částka ji nebere, jinak by byl částkou i čas z hlavičky.
    Když množství × cena za jednotku nedá zaplacenou částku, worker to hlásí jako varování —
    kontrolní součet chybně přečtenou jednotkovou cenu nepozná.
+   Na nakloněné fotce OCR vypíše ceny na samostatné řádky nad název i pod něj
+   (`lines.reattach_detached_prices`). Ty se k položkám vrátí podle pořadí, ale jen když
+   počet cen sedí s počtem položek bez ceny a u každého řádku s množstvím sedí
+   množství × cena. U váženého zboží se připouští zaokrouhlení na 0,10 Kč. Jinak zůstane blok,
+   jak je, a varování řekne proč.
 4. **Kontrolní součet**: součet položek a slev se porovná s vytištěnou částkou „Celkem"
    (`totalMatches`). Když nesedí, výsledek se přesto pošle. Uživatel řádky potvrzuje jednotlivě
    a varování zůstane v `extraction` u úlohy.
