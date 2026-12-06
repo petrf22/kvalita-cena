@@ -2,6 +2,6 @@
 // není potřeba (a jeho přidání build rovnou shodí) — viz https://issuetracker.google.com/438678642.
 plugins {
     id("com.android.application") version "9.5.1" apply false
-    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.4.21" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0" apply false
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.5.0" apply false
 }
