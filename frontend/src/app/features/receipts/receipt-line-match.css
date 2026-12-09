@@ -83,3 +83,16 @@
 .match-actions button {
   min-height: 44px;
 }
+
+.match-candidate {
+  display: flex;
+  align-items: center;
+  gap: var(--kc-space-3);
+  padding: var(--kc-space-2) 0;
+}
+
+.match-thumb {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+}

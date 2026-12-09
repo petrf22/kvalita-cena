@@ -104,14 +104,22 @@
     "zoomHint": "Kliknutím otevřeš obrázek v plné velikosti."
   },
   "match": {
-    "placeholder": "Hledat zboží podle názvu",
+    "placeholder": "Hledat zboží podle názvu nebo EAN",
     "hintLabel": "Návrhy podle textu z účtenky. Když mezi nimi správné zboží není, napiš jeho název.",
     "hintQuery": "Výsledky pro zadaný název.",
     "offline": "Jsi offline — hledat půjde po připojení.",
     "empty": "Nic podobného jsme nenašli. Zkus jiný název.",
     "emptyCreate": "Nic podobného jsme nenašli. Zkus jiný název, nebo zboží založ.",
     "unconfirmed": "zatím nepotvrzeno",
-    "close": "Zavřít"
+    "close": "Zavřít",
+    "scan": "Naskenovat čárový kód",
+    "hintCode": "Výsledek pro čárový kód — podle katalogu a Open Food Facts.",
+    "offCandidate": "Zboží s tímhle kódem zná Open Food Facts, v katalogu zatím není. Založ ho — formulář se předvyplní i s kódem.",
+    "offCandidateNoStore": "Zboží s tímhle kódem zná Open Food Facts, v katalogu zatím není. Založit ho půjde po potvrzení obchodu.",
+    "codeNotFound": "Kód {{code}} v katalogu není.",
+    "codeNotFoundCreate": "Kód {{code}} v katalogu není. Založ zboží — kód se do formuláře předvyplní.",
+    "offUnavailable": "Open Food Facts teď neodpovídá, údaje o zboží doplň ručně.",
+    "scaleCode": "Tohle je kód z váhy v obchodě — platí jen v jednom řetězci a nese cenu nebo hmotnost balení, takže podle něj hledat nejde. Najdi zboží podle názvu."
   },
   "header": {
     "title": "Hlavička účtenky",

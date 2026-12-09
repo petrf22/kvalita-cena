@@ -38,7 +38,8 @@ import { loginRedirect, requiresLogin } from './receipt-auth';
 import { ReceiptImages } from './receipt-images';
 import { ReceiptLineMatch } from './receipt-line-match';
 import { ReceiptLineGroupHeader } from './receipt-line-group-header';
-import { ReceiptLinePanel, offCandidateLabel } from './receipt-line-panel';
+import { offCandidateLabel } from './off-candidate-label';
+import { ReceiptLinePanel } from './receipt-line-panel';
 import {
   type PublishSummary,
   confirmBlocker,
@@ -239,6 +240,8 @@ export class ReceiptDetailPage {
   protected readonly lineErrors = signal<Record<string, string>>({});
   protected readonly matchingLineId = signal<string | null>(null);
   protected readonly createForLine = signal<ReceiptLine | null>(null);
+  /** EAN z hledání u řádku pro formulář nového zboží (`openCreate`). */
+  private readonly createCode = signal<string | null>(null);
 
   // --- skupiny a panel řádku (výchozí akce po kliknutí, krok průvodce)
   protected readonly groups = computed(() => groupedLines(this.receipt()?.lines ?? []));
@@ -602,9 +605,19 @@ export class ReceiptDetailPage {
     this.runLineAction(line, this.receiptService.unmatchLine(line.id));
   }
 
-  protected openCreate(line: ReceiptLine): void {
+  /**
+   * @param code EAN zadaný nebo naskenovaný v hledání u řádku (`app-receipt-line-match`) —
+   *   účtenka ho nenese, takže má přednost před kódem z řádku.
+   */
+  protected openCreate(line: ReceiptLine, code: string | null = null): void {
     this.matchingLineId.set(null);
+    this.createCode.set(code);
     this.createForLine.set(line);
+  }
+
+  /** Kód pro formulář nového zboží: z hledání, jinak globální EAN z řádku účtenky. */
+  protected createGtin(line: ReceiptLine): string | null {
+    return this.createCode() ?? lineGtin(line);
   }
 
   /** Právě založené zboží — spárovat s příznakem `newProduct` (zdroj NEW_PRODUCT). */

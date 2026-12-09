@@ -104,14 +104,22 @@
     "zoomHint": "Kliknij, aby otworzyć zdjęcie w pełnym rozmiarze."
   },
   "match": {
-    "placeholder": "Szukaj produktu po nazwie",
+    "placeholder": "Szukaj produktu po nazwie lub EAN",
     "hintLabel": "Propozycje na podstawie tekstu z paragonu. Jeśli nie ma wśród nich właściwego produktu, wpisz jego nazwę.",
     "hintQuery": "Wyniki dla wpisanej nazwy.",
     "offline": "Jesteś offline — wyszukiwanie zadziała po połączeniu.",
     "empty": "Nie znaleźliśmy nic podobnego. Spróbuj innej nazwy.",
     "emptyCreate": "Nie znaleźliśmy nic podobnego. Spróbuj innej nazwy albo dodaj produkt.",
     "unconfirmed": "jeszcze niepotwierdzony",
-    "close": "Zamknij"
+    "close": "Zamknij",
+    "scan": "Zeskanuj kod kreskowy",
+    "hintCode": "Wynik dla kodu kreskowego — z katalogu i Open Food Facts.",
+    "offCandidate": "Open Food Facts zna produkt z tym kodem, ale w katalogu jeszcze go nie ma. Dodaj go — formularz zostanie wypełniony łącznie z kodem.",
+    "offCandidateNoStore": "Open Food Facts zna produkt z tym kodem, ale w katalogu jeszcze go nie ma. Dodać go będzie można po potwierdzeniu sklepu.",
+    "codeNotFound": "Kodu {{code}} nie ma w katalogu.",
+    "codeNotFoundCreate": "Kodu {{code}} nie ma w katalogu. Dodaj produkt — kod zostanie wpisany do formularza.",
+    "offUnavailable": "Open Food Facts teraz nie odpowiada, uzupełnij dane produktu ręcznie.",
+    "scaleCode": "To kod z wagi w sklepie — obowiązuje tylko w jednej sieci i zawiera cenę lub wagę opakowania, więc nie da się po nim szukać. Znajdź produkt po nazwie."
   },
   "header": {
     "title": "Nagłówek paragonu",

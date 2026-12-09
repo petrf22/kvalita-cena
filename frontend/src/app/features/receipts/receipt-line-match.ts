@@ -14,22 +14,45 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { Subscription } from 'rxjs';
-import { ProductSummary, ReceiptLine } from '../../models/catalog';
+import {
+  ExternalProductCandidate,
+  ProductLookupResult,
+  ProductSummary,
+  ReceiptLine,
+} from '../../models/catalog';
 import { isNetworkError } from '../../services/connectivity-service';
+import { FormatService } from '../../services/format-service';
+import { ProductService } from '../../services/product-service';
 import { ReceiptService } from '../../services/receipt-service';
+import { classifyCodeQuery } from '../../shared/code-query';
 import { translateError } from '../../shared/error-message';
+import { BarcodeScanner } from '../product-form/barcode-scanner';
 import { ProductThumb, usesExternalImageFallback } from '../../shared/product-thumb';
 import { ReceiptItemTag, isReceiptItem } from '../../shared/receipt-item-tag';
+import { offCandidateLabel } from './off-candidate-label';
 
 /** Stejný debounce jako našeptávač názvu v `product-form` a `price-entry-page`. */
 const SEARCH_DEBOUNCE_MS = 300;
+
+/** Výsledek hledání podle EANu — co o kódu ví katalog a Open Food Facts. */
+interface CodeLookup {
+  code: string;
+  status: ProductLookupResult['status'];
+  candidate: ExternalProductCandidate | null;
+}
 
 /**
  * Našeptávač zboží pro jeden řádek účtenky (`receiptLineSuggestions`) — bez dotazu hledá server
  * podle textu z účtenky v rozsahu obchodu (nejdřív známá označení, pak podobnost názvu), s
  * dotazem podle toho, co uživatel napíše. Výběr jen připraví řádek k potvrzení, cenu nezapíše.
+ *
+ * Dotaz, který je globální EAN (napsaný nebo naskenovaný), se místo textu hledá podle kódu
+ * (`productLookupByCode` — katalog, pak Open Food Facts). Účtenka EAN nenese, zboží v ruce ano:
+ * kód sjednotí to, co každý obchod tiskne jinak. Když kód katalog nezná, „Založit" ho propíše
+ * do formuláře (`createNew` nese kód) a formulář si z OFF sám předvyplní zbytek.
  */
 @Component({
   selector: 'app-receipt-line-match',
@@ -39,7 +62,9 @@ const SEARCH_DEBOUNCE_MS = 300;
     NzButtonModule,
     NzIconModule,
     NzInputModule,
+    NzModalModule,
     NzSpinModule,
+    BarcodeScanner,
     ProductThumb,
     ReceiptItemTag,
   ],
@@ -48,6 +73,8 @@ const SEARCH_DEBOUNCE_MS = 300;
 })
 export class ReceiptLineMatch {
   private readonly receiptService = inject(ReceiptService);
+  private readonly productService = inject(ProductService);
+  private readonly format = inject(FormatService);
   private readonly transloco = inject(TranslocoService);
 
   readonly line = input.required<ReceiptLine>();
@@ -55,7 +82,8 @@ export class ReceiptLineMatch {
   readonly canCreate = input(true);
   readonly busy = input(false);
   readonly picked = output<ProductSummary>();
-  readonly createNew = output<void>();
+  /** Založit nové zboží — s EANem z hledání, když ho katalog nezná, jinak `null`. */
+  readonly createNew = output<string | null>();
   readonly closed = output<void>();
 
   protected readonly isReceiptItem = isReceiptItem;
@@ -63,6 +91,12 @@ export class ReceiptLineMatch {
   protected readonly results = signal<ProductSummary[]>([]);
   protected readonly state = signal<'loading' | 'ready' | 'error' | 'offline'>('loading');
   protected readonly errorMessage = signal<string | null>(null);
+  /** Výsledek posledního hledání podle EANu; `null` u hledání podle názvu. */
+  protected readonly codeLookup = signal<CodeLookup | null>(null);
+  /** Dotaz je etiketa z váhy v obchodě — podle ní hledat nejde (`classifyCodeQuery`). */
+  protected readonly scaleCode = signal(false);
+  /** Otevřený skener čárového kódu. */
+  protected readonly scanning = signal(false);
   protected readonly showExternalImageNote = computed(() =>
     this.results().some((item) => usesExternalImageFallback(item)),
   );
@@ -84,6 +118,8 @@ export class ReceiptLineMatch {
         this.query.set('');
         this.results.set([]);
         this.errorMessage.set(null);
+        this.codeLookup.set(null);
+        this.scaleCode.set(false);
         this.search();
       });
     });
@@ -95,24 +131,70 @@ export class ReceiptLineMatch {
     this.timer = setTimeout(() => this.search(), SEARCH_DEBOUNCE_MS);
   }
 
+  /** Naskenovaný kód jde rovnou do hledání, bez čekání na debounce. */
+  protected onScanned(code: string): void {
+    this.scanning.set(false);
+    this.query.set(code);
+    this.search();
+  }
+
+  /**
+   * EAN pro formulář nového zboží — jen když dotaz je EAN a katalog ho nezná (u `EXISTING` se
+   * zboží vybírá, ne zakládá). Kód z váhy ani text se nepropisují.
+   */
+  protected createCode(): string | null {
+    const lookup = this.codeLookup();
+    return lookup && lookup.status !== 'EXISTING' ? lookup.code : null;
+  }
+
+  protected offLabel(candidate: ExternalProductCandidate): string {
+    return offCandidateLabel(candidate, this.format, this.transloco);
+  }
+
   protected search(): void {
     clearTimeout(this.timer);
     this.request?.unsubscribe();
     this.state.set('loading');
+    this.codeLookup.set(null);
+    this.scaleCode.set(false);
+    const classified = classifyCodeQuery(this.query());
+    if (classified.kind === 'ean') {
+      this.searchByCode(classified.code);
+      return;
+    }
+    if (classified.kind === 'scale') {
+      this.results.set([]);
+      this.scaleCode.set(true);
+      this.state.set('ready');
+      return;
+    }
     const query = this.query().trim() || null;
     this.request = this.receiptService.lineSuggestions(this.line().id, query).subscribe({
       next: (products) => {
         this.results.set(products);
         this.state.set('ready');
       },
-      error: (err: unknown) => {
-        if (isNetworkError(err)) {
-          this.state.set('offline');
-          return;
-        }
-        this.errorMessage.set(translateError(err, this.transloco));
-        this.state.set('error');
-      },
+      error: (err: unknown) => this.fail(err),
     });
+  }
+
+  private searchByCode(code: string): void {
+    this.request = this.productService.lookupByCode(code).subscribe({
+      next: (result) => {
+        this.results.set(result.status === 'EXISTING' && result.product ? [result.product] : []);
+        this.codeLookup.set({ code, status: result.status, candidate: result.candidate ?? null });
+        this.state.set('ready');
+      },
+      error: (err: unknown) => this.fail(err),
+    });
+  }
+
+  private fail(err: unknown): void {
+    if (isNetworkError(err)) {
+      this.state.set('offline');
+      return;
+    }
+    this.errorMessage.set(translateError(err, this.transloco));
+    this.state.set('error');
   }
 }

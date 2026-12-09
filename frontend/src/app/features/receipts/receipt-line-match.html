@@ -11,9 +11,28 @@
         (ngModelChange)="onQueryChange($event)"
         (keyup.enter)="search()"
       />
+      <button
+        nzInputSuffix
+        nz-button
+        nzType="text"
+        nzSize="small"
+        type="button"
+        class="match-scan"
+        [title]="t('receipts.match.scan')"
+        [attr.aria-label]="t('receipts.match.scan')"
+        (click)="scanning.set(true)"
+      >
+        <span nz-icon nzType="scan"></span>
+      </button>
     </nz-input-wrapper>
     <p class="match-hint">
-      {{ query().trim() ? t('receipts.match.hintQuery') : t('receipts.match.hintLabel') }}
+      {{
+        codeLookup()
+          ? t('receipts.match.hintCode')
+          : query().trim()
+            ? t('receipts.match.hintQuery')
+            : t('receipts.match.hintLabel')
+      }}
     </p>
 
     @switch (state()) {
@@ -32,11 +51,45 @@
         </div>
       }
       @default {
-        @if (results().length === 0) {
+        @if (scaleCode()) {
+          <p class="match-state match-message">{{ t('receipts.match.scaleCode') }}</p>
+        } @else if (codeLookup(); as lookup) {
+          @if (lookup.status === 'OFF_CANDIDATE' && lookup.candidate; as off) {
+            <div class="match-candidate">
+              @if (off.image; as image) {
+                <img [src]="image.thumbnailUrl" alt="" class="match-thumb" />
+              }
+              <div class="match-text">
+                <span class="match-name">{{ offLabel(off) }}</span>
+                <span class="match-meta">{{ off.attribution }}</span>
+              </div>
+            </div>
+            <p class="match-message">
+              {{
+                canCreate()
+                  ? t('receipts.match.offCandidate')
+                  : t('receipts.match.offCandidateNoStore')
+              }}
+            </p>
+          } @else if (lookup.status !== 'EXISTING') {
+            <p class="match-state match-message">
+              {{
+                t(
+                  canCreate() ? 'receipts.match.codeNotFoundCreate' : 'receipts.match.codeNotFound',
+                  { code: lookup.code }
+                )
+              }}
+              @if (lookup.status === 'OFF_UNAVAILABLE') {
+                {{ t('receipts.match.offUnavailable') }}
+              }
+            </p>
+          }
+        } @else if (results().length === 0) {
           <p class="match-state match-message">
             {{ canCreate() ? t('receipts.match.emptyCreate') : t('receipts.match.empty') }}
           </p>
-        } @else {
+        }
+        @if (results().length > 0) {
           <ul class="match-list">
             @for (product of results(); track product.id) {
               <li>
@@ -86,7 +139,7 @@
 
     <div class="match-actions">
       @if (canCreate()) {
-        <button nz-button type="button" [disabled]="busy()" (click)="createNew.emit()">
+        <button nz-button type="button" [disabled]="busy()" (click)="createNew.emit(createCode())">
           <span nz-icon nzType="plus"></span>
           {{ t('receipts.line.createProduct') }}
         </button>
@@ -98,4 +151,15 @@
       </button>
     </div>
   </div>
+
+  <nz-modal
+    [nzVisible]="scanning()"
+    [nzTitle]="t('receipts.match.scan')"
+    [nzFooter]="null"
+    (nzOnCancel)="scanning.set(false)"
+  >
+    <ng-container *nzModalContent>
+      <app-barcode-scanner (detected)="onScanned($event)" (cancelled)="scanning.set(false)" />
+    </ng-container>
+  </nz-modal>
 </ng-container>

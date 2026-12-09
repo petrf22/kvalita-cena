@@ -104,14 +104,22 @@
     "zoomHint": "Klicken öffnet das Bild in voller Größe."
   },
   "match": {
-    "placeholder": "Produkt nach Namen suchen",
+    "placeholder": "Produkt nach Namen oder EAN suchen",
     "hintLabel": "Vorschläge anhand des Textes auf dem Kassenbon. Ist das richtige Produkt nicht dabei, gib seinen Namen ein.",
     "hintQuery": "Ergebnisse für den eingegebenen Namen.",
     "offline": "Du bist offline — die Suche funktioniert nach dem Verbinden.",
     "empty": "Nichts Ähnliches gefunden. Versuch einen anderen Namen.",
     "emptyCreate": "Nichts Ähnliches gefunden. Versuch einen anderen Namen oder lege das Produkt an.",
     "unconfirmed": "noch nicht bestätigt",
-    "close": "Schließen"
+    "close": "Schließen",
+    "scan": "Barcode scannen",
+    "hintCode": "Ergebnis für den Barcode — aus dem Katalog und Open Food Facts.",
+    "offCandidate": "Open Food Facts kennt ein Produkt mit diesem Code, im Katalog ist es noch nicht. Lege es an — das Formular wird samt Code vorausgefüllt.",
+    "offCandidateNoStore": "Open Food Facts kennt ein Produkt mit diesem Code, im Katalog ist es noch nicht. Anlegen kannst du es, sobald der Laden bestätigt ist.",
+    "codeNotFound": "Der Code {{code}} ist nicht im Katalog.",
+    "codeNotFoundCreate": "Der Code {{code}} ist nicht im Katalog. Lege das Produkt an — der Code wird ins Formular übernommen.",
+    "offUnavailable": "Open Food Facts antwortet gerade nicht, ergänze die Produktangaben von Hand.",
+    "scaleCode": "Das ist ein Code von der Waage im Laden — er gilt nur in einer Kette und enthält Preis oder Gewicht der Packung, daher kann man nicht danach suchen. Suche das Produkt nach Namen."
   },
   "header": {
     "title": "Kopf des Kassenbons",
