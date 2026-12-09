@@ -292,6 +292,10 @@
     <string name="search_add_new_hint">Tovar si nenašiel/nenašla?</string>
     <string name="search_add_new_button">Založiť nový</string>
     <string name="search_add_new_requires_login">Založenie nového tovaru vyžaduje prihlásenie — prejdi do záložky Účet.</string>
+    <string name="search_scan">Naskenovať čiarový kód</string>
+    <string name="search_code_not_found">Tovar s kódom %1$s zatiaľ v katalógu nie je.</string>
+    <string name="search_scale_code">Toto je kód z váhy v obchode — platí len v jednom reťazci a nesie cenu alebo hmotnosť balenia, takže podľa neho hľadať nejde. Skús názov tovaru.</string>
+    <string name="search_add_with_code">Pridať tovar s týmto kódom</string>
     <string name="search_failed">Hľadanie sa nepodarilo, skús to prosím znova.</string>
     <string name="search_unknown_price">cena neznáma</string>
     <string name="search_confirmations">×%1$d potvrdení</string>
@@ -766,6 +770,11 @@
     <string name="receipt_confirm_result_skipped">Preskočené riadky: %1$d</string>
     <string name="receipt_suggestions_search">Hľadať tovar</string>
     <string name="receipt_suggestions_empty">Nič podobné sa nenašlo. Skús iný názov alebo založ nový tovar.</string>
+    <string name="receipt_suggestions_scan">Naskenovať čiarový kód fotoaparátom</string>
+    <string name="receipt_suggestions_off_candidate">Tovar s týmto kódom pozná Open Food Facts, v katalógu zatiaľ nie je. Založ ho — formulár sa predvyplní aj s kódom.</string>
+    <string name="receipt_suggestions_code_not_found">Kód %1$s v katalógu nie je. Založ tovar — kód sa do formulára predvyplní.</string>
+    <string name="receipt_suggestions_off_unavailable">Open Food Facts teraz neodpovedá, údaje o tovare doplň ručne.</string>
+    <string name="receipt_suggestions_scale_code">Toto je kód z váhy v obchode — platí len v jednom reťazci a nesie cenu alebo hmotnosť balenia, takže podľa neho hľadať nejde. Nájdi tovar podľa názvu.</string>
     <!-- Účtenky — zveřejnění všech položek a zboží z účtenky (docs/reputace.md, „Zboží z účtenky") -->
     <string name="receipt_sum_title">Skontroluj položky</string>
     <string name="receipt_sum_mismatch_with_difference">Súčet položiek (%1$s) nezodpovedá sume na účtenke (%2$s), rozdiel %3$s. Položky sú aj tak vybrané — odškrtni, čo nechceš zverejniť.</string>

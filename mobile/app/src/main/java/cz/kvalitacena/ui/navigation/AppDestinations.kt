@@ -177,9 +177,10 @@ fun receiptCaptureRoute(retakeIndex: Int? = null) =
 const val ROUTE_RECEIPT_REVIEW = "receipt_review"
 
 /**
- * Sken čárového kódu v režimu „vrátit kód" — tlačítko u prázdného pole EAN ve formuláři zboží.
- * Stejná [cz.kvalitacena.ui.scan.ScanScreen], jen kód nejde na zápis ceny, ale zpátky do
- * formuláře (NavigationResults.scannedCode).
+ * Sken čárového kódu v režimu „vrátit kód" — tlačítko u prázdného pole EAN ve formuláři zboží,
+ * u hledání zboží k řádku účtenky a u záložky Hledat. Stejná [cz.kvalitacena.ui.scan.ScanScreen],
+ * jen kód nejde na zápis ceny, ale zpátky na obrazovku, která sken otevřela
+ * (NavigationResults.scannedCode — vyzvedne ho ta, která je po návratu nahoře).
  */
 const val ROUTE_SCAN_CODE = "scan_code"
 

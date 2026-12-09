@@ -377,6 +377,10 @@
     <string name="search_add_new_hint">Zboží nenašel(a)?</string>
     <string name="search_add_new_button">Založit nové</string>
     <string name="search_add_new_requires_login">Založení nového zboží vyžaduje přihlášení — přejdi do záložky Účet.</string>
+    <string name="search_scan">Naskenovat čárový kód</string>
+    <string name="search_code_not_found">Zboží s kódem %1$s zatím v katalogu není.</string>
+    <string name="search_scale_code">Tohle je kód z váhy v obchodě — platí jen v jednom řetězci a nese cenu nebo hmotnost balení, takže podle něj hledat nejde. Zkus název zboží.</string>
+    <string name="search_add_with_code">Přidat zboží s tímto kódem</string>
     <string name="search_failed">Hledání se nepovedlo, zkus to prosím znovu.</string>
     <string name="search_unknown_price">cena neznámá</string>
     <string name="search_confirmations">×%1$d potvrzení</string>
@@ -851,6 +855,11 @@
     <string name="receipt_confirm_result_skipped">Přeskočené řádky: %1$d</string>
     <string name="receipt_suggestions_search">Hledat zboží</string>
     <string name="receipt_suggestions_empty">Nic podobného se nenašlo. Zkus jiný název, nebo založ nové zboží.</string>
+    <string name="receipt_suggestions_scan">Naskenovat čárový kód fotoaparátem</string>
+    <string name="receipt_suggestions_off_candidate">Zboží s tímhle kódem zná Open Food Facts, v katalogu zatím není. Založ ho — formulář se předvyplní i s kódem.</string>
+    <string name="receipt_suggestions_code_not_found">Kód %1$s v katalogu není. Založ zboží — kód se do formuláře předvyplní.</string>
+    <string name="receipt_suggestions_off_unavailable">Open Food Facts teď neodpovídá, údaje o zboží doplň ručně.</string>
+    <string name="receipt_suggestions_scale_code">Tohle je kód z váhy v obchodě — platí jen v jednom řetězci a nese cenu nebo hmotnost balení, takže podle něj hledat nejde. Najdi zboží podle názvu.</string>
     <!-- Účtenky — zveřejnění všech položek a zboží z účtenky (docs/reputace.md, „Zboží z účtenky") -->
     <string name="receipt_sum_title">Zkontroluj položky</string>
     <string name="receipt_sum_mismatch_with_difference">Součet položek (%1$s) neodpovídá částce na účtence (%2$s), rozdíl %3$s. Položky jsou i tak vybrané — odškrtni, co nechceš zveřejnit.</string>

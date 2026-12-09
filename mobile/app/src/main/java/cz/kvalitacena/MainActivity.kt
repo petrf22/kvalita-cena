@@ -293,7 +293,8 @@ private fun AppScaffold() {
       composable(TopLevelDestination.SEARCH.route) {
         SearchScreen(
           onProductClick = { productId -> navController.navigate(productDetailRoute(productId)) },
-          onAddProduct = { navController.navigate(productFormRoute(writePrice = true)) },
+          onAddProduct = { barcode -> navController.navigate(productFormRoute(barcode = barcode, writePrice = true)) },
+          onScanCode = { navController.navigate(ROUTE_SCAN_CODE) },
         )
       }
       composable(TopLevelDestination.SETTINGS.route) {
@@ -456,6 +457,7 @@ private fun AppScaffold() {
               productFormRoute(barcode = barcode, name = name, storeId = storeId, receiptLineId = lineId),
             )
           },
+          onScanCode = { navController.navigate(ROUTE_SCAN_CODE) },
           onAddStore = { navController.navigate(storeFormRouteForCreate()) },
           onProductClick = { id -> navController.navigate(productDetailRoute(id)) },
           onRescan = { navController.navigate(receiptCaptureRoute()) },

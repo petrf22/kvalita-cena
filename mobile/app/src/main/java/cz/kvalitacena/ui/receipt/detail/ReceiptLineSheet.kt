@@ -39,6 +39,9 @@ import cz.kvalitacena.ui.common.globalGtinOrNull
 import cz.kvalitacena.ui.common.isReceiptItem
 import cz.kvalitacena.ui.common.rememberNetContentLabeler
 import cz.kvalitacena.ui.theme.Spacing
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 
 /** Náhled fotky z Open Food Facts — rozměr komponenty, ne rozestup (docs/design.md). */
 private val OFF_THUMB_SIZE = 56.dp
@@ -69,6 +72,7 @@ internal fun ReceiptLineSheet(
   currency: String?,
   viewModel: ReceiptDetailViewModel,
   onCreateProduct: () -> Unit,
+  onScanCode: () -> Unit,
   onProductClick: (String) -> Unit,
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -148,7 +152,7 @@ internal fun ReceiptLineSheet(
           SuggestionActions(line, viewModel, busy)
         }
 
-        else -> ProductSearch(line, viewModel, onCreateProduct, busy)
+        else -> ProductSearch(line, viewModel, onCreateProduct, onScanCode, busy)
       }
     }
   }
@@ -168,12 +172,17 @@ private fun SuggestionActions(line: ReceiptLine, viewModel: ReceiptDetailViewMod
   }
 }
 
-/** Hledání zboží k řádku: nejdřív podle textu z účtenky, pak podle toho, co uživatel napíše. */
+/**
+ * Hledání zboží k řádku: nejdřív podle textu z účtenky, pak podle toho, co uživatel napíše.
+ * EAN (napsaný nebo naskenovaný fotoaparátem) se hledá podle kódu a „Založit" ho propíše do
+ * formuláře nového zboží ([ReceiptDetailViewModel.codeForNewProduct]).
+ */
 @Composable
 private fun ProductSearch(
   line: ReceiptLine,
   viewModel: ReceiptDetailViewModel,
   onCreateProduct: () -> Unit,
+  onScanCode: () -> Unit,
   busy: Boolean,
 ) {
   if (line.publishesAsReceiptItem()) {
@@ -189,8 +198,18 @@ private fun ProductSearch(
     onValueChange = viewModel::onSuggestionQueryChange,
     label = { Text(stringResource(R.string.receipt_suggestions_search)) },
     singleLine = true,
+    // Opisovat 13 číslic z obalu je zdroj překlepů — sken fotoaparátem (ROUTE_SCAN_CODE).
+    trailingIcon = {
+      IconButton(onClick = onScanCode, enabled = !busy) {
+        Icon(
+          painter = painterResource(R.drawable.ic_tab_scan),
+          contentDescription = stringResource(R.string.receipt_suggestions_scan),
+        )
+      }
+    },
     modifier = Modifier.fillMaxWidth(),
   )
+  val codeLookup = viewModel.suggestionCodeLookup
   when {
     viewModel.suggestionsLoading -> Box(Modifier.fillMaxWidth().padding(Spacing.md), contentAlignment = Alignment.Center) {
       CircularProgressIndicator(Modifier.size(24.dp))
@@ -203,11 +222,16 @@ private fun ProductSearch(
       )
       TextButton(onClick = viewModel::retrySuggestions) { Text(stringResource(R.string.common_retry)) }
     }
-    viewModel.suggestionItems.isEmpty() -> Text(
-      stringResource(R.string.receipt_suggestions_empty),
-      style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    viewModel.suggestionScaleCode -> SearchNote(stringResource(R.string.receipt_suggestions_scale_code))
+    codeLookup != null && codeLookup.status == "OFF_CANDIDATE" && codeLookup.candidate != null -> {
+      OffCandidateCard(codeLookup.candidate)
+      SearchNote(stringResource(R.string.receipt_suggestions_off_candidate))
+    }
+    codeLookup != null && codeLookup.status != "EXISTING" -> SearchNote(
+      stringResource(R.string.receipt_suggestions_code_not_found, codeLookup.code) +
+        if (codeLookup.status == "OFF_UNAVAILABLE") " " + stringResource(R.string.receipt_suggestions_off_unavailable) else "",
     )
+    viewModel.suggestionItems.isEmpty() -> SearchNote(stringResource(R.string.receipt_suggestions_empty))
     // Obyčejný Column: návrhů je jen pár (server je omezuje) a uvnitř posouvaného panelu
     // by LazyColumn potřeboval pevnou výšku — právě ta tlačila akce pod okraj.
     else -> Column {
@@ -223,6 +247,11 @@ private fun ProductSearch(
   TextButton(onClick = { viewModel.ignoreFromSheet(line) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
     Text(stringResource(R.string.receipt_line_sheet_not_product))
   }
+}
+
+@Composable
+private fun SearchNote(text: String) {
+  Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** Jeden návrh zboží k řádku — u zboží z účtenky se štítkem, ať je vidět, že není ověřené. */

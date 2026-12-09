@@ -282,6 +282,31 @@ data class ProductSummary(
   val externalImage: ExternalProductImage? = null,
 )
 
+/**
+ * Řádek nabídky z plného zboží — `productLookupByCode` vrací [Product], nabídky (formulář zboží,
+ * hledání u řádku účtenky) kreslí [ProductSummary].
+ */
+fun Product.toSummary() = ProductSummary(
+  id = id,
+  name = name,
+  brand = brand,
+  category = category,
+  unitBase = unitBase,
+  netContentValue = netContentValue,
+  netContentUom = netContentUom,
+  isVariableWeight = isVariableWeight,
+  isGeneric = isGeneric,
+  status = status,
+  catalogScope = catalogScope,
+  createdVia = createdVia,
+  scopeChain = scopeChain,
+  scopeStore = scopeStore,
+  verified = verified,
+  editedByMe = editedByMe,
+  photos = photos,
+  externalImage = externalImage,
+)
+
 @Serializable
 data class ProductStats(
   val observationCount: Int,

@@ -18,6 +18,8 @@ import cz.kvalitacena.ui.common.toUiText
 import cz.kvalitacena.ui.settings.CountryStore
 import cz.kvalitacena.ui.settings.SearchFilterStore
 import kotlinx.coroutines.launch
+import cz.kvalitacena.ui.common.classifyCodeQuery
+import cz.kvalitacena.ui.common.CodeQuery
 
 /**
  * Hledatelná pole řazení — hodnoty musí odpovídat GraphQL enumu ProductSort. Popisek jako
@@ -67,6 +69,9 @@ class SearchViewModel(
     private set
   var errorMessage by mutableStateOf<UiText?>(null)
     private set
+  /** Jak se naposledy hledalo — EAN bez výsledku nabídne založení zboží s tím kódem. */
+  var searchedCode by mutableStateOf<CodeQuery>(CodeQuery.Text)
+    private set
   var hasSearched by mutableStateOf(false)
     private set
 
@@ -115,6 +120,8 @@ class SearchViewModel(
     hasSearched = true
     loading = true
     errorMessage = null
+    // Server číselný dotaz hledá i jako GTIN sám; tohle jen rozhodne, co nabídnout bez výsledku.
+    searchedCode = classifyCodeQuery(query)
     viewModelScope.launch {
       try {
         // Vlastní nepotvrzené (DRAFT) zboží uvidí ve výsledcích jen přihlášený autor. Že se
@@ -210,6 +217,7 @@ class SearchViewModel(
   }
 
   /** Vyzvednutí kódu/názvu z PriceEntryScreen ("Hledat ceny tohoto zboží") — viz NavigationResults.searchQuery. */
+  /** Také kód naskenovaný tlačítkem u pole (ROUTE_SCAN_CODE, NavigationResults.scannedCode). */
   fun applyExternalQuery(newQuery: String) {
     query = newQuery
     search()
