@@ -292,6 +292,10 @@
     <string name="search_add_new_hint">Nie znalazłeś/znalazłaś produktu?</string>
     <string name="search_add_new_button">Dodaj nowy</string>
     <string name="search_add_new_requires_login">Dodanie nowego produktu wymaga zalogowania — przejdź do zakładki Konto.</string>
+    <string name="search_scan">Zeskanuj kod kreskowy</string>
+    <string name="search_code_not_found">Produktu z kodem %1$s nie ma jeszcze w katalogu.</string>
+    <string name="search_scale_code">To kod z wagi w sklepie — obowiązuje tylko w jednej sieci i zawiera cenę lub wagę opakowania, więc nie da się po nim szukać. Spróbuj nazwy produktu.</string>
+    <string name="search_add_with_code">Dodaj produkt z tym kodem</string>
     <string name="search_failed">Wyszukiwanie się nie powiodło, spróbuj ponownie.</string>
     <string name="search_unknown_price">cena nieznana</string>
     <string name="search_confirmations">×%1$d potwierdzeń</string>
@@ -766,6 +770,11 @@
     <string name="receipt_confirm_result_skipped">Pominięte pozycje: %1$d</string>
     <string name="receipt_suggestions_search">Szukaj produktu</string>
     <string name="receipt_suggestions_empty">Nie znaleziono nic podobnego. Spróbuj innej nazwy lub dodaj nowy produkt.</string>
+    <string name="receipt_suggestions_scan">Zeskanuj kod kreskowy aparatem</string>
+    <string name="receipt_suggestions_off_candidate">Open Food Facts zna produkt z tym kodem, ale w katalogu jeszcze go nie ma. Dodaj go — formularz zostanie wypełniony łącznie z kodem.</string>
+    <string name="receipt_suggestions_code_not_found">Kodu %1$s nie ma w katalogu. Dodaj produkt — kod zostanie wpisany do formularza.</string>
+    <string name="receipt_suggestions_off_unavailable">Open Food Facts teraz nie odpowiada, uzupełnij dane produktu ręcznie.</string>
+    <string name="receipt_suggestions_scale_code">To kod z wagi w sklepie — obowiązuje tylko w jednej sieci i zawiera cenę lub wagę opakowania, więc nie da się po nim szukać. Znajdź produkt po nazwie.</string>
     <!-- Účtenky — zveřejnění všech položek a zboží z účtenky (docs/reputace.md, „Zboží z účtenky") -->
     <string name="receipt_sum_title">Sprawdź pozycje</string>
     <string name="receipt_sum_mismatch_with_difference">Suma pozycji (%1$s) nie zgadza się z kwotą na paragonie (%2$s), różnica %3$s. Pozycje i tak są zaznaczone — odznacz to, czego nie chcesz publikować.</string>

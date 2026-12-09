@@ -70,6 +70,7 @@ import cz.kvalitacena.ui.common.netContentLabel
 import cz.kvalitacena.ui.common.rememberMoneyFormatter
 import cz.kvalitacena.ui.common.storeLabel
 import cz.kvalitacena.ui.theme.Spacing
+import cz.kvalitacena.ui.common.CodeQuery
 
 /**
  * Záložka "Hledat" — úvodní obrazovka appky (viz zadání). Pole s lupou nahoře, pod ním filtry
@@ -78,7 +79,11 @@ import cz.kvalitacena.ui.theme.Spacing
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchScreen(onProductClick: (String) -> Unit, onAddProduct: () -> Unit = {}) {
+fun SearchScreen(
+  onProductClick: (String) -> Unit,
+  onAddProduct: (barcode: String?) -> Unit = {},
+  onScanCode: () -> Unit = {},
+) {
   val viewModel: SearchViewModel = viewModel(
     factory = viewModelFactory {
       initializer {
@@ -98,6 +103,10 @@ fun SearchScreen(onProductClick: (String) -> Unit, onAddProduct: () -> Unit = {}
       viewModel.applyExternalQuery(it)
       NavigationResults.searchQuery = null
     }
+    NavigationResults.scannedCode?.let {
+      NavigationResults.scannedCode = null
+      viewModel.applyExternalQuery(it.trim())
+    }
   }
 
   val isLoggedIn by AppContainer.authRepository.isLoggedIn.collectAsState()
@@ -115,11 +124,17 @@ fun SearchScreen(onProductClick: (String) -> Unit, onAddProduct: () -> Unit = {}
           viewModel.search()
         }),
         trailingIcon = {
-          IconButton(onClick = {
-            filtersExpanded = false
-            viewModel.search()
-          }) {
-            Icon(painterResource(R.drawable.ic_tab_search), contentDescription = stringResource(R.string.search_action))
+          Row {
+            // Opisovat 13 číslic z obalu je zdroj překlepů — sken fotoaparátem (ROUTE_SCAN_CODE).
+            IconButton(onClick = onScanCode) {
+              Icon(painterResource(R.drawable.ic_tab_scan), contentDescription = stringResource(R.string.search_scan))
+            }
+            IconButton(onClick = {
+              filtersExpanded = false
+              viewModel.search()
+            }) {
+              Icon(painterResource(R.drawable.ic_tab_search), contentDescription = stringResource(R.string.search_action))
+            }
           }
         },
         modifier = Modifier.fillMaxWidth(),
@@ -224,8 +239,13 @@ fun SearchScreen(onProductClick: (String) -> Unit, onAddProduct: () -> Unit = {}
           horizontalAlignment = Alignment.CenterHorizontally,
           verticalArrangement = Arrangement.Center,
         ) {
+          val searched = viewModel.searchedCode
           Text(
-            stringResource(R.string.search_not_found),
+            when (searched) {
+              is CodeQuery.Ean -> stringResource(R.string.search_code_not_found, searched.code)
+              CodeQuery.ScaleCode -> stringResource(R.string.search_scale_code)
+              CodeQuery.Text -> stringResource(R.string.search_not_found)
+            },
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
           )
@@ -241,8 +261,11 @@ fun SearchScreen(onProductClick: (String) -> Unit, onAddProduct: () -> Unit = {}
               textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(Spacing.sm))
-            OutlinedButton(onClick = onAddProduct) {
-              Text(stringResource(R.string.search_add_new_button))
+            // Nenalezený EAN jde do formuláře předvyplněný — ten se sám zeptá Open Food Facts
+            // a zboží, které je v katalogu jen mimo zvolený filtr, nabídne k použití.
+            val code = (searched as? CodeQuery.Ean)?.code
+            OutlinedButton(onClick = { onAddProduct(code) }) {
+              Text(stringResource(if (code != null) R.string.search_add_with_code else R.string.search_add_new_button))
             }
           } else {
             Text(

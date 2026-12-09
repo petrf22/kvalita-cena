@@ -111,12 +111,15 @@ private val THUMB_HEIGHT = 96.dp
  * a gramáže), čitelný název řádku ([shownLabel] — `labelDisplay`, u starších
  * účtenek syrový tisk) a EAN (`barcode`), ale jen globální GTIN ([globalGtinOrNull]) —
  * `internalCode` bývá i vnitroobchodní kód řetězce nebo kód váhové etikety, který by se jinak
- * uložil jako čárový kód cizího zboží.
+ * uložil jako čárový kód cizího zboží. Přednost má EAN, který uživatel zadal nebo naskenoval
+ * v hledání u řádku (`onScanCode` → ROUTE_SCAN_CODE, výsledek přes
+ * `NavigationResults.scannedCode`).
  */
 @Composable
 fun ReceiptDetailScreen(
   receiptId: String,
   onCreateProduct: (lineId: String, name: String, barcode: String?, storeId: String?) -> Unit,
+  onScanCode: () -> Unit,
   onAddStore: () -> Unit,
   onProductClick: (String) -> Unit,
   onRescan: () -> Unit,
@@ -157,6 +160,10 @@ fun ReceiptDetailScreen(
       // Alias pro zápis ceny (PriceEntryScreen) tu nedává smysl — označení se učí z řádku.
       NavigationResults.productAlias = null
       viewModel.onProductFormResult(it.id, NavigationResults.newProductCreated)
+    }
+    NavigationResults.scannedCode?.let {
+      NavigationResults.scannedCode = null
+      viewModel.onScannedCode(it)
     }
   }
   LaunchedEffect(viewModel.deleted) {
@@ -205,9 +212,12 @@ fun ReceiptDetailScreen(
       currency = receipt?.currency,
       viewModel = viewModel,
       onCreateProduct = {
+        // EAN z hledání (naskenovaný z obalu) má přednost — účtenka sama EAN nenese.
+        val code = viewModel.codeForNewProduct() ?: globalGtinOrNull(line.internalCode)
         viewModel.startNewProduct(line)
-        onCreateProduct(line.id, line.shownLabel, globalGtinOrNull(line.internalCode), receipt?.store?.id)
+        onCreateProduct(line.id, line.shownLabel, code, receipt?.store?.id)
       },
+      onScanCode = onScanCode,
       onProductClick = onProductClick,
     )
   }

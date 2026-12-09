@@ -17,6 +17,7 @@ import cz.kvalitacena.network.GraphQlClient
 import cz.kvalitacena.network.Product
 import cz.kvalitacena.network.ProductSummary
 import cz.kvalitacena.network.Store
+import cz.kvalitacena.network.toSummary
 import cz.kvalitacena.ui.common.UiText
 import cz.kvalitacena.ui.common.categoryBreadcrumb
 import cz.kvalitacena.ui.common.normalizeCode
@@ -297,20 +298,26 @@ class ProductFormViewModel(
     if (editingProductId != null) {
       loadExisting(editingProductId)
     } else if (barcode != null) {
-      // Naskenovaný/zadaný kód, který se v katalogu nenašel — zkusí, jestli ho nezná Open Food
-      // Facts (productLookupByCode, cache v GraphQlClient — druhé volání po PriceEntryViewModel
-      // je zdarma). Výpadek/nedostupnost OFF je tichý no-op, formulář zůstane prázdný a ručně
-      // vyplnitelný.
-      viewModelScope.launch {
-        try {
-          val result = graphQlClient.productLookupByCode(barcode)
-          when {
-            result.status == "OFF_CANDIDATE" && result.candidate != null -> applyOffCandidate(result.candidate)
-            result.status == "EXISTING" && result.product != null -> existingByCode = result.product.toSummary()
-          }
-        } catch (e: Exception) {
-          // Tichý no-op — viz komentář výš.
+      lookUpCode(barcode)
+    }
+  }
+
+  /**
+   * Naskenovaný/zadaný kód — zná ho katalog (nabídne existující zboží), nebo aspoň Open Food
+   * Facts (předvyplní formulář)? productLookupByCode má cache v GraphQlClient, takže druhé
+   * volání po PriceEntryViewModel nebo hledání u řádku účtenky je zdarma. Výpadek/nedostupnost
+   * OFF je tichý no-op, formulář zůstane ručně vyplnitelný.
+   */
+  private fun lookUpCode(code: String) {
+    viewModelScope.launch {
+      try {
+        val result = graphQlClient.productLookupByCode(code)
+        when {
+          result.status == "OFF_CANDIDATE" && result.candidate != null -> applyOffCandidate(result.candidate)
+          result.status == "EXISTING" && result.product != null -> existingByCode = result.product.toSummary()
         }
+      } catch (e: Exception) {
+        // Tichý no-op — viz komentář výš.
       }
     }
   }
@@ -543,6 +550,9 @@ class ProductFormViewModel(
   fun onCodeScanned(scanned: String) {
     if (isEditing) return
     code = scanned.trim()
+    // Stejně jako web (`product-form.ts` onScanned): sken má předvyplnit z OFF a upozornit na
+    // existující zboží, jinak by se kód jen opsal a OFF data by přišla vniveč.
+    if (code.isNotEmpty()) lookUpCode(code)
   }
 
   fun onNewStoreCreated(store: Store) {
@@ -757,19 +767,3 @@ class ProductFormViewModel(
   }
 
 }
-
-/** Řádek nabídky z plného zboží (`productLookupByCode` vrací Product, nabídka umí ProductSummary). */
-private fun Product.toSummary() = ProductSummary(
-  id = id,
-  name = name,
-  brand = brand,
-  category = category,
-  netContentValue = netContentValue,
-  netContentUom = netContentUom,
-  isVariableWeight = isVariableWeight,
-  isGeneric = isGeneric,
-  status = status,
-  catalogScope = catalogScope,
-  scopeChain = scopeChain,
-  scopeStore = scopeStore,
-)

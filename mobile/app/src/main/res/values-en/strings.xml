@@ -292,6 +292,10 @@
     <string name="search_add_new_hint">Couldn\'t find the product?</string>
     <string name="search_add_new_button">Add new</string>
     <string name="search_add_new_requires_login">Adding a new product requires signing in — go to the Account tab.</string>
+    <string name="search_scan">Scan barcode</string>
+    <string name="search_code_not_found">No product with code %1$s is in the catalogue yet.</string>
+    <string name="search_scale_code">This is an in-store scale code — it is valid in one chain only and carries the price or weight of the pack, so it cannot be searched. Try the product name.</string>
+    <string name="search_add_with_code">Add product with this code</string>
     <string name="search_failed">The search failed, please try again.</string>
     <string name="search_unknown_price">price unknown</string>
     <string name="search_confirmations">×%1$d confirmations</string>
@@ -766,6 +770,11 @@
     <string name="receipt_confirm_result_skipped">Skipped lines: %1$d</string>
     <string name="receipt_suggestions_search">Search products</string>
     <string name="receipt_suggestions_empty">Nothing similar was found. Try another name or create a new product.</string>
+    <string name="receipt_suggestions_scan">Scan barcode with the camera</string>
+    <string name="receipt_suggestions_off_candidate">Open Food Facts knows a product with this code, but it is not in the catalogue yet. Create it — the form will be prefilled, code included.</string>
+    <string name="receipt_suggestions_code_not_found">Code %1$s is not in the catalogue. Create the product — the code will be prefilled in the form.</string>
+    <string name="receipt_suggestions_off_unavailable">Open Food Facts is not responding right now, fill in the product details by hand.</string>
+    <string name="receipt_suggestions_scale_code">This is an in-store scale code — it is valid in one chain only and carries the price or weight of the pack, so it cannot be searched. Find the product by name.</string>
     <!-- Účtenky — zveřejnění všech položek a zboží z účtenky (docs/reputace.md, „Zboží z účtenky") -->
     <string name="receipt_sum_title">Check the items</string>
     <string name="receipt_sum_mismatch_with_difference">The items add up to %1$s, but the receipt total is %2$s (difference %3$s). The items are still selected — untick anything you do not want to publish.</string>

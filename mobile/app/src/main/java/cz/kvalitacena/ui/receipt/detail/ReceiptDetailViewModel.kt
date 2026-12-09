@@ -8,14 +8,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cz.kvalitacena.network.ExternalProductCandidate
 import cz.kvalitacena.network.GraphQlClient
 import cz.kvalitacena.network.MediaClient
 import cz.kvalitacena.network.ProductSummary
 import cz.kvalitacena.network.Receipt
 import cz.kvalitacena.network.ReceiptLine
 import cz.kvalitacena.network.Store
+import cz.kvalitacena.network.toSummary
+import cz.kvalitacena.ui.common.CodeQuery
 import cz.kvalitacena.ui.common.OsmState
 import cz.kvalitacena.ui.common.UiText
+import cz.kvalitacena.ui.common.classifyCodeQuery
 import cz.kvalitacena.ui.common.toUiText
 import cz.kvalitacena.ui.receipt.ReceiptOsmQuery
 import cz.kvalitacena.ui.receipt.receiptOsmQuery
@@ -116,6 +120,12 @@ class ReceiptDetailViewModel(
   var suggestionsLoading by mutableStateOf(false)
     private set
   var suggestionsError by mutableStateOf<UiText?>(null)
+    private set
+  /** Výsledek posledního hledání podle EANu; `null` u hledání podle názvu. */
+  var suggestionCodeLookup by mutableStateOf<CodeLookup?>(null)
+    private set
+  /** Dotaz je etiketa z váhy v obchodě — podle ní hledat nejde ([classifyCodeQuery]). */
+  var suggestionScaleCode by mutableStateOf(false)
     private set
   private var suggestionJob: Job? = null
 
@@ -368,6 +378,8 @@ class ReceiptDetailViewModel(
     suggestionQuery = ""
     suggestionItems = emptyList()
     suggestionsError = null
+    suggestionCodeLookup = null
+    suggestionScaleCode = false
     suggestionJob?.cancel()
     if (searching) loadSuggestions(line.id, null, debounce = false)
   }
@@ -434,14 +446,48 @@ class ReceiptDetailViewModel(
     loadSuggestions(line.id, query.ifBlank { null }, debounce = true)
   }
 
+  /** Kód naskenovaný tlačítkem u hledání (ROUTE_SCAN_CODE) — hledá se hned, bez debounce. */
+  fun onScannedCode(code: String) {
+    suggestionQuery = code.trim()
+    val line = suggestionLine ?: return
+    loadSuggestions(line.id, suggestionQuery.ifBlank { null }, debounce = false)
+  }
+
+  /**
+   * EAN pro formulář nového zboží — jen když dotaz je EAN a katalog ho nezná (u `EXISTING` se
+   * zboží vybírá, ne zakládá). Účtenka EAN nenese, takže má přednost před kódem z řádku.
+   */
+  fun codeForNewProduct(): String? =
+    suggestionCodeLookup?.takeIf { it.status != "EXISTING" }?.code
+
+  /**
+   * Dotaz, který je globální EAN, se hledá podle kódu (`productLookupByCode` — katalog, pak Open
+   * Food Facts), ne textem: kód sjednotí to, co každý obchod tiskne na účtenku jinak. Kód z váhy
+   * v obchodě se nehledá vůbec ([CodeQuery.ScaleCode]).
+   */
   private fun loadSuggestions(lineId: String, query: String?, debounce: Boolean) {
     suggestionJob?.cancel()
     suggestionJob = viewModelScope.launch {
       if (debounce) delay(SEARCH_DEBOUNCE_MS)
       suggestionsLoading = true
       suggestionsError = null
+      suggestionCodeLookup = null
+      suggestionScaleCode = false
       try {
-        suggestionItems = graphQlClient.receiptLineSuggestions(lineId, query)
+        when (val classified = classifyCodeQuery(query.orEmpty())) {
+          is CodeQuery.Ean -> {
+            val result = graphQlClient.productLookupByCode(classified.code)
+            suggestionItems = listOfNotNull(result.product?.takeIf { result.status == "EXISTING" }?.toSummary())
+            suggestionCodeLookup = CodeLookup(classified.code, result.status, result.candidate)
+          }
+          CodeQuery.ScaleCode -> {
+            suggestionItems = emptyList()
+            suggestionScaleCode = true
+          }
+          CodeQuery.Text -> suggestionItems = graphQlClient.receiptLineSuggestions(lineId, query)
+        }
+      } catch (e: CancellationException) {
+        throw e
       } catch (e: Exception) {
         suggestionsError = e.toUiText()
       } finally {
@@ -549,3 +595,6 @@ class ReceiptDetailViewModel(
     }
   }
 }
+
+/** Co o EANu z hledání u řádku ví katalog a Open Food Facts (`productLookupByCode`). */
+data class CodeLookup(val code: String, val status: String, val candidate: ExternalProductCandidate?)
