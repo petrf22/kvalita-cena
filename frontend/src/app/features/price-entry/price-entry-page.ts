@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import {
   TranslocoDirective,
@@ -100,6 +101,17 @@ export class PriceEntryPage {
   protected readonly loadingProduct = signal(false);
   /** Právě proběhl zápis ceny — nabídne "zapsat další" místo návratu na začátek. */
   protected readonly justSubmitted = signal(false);
+
+  constructor() {
+    // `/price?code=…` — z hledání zboží, které kód v katalogu nenašlo (search-page): rovnou
+    // hledání podle kódu, ať nabídne „Založit nové" s kódem předvyplněným ve formuláři.
+    const code = inject(ActivatedRoute).snapshot.queryParamMap.get('code')?.trim();
+    if (code) {
+      this.searchMode.set('code');
+      this.codeQuery.set(code);
+      this.searchByCode();
+    }
+  }
 
   /**
    * Nabídka pro vybraný obchod. S dotazem podobné položky, BEZ dotazu celá lokální nabídka té

@@ -19,5 +19,11 @@
   "unverified": "Unverified",
   "confirmations": "×{{count}} confirmations",
   "unknownPrice": "price unknown",
-  "externalImageNote": "Some thumbnails come from Open Food Facts (hover for the source)."
+  "externalImageNote": "Some thumbnails come from Open Food Facts (hover for the source).",
+  "scan": "Scan barcode",
+  "scaleCode": "This is an in-store scale code — it is valid in one chain only and carries the price or weight of the pack, so it cannot be searched. Try the product name.",
+  "codeFiltered": "A product with this code is in the catalogue, it just does not match the selected filters.",
+  "codeNotFound": "No product with code {{code}} is in the catalogue yet. Add it and enter the price.",
+  "codeOffCandidate": "Open Food Facts knows the product with code {{code}}, but it is not in the catalogue yet. Add it — the details will be prefilled.",
+  "addWithCode": "Add product with this code"
 }

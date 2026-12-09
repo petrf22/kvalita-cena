@@ -19,5 +19,11 @@
   "unverified": "Neoverené",
   "confirmations": "×{{count}} potvrdení",
   "unknownPrice": "cena neznáma",
-  "externalImageNote": "Niektoré miniatúry pochádzajú z Open Food Facts (zdroj nájdeš pri prejdení myšou)."
+  "externalImageNote": "Niektoré miniatúry pochádzajú z Open Food Facts (zdroj nájdeš pri prejdení myšou).",
+  "scan": "Naskenovať čiarový kód",
+  "scaleCode": "Toto je kód z váhy v obchode — platí len v jednom reťazci a nesie cenu alebo hmotnosť balenia, takže podľa neho hľadať nejde. Skús názov tovaru.",
+  "codeFiltered": "Tovar s týmto kódom v katalógu je, len nezodpovedá zvoleným filtrom.",
+  "codeNotFound": "Tovar s kódom {{code}} zatiaľ v katalógu nie je. Pridaj ho a zapíš cenu.",
+  "codeOffCandidate": "Tovar s kódom {{code}} pozná Open Food Facts, v katalógu zatiaľ nie je. Pridaj ho — údaje sa predvyplnia.",
+  "addWithCode": "Pridať tovar s týmto kódom"
 }

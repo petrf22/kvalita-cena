@@ -7,17 +7,24 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzEmptyModule } from 'ng-zorro-antd/empty';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzPaginationModule } from 'ng-zorro-antd/pagination';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzTreeSelectModule } from 'ng-zorro-antd/tree-select';
-import { ProductSearchItem, ProductSort, SearchFacets } from '../../models/catalog';
+import {
+  ProductLookupResult,
+  ProductSearchItem,
+  ProductSort,
+  SearchFacets,
+} from '../../models/catalog';
 import type { CategoriesQuery } from '../../models/generated/graphql';
 import { CountryService } from '../../services/country-service';
 import { INTL_TAGS, LanguageService } from '../../services/language-service';
 import { ProductService } from '../../services/product-service';
 import { buildCategoryTree, categoryBreadcrumb } from '../../shared/category-tree';
+import { CodeQuery, classifyCodeQuery } from '../../shared/code-query';
 import { PRODUCT_SORT_KEYS } from '../../shared/enum-labels';
 import { MoneyPipe } from '../../shared/money.pipe';
 import { ProductThumb, usesExternalImageFallback } from '../../shared/product-thumb';
@@ -25,6 +32,7 @@ import { QualityBadge } from '../../shared/quality-badge';
 import { ReceiptItemTag, isReceiptItem } from '../../shared/receipt-item-tag';
 import { RelativeDatePipe } from '../../shared/relative-date.pipe';
 import { storeLabel } from '../../shared/store-label';
+import { BarcodeScanner } from '../product-form/barcode-scanner';
 
 type CategoryOption = CategoriesQuery['categories'][number];
 
@@ -44,6 +52,8 @@ const SORT_ORDER = ['REPORT_COUNT', 'PRICE_ASC', 'QUALITY', 'LAST_REPORTED', 'NA
 @Component({
   selector: 'app-search-page',
   imports: [
+    BarcodeScanner,
+    NzModalModule,
     FormsModule,
     RouterLink,
     NzInputModule,
@@ -97,6 +107,12 @@ export class SearchPage {
   protected readonly totalCount = signal(0);
   protected readonly loading = signal(false);
   protected readonly hasSearched = signal(false);
+  /** Otevřený skener čárového kódu u vyhledávacího pole. */
+  protected readonly scanning = signal(false);
+  /** Jak se naposledy hledalo — EAN bez výsledku nabídne založení zboží s tím kódem. */
+  protected readonly searchedCode = signal<CodeQuery>({ kind: 'text' });
+  /** Co o EANu bez výsledku ví katalog a Open Food Facts (`productLookupByCode`). */
+  protected readonly codeLookup = signal<ProductLookupResult['status'] | null>(null);
   protected readonly facets = signal<SearchFacets>({ stores: [], cities: [] });
   protected readonly categories = signal<CategoryOption[]>([]);
 
@@ -169,12 +185,21 @@ export class SearchPage {
     this.runSearch();
   }
 
+  /** Naskenovaný kód jde rovnou do hledání (server čte číselný dotaz i jako GTIN). */
+  onScanned(code: string): void {
+    this.scanning.set(false);
+    this.query.set(code);
+    this.search();
+  }
+
   private runSearch(): void {
     const q = this.query().trim();
     if (!q) return;
 
     this.hasSearched.set(true);
     this.loading.set(true);
+    this.searchedCode.set(classifyCodeQuery(q));
+    this.codeLookup.set(null);
     this.productService
       .searchProducts({
         query: q,
@@ -191,6 +216,8 @@ export class SearchPage {
           this.items.set(result.items);
           this.totalCount.set(result.totalCount);
           this.loading.set(false);
+          const searched = this.searchedCode();
+          if (result.totalCount === 0 && searched.kind === 'ean') this.lookUpCode(searched.code);
         },
         error: () => {
           this.items.set([]);
@@ -198,6 +225,20 @@ export class SearchPage {
           this.loading.set(false);
         },
       });
+  }
+
+  /**
+   * EAN, který hledání nenašlo — hledání respektuje filtry, takže se zeptá ještě katalogu bez
+   * nich a Open Food Facts. `EXISTING` tu znamená „je, jen ne v tomhle filtru" a nabídka
+   * založení se neukáže.
+   */
+  private lookUpCode(code: string): void {
+    this.productService.lookupByCode(code).subscribe({
+      next: (result) => {
+        if (this.searchedCode().kind === 'ean') this.codeLookup.set(result.status);
+      },
+      error: () => this.codeLookup.set(null),
+    });
   }
 
   /** Klik na summary v mobilním rozbalení — desktopu se netýká, tam je summary skrytá CSS,
