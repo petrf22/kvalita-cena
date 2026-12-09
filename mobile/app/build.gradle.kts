@@ -32,7 +32,13 @@ val mapTileAttribution = (findProperty("KVALITACENA_MAP_TILE_ATTRIBUTION") as St
 
 android {
     namespace = "cz.kvalitacena"
-    compileSdk = 37
+    // Compose 1.13 (BOM 2026.11) vyžaduje kompilaci proti API 37.1 — minor API level jde
+    // nastavit jen novým DSL. targetSdk se tím nemění.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "cz.kvalitacena"
@@ -127,7 +133,7 @@ kotlin {
 }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2026.09.00"))
+    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
@@ -149,10 +155,10 @@ dependencies {
     // Services, což jde proti pravidlu jen svobodných knihoven (CLAUDE.md, "Konvence"). Skener
     // je schovaný za scanner/BarcodeScanner.kt, aby šla implementace vyměnit, kdyby čtení
     // poškozených kódů dělalo problémy.
-    implementation("androidx.camera:camera-core:1.6.1")
-    implementation("androidx.camera:camera-camera2:1.6.1")
-    implementation("androidx.camera:camera-lifecycle:1.6.1")
-    implementation("androidx.camera:camera-view:1.6.1")
+    implementation("androidx.camera:camera-core:1.7.0")
+    implementation("androidx.camera:camera-camera2:1.7.0")
+    implementation("androidx.camera:camera-lifecycle:1.7.0")
+    implementation("androidx.camera:camera-view:1.7.0")
     implementation("io.github.zxing-cpp:android:3.1.1")
 
     // Snímání účtenky (ui/receipt/capture/, docs/rozvoj.md „Sběr snímků na klientovi") —
@@ -191,7 +197,7 @@ dependencies {
     // Jen pro GraphQlSchemaContractTest — validace dotazů z GraphQlClient.kt proti schématu
     // backendu. MIT, stejná knihovna a řada, na které backend schéma provozuje (přes
     // spring-boot-starter-graphql); do APK se nedostane, je jen v testovací classpath.
-    testImplementation("com.graphql-java:graphql-java:25.1")
+    testImplementation("com.graphql-java:graphql-java:26.2")
 }
 
 // ---- Publikace: podepsaný a OVĚŘENÝ release (docs/vydani.md, "Podpisový klíč" a "Nahrávaný
