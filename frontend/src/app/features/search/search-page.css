@@ -30,7 +30,18 @@
 }
 
 .search-hint {
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--kc-text-muted);
+}
+
+.code-not-found {
+  display: grid;
+  justify-items: start;
+  gap: var(--kc-space-2);
+  padding: var(--kc-space-4) 0;
+}
+
+.code-not-found p {
+  margin: 0;
 }
 
 .search-result-row {

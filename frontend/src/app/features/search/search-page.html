@@ -11,6 +11,15 @@
       (ngModelChange)="query.set($event)"
       (keyup.enter)="search()"
     />
+    <button
+      nz-button
+      type="button"
+      [title]="t('search.scan')"
+      [attr.aria-label]="t('search.scan')"
+      (click)="scanning.set(true)"
+    >
+      <span nz-icon nzType="scan"></span>
+    </button>
     <button nz-button nzType="primary" [nzLoading]="loading()" (click)="search()">
       <span nz-icon nzType="search"></span>
       {{ t('search.search') }}
@@ -79,7 +88,36 @@
   </details>
 
   @if (hasSearched() && items().length === 0 && !loading()) {
-    <nz-empty [nzNotFoundContent]="t('search.notFound')" />
+    @if (searchedCode(); as searched) {
+      @if (searched.kind === 'scale') {
+        <p class="search-hint">{{ t('search.scaleCode') }}</p>
+      } @else if (searched.kind === 'ean' && codeLookup(); as status) {
+        @if (status === 'EXISTING') {
+          <nz-empty [nzNotFoundContent]="t('search.codeFiltered')" />
+        } @else {
+          <div class="code-not-found">
+            <p>
+              {{
+                t(status === 'OFF_CANDIDATE' ? 'search.codeOffCandidate' : 'search.codeNotFound', {
+                  code: searched.code,
+                })
+              }}
+            </p>
+            <a
+              nz-button
+              nzType="primary"
+              routerLink="/price"
+              [queryParams]="{ code: searched.code }"
+            >
+              <span nz-icon nzType="plus"></span>
+              {{ t('search.addWithCode') }}
+            </a>
+          </div>
+        }
+      } @else {
+        <nz-empty [nzNotFoundContent]="t('search.notFound')" />
+      }
+    }
   }
 
   @if (!hasSearched() && items().length === 0) {
@@ -233,4 +271,15 @@
       (nzPageIndexChange)="onPageIndexChange($event)"
     />
   }
+
+  <nz-modal
+    [nzVisible]="scanning()"
+    [nzTitle]="t('search.scan')"
+    [nzFooter]="null"
+    (nzOnCancel)="scanning.set(false)"
+  >
+    <ng-container *nzModalContent>
+      <app-barcode-scanner (detected)="onScanned($event)" (cancelled)="scanning.set(false)" />
+    </ng-container>
+  </nz-modal>
 </ng-container>

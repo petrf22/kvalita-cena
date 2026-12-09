@@ -19,5 +19,11 @@
   "unverified": "Niezweryfikowane",
   "confirmations": "×{{count}} potwierdzeń",
   "unknownPrice": "cena nieznana",
-  "externalImageNote": "Niektóre miniatury pochodzą z Open Food Facts (najedź myszką, aby zobaczyć źródło)."
+  "externalImageNote": "Niektóre miniatury pochodzą z Open Food Facts (najedź myszką, aby zobaczyć źródło).",
+  "scan": "Zeskanuj kod kreskowy",
+  "scaleCode": "To kod z wagi w sklepie — obowiązuje tylko w jednej sieci i zawiera cenę lub wagę opakowania, więc nie da się po nim szukać. Spróbuj nazwy produktu.",
+  "codeFiltered": "Produkt z tym kodem jest w katalogu, tylko nie pasuje do wybranych filtrów.",
+  "codeNotFound": "Produktu z kodem {{code}} nie ma jeszcze w katalogu. Dodaj go i wpisz cenę.",
+  "codeOffCandidate": "Open Food Facts zna produkt z kodem {{code}}, ale w katalogu jeszcze go nie ma. Dodaj go — dane zostaną wypełnione.",
+  "addWithCode": "Dodaj produkt z tym kodem"
 }
