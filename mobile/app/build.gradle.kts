@@ -32,7 +32,13 @@ val mapTileAttribution = (findProperty("KVALITACENA_MAP_TILE_ATTRIBUTION") as St
 
 android {
     namespace = "cz.kvalitacena"
-    compileSdk = 37
+    // Compose 1.13 (BOM 2026.11) vyžaduje kompilaci proti API 37.1 — minor API level jde
+    // nastavit jen novým DSL. targetSdk se tím nemění.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "cz.kvalitacena"
