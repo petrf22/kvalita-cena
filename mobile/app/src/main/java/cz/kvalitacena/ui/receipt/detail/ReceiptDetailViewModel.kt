@@ -454,11 +454,18 @@ class ReceiptDetailViewModel(
   }
 
   /**
-   * EAN pro formulář nového zboží — jen když dotaz je EAN a katalog ho nezná (u `EXISTING` se
-   * zboží vybírá, ne zakládá). Účtenka EAN nenese, takže má přednost před kódem z řádku.
+   * EAN pro formulář nového zboží — odvozený z AKTUÁLNÍHO dotazu, ne z posledního výsledku:
+   * „Založit" jde stisknout i během lookupu a debounce, kdy výsledek patří k předchozímu dotazu
+   * (nebo žádný není). Kód se nepropíše jen tehdy, když lookup pro právě tenhle kód potvrdil,
+   * že zboží v katalogu je (`EXISTING` se vybírá, ne zakládá). Než lookup doběhne, kód se
+   * propíše — formulář si existující zboží zjistí sám. Účtenka EAN nenese, takže má přednost
+   * před kódem z řádku.
    */
-  fun codeForNewProduct(): String? =
-    suggestionCodeLookup?.takeIf { it.status != "EXISTING" }?.code
+  fun codeForNewProduct(): String? {
+    val current = classifyCodeQuery(suggestionQuery) as? CodeQuery.Ean ?: return null
+    val lookup = suggestionCodeLookup
+    return if (lookup?.code == current.code && lookup.status == "EXISTING") null else current.code
+  }
 
   /**
    * Dotaz, který je globální EAN, se hledá podle kódu (`productLookupByCode` — katalog, pak Open

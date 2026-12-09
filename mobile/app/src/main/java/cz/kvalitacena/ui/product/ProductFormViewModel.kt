@@ -241,18 +241,19 @@ class ProductFormViewModel(
     private set
 
   /**
-   * Zboží, které má kód z konstruktoru (`barcode`) v katalogu už přiřazený
+   * Zboží, které má kód z konstruktoru (`barcode`) nebo naskenovaný kód v katalogu už přiřazený
    * (`productLookupByCode` → EXISTING). U skenu je to vzácnost (PriceEntryScreen by ho rovnou
    * ukázal), u řádku účtenky běžný případ: server páruje podle EANu jen s vybraným obchodem
    * a zboží mohlo mezitím přibýt. Založit nové zboží se stejným kódem server odmítne
    * (DUPLICATE_PRODUCT_CODE), proto ho formulář nabídne k použití — viz [existingForCode].
    */
   private var existingByCode by mutableStateOf<ProductSummary?>(null)
-  private val lookedUpCode: String? = barcode
+  /** Kód, ke kterému patří [existingByCode] — ukládá se spolu s výsledkem lookupu. */
+  private var lookedUpCode by mutableStateOf<String?>(null)
 
   /** [existingByCode], dokud pole kódu pořád obsahuje kód, pro který appka zboží našla. */
   val existingForCode: ProductSummary?
-    get() = existingByCode?.takeIf { lookedUpCode != null && sameCode(code, lookedUpCode) }
+    get() = existingByCode?.takeIf { lookedUpCode?.let { sameCode(code, it) } == true }
 
   /** Uživatel název už sám upravil — dorazivší OFF kandidát mu ho nesmí přepsat. */
   private var nameTouched = false
@@ -312,9 +313,14 @@ class ProductFormViewModel(
     viewModelScope.launch {
       try {
         val result = graphQlClient.productLookupByCode(code)
+        // Uživatel mezitím kód v poli přepsal — odpověď patří ke starému kódu.
+        if (!sameCode(this@ProductFormViewModel.code, code)) return@launch
         when {
           result.status == "OFF_CANDIDATE" && result.candidate != null -> applyOffCandidate(result.candidate)
-          result.status == "EXISTING" && result.product != null -> existingByCode = result.product.toSummary()
+          result.status == "EXISTING" && result.product != null -> {
+            existingByCode = result.product.toSummary()
+            lookedUpCode = code
+          }
         }
       } catch (e: Exception) {
         // Tichý no-op — viz komentář výš.
@@ -403,13 +409,18 @@ class ProductFormViewModel(
   }
 
   /** Předvyplní formulář z OFF kandidáta — nepřepisuje pole, která kandidát nemá (necháme
-   *  prázdné pro ruční vyplnění). Snímek pro submit() si uloží stranou do offDefaults. */
+   *  prázdné pro ruční vyplnění), ani to, co uživatel už vyplnil sám (sken kódu až do
+   *  rozepsaného formuláře, [onCodeScanned]). Snímek pro submit() si uloží stranou do
+   *  offDefaults. */
   private fun applyOffCandidate(candidate: ExternalProductCandidate) {
     offCandidate = candidate
     val defaults = offDefaultsFrom(candidate)
     offDefaults = defaults
     sourceNames = offNamesFrom(candidate)
-    otherNames = sourceNames
+    // Názvy v dalších jazycích, které uživatel vyplnil dřív, než naskenoval kód
+    // (onCodeScanned), mají přednost před OFF — OFF doplní jen prázdné jazyky. changedNames je
+    // pak pošle jako vlastní úpravu, OFF hodnoty zůstanou mimo core.product_name (ODbL).
+    otherNames = sourceNames + otherNames.filterValues { it.isNotBlank() }
     // Sekce ostatních jazyků se ZÁMĚRNĚ nerozbaluje sama, ani když OFF zná zboží jen
     // cizojazyčně — ten název je vidět v upozornění pod polem "Název" a rozbalená sekce by
     // místo toho ukázala hlavně prázdná pole jazyků, které nikdo nevyplní.
@@ -417,7 +428,8 @@ class ProductFormViewModel(
     // okurky 680g…"), ne ale před tím, co uživatel mezitím sám napsal. Bez názvu v jazyce appky
     // zůstane zkratka — cizojazyčný se sem nikdy nedosazuje (offDefaultsFrom).
     if (!nameTouched) defaults.name?.let { name = it }
-    defaults.brandName?.let { brandName = it }
+    // Ručně vyplněnou značku (formulář otevřený bez kódu, kód naskenovaný až potom) OFF nepřepíše.
+    if (brandName.isBlank()) defaults.brandName?.let { brandName = it }
     // Co uživatel mezitím zadal sám, OFF nepřepíše — stejně jako u názvu (nameTouched).
     if (!netContentTouched && defaults.netContentUom != null) {
       netContentValue = defaults.netContentValue?.let(::formatNetContentInput).orEmpty()

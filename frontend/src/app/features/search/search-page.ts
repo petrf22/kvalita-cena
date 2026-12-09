@@ -1,6 +1,7 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { TranslocoDirective, TranslocoPipe, provideTranslocoScope } from '@jsverse/transloco';
 import type { NzTreeNode } from 'ng-zorro-antd/core/tree';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -113,6 +114,7 @@ export class SearchPage {
   protected readonly searchedCode = signal<CodeQuery>({ kind: 'text' });
   /** Co o EANu bez výsledku ví katalog a Open Food Facts (`productLookupByCode`). */
   protected readonly codeLookup = signal<ProductLookupResult['status'] | null>(null);
+  private lookupRequest: Subscription | null = null;
   protected readonly facets = signal<SearchFacets>({ stores: [], cities: [] });
   protected readonly categories = signal<CategoryOption[]>([]);
 
@@ -141,9 +143,10 @@ export class SearchPage {
     const onDesktopQueryChange = (event: MediaQueryListEvent) =>
       this.isDesktopViewport.set(event.matches);
     desktopQuery.addEventListener('change', onDesktopQueryChange);
-    inject(DestroyRef).onDestroy(() =>
-      desktopQuery.removeEventListener('change', onDesktopQueryChange),
-    );
+    inject(DestroyRef).onDestroy(() => {
+      desktopQuery.removeEventListener('change', onDesktopQueryChange);
+      this.lookupRequest?.unsubscribe();
+    });
 
     // country jde vždy explicitně z CountryService (klient je autoritativní, docs/lokalizace.md)
     // — bez toho by appka spadla na app_user.country/Accept-Language na serveru, což by se
@@ -198,8 +201,10 @@ export class SearchPage {
 
     this.hasSearched.set(true);
     this.loading.set(true);
-    this.searchedCode.set(classifyCodeQuery(q));
+    const searched = classifyCodeQuery(q);
+    this.searchedCode.set(searched);
     this.codeLookup.set(null);
+    this.lookupRequest?.unsubscribe();
     this.productService
       .searchProducts({
         query: q,
@@ -216,8 +221,14 @@ export class SearchPage {
           this.items.set(result.items);
           this.totalCount.set(result.totalCount);
           this.loading.set(false);
-          const searched = this.searchedCode();
-          if (result.totalCount === 0 && searched.kind === 'ean') this.lookUpCode(searched.code);
+          // Kód z TOHOHLE hledání — a jen pokud je pořád aktuální (odpověď mohla přijít pozdě).
+          if (
+            result.totalCount === 0 &&
+            searched.kind === 'ean' &&
+            searched === this.searchedCode()
+          ) {
+            this.lookUpCode(searched.code);
+          }
         },
         error: () => {
           this.items.set([]);
@@ -233,11 +244,19 @@ export class SearchPage {
    * založení se neukáže.
    */
   private lookUpCode(code: string): void {
-    this.productService.lookupByCode(code).subscribe({
+    this.lookupRequest?.unsubscribe();
+    // Opožděná odpověď na předchozí kód nesmí přepsat stav aktuálního hledání.
+    const isCurrent = () => {
+      const searched = this.searchedCode();
+      return searched.kind === 'ean' && searched.code === code;
+    };
+    this.lookupRequest = this.productService.lookupByCode(code).subscribe({
       next: (result) => {
-        if (this.searchedCode().kind === 'ean') this.codeLookup.set(result.status);
+        if (isCurrent()) this.codeLookup.set(result.status);
       },
-      error: () => this.codeLookup.set(null),
+      error: () => {
+        if (isCurrent()) this.codeLookup.set(null);
+      },
     });
   }
 
