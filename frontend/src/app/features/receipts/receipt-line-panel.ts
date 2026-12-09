@@ -5,10 +5,10 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { ProductSummary, ReceiptLine } from '../../models/catalog';
 import { FormatService } from '../../services/format-service';
-import { NET_CONTENT_UOM_KEYS } from '../../shared/enum-labels';
 import { MoneyPipe } from '../../shared/money.pipe';
 import { ProductThumb } from '../../shared/product-thumb';
 import { ReceiptItemTag, isReceiptItem } from '../../shared/receipt-item-tag';
+import { OffCandidateLabelSource, offCandidateLabel } from './off-candidate-label';
 import { ReceiptLineMatch } from './receipt-line-match';
 import { isLineGuess, isLineOffSuggestion, lineGtin, lineRawLabel } from './receipt-status';
 
@@ -57,7 +57,8 @@ export class ReceiptLinePanel {
   readonly ignored = output<void>();
   readonly restored = output<void>();
   readonly picked = output<ProductSummary>();
-  readonly createNew = output<void>();
+  /** Založit nové zboží — s EANem z hledání (`app-receipt-line-match`), jinak `null`. */
+  readonly createNew = output<string | null>();
   readonly skipped = output<void>();
   readonly closed = output<void>();
 
@@ -67,24 +68,7 @@ export class ReceiptLinePanel {
   protected readonly lineGtin = lineGtin;
   protected readonly lineRawLabel = lineRawLabel;
 
-  protected offLabel(candidate: OffCandidate): string {
+  protected offLabel(candidate: OffCandidateLabelSource): string {
     return offCandidateLabel(candidate, this.format, this.transloco);
   }
-}
-
-type OffCandidate = NonNullable<ReceiptLine['offCandidate']>;
-
-/** Značka · název · gramáž z Open Food Facts u návrhu `OFF` (zboží zatím neexistuje). */
-export function offCandidateLabel(
-  candidate: OffCandidate,
-  format: FormatService,
-  transloco: TranslocoService,
-): string {
-  const netContent =
-    candidate.netContentValue != null && candidate.netContentUom
-      ? `${format.number(candidate.netContentValue)} ${transloco.translate(
-          NET_CONTENT_UOM_KEYS[candidate.netContentUom],
-        )}`
-      : null;
-  return [candidate.brandName, candidate.name, netContent].filter(Boolean).join(' · ');
 }

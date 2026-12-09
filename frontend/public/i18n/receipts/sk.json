@@ -104,14 +104,22 @@
     "zoomHint": "Kliknutím otvoríš obrázok v plnej veľkosti."
   },
   "match": {
-    "placeholder": "Hľadať tovar podľa názvu",
+    "placeholder": "Hľadať tovar podľa názvu alebo EAN",
     "hintLabel": "Návrhy podľa textu z bločku. Keď medzi nimi správny tovar nie je, napíš jeho názov.",
     "hintQuery": "Výsledky pre zadaný názov.",
     "offline": "Si offline — hľadať pôjde po pripojení.",
     "empty": "Nič podobné sme nenašli. Skús iný názov.",
     "emptyCreate": "Nič podobné sme nenašli. Skús iný názov alebo tovar založ.",
     "unconfirmed": "zatiaľ nepotvrdené",
-    "close": "Zavrieť"
+    "close": "Zavrieť",
+    "scan": "Naskenovať čiarový kód",
+    "hintCode": "Výsledok pre čiarový kód — podľa katalógu a Open Food Facts.",
+    "offCandidate": "Tovar s týmto kódom pozná Open Food Facts, v katalógu zatiaľ nie je. Založ ho — formulár sa predvyplní aj s kódom.",
+    "offCandidateNoStore": "Tovar s týmto kódom pozná Open Food Facts, v katalógu zatiaľ nie je. Založiť ho pôjde po potvrdení obchodu.",
+    "codeNotFound": "Kód {{code}} v katalógu nie je.",
+    "codeNotFoundCreate": "Kód {{code}} v katalógu nie je. Založ tovar — kód sa do formulára predvyplní.",
+    "offUnavailable": "Open Food Facts teraz neodpovedá, údaje o tovare doplň ručne.",
+    "scaleCode": "Toto je kód z váhy v obchode — platí len v jednom reťazci a nesie cenu alebo hmotnosť balenia, takže podľa neho hľadať nejde. Nájdi tovar podľa názvu."
   },
   "header": {
     "title": "Hlavička bločku",

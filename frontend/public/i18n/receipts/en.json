@@ -104,14 +104,22 @@
     "zoomHint": "Click to open the image in full size."
   },
   "match": {
-    "placeholder": "Search products by name",
+    "placeholder": "Search products by name or EAN",
     "hintLabel": "Suggestions based on the receipt text. If the right product is not among them, type its name.",
     "hintQuery": "Results for the name you typed.",
     "offline": "You are offline — searching will work once you reconnect.",
     "empty": "Nothing similar found. Try a different name.",
     "emptyCreate": "Nothing similar found. Try a different name, or add the product.",
     "unconfirmed": "not confirmed yet",
-    "close": "Close"
+    "close": "Close",
+    "scan": "Scan barcode",
+    "hintCode": "Result for the barcode — from the catalogue and Open Food Facts.",
+    "offCandidate": "Open Food Facts knows a product with this code, but it is not in the catalogue yet. Add it — the form will be prefilled, code included.",
+    "offCandidateNoStore": "Open Food Facts knows a product with this code, but it is not in the catalogue yet. You can add it once the store is confirmed.",
+    "codeNotFound": "Code {{code}} is not in the catalogue.",
+    "codeNotFoundCreate": "Code {{code}} is not in the catalogue. Add the product — the code will be prefilled in the form.",
+    "offUnavailable": "Open Food Facts is not responding right now, fill in the product details by hand.",
+    "scaleCode": "This is an in-store scale code — it is valid in one chain only and carries the price or weight of the pack, so it cannot be searched. Find the product by name."
   },
   "header": {
     "title": "Receipt header",

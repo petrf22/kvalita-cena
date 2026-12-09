@@ -102,7 +102,8 @@
                   <div class="suggested">
                     <p class="suggested-text">
                       {{ t('receipts.header.suggestedStore') }}
-                      <strong>{{ receipt.suggestedStore.name }}</strong>,
+                      <strong>{{ receipt.suggestedStore.name }}</strong
+                      >,
                       {{ receipt.suggestedStore.city }}
                     </p>
                     <div class="actions">
@@ -592,7 +593,7 @@
                                 [canCreate]="!!receipt.store"
                                 [busy]="busyLineId() === line.id"
                                 (picked)="pickProduct(line, $event)"
-                                (createNew)="openCreate(line)"
+                                (createNew)="openCreate(line, $event)"
                                 (closed)="matchingLineId.set(null)"
                               />
                             }
@@ -730,11 +731,13 @@
                 zkratky z pokladny.
               -->
               <p class="create-hint">
-                {{ lineGtin(line) ? t('receipts.create.hintWithCode') : t('receipts.create.hint') }}
+                {{
+                  createGtin(line) ? t('receipts.create.hintWithCode') : t('receipts.create.hint')
+                }}
               </p>
               <app-product-form
                 [initialName]="lineLabel(line)"
-                [barcode]="lineGtin(line)"
+                [barcode]="createGtin(line)"
                 [receiptLineId]="line.id"
                 [store]="receipt.store"
                 (created)="onProductCreated(line, $event)"
@@ -787,7 +790,7 @@
           (ignored)="panelIgnore(line)"
           (restored)="panelRestore(line)"
           (picked)="panelPick(line, $event)"
-          (createNew)="openCreate(line)"
+          (createNew)="openCreate(line, $event)"
           (skipped)="advance()"
           (closed)="closePanel()"
         />

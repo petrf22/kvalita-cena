@@ -82,7 +82,7 @@
         [canCreate]="canCreate()"
         [busy]="busy()"
         (picked)="picked.emit($event)"
-        (createNew)="createNew.emit()"
+        (createNew)="createNew.emit($event)"
         (closed)="closed.emit()"
       />
       <button nz-button nzType="text" type="button" [nzLoading]="busy()" (click)="ignored.emit()">
