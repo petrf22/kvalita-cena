@@ -139,12 +139,17 @@ export class ReceiptLineMatch {
   }
 
   /**
-   * EAN pro formulář nového zboží — jen když dotaz je EAN a katalog ho nezná (u `EXISTING` se
-   * zboží vybírá, ne zakládá). Kód z váhy ani text se nepropisují.
+   * EAN pro formulář nového zboží — odvozený z AKTUÁLNÍHO dotazu, ne z posledního výsledku:
+   * tlačítko „Založit" je aktivní i během lookupu a debounce, kdy výsledek ještě patří
+   * k předchozímu dotazu (nebo žádný není). Kód se nepropíše jen tehdy, když lookup pro právě
+   * tenhle kód potvrdil, že zboží v katalogu je (`EXISTING` se vybírá, ne zakládá). Než lookup
+   * doběhne, kód se propíše — formulář si existující zboží zjistí sám a nabídne ho.
    */
   protected createCode(): string | null {
+    const current = classifyCodeQuery(this.query());
+    if (current.kind !== 'ean') return null;
     const lookup = this.codeLookup();
-    return lookup && lookup.status !== 'EXISTING' ? lookup.code : null;
+    return lookup?.code === current.code && lookup.status === 'EXISTING' ? null : current.code;
   }
 
   protected offLabel(candidate: ExternalProductCandidate): string {
