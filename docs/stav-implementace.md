@@ -371,6 +371,14 @@ kód (nebo název u vstupu z detailu) přehodí do záložky Hledat přes
 `ui/common/NavigationResults.searchQuery` — výpis „Aktuální ceny po obchodech" pod naskenovaným
 zbožím totiž není omezený na město, jen na zemi.
 
+**Stav (2026-12-09):** obě hledání mají tlačítko skenu (web modal s `app-barcode-scanner`,
+mobil `ROUTE_SCAN_CODE`). Když EAN nic nenajde, web se zeptá `productLookupByCode` (hledání
+respektuje filtry, lookup ne — `EXISTING` pak znamená „mimo filtr") a nabídne „Přidat zboží
+s tímto kódem" → `/price?code=…` (`price-entry-page` rovnou hledá podle kódu); mobil otevře
+formulář zboží s předvyplněným kódem (`productFormRoute(barcode, writePrice = true)`), který si
+OFF i existující zboží zjistí sám. Mobilní formulář zboží po skenu kódu nově hledá v katalogu
+a OFF stejně jako web (`ProductFormViewModel.onCodeScanned`), dřív kód jen opsal do pole.
+
 ## Hledání podle kategorie
 
 `searchProducts` matchuje dotaz zároveň v názvu zboží a v číselníku kategorií (celý podstrom,
@@ -582,6 +590,19 @@ místo založení duplicity (zboží mohlo přibýt až po zpracování účtenk
 Za EAN se považuje jen `isGlobalGtin` (backend `GtinNormalization`, web `shared/gtin.ts`,
 mobil `ui/common/Gtin.kt`, všude stejné pravidlo): kontrolní číslice GS1 a žádný omezený
 oběh (2x, 02, 04, kupóny 05/98/99; u GTIN-14 prefix za indikátorem balení).
+
+**EAN z hledání u řádku (2026-12-09):** většina účtenek EAN netiskne a text se mezi obchody
+liší, uživatel ale zboží drží v ruce. Hledání u řádku (web `receipt-line-match`, mobil
+`ReceiptLineSheet` → `ProductSearch`) proto dotaz, který je globální EAN, nehledá textem přes
+`receiptLineSuggestions`, ale přes `productLookupByCode` (katalog, pak Open Food Facts). Kód
+jde naskenovat: na webu `app-barcode-scanner` (kamera prohlížeče, záložně fotka), na mobilu
+ikona v poli → `ROUTE_SCAN_CODE` → `NavigationResults.scannedCode`. Zboží z katalogu se vybere
+jako dnes (`matchReceiptLine`, `USER`); neznámý kód „Založit nové zboží" propíše do formuláře
+(web `openCreate(line, code)`, mobil `codeForNewProduct()`), kde má přednost před kódem z řádku
+a formulář si z OFF dotáhne zbytek. Kód se na řádek účtenky neukládá — `learnCode` dál
+připisuje jen GTIN z řádku, EAN zboží vzniká jeho založením. Rozhodnutí, co je EAN, kód z váhy
+a text, dělá `classifyCodeQuery` (web `shared/code-query.ts`, mobil `ui/common/CodeQuery.kt`);
+kód z váhy v obchodě se nehledá vůbec (`docs/rozvoj.md`, „Hledání podle kódu z váhy v obchodě").
 
 **Ověřeno end-to-end (2026-09-30)** na reálných účtenkách Albert a Billa (Billa 940×3430 px
 rozdělená na 5 dílů s překryvem): OCR → řádky se součtem na haléř → párování → cena s

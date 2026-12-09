@@ -87,6 +87,20 @@ zákaz cen jen pro členy nenašel. Zdroje: [MPO — Označování výrobků sle
 druhy ceny), uplatněné v `ReceiptReviewService.discountKind` a ve validaci ručního zápisu ceny.
 Seznam patří do konfigurace nebo do číselníku, ne natvrdo do kódu. Do té doby se nic nedělá.
 
+## Hledání podle kódu z váhy v obchodě (NÁPAD)
+
+**Zadání:** zboží vážené v obchodě (maso, sýr z pultu, pečivo) nese štítek z váhy s kódem,
+který vypadá jako EAN-13, ale má prefix s omezeným oběhem (20–29, případně 02/04). Hledání
+zboží (`classifyCodeQuery`, web `shared/code-query.ts`, mobil `ui/common/CodeQuery.kt`) ho
+zatím odmítne a pošle uživatele na hledání podle názvu.
+
+**Proč to není hned:** kód platí jen v řetězci, který ho vytiskl, a jeho část nese cenu nebo
+hmotnost konkrétního balení — dva balíčky téhož sýra mají jiný kód. Hledat by se muselo přes
+`core.product_code` s `code_type = STORE_INTERNAL` a `chain_id` (u účtenky je řetězec známý,
+`ProductCodeRepository.findStoreInternalProductId`), ale až po odříznutí proměnné části, jejíž
+formát (kolik číslic je číslo zboží, kolik cena/hmotnost) se liší podle řetězce. Pravidla
+formátu by patřila do konfigurace řetězce, ne natvrdo do kódu.
+
 ## Ceny předem z akčního letáku a časově omezená nabídka (ROZHODNOUT)
 
 **Zadání:** umožnit zadat akční ceny z letáku dopředu — leták obvykle platí týden (např. úterý
