@@ -30,6 +30,13 @@ import { ReceiptService } from '../../services/receipt-service';
 import { QUANTITY_UNIT_KEYS, RECEIPT_LINE_STATUS_KEYS } from '../../shared/enum-labels';
 import { translateError } from '../../shared/error-message';
 import { MoneyPipe } from '../../shared/money.pipe';
+import {
+  badgeFromNotices,
+  highNotices,
+  noticeAlertType,
+  noticeToneIcon,
+  receiptNoticeSummary,
+} from '../../shared/notice-display';
 import { ProductThumb, usesExternalImageFallback } from '../../shared/product-thumb';
 import { ReceiptItemTag, isReceiptItem } from '../../shared/receipt-item-tag';
 import { StorePicker } from '../../shared/store-picker';
@@ -38,6 +45,7 @@ import { loginRedirect, requiresLogin } from './receipt-auth';
 import { ReceiptImages } from './receipt-images';
 import { ReceiptLineMatch } from './receipt-line-match';
 import { ReceiptLineGroupHeader } from './receipt-line-group-header';
+import { ReceiptLineNotices } from './receipt-line-notices';
 import { offCandidateLabel } from './off-candidate-label';
 import { ReceiptLinePanel } from './receipt-line-panel';
 import {
@@ -123,6 +131,7 @@ type PageState = 'loading' | 'ready' | 'notFound' | 'error' | 'offline';
     ReceiptItemTag,
     ReceiptLineMatch,
     ReceiptLineGroupHeader,
+    ReceiptLineNotices,
     ReceiptLinePanel,
     StorePicker,
   ],
@@ -162,6 +171,10 @@ export class ReceiptDetailPage {
   protected readonly isPriceMissing = isLinePriceMissing;
   protected readonly isToVerify = isLineToVerify;
   protected readonly isReceiptItem = isReceiptItem;
+  /** Ikonka u miniatury řádku — z upozornění k tomuhle nákupu, ne z `product.noticeBadge`. */
+  protected readonly lineBadge = badgeFromNotices;
+  protected readonly noticeAlertType = noticeAlertType;
+  protected readonly noticeToneIcon = noticeToneIcon;
   protected readonly selectLabelKey = selectLabelKey;
   protected readonly skipReasonKey = skipReasonKey;
 
@@ -191,6 +204,10 @@ export class ReceiptDetailPage {
     return receipt != null && isProcessingDeadEnd(receipt);
   });
   protected readonly summary = computed(() => lineSummary(this.receipt()?.lines ?? []));
+  /** Kolik řádků má upozornění k tomuhle nákupu a nejzávažnější tón — banner nad řádky. */
+  protected readonly noticeSummary = computed(() =>
+    receiptNoticeSummary(this.receipt()?.lines ?? []),
+  );
   /** „Nakoupeno s kartou obchodu" — jen u účtenky se slevou a známým obchodem. */
   protected readonly showLoyaltyCard = computed(() => {
     const receipt = this.receipt();
@@ -245,8 +262,21 @@ export class ReceiptDetailPage {
 
   // --- skupiny a panel řádku (výchozí akce po kliknutí, krok průvodce)
   protected readonly groups = computed(() => groupedLines(this.receipt()?.lines ?? []));
-  /** Hotové a ignorované řádky jsou sbalené — zajímá to, co ještě potřebuje člověka. */
-  protected readonly expandedGroups = signal<ReadonlySet<LineGroup>>(new Set());
+  /**
+   * Hotové a ignorované řádky jsou sbalené — zajímá to, co ještě potřebuje člověka. Výjimka je
+   * skupina s řádkem staženým z prodeje (HIGH): ta je rozbalená sama, jinak by banner nad řádky
+   * posílal hledat upozornění za „Hotovo (n)". Množina drží skupiny, které uživatel přepnul
+   * proti výchozímu stavu.
+   */
+  protected readonly toggledGroups = signal<ReadonlySet<LineGroup>>(new Set());
+  private readonly groupsWithHighNotice = computed(
+    () =>
+      new Set(
+        this.groups()
+          .filter((entry) => entry.lines.some((line) => highNotices(line.notices).length > 0))
+          .map((entry) => entry.group),
+      ),
+  );
   protected readonly panelLineId = signal<string | null>(null);
   /** Panel ukazuje hledání zboží — u nespárovaného řádku hned, u návrhu po „Jiné zboží". */
   protected readonly panelSearching = signal(false);
@@ -494,11 +524,13 @@ export class ReceiptDetailPage {
   }
 
   protected isExpanded(group: LineGroup): boolean {
-    return !this.isCollapsible(group) || this.expandedGroups().has(group);
+    if (!this.isCollapsible(group)) return true;
+    const toggled = this.toggledGroups().has(group);
+    return this.groupsWithHighNotice().has(group) ? !toggled : toggled;
   }
 
   protected toggleGroup(group: LineGroup): void {
-    this.expandedGroups.update((current) => {
+    this.toggledGroups.update((current) => {
       const next = new Set(current);
       if (next.has(group)) next.delete(group);
       else next.add(group);

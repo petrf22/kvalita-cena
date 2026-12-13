@@ -10,7 +10,8 @@ import { ReceiptService } from './services/receipt-service';
 import { APP_VERSION } from './version';
 
 /**
- * Menu (Hledání / Zadat cenu / Účtenky / Nastavení / Účet; Účtenky jen pro přihlášené) — na
+ * Menu (Hledání / Zadat cenu / Upozornění / Účtenky / Nastavení / Účet; Účtenky jen pro
+ * přihlášené, Upozornění jen v širokém rozvržení) — na
  * mobilním prohlížeči se přes app.css přepne na spodní lištu, stejný princip jako bottom
  * navigation v mobile appce (mobile/.../ui/navigation/AppDestinations.kt). Přihlášení/odhlášení řeší features/login,
  * ne hlavička (dřív tam bylo tlačítko dvakrát — v hlavičce i na stránce).

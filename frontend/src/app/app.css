@@ -127,6 +127,11 @@
     margin-left: var(--kc-space-2);
   }
 
+  /* Položka jen pro široké rozvržení (Upozornění) — spodní lišta má místo nejvýš pro pět. */
+  .app-menu li.app-menu-wide-only {
+    display: none;
+  }
+
   .app-content {
     padding: var(--kc-space-4);
   }

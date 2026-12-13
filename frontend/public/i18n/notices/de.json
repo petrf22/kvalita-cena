@@ -1,0 +1,34 @@
+{
+  "title": "Hinweise zu Produkten",
+  "intro": "Rückrufe, Behördenbefunde, Ergebnisse von Vergleichstests und Qualitätsauszeichnungen. Jeden Hinweis hat ein Moderator anhand der angegebenen Quelle veröffentlicht; er gilt nur für einen festgelegten Zeitraum.",
+  "loading": "Hinweise werden geladen…",
+  "filter": {
+    "sentimentLabel": "Art des Hinweises nach Tendenz",
+    "all": "Alle",
+    "kindLabel": "Art des Hinweises",
+    "allKinds": "Alle Arten"
+  },
+  "count": "{count, plural, one {# aktiver Hinweis} other {# aktive Hinweise}}",
+  "published": "Veröffentlicht am {{date}}",
+  "productsLabel": "Produkte, die der Hinweis betrifft",
+  "moreProducts": "und {count, plural, one {# weiteres Produkt} other {# weitere Produkte}}",
+  "chains": "Betrifft Filialen von {{chains}}",
+  "showMore": "Alles anzeigen",
+  "showLess": "Einklappen",
+  "footnote": "Der Text ist eine eigene Zusammenfassung des Moderators — maßgeblich ist immer die angegebene Quelle. Hinweise betreffen Produkte oder Filialen, nie Personen.",
+  "offlineTitle": "Du bist offline",
+  "offlineText": "Die Hinweise werden geladen, sobald die Verbindung wieder da ist.",
+  "offlineStale": "Du bist offline — die Liste ist möglicherweise nicht aktuell.",
+  "loadFailed": "Hinweise konnten nicht geladen werden",
+  "retry": "Erneut versuchen",
+  "empty": {
+    "title": "Keine aktiven Hinweise",
+    "text": "Derzeit hat kein Produkt einen veröffentlichten Hinweis. Sobald ein Moderator einen Rückruf oder eine Auszeichnung veröffentlicht, siehst du sie hier und beim Produkt in der Suche und auf Kassenbons.",
+    "search": "Produkte suchen"
+  },
+  "emptyFiltered": {
+    "title": "Für diesen Filter gibt es nichts",
+    "text": "Zur gewählten Art gibt es gerade keinen aktiven Hinweis. Wähle eine andere Art oder zeige alle an.",
+    "reset": "Alle Hinweise anzeigen"
+  }
+}

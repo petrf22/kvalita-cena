@@ -95,6 +95,7 @@
                 [name]="item.name"
                 [photos]="item.photos"
                 [externalImage]="item.externalImage"
+                [noticeBadge]="item.noticeBadge"
               />
               <span>
                 {{ item.name }}
@@ -150,6 +151,12 @@
   }
 
   @if (selectedProduct(); as product) {
+    <!-- Stažení z prodeje (HIGH) u zboží vybraného kódem i názvem — před cenou, ne na detailu. -->
+    <app-notice-recall-alert
+      [productId]="product.id"
+      [productName]="product.name"
+      [notices]="product.notices"
+    />
     <app-product-preview
       [name]="product.name"
       [photos]="product.photos"

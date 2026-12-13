@@ -21,6 +21,7 @@
   "nav": {
     "search": "Wyszukiwanie",
     "price": "Dodaj cenę",
+    "notices": "Ostrzeżenia",
     "receipts": "Paragony",
     "receiptsUnseen": "Paragony, {count, plural, one {# z nowościami} few {# z nowościami} many {# z nowościami} other {# z nowościami}}",
     "settings": "Ustawienia",
@@ -300,5 +301,27 @@
   "receiptItem": {
     "tag": "Z paragonu",
     "hint": "Produkt powstał z niepowiązanej pozycji paragonu. Nazwa, cena, sklep i czas zakupu pochodzą z paragonu — marka, gramatura ani kod kreskowy nie są zweryfikowane."
+  },
+  "notice": {
+    "badge": {
+      "danger": "Wycofane ze sprzedaży",
+      "warning": "Ostrzeżenie",
+      "positive": "Wyróżnienie"
+    },
+    "highAdvice": "Według źródła nie jedz ani nie używaj tego produktu i zwróć go do sklepu.",
+    "textLang": "Język tekstu: {{language}}",
+    "scope": {
+      "lot": "Dotyczy partii lub daty minimalnej trwałości: {{lot}}",
+      "lotInChain": "Dotyczy partii lub daty minimalnej trwałości {{lot}}, tylko w sklepach {{chain}}",
+      "chain": "Dotyczy tylko sklepów {{chain}}"
+    },
+    "validUntil": "Ważne do {{date}}",
+    "sourceLabel": "Źródło:",
+    "sourceLinkLabel": "Źródło {{source}} (otworzy się w nowym oknie)",
+    "publishedBy": "Ostrzeżenie opublikował moderator {{date}} na podstawie podanego źródła.",
+    "recallAlert": {
+      "title": "Wycofane ze sprzedaży: {{name}}",
+      "detail": "Szczegóły produktu i ostrzeżenia"
+    }
   }
 }

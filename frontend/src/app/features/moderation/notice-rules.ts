@@ -14,6 +14,12 @@ import {
   type NetContentUom,
 } from '../../models/generated/enums';
 import type { NoticeInput } from '../../models/generated/graphql';
+import {
+  NOTICE_KIND_GROUPS,
+  NOTICE_KIND_SENTIMENT,
+  isHttpUrl,
+  sourceHost,
+} from '../../shared/notice-display';
 
 /**
  * Čistá logika editoru upozornění ke zboží (docs/upozorneni.md, „Moderace") — bez Angularu,
@@ -26,30 +32,8 @@ import type { NoticeInput } from '../../models/generated/graphql';
 export const NOTICE_TITLE_MAX = 120;
 export const NOTICE_BODY_MAX = 800;
 
-/**
- * Sentiment je určený druhem (docs/upozorneni.md, „Druhy a sentiment"; server
- * `NoticeKind.sentiment()`). Klient ho potřebuje dřív, než upozornění uloží — barva štítku
- * a skupina v nabídce druhu se mění hned při výběru.
- */
-export const NOTICE_KIND_SENTIMENT: Record<NoticeKind, NoticeSentiment> = {
-  [NoticeKind.Recall]: NoticeSentiment.Negative,
-  [NoticeKind.AuthorityFinding]: NoticeSentiment.Negative,
-  [NoticeKind.TestNegative]: NoticeSentiment.Negative,
-  [NoticeKind.TestPositive]: NoticeSentiment.Positive,
-  [NoticeKind.Award]: NoticeSentiment.Positive,
-};
-
-/** Nabídka druhu po skupinách podle sentimentu — negativní nahoře, chodí jich víc. */
-export const NOTICE_KIND_GROUPS: readonly {
-  sentiment: NoticeSentiment;
-  kinds: readonly NoticeKind[];
-}[] = [
-  {
-    sentiment: NoticeSentiment.Negative,
-    kinds: [NoticeKind.Recall, NoticeKind.AuthorityFinding, NoticeKind.TestNegative],
-  },
-  { sentiment: NoticeSentiment.Positive, kinds: [NoticeKind.TestPositive, NoticeKind.Award] },
-];
+// Sentiment podle druhu a nabídka druhů po skupinách — sdílené s veřejným seznamem `/notices`.
+export { NOTICE_KIND_GROUPS, NOTICE_KIND_SENTIMENT };
 
 /** Pořadí přepínače stavu ve frontě — výchozí jsou návrhy (to, co čeká na moderátora). */
 export const NOTICE_STATUS_FILTERS: readonly NoticeStatus[] = [
@@ -243,23 +227,8 @@ export function linkProblems(links: readonly NoticeLinkDraft[]): {
   return { incomplete, duplicate };
 }
 
-/** Odkaz na zdroj — jen http/https, stejné pravidlo jako `ProductNoticeService.isHttpUrl`. */
-export function isHttpUrl(value: string | null | undefined): boolean {
-  const trimmed = value?.trim();
-  if (!trimmed) return false;
-  try {
-    const url = new URL(trimmed);
-    return (url.protocol === 'http:' || url.protocol === 'https:') && url.hostname !== '';
-  } catch {
-    return false;
-  }
-}
-
-/** Hostitel odkazu bez `www.` — popisek zdroje ve frontě, když chybí jeho název. */
-export function sourceHost(value: string | null | undefined): string | null {
-  if (!isHttpUrl(value)) return null;
-  return new URL(value!.trim()).hostname.replace(/^www\./, '');
-}
+// Zdroj upozornění čte i veřejné zobrazení (shared/notice-display.ts) — jedno pravidlo pro obě.
+export { isHttpUrl, sourceHost };
 
 /**
  * EAN pro zobrazení — server drží GTIN-14 doplněný nulami zleva, na obalu i ve zdrojích

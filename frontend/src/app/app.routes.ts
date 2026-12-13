@@ -61,6 +61,11 @@ export const routes: Routes = [
       import('./features/receipts/receipt-detail-page').then((m) => m.ReceiptDetailPage),
   },
   {
+    // Veřejný seznam upozornění ke zboží (docs/upozorneni.md, fáze 3) — bez přihlášení.
+    path: 'notices',
+    loadComponent: () => import('./features/notices/notices-page').then((m) => m.NoticesPage),
+  },
+  {
     path: 'about',
     loadComponent: () => import('./features/about/about-page').then((m) => m.AboutPage),
   },
@@ -100,5 +105,6 @@ export const routes: Routes = [
   { path: 'moderace', redirectTo: 'moderation' },
   { path: 'zpetna-vazba', redirectTo: 'feedback' },
   { path: 'uctenky', redirectTo: 'receipts' },
+  { path: 'upozorneni', redirectTo: 'notices' },
   { path: '**', redirectTo: '' },
 ];

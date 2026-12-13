@@ -21,6 +21,7 @@
   "nav": {
     "search": "Hľadanie",
     "price": "Zadať cenu",
+    "notices": "Upozornenia",
     "receipts": "Bločky",
     "receiptsUnseen": "Bločky, {count, plural, one {# s novinkou} few {# s novinkou} other {# s novinkou}}",
     "settings": "Nastavenia",
@@ -300,5 +301,27 @@
   "receiptItem": {
     "tag": "Z bločku",
     "hint": "Tovar vznikol z nespárovanej položky bločku. Názov, cena, obchod a čas nákupu sú z bločku — značka, gramáž ani čiarový kód overené nie sú."
+  },
+  "notice": {
+    "badge": {
+      "danger": "Stiahnuté z predaja",
+      "warning": "Upozornenie",
+      "positive": "Ocenenie"
+    },
+    "highAdvice": "Podľa zdroja tovar nejedz ani nepoužívaj a vráť ho do predajne.",
+    "textLang": "Jazyk textu: {{language}}",
+    "scope": {
+      "lot": "Týka sa šarže alebo dátumu trvanlivosti: {{lot}}",
+      "lotInChain": "Týka sa šarže alebo dátumu trvanlivosti {{lot}}, len v predajniach {{chain}}",
+      "chain": "Týka sa len predajní {{chain}}"
+    },
+    "validUntil": "Platí do {{date}}",
+    "sourceLabel": "Zdroj:",
+    "sourceLinkLabel": "Zdroj {{source}} (otvorí sa v novom okne)",
+    "publishedBy": "Upozornenie zverejnil moderátor {{date}} podľa uvedeného zdroja.",
+    "recallAlert": {
+      "title": "Stiahnuté z predaja: {{name}}",
+      "detail": "Podrobnosti o tovare a upozornení"
+    }
   }
 }

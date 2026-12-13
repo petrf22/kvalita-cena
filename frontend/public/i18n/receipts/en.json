@@ -251,5 +251,13 @@
     "no": "Without card",
     "unset": "Not set yet — discounts are recorded according to what the app read from the receipt.",
     "hint": "With the card, discounts are recorded as club prices, without it as promotional ones. Only this choice for this receipt goes to the server; it is remembered in this browser for your next purchases in this store."
+  },
+  "notices": {
+    "banner": "{count, plural, one {# item on this receipt has a notice} other {# items on this receipt have notices}}",
+    "bannerPositive": "{count, plural, one {# item on this receipt has an award} other {# items on this receipt have awards}}",
+    "bannerHigh": "Some products from this purchase have been recalled. Check the batch on the packaging against the notice next to the line.",
+    "bannerText": "These notices apply to this purchase — by purchase date and store. Details are next to the lines.",
+    "detail": "Product details",
+    "count": "{count, plural, one {# notice} other {# notices}}"
   }
 }

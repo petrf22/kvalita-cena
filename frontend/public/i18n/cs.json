@@ -21,6 +21,7 @@
   "nav": {
     "search": "Hledání",
     "price": "Zadat cenu",
+    "notices": "Upozornění",
     "receipts": "Účtenky",
     "receiptsUnseen": "Účtenky, {count, plural, one {# s novinkou} few {# s novinkou} other {# s novinkou}}",
     "settings": "Nastavení",
@@ -300,5 +301,27 @@
   "receiptItem": {
     "tag": "Z účtenky",
     "hint": "Zboží vzniklo z nespárované položky účtenky. Název, cena, obchod a čas nákupu jsou z účtenky — značka, gramáž ani čárový kód ověřené nejsou."
+  },
+  "notice": {
+    "badge": {
+      "danger": "Staženo z prodeje",
+      "warning": "Upozornění",
+      "positive": "Ocenění"
+    },
+    "highAdvice": "Podle zdroje zboží nejez ani nepoužívej a vrať ho do prodejny.",
+    "textLang": "Jazyk textu: {{language}}",
+    "scope": {
+      "lot": "Týká se šarže nebo data trvanlivosti: {{lot}}",
+      "lotInChain": "Týká se šarže nebo data trvanlivosti {{lot}}, jen v prodejnách {{chain}}",
+      "chain": "Týká se jen prodejen {{chain}}"
+    },
+    "validUntil": "Platí do {{date}}",
+    "sourceLabel": "Zdroj:",
+    "sourceLinkLabel": "Zdroj {{source}} (otevře se v novém okně)",
+    "publishedBy": "Upozornění zveřejnil moderátor {{date}} podle uvedeného zdroje.",
+    "recallAlert": {
+      "title": "Staženo z prodeje: {{name}}",
+      "detail": "Podrobnosti o zboží a upozornění"
+    }
   }
 }

@@ -1,0 +1,34 @@
+{
+  "title": "Upozornění ke zboží",
+  "intro": "Stažení z prodeje, nálezy úřadů, výsledky srovnávacích testů a ocenění kvality. Každé upozornění zveřejnil moderátor podle uvedeného zdroje a platí jen po stanovenou dobu.",
+  "loading": "Načítám upozornění…",
+  "filter": {
+    "sentimentLabel": "Druh upozornění podle vyznění",
+    "all": "Všechna",
+    "kindLabel": "Druh upozornění",
+    "allKinds": "Všechny druhy"
+  },
+  "count": "{count, plural, one {# aktivní upozornění} few {# aktivní upozornění} other {# aktivních upozornění}}",
+  "published": "Zveřejněno {{date}}",
+  "productsLabel": "Zboží, kterého se upozornění týká",
+  "moreProducts": "a {count, plural, one {# další zboží} few {# další zboží} other {# dalšího zboží}}",
+  "chains": "Týká se prodejen {{chains}}",
+  "showMore": "Zobrazit celé",
+  "showLess": "Sbalit",
+  "footnote": "Text upozornění je vlastní shrnutí moderátora — rozhodující je vždy uvedený zdroj. Upozornění se týká zboží nebo prodejen, nikdy lidí.",
+  "offlineTitle": "Jsi offline",
+  "offlineText": "Upozornění se načtou, jakmile bude připojení zpátky.",
+  "offlineStale": "Jsi offline — seznam nemusí odpovídat aktuálnímu stavu.",
+  "loadFailed": "Upozornění se nepodařilo načíst",
+  "retry": "Zkusit znovu",
+  "empty": {
+    "title": "Žádné aktivní upozornění",
+    "text": "Teď žádné zboží nemá zveřejněné upozornění. Jakmile moderátor zveřejní stažení z prodeje nebo ocenění, uvidíš ho tady i u zboží v hledání a na účtence.",
+    "search": "Hledat zboží"
+  },
+  "emptyFiltered": {
+    "title": "Pro tenhle filtr nic není",
+    "text": "S vybraným druhem teď není aktivní žádné upozornění. Zkus jiný druh, nebo zobraz všechna.",
+    "reset": "Zobrazit všechna upozornění"
+  }
+}

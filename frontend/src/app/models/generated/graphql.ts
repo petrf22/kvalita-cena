@@ -577,19 +577,21 @@ export type ConvertedPriceFieldsFragment = { amount: number, currency: string, r
 
 export type PriceCurrentFieldsFragment = { priceKind: PriceKind, unitPrice: number | null, priceAmount: number | null, currency: string, nObs: number, nEff: number, lastObservedAt: string | null, confidence: Confidence, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null };
 
-export type ProductFieldsFragment = { id: string, name: string, nameLang: string | null, catalogSource: CatalogDataSource, catalogAttribution: string | null, unitBase: UnitBase, netContentValue: number | null, netContentUom: NetContentUom | null, netContentBase: number, piecesInPack: number | null, isVariableWeight: boolean, status: ProductStatus, isGeneric: boolean, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, externalImage: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, prices: Array<{ priceKind: PriceKind, unitPrice: number | null, priceAmount: number | null, currency: string, nObs: number, nEff: number, lastObservedAt: string | null, confidence: Confidence, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }> };
+export type ProductNoticeFieldsFragment = { id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> };
 
-export type ProductDetailFieldsFragment = { gtin: string | null, myQualityRating: number | null, reviewCount: number, myReviewText: string | null, id: string, name: string, nameLang: string | null, catalogSource: CatalogDataSource, catalogAttribution: string | null, unitBase: UnitBase, netContentValue: number | null, netContentUom: NetContentUom | null, netContentBase: number, piecesInPack: number | null, isVariableWeight: boolean, status: ProductStatus, isGeneric: boolean, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, names: Array<{ lang: string | null, name: string, source: CatalogDataSource, editedByMe: boolean }>, externalImages: Array<{ url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string }>, stats: { observationCount: number, storeCount: number, lastObservedAt: string | null, bestPrice: number | null, bestUnitPrice: number | null, bestPriceCurrency: string | null, bestPriceConverted: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null }, quality: { average: number | null, count: number }, externalLinks: Array<{ kind: ExternalLinkKind, label: string, url: string, attribution: string }>, myPrices: Array<{ priceKind: PriceKind, priceAmount: number, unitPrice: number | null, currency: string, observedAt: string, promoValidFrom: string | null, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }>, photos: Array<{ id: string, url: string, thumbnailUrl: string, width: number, height: number, caption: string | null, mine: boolean, hidden: boolean, attribution: string, kind: PhotoKind, lang: string | null }>, storeLabels: Array<{ label: string, chainName: string | null, storeName: string | null, lastSeenAt: string }>, externalImage: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, prices: Array<{ priceKind: PriceKind, unitPrice: number | null, priceAmount: number | null, currency: string, nObs: number, nEff: number, lastObservedAt: string | null, confidence: Confidence, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }> };
+export type ProductFieldsFragment = { id: string, name: string, nameLang: string | null, catalogSource: CatalogDataSource, catalogAttribution: string | null, unitBase: UnitBase, netContentValue: number | null, netContentUom: NetContentUom | null, netContentBase: number, piecesInPack: number | null, isVariableWeight: boolean, status: ProductStatus, isGeneric: boolean, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, externalImage: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null, prices: Array<{ priceKind: PriceKind, unitPrice: number | null, priceAmount: number | null, currency: string, nObs: number, nEff: number, lastObservedAt: string | null, confidence: Confidence, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }> };
 
-export type ProductSummaryFieldsFragment = { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null };
+export type ProductDetailFieldsFragment = { gtin: string | null, myQualityRating: number | null, reviewCount: number, myReviewText: string | null, id: string, name: string, nameLang: string | null, catalogSource: CatalogDataSource, catalogAttribution: string | null, unitBase: UnitBase, netContentValue: number | null, netContentUom: NetContentUom | null, netContentBase: number, piecesInPack: number | null, isVariableWeight: boolean, status: ProductStatus, isGeneric: boolean, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, names: Array<{ lang: string | null, name: string, source: CatalogDataSource, editedByMe: boolean }>, externalImages: Array<{ url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string }>, stats: { observationCount: number, storeCount: number, lastObservedAt: string | null, bestPrice: number | null, bestUnitPrice: number | null, bestPriceCurrency: string | null, bestPriceConverted: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null }, quality: { average: number | null, count: number }, externalLinks: Array<{ kind: ExternalLinkKind, label: string, url: string, attribution: string }>, myPrices: Array<{ priceKind: PriceKind, priceAmount: number, unitPrice: number | null, currency: string, observedAt: string, promoValidFrom: string | null, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }>, photos: Array<{ id: string, url: string, thumbnailUrl: string, width: number, height: number, caption: string | null, mine: boolean, hidden: boolean, attribution: string, kind: PhotoKind, lang: string | null }>, storeLabels: Array<{ label: string, chainName: string | null, storeName: string | null, lastSeenAt: string }>, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }>, externalImage: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null, prices: Array<{ priceKind: PriceKind, unitPrice: number | null, priceAmount: number | null, currency: string, nObs: number, nEff: number, lastObservedAt: string | null, confidence: Confidence, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }> };
+
+export type ProductSummaryFieldsFragment = { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null };
 
 export type PublicationStatusFieldsFragment = { state: PublicationState, confirmationsReceived: number | null, confirmationsRequired: number | null, verified: boolean };
 
 export type ProductReviewFieldsFragment = { id: string, stars: number, text: string, authorPublicUid: string, authorName: string, createdAt: string, updatedAt: string | null, mine: boolean };
 
-export type SearchItemFieldsFragment = { observationCount: number, bestPrice: number | null, bestUnitPrice: number | null, currency: string | null, bestPriceObservations: number | null, lastObservedAt: string | null, qualityAverage: number | null, qualityCount: number, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null }, converted: { amount: number, currency: string, rateDate: string } | null, convertedUnit: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null };
+export type SearchItemFieldsFragment = { observationCount: number, bestPrice: number | null, bestUnitPrice: number | null, currency: string | null, bestPriceObservations: number | null, lastObservedAt: string | null, qualityAverage: number | null, qualityCount: number, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null }, converted: { amount: number, currency: string, rateDate: string } | null, convertedUnit: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null };
 
-export type ModerationNoticeFieldsFragment = { id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, status: NoticeStatus, origin: NoticeOrigin, title: string, body: string, sourceUrl: string | null, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, moderatorNote: string | null, createdAt: string, updatedAt: string, publishedAt: string | null, withdrawnAt: string | null, withdrawReason: string | null, links: Array<{ id: string, status: NoticeLinkStatus, confidence: number | null, reason: string | null, lotText: string | null, chain: { id: string, name: string, chainType: ChainType } | null, product: { gtin: string | null, netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> };
+export type ModerationNoticeFieldsFragment = { id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, status: NoticeStatus, origin: NoticeOrigin, title: string, body: string, sourceUrl: string | null, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, moderatorNote: string | null, createdAt: string, updatedAt: string, publishedAt: string | null, withdrawnAt: string | null, withdrawReason: string | null, links: Array<{ id: string, status: NoticeLinkStatus, confidence: number | null, reason: string | null, lotText: string | null, chain: { id: string, name: string, chainType: ChainType } | null, product: { gtin: string | null, netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null }> };
 
 export type UpdatePhotoMutationVariables = Exact<{
   id: string;
@@ -624,7 +626,7 @@ export type FlaggedRecordsQueryVariables = Exact<{
 }>;
 
 
-export type FlaggedRecordsQuery = { flaggedRecords: { totalCount: number, items: Array<{ recordType: RecordType, recordId: string, flagCount: number, firstFlaggedAt: string, lastFlaggedAt: string, reasons: Array<string>, hidden: boolean, authorPublicUid: string | null, authorHandle: string | null, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photo: { id: string, url: string, thumbnailUrl: string, width: number, height: number, caption: string | null, mine: boolean, hidden: boolean, attribution: string, kind: PhotoKind, lang: string | null } | null }> } };
+export type FlaggedRecordsQuery = { flaggedRecords: { totalCount: number, items: Array<{ recordType: RecordType, recordId: string, flagCount: number, firstFlaggedAt: string, lastFlaggedAt: string, reasons: Array<string>, hidden: boolean, authorPublicUid: string | null, authorHandle: string | null, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photo: { id: string, url: string, thumbnailUrl: string, width: number, height: number, caption: string | null, mine: boolean, hidden: boolean, attribution: string, kind: PhotoKind, lang: string | null } | null }> } };
 
 export type ResolveFlagsMutationVariables = Exact<{
   recordType: RecordType;
@@ -641,7 +643,7 @@ export type DuplicateCandidatesQueryVariables = Exact<{
 }>;
 
 
-export type DuplicateCandidatesQuery = { duplicateCandidates: { totalCount: number, items: Array<{ score: number, left: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null }, right: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } }> } };
+export type DuplicateCandidatesQuery = { duplicateCandidates: { totalCount: number, items: Array<{ score: number, left: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null }, right: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } }> } };
 
 export type RenameGenericProductMutationVariables = Exact<{
   productId: string;
@@ -649,7 +651,7 @@ export type RenameGenericProductMutationVariables = Exact<{
 }>;
 
 
-export type RenameGenericProductMutation = { renameGenericProduct: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } };
+export type RenameGenericProductMutation = { renameGenericProduct: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } };
 
 export type MergeProductsMutationVariables = Exact<{
   sourceId: string;
@@ -657,7 +659,7 @@ export type MergeProductsMutationVariables = Exact<{
 }>;
 
 
-export type MergeProductsMutation = { mergeProducts: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } };
+export type MergeProductsMutation = { mergeProducts: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } };
 
 export type ModerationObservationsQueryVariables = Exact<{
   productId?: string | null | undefined;
@@ -667,7 +669,7 @@ export type ModerationObservationsQueryVariables = Exact<{
 }>;
 
 
-export type ModerationObservationsQuery = { moderationObservations: { totalCount: number, items: Array<{ authorPublicUid: string | null, authorHandle: string | null, productPublication: { state: PublicationState, confirmationsReceived: number | null, confirmationsRequired: number | null, verified: boolean }, observation: { id: string, priceAmount: number, currency: string, priceKind: PriceKind, unitPrice: number | null, observedAt: string, status: ObservationStatus, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null }, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } } }> } };
+export type ModerationObservationsQuery = { moderationObservations: { totalCount: number, items: Array<{ authorPublicUid: string | null, authorHandle: string | null, productPublication: { state: PublicationState, confirmationsReceived: number | null, confirmationsRequired: number | null, verified: boolean }, observation: { id: string, priceAmount: number, currency: string, priceKind: PriceKind, unitPrice: number | null, observedAt: string, status: ObservationStatus, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null }, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } } }> } };
 
 export type SetObservationRejectedMutationVariables = Exact<{
   id: string;
@@ -721,7 +723,7 @@ export type ModerationNoticesQueryVariables = Exact<{
 }>;
 
 
-export type ModerationNoticesQuery = { moderationNotices: { totalCount: number, items: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, status: NoticeStatus, origin: NoticeOrigin, title: string, body: string, sourceUrl: string | null, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, moderatorNote: string | null, createdAt: string, updatedAt: string, publishedAt: string | null, withdrawnAt: string | null, withdrawReason: string | null, links: Array<{ id: string, status: NoticeLinkStatus, confidence: number | null, reason: string | null, lotText: string | null, chain: { id: string, name: string, chainType: ChainType } | null, product: { gtin: string | null, netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }> } };
+export type ModerationNoticesQuery = { moderationNotices: { totalCount: number, items: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, status: NoticeStatus, origin: NoticeOrigin, title: string, body: string, sourceUrl: string | null, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, moderatorNote: string | null, createdAt: string, updatedAt: string, publishedAt: string | null, withdrawnAt: string | null, withdrawReason: string | null, links: Array<{ id: string, status: NoticeLinkStatus, confidence: number | null, reason: string | null, lotText: string | null, chain: { id: string, name: string, chainType: ChainType } | null, product: { gtin: string | null, netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null }> }> } };
 
 export type NoticeDefaultValidUntilQueryVariables = Exact<{
   kind: NoticeKind;
@@ -736,21 +738,21 @@ export type SaveNoticeMutationVariables = Exact<{
 }>;
 
 
-export type SaveNoticeMutation = { saveNotice: { id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, status: NoticeStatus, origin: NoticeOrigin, title: string, body: string, sourceUrl: string | null, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, moderatorNote: string | null, createdAt: string, updatedAt: string, publishedAt: string | null, withdrawnAt: string | null, withdrawReason: string | null, links: Array<{ id: string, status: NoticeLinkStatus, confidence: number | null, reason: string | null, lotText: string | null, chain: { id: string, name: string, chainType: ChainType } | null, product: { gtin: string | null, netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> } };
+export type SaveNoticeMutation = { saveNotice: { id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, status: NoticeStatus, origin: NoticeOrigin, title: string, body: string, sourceUrl: string | null, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, moderatorNote: string | null, createdAt: string, updatedAt: string, publishedAt: string | null, withdrawnAt: string | null, withdrawReason: string | null, links: Array<{ id: string, status: NoticeLinkStatus, confidence: number | null, reason: string | null, lotText: string | null, chain: { id: string, name: string, chainType: ChainType } | null, product: { gtin: string | null, netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null }> } };
 
 export type PublishNoticeMutationVariables = Exact<{
   id: string;
 }>;
 
 
-export type PublishNoticeMutation = { publishNotice: { id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, status: NoticeStatus, origin: NoticeOrigin, title: string, body: string, sourceUrl: string | null, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, moderatorNote: string | null, createdAt: string, updatedAt: string, publishedAt: string | null, withdrawnAt: string | null, withdrawReason: string | null, links: Array<{ id: string, status: NoticeLinkStatus, confidence: number | null, reason: string | null, lotText: string | null, chain: { id: string, name: string, chainType: ChainType } | null, product: { gtin: string | null, netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> } };
+export type PublishNoticeMutation = { publishNotice: { id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, status: NoticeStatus, origin: NoticeOrigin, title: string, body: string, sourceUrl: string | null, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, moderatorNote: string | null, createdAt: string, updatedAt: string, publishedAt: string | null, withdrawnAt: string | null, withdrawReason: string | null, links: Array<{ id: string, status: NoticeLinkStatus, confidence: number | null, reason: string | null, lotText: string | null, chain: { id: string, name: string, chainType: ChainType } | null, product: { gtin: string | null, netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null }> } };
 
 export type RejectNoticeMutationVariables = Exact<{
   id: string;
 }>;
 
 
-export type RejectNoticeMutation = { rejectNotice: { id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, status: NoticeStatus, origin: NoticeOrigin, title: string, body: string, sourceUrl: string | null, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, moderatorNote: string | null, createdAt: string, updatedAt: string, publishedAt: string | null, withdrawnAt: string | null, withdrawReason: string | null, links: Array<{ id: string, status: NoticeLinkStatus, confidence: number | null, reason: string | null, lotText: string | null, chain: { id: string, name: string, chainType: ChainType } | null, product: { gtin: string | null, netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> } };
+export type RejectNoticeMutation = { rejectNotice: { id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, status: NoticeStatus, origin: NoticeOrigin, title: string, body: string, sourceUrl: string | null, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, moderatorNote: string | null, createdAt: string, updatedAt: string, publishedAt: string | null, withdrawnAt: string | null, withdrawReason: string | null, links: Array<{ id: string, status: NoticeLinkStatus, confidence: number | null, reason: string | null, lotText: string | null, chain: { id: string, name: string, chainType: ChainType } | null, product: { gtin: string | null, netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null }> } };
 
 export type WithdrawNoticeMutationVariables = Exact<{
   id: string;
@@ -758,7 +760,7 @@ export type WithdrawNoticeMutationVariables = Exact<{
 }>;
 
 
-export type WithdrawNoticeMutation = { withdrawNotice: { id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, status: NoticeStatus, origin: NoticeOrigin, title: string, body: string, sourceUrl: string | null, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, moderatorNote: string | null, createdAt: string, updatedAt: string, publishedAt: string | null, withdrawnAt: string | null, withdrawReason: string | null, links: Array<{ id: string, status: NoticeLinkStatus, confidence: number | null, reason: string | null, lotText: string | null, chain: { id: string, name: string, chainType: ChainType } | null, product: { gtin: string | null, netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> } };
+export type WithdrawNoticeMutation = { withdrawNotice: { id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, status: NoticeStatus, origin: NoticeOrigin, title: string, body: string, sourceUrl: string | null, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, moderatorNote: string | null, createdAt: string, updatedAt: string, publishedAt: string | null, withdrawnAt: string | null, withdrawReason: string | null, links: Array<{ id: string, status: NoticeLinkStatus, confidence: number | null, reason: string | null, lotText: string | null, chain: { id: string, name: string, chainType: ChainType } | null, product: { gtin: string | null, netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null }> } };
 
 export type MyProductsQueryVariables = Exact<{
   first?: number | null | undefined;
@@ -766,7 +768,7 @@ export type MyProductsQueryVariables = Exact<{
 }>;
 
 
-export type MyProductsQuery = { myProducts: { totalCount: number, items: Array<{ createdAt: string, publication: { state: PublicationState, confirmationsReceived: number | null, confirmationsRequired: number | null, verified: boolean }, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } }> } };
+export type MyProductsQuery = { myProducts: { totalCount: number, items: Array<{ createdAt: string, publication: { state: PublicationState, confirmationsReceived: number | null, confirmationsRequired: number | null, verified: boolean }, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } }> } };
 
 export type MyStoresQueryVariables = Exact<{
   first?: number | null | undefined;
@@ -782,7 +784,7 @@ export type MyObservationsQueryVariables = Exact<{
 }>;
 
 
-export type MyObservationsQuery = { myObservations: { totalCount: number, items: Array<{ priceKind: PriceKind, priceAmount: number, unitPrice: number | null, currency: string, promoValidFrom: string | null, promoValidTo: string | null, observedAt: string, createdAt: string, converted: { amount: number, currency: string, rateDate: string } | null, publication: { state: PublicationState, confirmationsReceived: number | null, confirmationsRequired: number | null, verified: boolean }, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null }, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } }> } };
+export type MyObservationsQuery = { myObservations: { totalCount: number, items: Array<{ priceKind: PriceKind, priceAmount: number, unitPrice: number | null, currency: string, promoValidFrom: string | null, promoValidTo: string | null, observedAt: string, createdAt: string, converted: { amount: number, currency: string, rateDate: string } | null, publication: { state: PublicationState, confirmationsReceived: number | null, confirmationsRequired: number | null, verified: boolean }, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null }, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } }> } };
 
 export type MyEditsQueryVariables = Exact<{
   first?: number | null | undefined;
@@ -790,7 +792,7 @@ export type MyEditsQueryVariables = Exact<{
 }>;
 
 
-export type MyEditsQuery = { myEdits: { totalCount: number, items: Array<{ recordType: RecordType, updatedAt: string, changedFields: Array<string>, publication: { state: PublicationState, confirmationsReceived: number | null, confirmationsRequired: number | null, verified: boolean }, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null }> } };
+export type MyEditsQuery = { myEdits: { totalCount: number, items: Array<{ recordType: RecordType, updatedAt: string, changedFields: Array<string>, publication: { state: PublicationState, confirmationsReceived: number | null, confirmationsRequired: number | null, verified: boolean }, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null }> } };
 
 export type MyReviewsQueryVariables = Exact<{
   first?: number | null | undefined;
@@ -798,7 +800,24 @@ export type MyReviewsQueryVariables = Exact<{
 }>;
 
 
-export type MyReviewsQuery = { myReviews: { totalCount: number, items: Array<{ stars: number, text: string, createdAt: string, updatedAt: string | null, hidden: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } }> } };
+export type MyReviewsQuery = { myReviews: { totalCount: number, items: Array<{ stars: number, text: string, createdAt: string, updatedAt: string | null, hidden: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } }> } };
+
+export type ProductNoticesQueryVariables = Exact<{
+  kind?: NoticeKind | null | undefined;
+  sentiment?: NoticeSentiment | null | undefined;
+  first?: number | null | undefined;
+  offset?: number | null | undefined;
+}>;
+
+
+export type ProductNoticesQuery = { productNotices: { totalCount: number, hasMore: boolean, items: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }> } };
+
+export type NoticesForProductQueryVariables = Exact<{
+  id: string;
+}>;
+
+
+export type NoticesForProductQuery = { product: { id: string, name: string, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }> } | null };
 
 export type SearchProductsQueryVariables = Exact<{
   query: string;
@@ -812,7 +831,7 @@ export type SearchProductsQueryVariables = Exact<{
 }>;
 
 
-export type SearchProductsQuery = { searchProducts: { totalCount: number, hasMore: boolean, items: Array<{ observationCount: number, bestPrice: number | null, bestUnitPrice: number | null, currency: string | null, bestPriceObservations: number | null, lastObservedAt: string | null, qualityAverage: number | null, qualityCount: number, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null }, converted: { amount: number, currency: string, rateDate: string } | null, convertedUnit: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null }> } };
+export type SearchProductsQuery = { searchProducts: { totalCount: number, hasMore: boolean, items: Array<{ observationCount: number, bestPrice: number | null, bestUnitPrice: number | null, currency: string | null, bestPriceObservations: number | null, lastObservedAt: string | null, qualityAverage: number | null, qualityCount: number, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null }, converted: { amount: number, currency: string, rateDate: string } | null, convertedUnit: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null }> } };
 
 export type SearchFacetsQueryVariables = Exact<{
   country?: string | null | undefined;
@@ -826,14 +845,14 @@ export type ProductQueryVariables = Exact<{
 }>;
 
 
-export type ProductQuery = { product: { gtin: string | null, myQualityRating: number | null, reviewCount: number, myReviewText: string | null, id: string, name: string, nameLang: string | null, catalogSource: CatalogDataSource, catalogAttribution: string | null, unitBase: UnitBase, netContentValue: number | null, netContentUom: NetContentUom | null, netContentBase: number, piecesInPack: number | null, isVariableWeight: boolean, status: ProductStatus, isGeneric: boolean, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, names: Array<{ lang: string | null, name: string, source: CatalogDataSource, editedByMe: boolean }>, externalImages: Array<{ url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string }>, stats: { observationCount: number, storeCount: number, lastObservedAt: string | null, bestPrice: number | null, bestUnitPrice: number | null, bestPriceCurrency: string | null, bestPriceConverted: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null }, quality: { average: number | null, count: number }, externalLinks: Array<{ kind: ExternalLinkKind, label: string, url: string, attribution: string }>, myPrices: Array<{ priceKind: PriceKind, priceAmount: number, unitPrice: number | null, currency: string, observedAt: string, promoValidFrom: string | null, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }>, photos: Array<{ id: string, url: string, thumbnailUrl: string, width: number, height: number, caption: string | null, mine: boolean, hidden: boolean, attribution: string, kind: PhotoKind, lang: string | null }>, storeLabels: Array<{ label: string, chainName: string | null, storeName: string | null, lastSeenAt: string }>, externalImage: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, prices: Array<{ priceKind: PriceKind, unitPrice: number | null, priceAmount: number | null, currency: string, nObs: number, nEff: number, lastObservedAt: string | null, confidence: Confidence, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }> } | null };
+export type ProductQuery = { product: { gtin: string | null, myQualityRating: number | null, reviewCount: number, myReviewText: string | null, id: string, name: string, nameLang: string | null, catalogSource: CatalogDataSource, catalogAttribution: string | null, unitBase: UnitBase, netContentValue: number | null, netContentUom: NetContentUom | null, netContentBase: number, piecesInPack: number | null, isVariableWeight: boolean, status: ProductStatus, isGeneric: boolean, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, names: Array<{ lang: string | null, name: string, source: CatalogDataSource, editedByMe: boolean }>, externalImages: Array<{ url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string }>, stats: { observationCount: number, storeCount: number, lastObservedAt: string | null, bestPrice: number | null, bestUnitPrice: number | null, bestPriceCurrency: string | null, bestPriceConverted: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null }, quality: { average: number | null, count: number }, externalLinks: Array<{ kind: ExternalLinkKind, label: string, url: string, attribution: string }>, myPrices: Array<{ priceKind: PriceKind, priceAmount: number, unitPrice: number | null, currency: string, observedAt: string, promoValidFrom: string | null, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }>, photos: Array<{ id: string, url: string, thumbnailUrl: string, width: number, height: number, caption: string | null, mine: boolean, hidden: boolean, attribution: string, kind: PhotoKind, lang: string | null }>, storeLabels: Array<{ label: string, chainName: string | null, storeName: string | null, lastSeenAt: string }>, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }>, externalImage: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null, prices: Array<{ priceKind: PriceKind, unitPrice: number | null, priceAmount: number | null, currency: string, nObs: number, nEff: number, lastObservedAt: string | null, confidence: Confidence, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }> } | null };
 
 export type ProductLookupByCodeQueryVariables = Exact<{
   code: string;
 }>;
 
 
-export type ProductLookupByCodeQuery = { productLookupByCode: { status: ProductLookupStatus, product: { gtin: string | null, myQualityRating: number | null, reviewCount: number, myReviewText: string | null, id: string, name: string, nameLang: string | null, catalogSource: CatalogDataSource, catalogAttribution: string | null, unitBase: UnitBase, netContentValue: number | null, netContentUom: NetContentUom | null, netContentBase: number, piecesInPack: number | null, isVariableWeight: boolean, status: ProductStatus, isGeneric: boolean, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, names: Array<{ lang: string | null, name: string, source: CatalogDataSource, editedByMe: boolean }>, externalImages: Array<{ url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string }>, stats: { observationCount: number, storeCount: number, lastObservedAt: string | null, bestPrice: number | null, bestUnitPrice: number | null, bestPriceCurrency: string | null, bestPriceConverted: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null }, quality: { average: number | null, count: number }, externalLinks: Array<{ kind: ExternalLinkKind, label: string, url: string, attribution: string }>, myPrices: Array<{ priceKind: PriceKind, priceAmount: number, unitPrice: number | null, currency: string, observedAt: string, promoValidFrom: string | null, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }>, photos: Array<{ id: string, url: string, thumbnailUrl: string, width: number, height: number, caption: string | null, mine: boolean, hidden: boolean, attribution: string, kind: PhotoKind, lang: string | null }>, storeLabels: Array<{ label: string, chainName: string | null, storeName: string | null, lastSeenAt: string }>, externalImage: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, prices: Array<{ priceKind: PriceKind, unitPrice: number | null, priceAmount: number | null, currency: string, nObs: number, nEff: number, lastObservedAt: string | null, confidence: Confidence, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }> } | null, candidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, unitBase: UnitBase | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, names: Array<{ lang: string | null, name: string, source: CatalogDataSource, editedByMe: boolean }>, category: { id: string, name: string, slug: string, path: string } | null, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, images: Array<{ url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string }> } | null } };
+export type ProductLookupByCodeQuery = { productLookupByCode: { status: ProductLookupStatus, product: { gtin: string | null, myQualityRating: number | null, reviewCount: number, myReviewText: string | null, id: string, name: string, nameLang: string | null, catalogSource: CatalogDataSource, catalogAttribution: string | null, unitBase: UnitBase, netContentValue: number | null, netContentUom: NetContentUom | null, netContentBase: number, piecesInPack: number | null, isVariableWeight: boolean, status: ProductStatus, isGeneric: boolean, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, names: Array<{ lang: string | null, name: string, source: CatalogDataSource, editedByMe: boolean }>, externalImages: Array<{ url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string }>, stats: { observationCount: number, storeCount: number, lastObservedAt: string | null, bestPrice: number | null, bestUnitPrice: number | null, bestPriceCurrency: string | null, bestPriceConverted: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null }, quality: { average: number | null, count: number }, externalLinks: Array<{ kind: ExternalLinkKind, label: string, url: string, attribution: string }>, myPrices: Array<{ priceKind: PriceKind, priceAmount: number, unitPrice: number | null, currency: string, observedAt: string, promoValidFrom: string | null, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }>, photos: Array<{ id: string, url: string, thumbnailUrl: string, width: number, height: number, caption: string | null, mine: boolean, hidden: boolean, attribution: string, kind: PhotoKind, lang: string | null }>, storeLabels: Array<{ label: string, chainName: string | null, storeName: string | null, lastSeenAt: string }>, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }>, externalImage: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null, prices: Array<{ priceKind: PriceKind, unitPrice: number | null, priceAmount: number | null, currency: string, nObs: number, nEff: number, lastObservedAt: string | null, confidence: Confidence, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }> } | null, candidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, unitBase: UnitBase | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, names: Array<{ lang: string | null, name: string, source: CatalogDataSource, editedByMe: boolean }>, category: { id: string, name: string, slug: string, path: string } | null, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, images: Array<{ url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string }> } | null } };
 
 export type ProductSuggestionsQueryVariables = Exact<{
   name?: string | null | undefined;
@@ -842,7 +861,7 @@ export type ProductSuggestionsQueryVariables = Exact<{
 }>;
 
 
-export type ProductSuggestionsQuery = { productSuggestions: Array<{ id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null }> };
+export type ProductSuggestionsQuery = { productSuggestions: Array<{ id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null }> };
 
 export type CategoriesQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -854,14 +873,14 @@ export type CreateProductMutationVariables = Exact<{
 }>;
 
 
-export type CreateProductMutation = { createProduct: { gtin: string | null, myQualityRating: number | null, reviewCount: number, myReviewText: string | null, id: string, name: string, nameLang: string | null, catalogSource: CatalogDataSource, catalogAttribution: string | null, unitBase: UnitBase, netContentValue: number | null, netContentUom: NetContentUom | null, netContentBase: number, piecesInPack: number | null, isVariableWeight: boolean, status: ProductStatus, isGeneric: boolean, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, names: Array<{ lang: string | null, name: string, source: CatalogDataSource, editedByMe: boolean }>, externalImages: Array<{ url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string }>, stats: { observationCount: number, storeCount: number, lastObservedAt: string | null, bestPrice: number | null, bestUnitPrice: number | null, bestPriceCurrency: string | null, bestPriceConverted: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null }, quality: { average: number | null, count: number }, externalLinks: Array<{ kind: ExternalLinkKind, label: string, url: string, attribution: string }>, myPrices: Array<{ priceKind: PriceKind, priceAmount: number, unitPrice: number | null, currency: string, observedAt: string, promoValidFrom: string | null, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }>, photos: Array<{ id: string, url: string, thumbnailUrl: string, width: number, height: number, caption: string | null, mine: boolean, hidden: boolean, attribution: string, kind: PhotoKind, lang: string | null }>, storeLabels: Array<{ label: string, chainName: string | null, storeName: string | null, lastSeenAt: string }>, externalImage: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, prices: Array<{ priceKind: PriceKind, unitPrice: number | null, priceAmount: number | null, currency: string, nObs: number, nEff: number, lastObservedAt: string | null, confidence: Confidence, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }> } };
+export type CreateProductMutation = { createProduct: { gtin: string | null, myQualityRating: number | null, reviewCount: number, myReviewText: string | null, id: string, name: string, nameLang: string | null, catalogSource: CatalogDataSource, catalogAttribution: string | null, unitBase: UnitBase, netContentValue: number | null, netContentUom: NetContentUom | null, netContentBase: number, piecesInPack: number | null, isVariableWeight: boolean, status: ProductStatus, isGeneric: boolean, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, names: Array<{ lang: string | null, name: string, source: CatalogDataSource, editedByMe: boolean }>, externalImages: Array<{ url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string }>, stats: { observationCount: number, storeCount: number, lastObservedAt: string | null, bestPrice: number | null, bestUnitPrice: number | null, bestPriceCurrency: string | null, bestPriceConverted: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null }, quality: { average: number | null, count: number }, externalLinks: Array<{ kind: ExternalLinkKind, label: string, url: string, attribution: string }>, myPrices: Array<{ priceKind: PriceKind, priceAmount: number, unitPrice: number | null, currency: string, observedAt: string, promoValidFrom: string | null, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }>, photos: Array<{ id: string, url: string, thumbnailUrl: string, width: number, height: number, caption: string | null, mine: boolean, hidden: boolean, attribution: string, kind: PhotoKind, lang: string | null }>, storeLabels: Array<{ label: string, chainName: string | null, storeName: string | null, lastSeenAt: string }>, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }>, externalImage: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null, prices: Array<{ priceKind: PriceKind, unitPrice: number | null, priceAmount: number | null, currency: string, nObs: number, nEff: number, lastObservedAt: string | null, confidence: Confidence, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }> } };
 
 export type CreateProductFromOffMutationVariables = Exact<{
   input: CreateProductFromOffInput;
 }>;
 
 
-export type CreateProductFromOffMutation = { createProductFromOff: { gtin: string | null, myQualityRating: number | null, reviewCount: number, myReviewText: string | null, id: string, name: string, nameLang: string | null, catalogSource: CatalogDataSource, catalogAttribution: string | null, unitBase: UnitBase, netContentValue: number | null, netContentUom: NetContentUom | null, netContentBase: number, piecesInPack: number | null, isVariableWeight: boolean, status: ProductStatus, isGeneric: boolean, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, names: Array<{ lang: string | null, name: string, source: CatalogDataSource, editedByMe: boolean }>, externalImages: Array<{ url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string }>, stats: { observationCount: number, storeCount: number, lastObservedAt: string | null, bestPrice: number | null, bestUnitPrice: number | null, bestPriceCurrency: string | null, bestPriceConverted: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null }, quality: { average: number | null, count: number }, externalLinks: Array<{ kind: ExternalLinkKind, label: string, url: string, attribution: string }>, myPrices: Array<{ priceKind: PriceKind, priceAmount: number, unitPrice: number | null, currency: string, observedAt: string, promoValidFrom: string | null, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }>, photos: Array<{ id: string, url: string, thumbnailUrl: string, width: number, height: number, caption: string | null, mine: boolean, hidden: boolean, attribution: string, kind: PhotoKind, lang: string | null }>, storeLabels: Array<{ label: string, chainName: string | null, storeName: string | null, lastSeenAt: string }>, externalImage: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, prices: Array<{ priceKind: PriceKind, unitPrice: number | null, priceAmount: number | null, currency: string, nObs: number, nEff: number, lastObservedAt: string | null, confidence: Confidence, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }> } };
+export type CreateProductFromOffMutation = { createProductFromOff: { gtin: string | null, myQualityRating: number | null, reviewCount: number, myReviewText: string | null, id: string, name: string, nameLang: string | null, catalogSource: CatalogDataSource, catalogAttribution: string | null, unitBase: UnitBase, netContentValue: number | null, netContentUom: NetContentUom | null, netContentBase: number, piecesInPack: number | null, isVariableWeight: boolean, status: ProductStatus, isGeneric: boolean, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, names: Array<{ lang: string | null, name: string, source: CatalogDataSource, editedByMe: boolean }>, externalImages: Array<{ url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string }>, stats: { observationCount: number, storeCount: number, lastObservedAt: string | null, bestPrice: number | null, bestUnitPrice: number | null, bestPriceCurrency: string | null, bestPriceConverted: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null }, quality: { average: number | null, count: number }, externalLinks: Array<{ kind: ExternalLinkKind, label: string, url: string, attribution: string }>, myPrices: Array<{ priceKind: PriceKind, priceAmount: number, unitPrice: number | null, currency: string, observedAt: string, promoValidFrom: string | null, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }>, photos: Array<{ id: string, url: string, thumbnailUrl: string, width: number, height: number, caption: string | null, mine: boolean, hidden: boolean, attribution: string, kind: PhotoKind, lang: string | null }>, storeLabels: Array<{ label: string, chainName: string | null, storeName: string | null, lastSeenAt: string }>, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }>, externalImage: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null, prices: Array<{ priceKind: PriceKind, unitPrice: number | null, priceAmount: number | null, currency: string, nObs: number, nEff: number, lastObservedAt: string | null, confidence: Confidence, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }> } };
 
 export type UpdateProductMutationVariables = Exact<{
   id: string;
@@ -869,7 +888,7 @@ export type UpdateProductMutationVariables = Exact<{
 }>;
 
 
-export type UpdateProductMutation = { updateProduct: { gtin: string | null, myQualityRating: number | null, reviewCount: number, myReviewText: string | null, id: string, name: string, nameLang: string | null, catalogSource: CatalogDataSource, catalogAttribution: string | null, unitBase: UnitBase, netContentValue: number | null, netContentUom: NetContentUom | null, netContentBase: number, piecesInPack: number | null, isVariableWeight: boolean, status: ProductStatus, isGeneric: boolean, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, names: Array<{ lang: string | null, name: string, source: CatalogDataSource, editedByMe: boolean }>, externalImages: Array<{ url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string }>, stats: { observationCount: number, storeCount: number, lastObservedAt: string | null, bestPrice: number | null, bestUnitPrice: number | null, bestPriceCurrency: string | null, bestPriceConverted: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null }, quality: { average: number | null, count: number }, externalLinks: Array<{ kind: ExternalLinkKind, label: string, url: string, attribution: string }>, myPrices: Array<{ priceKind: PriceKind, priceAmount: number, unitPrice: number | null, currency: string, observedAt: string, promoValidFrom: string | null, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }>, photos: Array<{ id: string, url: string, thumbnailUrl: string, width: number, height: number, caption: string | null, mine: boolean, hidden: boolean, attribution: string, kind: PhotoKind, lang: string | null }>, storeLabels: Array<{ label: string, chainName: string | null, storeName: string | null, lastSeenAt: string }>, externalImage: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, prices: Array<{ priceKind: PriceKind, unitPrice: number | null, priceAmount: number | null, currency: string, nObs: number, nEff: number, lastObservedAt: string | null, confidence: Confidence, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }> } };
+export type UpdateProductMutation = { updateProduct: { gtin: string | null, myQualityRating: number | null, reviewCount: number, myReviewText: string | null, id: string, name: string, nameLang: string | null, catalogSource: CatalogDataSource, catalogAttribution: string | null, unitBase: UnitBase, netContentValue: number | null, netContentUom: NetContentUom | null, netContentBase: number, piecesInPack: number | null, isVariableWeight: boolean, status: ProductStatus, isGeneric: boolean, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, names: Array<{ lang: string | null, name: string, source: CatalogDataSource, editedByMe: boolean }>, externalImages: Array<{ url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string }>, stats: { observationCount: number, storeCount: number, lastObservedAt: string | null, bestPrice: number | null, bestUnitPrice: number | null, bestPriceCurrency: string | null, bestPriceConverted: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null }, quality: { average: number | null, count: number }, externalLinks: Array<{ kind: ExternalLinkKind, label: string, url: string, attribution: string }>, myPrices: Array<{ priceKind: PriceKind, priceAmount: number, unitPrice: number | null, currency: string, observedAt: string, promoValidFrom: string | null, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }>, photos: Array<{ id: string, url: string, thumbnailUrl: string, width: number, height: number, caption: string | null, mine: boolean, hidden: boolean, attribution: string, kind: PhotoKind, lang: string | null }>, storeLabels: Array<{ label: string, chainName: string | null, storeName: string | null, lastSeenAt: string }>, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }>, externalImage: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null, prices: Array<{ priceKind: PriceKind, unitPrice: number | null, priceAmount: number | null, currency: string, nObs: number, nEff: number, lastObservedAt: string | null, confidence: Confidence, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }> } };
 
 export type RematchReceiptItemMutationVariables = Exact<{
   productId: string;
@@ -945,9 +964,9 @@ export type SubmitObservationsMutation = { submitObservations: Array<{ id: strin
 
 export type ReceiptListFieldsFragment = { id: string, processingStatus: ReceiptProcessingStatus, reviewStatus: ReceiptReviewStatus, createdAt: string, processedAt: string | null, purchasedAt: string | null, storeNameRaw: string | null, totalAmount: number | null, currency: string | null, unseen: boolean, imagesDeletedAt: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lineCounts: { total: number, unmatched: number, suggested: number, matched: number, ignored: number } };
 
-export type ReceiptLineFieldsFragment = { id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null };
+export type ReceiptLineFieldsFragment = { id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }> };
 
-export type ReceiptDetailFieldsFragment = { storeAddressRaw: string | null, storeIcoRaw: string | null, sumStatus: ReceiptSumStatus, computedTotal: number | null, loyaltyCardUsed: boolean | null, imagePaths: Array<string>, id: string, processingStatus: ReceiptProcessingStatus, reviewStatus: ReceiptReviewStatus, createdAt: string, processedAt: string | null, purchasedAt: string | null, storeNameRaw: string | null, totalAmount: number | null, currency: string | null, unseen: boolean, imagesDeletedAt: string | null, suggestedStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lines: Array<{ id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null }>, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lineCounts: { total: number, unmatched: number, suggested: number, matched: number, ignored: number } };
+export type ReceiptDetailFieldsFragment = { storeAddressRaw: string | null, storeIcoRaw: string | null, sumStatus: ReceiptSumStatus, computedTotal: number | null, loyaltyCardUsed: boolean | null, imagePaths: Array<string>, id: string, processingStatus: ReceiptProcessingStatus, reviewStatus: ReceiptReviewStatus, createdAt: string, processedAt: string | null, purchasedAt: string | null, storeNameRaw: string | null, totalAmount: number | null, currency: string | null, unseen: boolean, imagesDeletedAt: string | null, suggestedStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lines: Array<{ id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }> }>, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lineCounts: { total: number, unmatched: number, suggested: number, matched: number, ignored: number } };
 
 export type ReceiptSummaryQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -968,7 +987,7 @@ export type ReceiptQueryVariables = Exact<{
 }>;
 
 
-export type ReceiptQuery = { receipt: { storeAddressRaw: string | null, storeIcoRaw: string | null, sumStatus: ReceiptSumStatus, computedTotal: number | null, loyaltyCardUsed: boolean | null, imagePaths: Array<string>, id: string, processingStatus: ReceiptProcessingStatus, reviewStatus: ReceiptReviewStatus, createdAt: string, processedAt: string | null, purchasedAt: string | null, storeNameRaw: string | null, totalAmount: number | null, currency: string | null, unseen: boolean, imagesDeletedAt: string | null, suggestedStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lines: Array<{ id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null }>, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lineCounts: { total: number, unmatched: number, suggested: number, matched: number, ignored: number } } | null };
+export type ReceiptQuery = { receipt: { storeAddressRaw: string | null, storeIcoRaw: string | null, sumStatus: ReceiptSumStatus, computedTotal: number | null, loyaltyCardUsed: boolean | null, imagePaths: Array<string>, id: string, processingStatus: ReceiptProcessingStatus, reviewStatus: ReceiptReviewStatus, createdAt: string, processedAt: string | null, purchasedAt: string | null, storeNameRaw: string | null, totalAmount: number | null, currency: string | null, unseen: boolean, imagesDeletedAt: string | null, suggestedStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lines: Array<{ id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }> }>, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lineCounts: { total: number, unmatched: number, suggested: number, matched: number, ignored: number } } | null };
 
 export type ReceiptLineSuggestionsQueryVariables = Exact<{
   lineId: string;
@@ -977,7 +996,7 @@ export type ReceiptLineSuggestionsQueryVariables = Exact<{
 }>;
 
 
-export type ReceiptLineSuggestionsQuery = { receiptLineSuggestions: Array<{ id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null }> };
+export type ReceiptLineSuggestionsQuery = { receiptLineSuggestions: Array<{ id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null }> };
 
 export type ReceiptLineProductDefaultsQueryVariables = Exact<{
   lineId: string;
@@ -993,7 +1012,7 @@ export type UpdateReceiptHeaderMutationVariables = Exact<{
 }>;
 
 
-export type UpdateReceiptHeaderMutation = { updateReceiptHeader: { storeAddressRaw: string | null, storeIcoRaw: string | null, sumStatus: ReceiptSumStatus, computedTotal: number | null, loyaltyCardUsed: boolean | null, imagePaths: Array<string>, id: string, processingStatus: ReceiptProcessingStatus, reviewStatus: ReceiptReviewStatus, createdAt: string, processedAt: string | null, purchasedAt: string | null, storeNameRaw: string | null, totalAmount: number | null, currency: string | null, unseen: boolean, imagesDeletedAt: string | null, suggestedStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lines: Array<{ id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null }>, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lineCounts: { total: number, unmatched: number, suggested: number, matched: number, ignored: number } } };
+export type UpdateReceiptHeaderMutation = { updateReceiptHeader: { storeAddressRaw: string | null, storeIcoRaw: string | null, sumStatus: ReceiptSumStatus, computedTotal: number | null, loyaltyCardUsed: boolean | null, imagePaths: Array<string>, id: string, processingStatus: ReceiptProcessingStatus, reviewStatus: ReceiptReviewStatus, createdAt: string, processedAt: string | null, purchasedAt: string | null, storeNameRaw: string | null, totalAmount: number | null, currency: string | null, unseen: boolean, imagesDeletedAt: string | null, suggestedStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lines: Array<{ id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }> }>, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lineCounts: { total: number, unmatched: number, suggested: number, matched: number, ignored: number } } };
 
 export type SetReceiptLoyaltyCardMutationVariables = Exact<{
   id: string;
@@ -1001,7 +1020,7 @@ export type SetReceiptLoyaltyCardMutationVariables = Exact<{
 }>;
 
 
-export type SetReceiptLoyaltyCardMutation = { setReceiptLoyaltyCard: { storeAddressRaw: string | null, storeIcoRaw: string | null, sumStatus: ReceiptSumStatus, computedTotal: number | null, loyaltyCardUsed: boolean | null, imagePaths: Array<string>, id: string, processingStatus: ReceiptProcessingStatus, reviewStatus: ReceiptReviewStatus, createdAt: string, processedAt: string | null, purchasedAt: string | null, storeNameRaw: string | null, totalAmount: number | null, currency: string | null, unseen: boolean, imagesDeletedAt: string | null, suggestedStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lines: Array<{ id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null }>, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lineCounts: { total: number, unmatched: number, suggested: number, matched: number, ignored: number } } };
+export type SetReceiptLoyaltyCardMutation = { setReceiptLoyaltyCard: { storeAddressRaw: string | null, storeIcoRaw: string | null, sumStatus: ReceiptSumStatus, computedTotal: number | null, loyaltyCardUsed: boolean | null, imagePaths: Array<string>, id: string, processingStatus: ReceiptProcessingStatus, reviewStatus: ReceiptReviewStatus, createdAt: string, processedAt: string | null, purchasedAt: string | null, storeNameRaw: string | null, totalAmount: number | null, currency: string | null, unseen: boolean, imagesDeletedAt: string | null, suggestedStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lines: Array<{ id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }> }>, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lineCounts: { total: number, unmatched: number, suggested: number, matched: number, ignored: number } } };
 
 export type MatchReceiptLineMutationVariables = Exact<{
   lineId: string;
@@ -1010,21 +1029,21 @@ export type MatchReceiptLineMutationVariables = Exact<{
 }>;
 
 
-export type MatchReceiptLineMutation = { matchReceiptLine: { id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null } };
+export type MatchReceiptLineMutation = { matchReceiptLine: { id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }> } };
 
 export type IgnoreReceiptLineMutationVariables = Exact<{
   lineId: string;
 }>;
 
 
-export type IgnoreReceiptLineMutation = { ignoreReceiptLine: { id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null } };
+export type IgnoreReceiptLineMutation = { ignoreReceiptLine: { id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }> } };
 
 export type UnmatchReceiptLineMutationVariables = Exact<{
   lineId: string;
 }>;
 
 
-export type UnmatchReceiptLineMutation = { unmatchReceiptLine: { id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null } };
+export type UnmatchReceiptLineMutation = { unmatchReceiptLine: { id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }> } };
 
 export type ConfirmReceiptLinesMutationVariables = Exact<{
   receiptId: string;
@@ -1033,7 +1052,7 @@ export type ConfirmReceiptLinesMutationVariables = Exact<{
 }>;
 
 
-export type ConfirmReceiptLinesMutation = { confirmReceiptLines: { confirmed: number, receipt: { storeAddressRaw: string | null, storeIcoRaw: string | null, sumStatus: ReceiptSumStatus, computedTotal: number | null, loyaltyCardUsed: boolean | null, imagePaths: Array<string>, id: string, processingStatus: ReceiptProcessingStatus, reviewStatus: ReceiptReviewStatus, createdAt: string, processedAt: string | null, purchasedAt: string | null, storeNameRaw: string | null, totalAmount: number | null, currency: string | null, unseen: boolean, imagesDeletedAt: string | null, suggestedStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lines: Array<{ id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null }>, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lineCounts: { total: number, unmatched: number, suggested: number, matched: number, ignored: number } }, skipped: Array<{ id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null }> } };
+export type ConfirmReceiptLinesMutation = { confirmReceiptLines: { confirmed: number, receipt: { storeAddressRaw: string | null, storeIcoRaw: string | null, sumStatus: ReceiptSumStatus, computedTotal: number | null, loyaltyCardUsed: boolean | null, imagePaths: Array<string>, id: string, processingStatus: ReceiptProcessingStatus, reviewStatus: ReceiptReviewStatus, createdAt: string, processedAt: string | null, purchasedAt: string | null, storeNameRaw: string | null, totalAmount: number | null, currency: string | null, unseen: boolean, imagesDeletedAt: string | null, suggestedStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lines: Array<{ id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }> }>, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, lineCounts: { total: number, unmatched: number, suggested: number, matched: number, ignored: number } }, skipped: Array<{ id: string, lineNo: number, labelRaw: string, labelDisplay: string | null, internalCode: string | null, quantity: number | null, quantityUnit: QuantityUnit, unitPrice: number | null, lineTotal: number | null, discountAmount: number | null, priceKind: PriceKind, discountPriceKind: PriceKind | null, status: ReceiptLineStatus, matchSource: ReceiptMatchSource | null, observationId: string | null, confirmed: boolean, skipReason: string | null, nonProduct: boolean, suspicious: boolean, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, offCandidate: { code: string, name: string | null, nameLang: string | null, brandName: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, sourceUrl: string, attribution: string, image: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null } | null, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }> }> } };
 
 export type MarkReceiptSeenMutationVariables = Exact<{
   id: string;
@@ -1389,6 +1408,10 @@ export const ProductFieldsFragmentDoc = new TypedDocumentString(`
   }
   verified
   editedByMe
+  noticeBadge {
+    sentiment
+    severity
+  }
   prices {
     ...PriceCurrentFields
   }
@@ -1436,6 +1459,43 @@ fragment PriceCurrentFields on PriceCurrent {
   }
   promoValidTo
 }`, {"fragmentName":"ProductFields"}) as unknown as TypedDocumentString<ProductFieldsFragment, unknown>;
+export const ProductNoticeFieldsFragmentDoc = new TypedDocumentString(`
+    fragment ProductNoticeFields on ProductNotice {
+  id
+  kind
+  sentiment
+  severity
+  lang
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  publishedAt
+  links {
+    id
+    lotText
+    chain {
+      id
+      name
+    }
+    product {
+      id
+      name
+      photos {
+        id
+        thumbnailUrl
+      }
+      externalImage {
+        thumbnailUrl
+        attribution
+      }
+    }
+  }
+}
+    `, {"fragmentName":"ProductNoticeFields"}) as unknown as TypedDocumentString<ProductNoticeFieldsFragment, unknown>;
 export const ProductDetailFieldsFragmentDoc = new TypedDocumentString(`
     fragment ProductDetailFields on Product {
   ...ProductFields
@@ -1504,6 +1564,9 @@ export const ProductDetailFieldsFragmentDoc = new TypedDocumentString(`
     storeName
     lastSeenAt
   }
+  notices {
+    ...ProductNoticeFields
+  }
 }
     fragment StoreFields on Store {
   id
@@ -1561,6 +1624,41 @@ fragment PriceCurrentFields on PriceCurrent {
   }
   promoValidTo
 }
+fragment ProductNoticeFields on ProductNotice {
+  id
+  kind
+  sentiment
+  severity
+  lang
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  publishedAt
+  links {
+    id
+    lotText
+    chain {
+      id
+      name
+    }
+    product {
+      id
+      name
+      photos {
+        id
+        thumbnailUrl
+      }
+      externalImage {
+        thumbnailUrl
+        attribution
+      }
+    }
+  }
+}
 fragment ProductFields on Product {
   id
   name
@@ -1605,6 +1703,10 @@ fragment ProductFields on Product {
   }
   verified
   editedByMe
+  noticeBadge {
+    sentiment
+    severity
+  }
   prices {
     ...PriceCurrentFields
   }
@@ -1669,6 +1771,10 @@ export const ProductSummaryFieldsFragmentDoc = new TypedDocumentString(`
   externalImage {
     thumbnailUrl
     attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
   }
 }
     fragment StoreFields on Store {
@@ -1781,6 +1887,10 @@ fragment ProductSummaryFields on Product {
     thumbnailUrl
     attribution
   }
+  noticeBadge {
+    sentiment
+    severity
+  }
 }`, {"fragmentName":"SearchItemFields"}) as unknown as TypedDocumentString<SearchItemFieldsFragment, unknown>;
 export const ModerationNoticeFieldsFragmentDoc = new TypedDocumentString(`
     fragment ModerationNoticeFields on ModerationNotice {
@@ -1882,6 +1992,10 @@ fragment ProductSummaryFields on Product {
     thumbnailUrl
     attribution
   }
+  noticeBadge {
+    sentiment
+    severity
+  }
 }`, {"fragmentName":"ModerationNoticeFields"}) as unknown as TypedDocumentString<ModerationNoticeFieldsFragment, unknown>;
 export const ReceiptListFieldsFragmentDoc = new TypedDocumentString(`
     fragment ReceiptListFields on Receipt {
@@ -1969,6 +2083,9 @@ export const ReceiptLineFieldsFragmentDoc = new TypedDocumentString(`
     sourceUrl
     attribution
   }
+  notices {
+    ...ProductNoticeFields
+  }
 }
     fragment StoreFields on Store {
   id
@@ -1990,6 +2107,41 @@ export const ReceiptLineFieldsFragmentDoc = new TypedDocumentString(`
   verified
   editedByMe
   pendingConfirmation
+}
+fragment ProductNoticeFields on ProductNotice {
+  id
+  kind
+  sentiment
+  severity
+  lang
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  publishedAt
+  links {
+    id
+    lotText
+    chain {
+      id
+      name
+    }
+    product {
+      id
+      name
+      photos {
+        id
+        thumbnailUrl
+      }
+      externalImage {
+        thumbnailUrl
+        attribution
+      }
+    }
+  }
 }
 fragment ProductSummaryFields on Product {
   id
@@ -2030,6 +2182,10 @@ fragment ProductSummaryFields on Product {
   externalImage {
     thumbnailUrl
     attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
   }
 }`, {"fragmentName":"ReceiptLineFields"}) as unknown as TypedDocumentString<ReceiptLineFieldsFragment, unknown>;
 export const ReceiptDetailFieldsFragmentDoc = new TypedDocumentString(`
@@ -2069,6 +2225,41 @@ export const ReceiptDetailFieldsFragmentDoc = new TypedDocumentString(`
   editedByMe
   pendingConfirmation
 }
+fragment ProductNoticeFields on ProductNotice {
+  id
+  kind
+  sentiment
+  severity
+  lang
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  publishedAt
+  links {
+    id
+    lotText
+    chain {
+      id
+      name
+    }
+    product {
+      id
+      name
+      photos {
+        id
+        thumbnailUrl
+      }
+      externalImage {
+        thumbnailUrl
+        attribution
+      }
+    }
+  }
+}
 fragment ProductSummaryFields on Product {
   id
   name
@@ -2108,6 +2299,10 @@ fragment ProductSummaryFields on Product {
   externalImage {
     thumbnailUrl
     attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
   }
 }
 fragment ReceiptListFields on Receipt {
@@ -2172,6 +2367,9 @@ fragment ReceiptLineFields on ReceiptLine {
     }
     sourceUrl
     attribution
+  }
+  notices {
+    ...ProductNoticeFields
   }
 }`, {"fragmentName":"ReceiptDetailFields"}) as unknown as TypedDocumentString<ReceiptDetailFieldsFragment, unknown>;
 export const CountriesDocument = new TypedDocumentString(`
@@ -2346,6 +2544,10 @@ fragment ProductSummaryFields on Product {
     thumbnailUrl
     attribution
   }
+  noticeBadge {
+    sentiment
+    severity
+  }
 }`) as unknown as TypedDocumentString<FlaggedRecordsQuery, FlaggedRecordsQueryVariables>;
 export const ResolveFlagsDocument = new TypedDocumentString(`
     mutation ResolveFlags($recordType: RecordType!, $recordId: ID!, $resolution: FlagResolution!) {
@@ -2432,6 +2634,10 @@ fragment ProductSummaryFields on Product {
     thumbnailUrl
     attribution
   }
+  noticeBadge {
+    sentiment
+    severity
+  }
 }`) as unknown as TypedDocumentString<DuplicateCandidatesQuery, DuplicateCandidatesQueryVariables>;
 export const RenameGenericProductDocument = new TypedDocumentString(`
     mutation RenameGenericProduct($productId: ID!, $name: String!) {
@@ -2500,6 +2706,10 @@ fragment ProductSummaryFields on Product {
     thumbnailUrl
     attribution
   }
+  noticeBadge {
+    sentiment
+    severity
+  }
 }`) as unknown as TypedDocumentString<RenameGenericProductMutation, RenameGenericProductMutationVariables>;
 export const MergeProductsDocument = new TypedDocumentString(`
     mutation MergeProducts($sourceId: ID!, $targetId: ID!) {
@@ -2567,6 +2777,10 @@ fragment ProductSummaryFields on Product {
   externalImage {
     thumbnailUrl
     attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
   }
 }`) as unknown as TypedDocumentString<MergeProductsMutation, MergeProductsMutationVariables>;
 export const ModerationObservationsDocument = new TypedDocumentString(`
@@ -2662,6 +2876,10 @@ fragment ProductSummaryFields on Product {
   externalImage {
     thumbnailUrl
     attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
   }
 }
 fragment PublicationStatusFields on PublicationStatus {
@@ -2796,6 +3014,10 @@ fragment ProductSummaryFields on Product {
     thumbnailUrl
     attribution
   }
+  noticeBadge {
+    sentiment
+    severity
+  }
 }
 fragment ModerationNoticeFields on ModerationNotice {
   id
@@ -2907,6 +3129,10 @@ fragment ProductSummaryFields on Product {
     thumbnailUrl
     attribution
   }
+  noticeBadge {
+    sentiment
+    severity
+  }
 }
 fragment ModerationNoticeFields on ModerationNotice {
   id
@@ -3012,6 +3238,10 @@ fragment ProductSummaryFields on Product {
   externalImage {
     thumbnailUrl
     attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
   }
 }
 fragment ModerationNoticeFields on ModerationNotice {
@@ -3119,6 +3349,10 @@ fragment ProductSummaryFields on Product {
     thumbnailUrl
     attribution
   }
+  noticeBadge {
+    sentiment
+    severity
+  }
 }
 fragment ModerationNoticeFields on ModerationNotice {
   id
@@ -3224,6 +3458,10 @@ fragment ProductSummaryFields on Product {
   externalImage {
     thumbnailUrl
     attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
   }
 }
 fragment ModerationNoticeFields on ModerationNotice {
@@ -3339,6 +3577,10 @@ fragment ProductSummaryFields on Product {
   externalImage {
     thumbnailUrl
     attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
   }
 }
 fragment PublicationStatusFields on PublicationStatus {
@@ -3483,6 +3725,10 @@ fragment ProductSummaryFields on Product {
     thumbnailUrl
     attribution
   }
+  noticeBadge {
+    sentiment
+    severity
+  }
 }
 fragment PublicationStatusFields on PublicationStatus {
   state
@@ -3571,6 +3817,10 @@ fragment ProductSummaryFields on Product {
     thumbnailUrl
     attribution
   }
+  noticeBadge {
+    sentiment
+    severity
+  }
 }
 fragment PublicationStatusFields on PublicationStatus {
   state
@@ -3655,7 +3905,106 @@ fragment ProductSummaryFields on Product {
     thumbnailUrl
     attribution
   }
+  noticeBadge {
+    sentiment
+    severity
+  }
 }`) as unknown as TypedDocumentString<MyReviewsQuery, MyReviewsQueryVariables>;
+export const ProductNoticesDocument = new TypedDocumentString(`
+    query ProductNotices($kind: NoticeKind, $sentiment: NoticeSentiment, $first: Int, $offset: Int) {
+  productNotices(
+    kind: $kind
+    sentiment: $sentiment
+    first: $first
+    offset: $offset
+  ) {
+    totalCount
+    hasMore
+    items {
+      ...ProductNoticeFields
+    }
+  }
+}
+    fragment ProductNoticeFields on ProductNotice {
+  id
+  kind
+  sentiment
+  severity
+  lang
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  publishedAt
+  links {
+    id
+    lotText
+    chain {
+      id
+      name
+    }
+    product {
+      id
+      name
+      photos {
+        id
+        thumbnailUrl
+      }
+      externalImage {
+        thumbnailUrl
+        attribution
+      }
+    }
+  }
+}`) as unknown as TypedDocumentString<ProductNoticesQuery, ProductNoticesQueryVariables>;
+export const NoticesForProductDocument = new TypedDocumentString(`
+    query NoticesForProduct($id: ID!) {
+  product(id: $id) {
+    id
+    name
+    notices {
+      ...ProductNoticeFields
+    }
+  }
+}
+    fragment ProductNoticeFields on ProductNotice {
+  id
+  kind
+  sentiment
+  severity
+  lang
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  publishedAt
+  links {
+    id
+    lotText
+    chain {
+      id
+      name
+    }
+    product {
+      id
+      name
+      photos {
+        id
+        thumbnailUrl
+      }
+      externalImage {
+        thumbnailUrl
+        attribution
+      }
+    }
+  }
+}`) as unknown as TypedDocumentString<NoticesForProductQuery, NoticesForProductQueryVariables>;
 export const SearchProductsDocument = new TypedDocumentString(`
     query SearchProducts($query: String!, $storeId: ID, $city: String, $categoryId: ID, $country: String, $sort: ProductSort, $first: Int, $offset: Int) {
   searchProducts(
@@ -3740,6 +4089,10 @@ fragment ProductSummaryFields on Product {
   externalImage {
     thumbnailUrl
     attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
   }
 }
 fragment SearchItemFields on ProductSearchItem {
@@ -3856,6 +4209,41 @@ fragment PriceCurrentFields on PriceCurrent {
   }
   promoValidTo
 }
+fragment ProductNoticeFields on ProductNotice {
+  id
+  kind
+  sentiment
+  severity
+  lang
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  publishedAt
+  links {
+    id
+    lotText
+    chain {
+      id
+      name
+    }
+    product {
+      id
+      name
+      photos {
+        id
+        thumbnailUrl
+      }
+      externalImage {
+        thumbnailUrl
+        attribution
+      }
+    }
+  }
+}
 fragment ProductFields on Product {
   id
   name
@@ -3900,6 +4288,10 @@ fragment ProductFields on Product {
   }
   verified
   editedByMe
+  noticeBadge {
+    sentiment
+    severity
+  }
   prices {
     ...PriceCurrentFields
   }
@@ -3970,6 +4362,9 @@ fragment ProductDetailFields on Product {
     chainName
     storeName
     lastSeenAt
+  }
+  notices {
+    ...ProductNoticeFields
   }
 }`) as unknown as TypedDocumentString<ProductQuery, ProductQueryVariables>;
 export const ProductLookupByCodeDocument = new TypedDocumentString(`
@@ -4074,6 +4469,41 @@ fragment PriceCurrentFields on PriceCurrent {
   }
   promoValidTo
 }
+fragment ProductNoticeFields on ProductNotice {
+  id
+  kind
+  sentiment
+  severity
+  lang
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  publishedAt
+  links {
+    id
+    lotText
+    chain {
+      id
+      name
+    }
+    product {
+      id
+      name
+      photos {
+        id
+        thumbnailUrl
+      }
+      externalImage {
+        thumbnailUrl
+        attribution
+      }
+    }
+  }
+}
 fragment ProductFields on Product {
   id
   name
@@ -4118,6 +4548,10 @@ fragment ProductFields on Product {
   }
   verified
   editedByMe
+  noticeBadge {
+    sentiment
+    severity
+  }
   prices {
     ...PriceCurrentFields
   }
@@ -4189,6 +4623,9 @@ fragment ProductDetailFields on Product {
     storeName
     lastSeenAt
   }
+  notices {
+    ...ProductNoticeFields
+  }
 }`) as unknown as TypedDocumentString<ProductLookupByCodeQuery, ProductLookupByCodeQueryVariables>;
 export const ProductSuggestionsDocument = new TypedDocumentString(`
     query ProductSuggestions($name: String, $storeId: ID, $first: Int) {
@@ -4256,6 +4693,10 @@ fragment ProductSummaryFields on Product {
   externalImage {
     thumbnailUrl
     attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
   }
 }`) as unknown as TypedDocumentString<ProductSuggestionsQuery, ProductSuggestionsQueryVariables>;
 export const CategoriesDocument = new TypedDocumentString(`
@@ -4331,6 +4772,41 @@ fragment PriceCurrentFields on PriceCurrent {
   }
   promoValidTo
 }
+fragment ProductNoticeFields on ProductNotice {
+  id
+  kind
+  sentiment
+  severity
+  lang
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  publishedAt
+  links {
+    id
+    lotText
+    chain {
+      id
+      name
+    }
+    product {
+      id
+      name
+      photos {
+        id
+        thumbnailUrl
+      }
+      externalImage {
+        thumbnailUrl
+        attribution
+      }
+    }
+  }
+}
 fragment ProductFields on Product {
   id
   name
@@ -4375,6 +4851,10 @@ fragment ProductFields on Product {
   }
   verified
   editedByMe
+  noticeBadge {
+    sentiment
+    severity
+  }
   prices {
     ...PriceCurrentFields
   }
@@ -4445,6 +4925,9 @@ fragment ProductDetailFields on Product {
     chainName
     storeName
     lastSeenAt
+  }
+  notices {
+    ...ProductNoticeFields
   }
 }`) as unknown as TypedDocumentString<CreateProductMutation, CreateProductMutationVariables>;
 export const CreateProductFromOffDocument = new TypedDocumentString(`
@@ -4509,6 +4992,41 @@ fragment PriceCurrentFields on PriceCurrent {
   }
   promoValidTo
 }
+fragment ProductNoticeFields on ProductNotice {
+  id
+  kind
+  sentiment
+  severity
+  lang
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  publishedAt
+  links {
+    id
+    lotText
+    chain {
+      id
+      name
+    }
+    product {
+      id
+      name
+      photos {
+        id
+        thumbnailUrl
+      }
+      externalImage {
+        thumbnailUrl
+        attribution
+      }
+    }
+  }
+}
 fragment ProductFields on Product {
   id
   name
@@ -4553,6 +5071,10 @@ fragment ProductFields on Product {
   }
   verified
   editedByMe
+  noticeBadge {
+    sentiment
+    severity
+  }
   prices {
     ...PriceCurrentFields
   }
@@ -4623,6 +5145,9 @@ fragment ProductDetailFields on Product {
     chainName
     storeName
     lastSeenAt
+  }
+  notices {
+    ...ProductNoticeFields
   }
 }`) as unknown as TypedDocumentString<CreateProductFromOffMutation, CreateProductFromOffMutationVariables>;
 export const UpdateProductDocument = new TypedDocumentString(`
@@ -4687,6 +5212,41 @@ fragment PriceCurrentFields on PriceCurrent {
   }
   promoValidTo
 }
+fragment ProductNoticeFields on ProductNotice {
+  id
+  kind
+  sentiment
+  severity
+  lang
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  publishedAt
+  links {
+    id
+    lotText
+    chain {
+      id
+      name
+    }
+    product {
+      id
+      name
+      photos {
+        id
+        thumbnailUrl
+      }
+      externalImage {
+        thumbnailUrl
+        attribution
+      }
+    }
+  }
+}
 fragment ProductFields on Product {
   id
   name
@@ -4731,6 +5291,10 @@ fragment ProductFields on Product {
   }
   verified
   editedByMe
+  noticeBadge {
+    sentiment
+    severity
+  }
   prices {
     ...PriceCurrentFields
   }
@@ -4801,6 +5365,9 @@ fragment ProductDetailFields on Product {
     chainName
     storeName
     lastSeenAt
+  }
+  notices {
+    ...ProductNoticeFields
   }
 }`) as unknown as TypedDocumentString<UpdateProductMutation, UpdateProductMutationVariables>;
 export const RematchReceiptItemDocument = new TypedDocumentString(`
@@ -5034,6 +5601,41 @@ export const ReceiptDocument = new TypedDocumentString(`
   editedByMe
   pendingConfirmation
 }
+fragment ProductNoticeFields on ProductNotice {
+  id
+  kind
+  sentiment
+  severity
+  lang
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  publishedAt
+  links {
+    id
+    lotText
+    chain {
+      id
+      name
+    }
+    product {
+      id
+      name
+      photos {
+        id
+        thumbnailUrl
+      }
+      externalImage {
+        thumbnailUrl
+        attribution
+      }
+    }
+  }
+}
 fragment ProductSummaryFields on Product {
   id
   name
@@ -5073,6 +5675,10 @@ fragment ProductSummaryFields on Product {
   externalImage {
     thumbnailUrl
     attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
   }
 }
 fragment ReceiptListFields on Receipt {
@@ -5137,6 +5743,9 @@ fragment ReceiptLineFields on ReceiptLine {
     }
     sourceUrl
     attribution
+  }
+  notices {
+    ...ProductNoticeFields
   }
 }
 fragment ReceiptDetailFields on Receipt {
@@ -5221,6 +5830,10 @@ fragment ProductSummaryFields on Product {
     thumbnailUrl
     attribution
   }
+  noticeBadge {
+    sentiment
+    severity
+  }
 }`) as unknown as TypedDocumentString<ReceiptLineSuggestionsQuery, ReceiptLineSuggestionsQueryVariables>;
 export const ReceiptLineProductDefaultsDocument = new TypedDocumentString(`
     query ReceiptLineProductDefaults($lineId: ID!) {
@@ -5265,6 +5878,41 @@ export const UpdateReceiptHeaderDocument = new TypedDocumentString(`
   editedByMe
   pendingConfirmation
 }
+fragment ProductNoticeFields on ProductNotice {
+  id
+  kind
+  sentiment
+  severity
+  lang
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  publishedAt
+  links {
+    id
+    lotText
+    chain {
+      id
+      name
+    }
+    product {
+      id
+      name
+      photos {
+        id
+        thumbnailUrl
+      }
+      externalImage {
+        thumbnailUrl
+        attribution
+      }
+    }
+  }
+}
 fragment ProductSummaryFields on Product {
   id
   name
@@ -5304,6 +5952,10 @@ fragment ProductSummaryFields on Product {
   externalImage {
     thumbnailUrl
     attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
   }
 }
 fragment ReceiptListFields on Receipt {
@@ -5368,6 +6020,9 @@ fragment ReceiptLineFields on ReceiptLine {
     }
     sourceUrl
     attribution
+  }
+  notices {
+    ...ProductNoticeFields
   }
 }
 fragment ReceiptDetailFields on Receipt {
@@ -5412,6 +6067,41 @@ export const SetReceiptLoyaltyCardDocument = new TypedDocumentString(`
   editedByMe
   pendingConfirmation
 }
+fragment ProductNoticeFields on ProductNotice {
+  id
+  kind
+  sentiment
+  severity
+  lang
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  publishedAt
+  links {
+    id
+    lotText
+    chain {
+      id
+      name
+    }
+    product {
+      id
+      name
+      photos {
+        id
+        thumbnailUrl
+      }
+      externalImage {
+        thumbnailUrl
+        attribution
+      }
+    }
+  }
+}
 fragment ProductSummaryFields on Product {
   id
   name
@@ -5451,6 +6141,10 @@ fragment ProductSummaryFields on Product {
   externalImage {
     thumbnailUrl
     attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
   }
 }
 fragment ReceiptListFields on Receipt {
@@ -5515,6 +6209,9 @@ fragment ReceiptLineFields on ReceiptLine {
     }
     sourceUrl
     attribution
+  }
+  notices {
+    ...ProductNoticeFields
   }
 }
 fragment ReceiptDetailFields on Receipt {
@@ -5563,6 +6260,41 @@ export const MatchReceiptLineDocument = new TypedDocumentString(`
   editedByMe
   pendingConfirmation
 }
+fragment ProductNoticeFields on ProductNotice {
+  id
+  kind
+  sentiment
+  severity
+  lang
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  publishedAt
+  links {
+    id
+    lotText
+    chain {
+      id
+      name
+    }
+    product {
+      id
+      name
+      photos {
+        id
+        thumbnailUrl
+      }
+      externalImage {
+        thumbnailUrl
+        attribution
+      }
+    }
+  }
+}
 fragment ProductSummaryFields on Product {
   id
   name
@@ -5602,6 +6334,10 @@ fragment ProductSummaryFields on Product {
   externalImage {
     thumbnailUrl
     attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
   }
 }
 fragment ReceiptLineFields on ReceiptLine {
@@ -5643,6 +6379,9 @@ fragment ReceiptLineFields on ReceiptLine {
     }
     sourceUrl
     attribution
+  }
+  notices {
+    ...ProductNoticeFields
   }
 }`) as unknown as TypedDocumentString<MatchReceiptLineMutation, MatchReceiptLineMutationVariables>;
 export const IgnoreReceiptLineDocument = new TypedDocumentString(`
@@ -5672,6 +6411,41 @@ export const IgnoreReceiptLineDocument = new TypedDocumentString(`
   editedByMe
   pendingConfirmation
 }
+fragment ProductNoticeFields on ProductNotice {
+  id
+  kind
+  sentiment
+  severity
+  lang
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  publishedAt
+  links {
+    id
+    lotText
+    chain {
+      id
+      name
+    }
+    product {
+      id
+      name
+      photos {
+        id
+        thumbnailUrl
+      }
+      externalImage {
+        thumbnailUrl
+        attribution
+      }
+    }
+  }
+}
 fragment ProductSummaryFields on Product {
   id
   name
@@ -5711,6 +6485,10 @@ fragment ProductSummaryFields on Product {
   externalImage {
     thumbnailUrl
     attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
   }
 }
 fragment ReceiptLineFields on ReceiptLine {
@@ -5752,6 +6530,9 @@ fragment ReceiptLineFields on ReceiptLine {
     }
     sourceUrl
     attribution
+  }
+  notices {
+    ...ProductNoticeFields
   }
 }`) as unknown as TypedDocumentString<IgnoreReceiptLineMutation, IgnoreReceiptLineMutationVariables>;
 export const UnmatchReceiptLineDocument = new TypedDocumentString(`
@@ -5781,6 +6562,41 @@ export const UnmatchReceiptLineDocument = new TypedDocumentString(`
   editedByMe
   pendingConfirmation
 }
+fragment ProductNoticeFields on ProductNotice {
+  id
+  kind
+  sentiment
+  severity
+  lang
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  publishedAt
+  links {
+    id
+    lotText
+    chain {
+      id
+      name
+    }
+    product {
+      id
+      name
+      photos {
+        id
+        thumbnailUrl
+      }
+      externalImage {
+        thumbnailUrl
+        attribution
+      }
+    }
+  }
+}
 fragment ProductSummaryFields on Product {
   id
   name
@@ -5820,6 +6636,10 @@ fragment ProductSummaryFields on Product {
   externalImage {
     thumbnailUrl
     attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
   }
 }
 fragment ReceiptLineFields on ReceiptLine {
@@ -5861,6 +6681,9 @@ fragment ReceiptLineFields on ReceiptLine {
     }
     sourceUrl
     attribution
+  }
+  notices {
+    ...ProductNoticeFields
   }
 }`) as unknown as TypedDocumentString<UnmatchReceiptLineMutation, UnmatchReceiptLineMutationVariables>;
 export const ConfirmReceiptLinesDocument = new TypedDocumentString(`
@@ -5900,6 +6723,41 @@ export const ConfirmReceiptLinesDocument = new TypedDocumentString(`
   editedByMe
   pendingConfirmation
 }
+fragment ProductNoticeFields on ProductNotice {
+  id
+  kind
+  sentiment
+  severity
+  lang
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  publishedAt
+  links {
+    id
+    lotText
+    chain {
+      id
+      name
+    }
+    product {
+      id
+      name
+      photos {
+        id
+        thumbnailUrl
+      }
+      externalImage {
+        thumbnailUrl
+        attribution
+      }
+    }
+  }
+}
 fragment ProductSummaryFields on Product {
   id
   name
@@ -5939,6 +6797,10 @@ fragment ProductSummaryFields on Product {
   externalImage {
     thumbnailUrl
     attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
   }
 }
 fragment ReceiptListFields on Receipt {
@@ -6003,6 +6865,9 @@ fragment ReceiptLineFields on ReceiptLine {
     }
     sourceUrl
     attribution
+  }
+  notices {
+    ...ProductNoticeFields
   }
 }
 fragment ReceiptDetailFields on Receipt {

@@ -77,6 +77,12 @@ export const receiptLineFieldsFragment = graphql(`
       sourceUrl
       attribution
     }
+    # Upozornění, která se týkají TOHOTO nákupu — server je filtruje podle data nákupu
+    # a řetězce účtenky (docs/upozorneni.md, „Vazby"), klient nic nefiltruje. Ikonka řádku
+    # se proto bere odsud, ne z product.noticeBadge (ten neví nic o tomhle nákupu).
+    notices {
+      ...ProductNoticeFields
+    }
   }
 `);
 
