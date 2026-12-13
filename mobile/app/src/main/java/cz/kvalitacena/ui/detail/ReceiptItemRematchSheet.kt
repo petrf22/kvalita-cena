@@ -155,6 +155,7 @@ private fun CandidateRow(candidate: ProductSummary, onClick: () -> Unit) {
       externalImage = candidate.externalImage,
       size = CANDIDATE_THUMB_SIZE,
       placeholderIcon = if (candidate.isReceiptItem) R.drawable.ic_receipt else R.drawable.ic_picture,
+      noticeBadge = candidate.noticeBadge,
     )
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
       Text(

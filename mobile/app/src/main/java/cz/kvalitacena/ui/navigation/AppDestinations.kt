@@ -71,6 +71,7 @@ fun nestedRouteTitle(route: String?): Int = when (route) {
   ROUTE_RECEIPT_REVIEW -> R.string.receipt_review_title
   ROUTE_SCAN_CODE -> R.string.scan_code_title
   ROUTE_PENDING_PRICES -> R.string.pending_prices_title
+  ROUTE_NOTICES -> R.string.notices_title
   else -> R.string.app_name
 }
 
@@ -189,3 +190,11 @@ const val ROUTE_SCAN_CODE = "scan_code"
  * Vstup přes odznak na záložce Sken a v „Moje příspěvky", jen když fronta není prázdná.
  */
 const val ROUTE_PENDING_PRICES = "pending_prices"
+
+/**
+ * „Upozornění ke zboží" (docs/upozorneni.md) — veřejný seznam stažení z prodeje, nálezů, testů
+ * a ocenění s filtrem ([cz.kvalitacena.ui.notices.NoticeListScreen]). Vstup z úvodní obrazovky
+ * záložky Hledat: seznam je obsah k procházení jako hledání a vidí ho i nepřihlášený, takže
+ * nepatří do Účtu; Nastavení je konfigurace appky a spodní lišta má podle zadání čtyři ikony.
+ */
+const val ROUTE_NOTICES = "notices"

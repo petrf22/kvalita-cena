@@ -62,6 +62,8 @@ import cz.kvalitacena.ui.navigation.ROUTE_RECEIPT_DETAIL
 import cz.kvalitacena.ui.navigation.ROUTE_RECEIPT_REVIEW
 import cz.kvalitacena.ui.navigation.ROUTE_SCAN_CODE
 import cz.kvalitacena.ui.navigation.ROUTE_PENDING_PRICES
+import cz.kvalitacena.ui.navigation.ROUTE_NOTICES
+import cz.kvalitacena.ui.notices.NoticeListScreen
 import cz.kvalitacena.ui.pending.PendingPricesScreen
 import cz.kvalitacena.ui.navigation.receiptCaptureRoute
 import cz.kvalitacena.ui.navigation.receiptDetailRoute
@@ -295,6 +297,7 @@ private fun AppScaffold() {
           onProductClick = { productId -> navController.navigate(productDetailRoute(productId)) },
           onAddProduct = { barcode -> navController.navigate(productFormRoute(barcode = barcode, writePrice = true)) },
           onScanCode = { navController.navigate(ROUTE_SCAN_CODE) },
+          onOpenNotices = { navController.navigate(ROUTE_NOTICES) },
         )
       }
       composable(TopLevelDestination.SETTINGS.route) {
@@ -357,6 +360,8 @@ private fun AppScaffold() {
             onDone = { navController.popBackStack() },
             onAddStore = { navController.navigate(storeFormRouteForCreate()) },
             onAddProduct = { newBarcode -> navController.navigate(productFormRoute(newBarcode)) },
+            // Stažení z prodeje u výsledku skenu odkazuje na detail se všemi upozorněními.
+            onOpenProduct = { id -> navController.navigate(productDetailRoute(id)) },
             onSearchPrices = { query ->
               NavigationResults.searchQuery = query
               // Stejný vzor jako spodní lišta (AppBottomBar níž) — čistý zásobník na Hledání.
@@ -429,6 +434,9 @@ private fun AppScaffold() {
             navController.popBackStack()
           },
         )
+      }
+      composable(ROUTE_NOTICES) {
+        NoticeListScreen(onProductClick = { id -> navController.navigate(productDetailRoute(id)) })
       }
       composable(ROUTE_PENDING_PRICES) {
         PendingPricesScreen(
