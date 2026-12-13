@@ -7,6 +7,7 @@ import cz.kvalitacena.db.entity.NoticeStatus;
 import cz.kvalitacena.db.entity.Product;
 import cz.kvalitacena.db.entity.Receipt;
 import cz.kvalitacena.db.entity.ReceiptLine;
+import cz.kvalitacena.db.entity.ReceiptLineStatus;
 import cz.kvalitacena.db.entity.RetailChain;
 import cz.kvalitacena.db.entity.Store;
 import cz.kvalitacena.db.repo.ProductRepository;
@@ -15,6 +16,7 @@ import cz.kvalitacena.db.repo.RetailChainRepository;
 import cz.kvalitacena.db.repo.StoreRepository;
 import cz.kvalitacena.exception.ErrorCode;
 import cz.kvalitacena.exception.UnauthorizedException;
+import cz.kvalitacena.security.ProductVisibility;
 import cz.kvalitacena.security.ViewerContext;
 import cz.kvalitacena.security.ViewerContextResolver;
 import cz.kvalitacena.service.ProductNoticeService;
@@ -118,8 +120,8 @@ public class NoticeGraphQlController {
   @BatchMapping(typeName = "ReceiptLine", field = "notices")
   public Map<ReceiptLine, List<NoticeView>> receiptLineNotices(List<ReceiptLine> lines) {
     Map<ReceiptLine, List<NoticeView>> result = new LinkedHashMap<>();
-    List<Long> productIds = lines.stream().map(ReceiptLine::getProductId).filter(Objects::nonNull).distinct()
-        .toList();
+    List<Long> productIds = lines.stream().map(NoticeGraphQlController::noticeProductId).filter(Objects::nonNull)
+        .distinct().toList();
     Map<Long, List<NoticeView>> byProduct = noticeService.activeForProducts(productIds);
     Map<Long, Receipt> receipts = receiptRepository
         .findAllById(lines.stream().map(ReceiptLine::getReceiptId).distinct().toList()).stream()
@@ -129,8 +131,8 @@ public class NoticeGraphQlController {
             .distinct().toList())
         .forEach(s -> chainByStore.put(s.getId(), chainId(s)));
     for (ReceiptLine line : lines) {
-      List<NoticeView> notices = line.getProductId() == null ? List.of()
-          : byProduct.getOrDefault(line.getProductId(), List.of());
+      Long productId = noticeProductId(line);
+      List<NoticeView> notices = productId == null ? List.of() : byProduct.getOrDefault(productId, List.of());
       Receipt receipt = receipts.get(line.getReceiptId());
       if (notices.isEmpty() || receipt == null) {
         result.put(line, List.of());
@@ -141,11 +143,22 @@ public class NoticeGraphQlController {
       Long receiptChain = receipt.getStoreId() == null ? null : chainByStore.get(receipt.getStoreId());
       result.put(line, notices.stream()
           .filter(n -> !purchased.isBefore(n.validFrom().minusDays(properties.getReceiptLookbackDays())))
-          .filter(n -> n.links().stream().anyMatch(l -> line.getProductId().equals(l.productId())
+          .filter(n -> n.links().stream().anyMatch(l -> productId.equals(l.productId())
               && (l.chainId() == null || l.chainId().equals(receiptChain))))
           .toList());
     }
     return result;
+  }
+
+  /**
+   * Zboží řádku, ke kterému se upozornění ukazují: potvrzený nákup (MATCHED) a návrh serveru
+   * (SUGGESTED — uživatel má stažení vidět ještě při kontrole účtenky, ne až po potvrzení).
+   * Ignorovaný řádek nikdy: uživatel tím řekl, že párování nesedí, a červený pruh „staženo
+   * z prodeje" by se týkal zboží, které nekoupil.
+   */
+  private static Long noticeProductId(ReceiptLine line) {
+    return line.getStatus() == ReceiptLineStatus.MATCHED || line.getStatus() == ReceiptLineStatus.SUGGESTED
+        ? line.getProductId() : null;
   }
 
   private static Long chainId(Store store) {
@@ -153,12 +166,20 @@ public class NoticeGraphQlController {
     return chain == null ? null : chain.getId();
   }
 
-  /** Zboží ve vazbě — s osobní vrstvou katalogu jako všude jinde (ObservationGraphQlController). */
+  /**
+   * Zboží ve vazbě — s osobní vrstvou katalogu jako všude jinde (ObservationGraphQlController)
+   * a se stejnou viditelností jako {@code product(id)}: skryté nebo zamítnuté zboží se ostatním
+   * tváří jako neexistující, vazba pak vrátí {@code product: null}. Moderátor vidí každé — jinak
+   * by v editoru zmizela vazba na zboží, které mezitím zamítl, a nešla by odebrat.
+   */
   @BatchMapping(typeName = "ProductNoticeLink", field = "product")
   public Map<LinkView, Product> linkProduct(List<LinkView> links, Authentication authentication) {
-    Long viewerId = viewerContextResolver.resolve(authentication).userId();
+    ViewerContext viewer = viewerContextResolver.resolve(authentication);
     List<Long> ids = links.stream().map(LinkView::productId).filter(Objects::nonNull).distinct().toList();
-    Map<Long, Product> byId = productOverlayService.applyOverlay(productRepository.findAllById(ids), viewerId)
+    List<Product> visible = productRepository.findAllById(ids).stream()
+        .filter(p -> viewer.moderator() || ProductVisibility.isVisible(p, viewer))
+        .toList();
+    Map<Long, Product> byId = productOverlayService.applyOverlay(visible, viewer.userId())
         .stream().collect(Collectors.toMap(Product::getId, Function.identity()));
     Map<LinkView, Product> result = new LinkedHashMap<>();
     links.forEach(l -> {
