@@ -58,6 +58,10 @@ už viděl. Hodí se k ladění promptu a k opakování položky, která v běhu
 server dovolí (`app.notice.max-item-failures`) — taková už se sama nevrátí. Najdeš ji v logu
 běhu.
 
+Agent stahuje jen veřejné `http(s)` adresy (`feeds.check_url`, i po přesměrování) — odkaz
+z cizího feedu na `file://` nebo do interní sítě (`backend`, privátní rozsahy, metadata cloudu)
+se odmítne; u stažení detailu článku pak agent pracuje jen s textem z RSS.
+
 Testy běží bez sítě a bez API: `python3 -m unittest tools/upozorneni/test_agent.py`. Test
 schémat se přeskočí, pokud není nainstalované SDK.
 

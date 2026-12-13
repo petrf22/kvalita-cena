@@ -64,6 +64,24 @@ class FeedParsingTest(unittest.TestCase):
         self.assertNotIn("Patička", text)
 
 
+class CheckUrlTest(unittest.TestCase):
+    """Odkaz z cizího feedu nesmí vést na soubor ani do interní sítě (bez DNS — jen IP a localhost)."""
+
+    def test_rejects_non_http_and_internal(self):
+        for url in ("file:///proc/self/environ", "ftp://1.1.1.1/x", "http://127.0.0.1:8080/",
+                    "http://10.0.0.1/", "http://192.168.1.1/", "http://169.254.169.254/latest/",
+                    "http://[::1]/", "http://[::ffff:127.0.0.1]/", "http://localhost/", "https:///bez-hostu"):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                feeds.check_url(url)
+
+    def test_public_address_passes(self):
+        feeds.check_url("https://1.1.1.1/rss")
+
+    def test_fetch_checks_before_opening(self):
+        with self.assertRaises(ValueError):
+            feeds.fetch("file:///etc/passwd")
+
+
 class FilterTest(unittest.TestCase):
     def test_prefilter_keeps_recall_and_drops_politics(self):
         items = feeds.parse_feed((DATA / "tn_atom.xml").read_bytes(), SOURCE_TN)
