@@ -285,7 +285,11 @@ fun NoticeCard(
 private fun OwnLinkDetails(notice: ProductNotice, productId: String) {
   val own = notice.linksFor(productId)
   if (own.isEmpty()) return
-  val details = own.mapNotNull { noticeLinkDetail(it) }.distinct()
+  // Vazba bez šarže i řetězce platí všude — má přednost před omezenými vazbami téhož zboží,
+  // jinak by karta ukázala jen „Jen v prodejnách …", ač upozornění platí na celé zboží
+  // (stejně web, noticeScopesForProduct).
+  val unscoped = own.any { it.lotText.isNullOrBlank() && it.chain == null }
+  val details = if (unscoped) emptyList() else own.mapNotNull { noticeLinkDetail(it) }.distinct()
   if (details.isEmpty()) {
     if (notice.sentiment != NOTICE_POSITIVE) {
       Text(stringResource(R.string.notice_whole_product), style = MaterialTheme.typography.bodySmall)
