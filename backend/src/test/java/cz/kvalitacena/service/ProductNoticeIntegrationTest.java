@@ -170,7 +170,6 @@ class ProductNoticeIntegrationTest {
     SourceItem item = new SourceItem("TEST", url, "hash1", "Stažení");
 
     assertThat(agentService.seen(new SeenRequest(List.of(item))).fresh()).hasSize(1);
-    assertThat(agentService.seen(new SeenRequest(List.of(item))).fresh()).isEmpty();
 
     NoticeAgentService.DraftResponse response = agentService.createDraft(new DraftRequest(NoticeKind.AWARD,
         NoticeSeverity.HIGH, "Ocenění", "Text", url, "Zdroj", null, null, "ověřit gramáž", List.of(item),
@@ -191,6 +190,27 @@ class ProductNoticeIntegrationTest {
     assertThat(jdbcTemplate.queryForObject("SELECT notice_id FROM ai.notice_source_item WHERE url = ?",
         Long.class, url)).isEqualTo(response.id());
     assertThat(agentService.recent(7)).anySatisfy(r -> assertThat(r.id()).isEqualTo(response.id()));
+    // Návrh položku uzavřel.
+    assertThat(agentService.seen(new SeenRequest(List.of(item))).fresh()).isEmpty();
+  }
+
+  @Test
+  void seenItemReturnsUntilProcessedOrFailedTooOften() {
+    SourceItem processed = new SourceItem("TEST", "https://example.org/a-" + UUID.randomUUID(), "h", "A");
+    SourceItem failing = new SourceItem("TEST", "https://example.org/b-" + UUID.randomUUID(), "h", "B");
+    List<SourceItem> both = List.of(processed, failing);
+
+    assertThat(agentService.seen(new SeenRequest(both)).fresh()).hasSize(2);
+    // Agent položku nezpracoval (výpadek, denní strop návrhů) — příští běh ji dostane znovu.
+    assertThat(agentService.seen(new SeenRequest(both)).fresh()).hasSize(2);
+
+    agentService.processed(new NoticeAgentService.ItemsRequest(List.of(processed)));
+    assertThat(agentService.seen(new SeenRequest(both)).fresh()).containsExactly(failing);
+
+    for (int i = 0; i < 3; i++) {
+      agentService.failed(new NoticeAgentService.ItemsRequest(List.of(failing)));
+    }
+    assertThat(agentService.seen(new SeenRequest(both)).fresh()).isEmpty();
   }
 
   @Test
