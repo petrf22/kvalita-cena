@@ -90,5 +90,6 @@
     "mergedText": "Prices from the receipt item “{{name}}” are now on this product.",
     "pendingTitle": "Your prices have been moved",
     "pendingText": "Merging for everyone is waiting for confirmation from other people ({{votes}} of {{required}}). Your prices are now on:"
-  }
+  },
+  "noticesTitle": "Product notices"
 }

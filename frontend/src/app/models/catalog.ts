@@ -32,6 +32,8 @@ import type {
   PriceHistoryQuery,
   ProductDetailFieldsFragment,
   ProductLookupByCodeQuery,
+  ProductNoticeFieldsFragment,
+  ProductNoticesQuery,
   ProductReviewFieldsFragment,
   ProductReviewsQuery,
   ProductSummaryFieldsFragment,
@@ -198,6 +200,15 @@ export type FeedbackItem = FeedbackItemsQuery['feedbackItems']['items'][number];
  */
 export type ModerationNotice = ModerationNoticeFieldsFragment;
 export type ModerationNoticeLink = ModerationNotice['links'][number];
+
+/**
+ * Veřejné upozornění ke zboží (docs/upozorneni.md) — jen zveřejněné, v době platnosti,
+ * s potvrzenými vazbami. Ikonka u miniatury nese jen `NoticeBadge` (sentiment a závažnost).
+ */
+export type ProductNotice = ProductNoticeFieldsFragment;
+export type ProductNoticeLink = ProductNotice['links'][number];
+export type NoticeBadge = NonNullable<ProductSummaryFieldsFragment['noticeBadge']>;
+export type ProductNoticeResult = ProductNoticesQuery['productNotices'];
 
 /**
  * Účtenky (docs/datovy-model.md, „Účtenky") — soukromé, vidí je jen vlastník. Řádek seznamu

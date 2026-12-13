@@ -87,6 +87,15 @@
     </div>
   </details>
 
+  <!-- Stažení z prodeje u zboží nalezeného podle EANu — hned u výsledku, ne až na detailu. -->
+  @for (alert of recallAlerts(); track alert.productId) {
+    <app-notice-recall-alert
+      [productId]="alert.productId"
+      [productName]="alert.productName"
+      [notices]="alert.notices"
+    />
+  }
+
   @if (hasSearched() && items().length === 0 && !loading()) {
     @if (searchedCode(); as searched) {
       @if (searched.kind === 'scale') {
@@ -122,6 +131,13 @@
 
   @if (!hasSearched() && items().length === 0) {
     <p class="search-hint">{{ t('search.hint') }}</p>
+    <!-- Na úzkém displeji v liště menu místo není — přehled upozornění je odsud (app.css). -->
+    <p class="search-hint">
+      <a routerLink="/notices">
+        <span nz-icon nzType="notification"></span>
+        {{ t('search.noticesLink') }}
+      </a>
+    </p>
   }
 
   @if (items().length > 0) {
@@ -153,6 +169,7 @@
                     [name]="item.product.name"
                     [photos]="item.product.photos"
                     [externalImage]="item.product.externalImage"
+                    [noticeBadge]="item.product.noticeBadge"
                   />
                   <div>
                     <div class="product-name">
@@ -213,6 +230,7 @@
                 [name]="item.product.name"
                 [photos]="item.product.photos"
                 [externalImage]="item.product.externalImage"
+                [noticeBadge]="item.product.noticeBadge"
               />
               <div class="result-card-product">
                 <div class="product-name">

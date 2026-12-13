@@ -1,0 +1,34 @@
+{
+  "title": "Product notices",
+  "intro": "Recalls, authority findings, comparative test results and quality awards. Every notice was published by a moderator based on the source given and is valid only for a set period.",
+  "loading": "Loading notices…",
+  "filter": {
+    "sentimentLabel": "Notice type by tone",
+    "all": "All",
+    "kindLabel": "Notice type",
+    "allKinds": "All types"
+  },
+  "count": "{count, plural, one {# active notice} other {# active notices}}",
+  "published": "Published {{date}}",
+  "productsLabel": "Products this notice applies to",
+  "moreProducts": "and {count, plural, one {# more product} other {# more products}}",
+  "chains": "Applies to {{chains}} stores",
+  "showMore": "Show all",
+  "showLess": "Collapse",
+  "footnote": "The notice text is the moderator's own summary — the source given always takes precedence. Notices are about products or stores, never about people.",
+  "offlineTitle": "You are offline",
+  "offlineText": "Notices will load as soon as the connection is back.",
+  "offlineStale": "You are offline — the list may be out of date.",
+  "loadFailed": "Could not load notices",
+  "retry": "Try again",
+  "empty": {
+    "title": "No active notices",
+    "text": "No product has a published notice right now. Once a moderator publishes a recall or an award, you will see it here and next to the product in search and on receipts.",
+    "search": "Search products"
+  },
+  "emptyFiltered": {
+    "title": "Nothing for this filter",
+    "text": "There is no active notice of the selected type right now. Try another type or show all of them.",
+    "reset": "Show all notices"
+  }
+}

@@ -25,5 +25,6 @@
   "codeFiltered": "A product with this code is in the catalogue, it just does not match the selected filters.",
   "codeNotFound": "No product with code {{code}} is in the catalogue yet. Add it and enter the price.",
   "codeOffCandidate": "Open Food Facts knows the product with code {{code}}, but it is not in the catalogue yet. Add it — the details will be prefilled.",
-  "addWithCode": "Add product with this code"
+  "addWithCode": "Add product with this code",
+  "noticesLink": "Product notices — recalls, authority findings and awards"
 }

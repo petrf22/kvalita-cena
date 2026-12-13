@@ -41,6 +41,14 @@
       }
     </h1>
 
+    <!--
+      Stažení z prodeje s pokynem „nejíst, vrátit" (HIGH) je hned pod názvem, před fotkami —
+      na mobilu by jinak skončilo až pod galerií (docs/upozorneni.md, fáze 3).
+    -->
+    @for (notice of highNotices(); track notice.id) {
+      <app-notice-card class="notice-block" [notice]="notice" [productId]="product()!.id" />
+    }
+
     <app-photo-gallery
       recordType="PRODUCT"
       [recordId]="product()!.id"
@@ -181,6 +189,14 @@
           <p class="alert-text alert-hint">{{ t('product-detail.receiptItem.loginHint') }}</p>
         }
       </ng-template>
+    }
+
+    @if (otherNotices().length > 0) {
+      <section class="notices-section" [attr.aria-label]="t('product-detail.noticesTitle')">
+        @for (notice of otherNotices(); track notice.id) {
+          <app-notice-card class="notice-block" [notice]="notice" [productId]="product()!.id" />
+        }
+      </section>
     }
 
     <div class="price-summary-actions">

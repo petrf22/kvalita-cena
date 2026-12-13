@@ -1,5 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { NzIconModule } from 'ng-zorro-antd/icon';
+import type { NoticeBadge as NoticeBadgeValue } from '../models/catalog';
+import { NoticeBadge } from './notice-badge';
 
 /** Užší tvar, než jaký vrací codegen (`ProductSummaryFieldsFragment`) — jen pole, která
  *  komponenta/pomocná funkce skutečně potřebují, ať se dá použít i pro `Product` (detail). */
@@ -19,11 +21,17 @@ export function usesExternalImageFallback(source: ProductThumbSource): boolean {
   return !(source.photos && source.photos.length > 0) && !!source.externalImage;
 }
 
-/** Miniatura zboží pro řádek výsledků (hledání, zápis ceny) — priorita zdroje: vlastní fotka >
- *  obrázek z Open Food Facts > zástupná ikona. Mobilní protějšek: ui/common/ProductThumb.kt. */
+/**
+ * Miniatura zboží pro řádek výsledků (hledání, zápis ceny) — priorita zdroje: vlastní fotka >
+ * obrázek z Open Food Facts > zástupná ikona. Mobilní protějšek: ui/common/ProductThumb.kt.
+ *
+ * `noticeBadge` přidá do rohu ikonku upozornění ke zboží (`notice-badge.ts`). Volající ji
+ * předává výslovně, ne z produktu: na řádku účtenky platí jen upozornění k TOMUHLE nákupu
+ * (`ReceiptLine.notices`), ne `Product.noticeBadge`.
+ */
 @Component({
   selector: 'app-product-thumb',
-  imports: [NzIconModule],
+  imports: [NzIconModule, NoticeBadge],
   template: `
     @if (thumbnailUrl(); as url) {
       <img [src]="url" [alt]="name()" [title]="externalAttribution() ?? name()" class="thumb" />
@@ -32,12 +40,21 @@ export function usesExternalImageFallback(source: ProductThumbSource): boolean {
         <span nz-icon nzType="picture"></span>
       </span>
     }
+    @if (noticeBadge(); as badge) {
+      <app-notice-badge class="thumb-notice" [badge]="badge" />
+    }
   `,
   styles: `
+    /* Kotva pro ikonku upozornění v rohu; v řádku se miniatura nesmí smrštit. */
+    :host {
+      position: relative;
+      display: inline-flex;
+      flex-shrink: 0;
+    }
     .thumb {
       width: 36px;
       height: 36px;
-      border-radius: 4px;
+      border-radius: var(--kc-space-1);
       object-fit: cover;
       flex-shrink: 0;
     }
@@ -47,7 +64,13 @@ export function usesExternalImageFallback(source: ProductThumbSource): boolean {
       justify-content: center;
       background: rgba(0, 0, 0, 0.04);
       color: rgba(0, 0, 0, 0.25);
-      font-size: 16px;
+      font-size: var(--kc-font-lg);
+    }
+    /* Přesah přes pravý dolní roh — ikonka nezakryje obal, ale je u fotky, ne vedle textu. */
+    .thumb-notice {
+      position: absolute;
+      right: calc(-1 * var(--kc-space-1));
+      bottom: calc(-1 * var(--kc-space-1));
     }
   `,
 })
@@ -55,6 +78,7 @@ export class ProductThumb {
   readonly name = input<string>('');
   readonly photos = input<ProductThumbSource['photos']>(null);
   readonly externalImage = input<ProductThumbSource['externalImage']>(null);
+  readonly noticeBadge = input<NoticeBadgeValue | null | undefined>(null);
 
   protected readonly thumbnailUrl = computed<string | null>(() => {
     const photos = this.photos();
@@ -95,7 +119,7 @@ export interface ProductPreviewSource {
       width: 100%;
       max-height: 200px;
       object-fit: contain;
-      border-radius: 4px;
+      border-radius: var(--kc-space-1);
       background: rgba(0, 0, 0, 0.04);
     }
   `,

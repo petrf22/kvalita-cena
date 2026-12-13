@@ -1,0 +1,34 @@
+{
+  "title": "Ostrzeżenia dotyczące produktów",
+  "intro": "Wycofania ze sprzedaży, ustalenia urzędów, wyniki testów porównawczych i wyróżnienia jakości. Każde ostrzeżenie opublikował moderator na podstawie podanego źródła i obowiązuje ono tylko przez określony czas.",
+  "loading": "Wczytuję ostrzeżenia…",
+  "filter": {
+    "sentimentLabel": "Rodzaj ostrzeżenia według wydźwięku",
+    "all": "Wszystkie",
+    "kindLabel": "Rodzaj ostrzeżenia",
+    "allKinds": "Wszystkie rodzaje"
+  },
+  "count": "{count, plural, one {# aktywne ostrzeżenie} few {# aktywne ostrzeżenia} many {# aktywnych ostrzeżeń} other {# aktywnego ostrzeżenia}}",
+  "published": "Opublikowano {{date}}",
+  "productsLabel": "Produkty, których dotyczy ostrzeżenie",
+  "moreProducts": "i {count, plural, one {# inny produkt} few {# inne produkty} many {# innych produktów} other {# innego produktu}}",
+  "chains": "Dotyczy sklepów {{chains}}",
+  "showMore": "Pokaż całość",
+  "showLess": "Zwiń",
+  "footnote": "Tekst ostrzeżenia to własne streszczenie moderatora — rozstrzygające jest zawsze podane źródło. Ostrzeżenie dotyczy produktów lub sklepów, nigdy ludzi.",
+  "offlineTitle": "Jesteś offline",
+  "offlineText": "Ostrzeżenia wczytają się, gdy tylko połączenie wróci.",
+  "offlineStale": "Jesteś offline — lista może nie odpowiadać aktualnemu stanowi.",
+  "loadFailed": "Nie udało się wczytać ostrzeżeń",
+  "retry": "Spróbuj ponownie",
+  "empty": {
+    "title": "Brak aktywnych ostrzeżeń",
+    "text": "Żaden produkt nie ma teraz opublikowanego ostrzeżenia. Gdy moderator opublikuje wycofanie ze sprzedaży lub wyróżnienie, zobaczysz je tutaj oraz przy produkcie w wyszukiwaniu i na paragonie.",
+    "search": "Szukaj produktów"
+  },
+  "emptyFiltered": {
+    "title": "Dla tego filtra nic nie ma",
+    "text": "Dla wybranego rodzaju nie ma teraz aktywnego ostrzeżenia. Wybierz inny rodzaj albo pokaż wszystkie.",
+    "reset": "Pokaż wszystkie ostrzeżenia"
+  }
+}

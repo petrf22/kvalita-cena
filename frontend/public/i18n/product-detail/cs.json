@@ -90,5 +90,6 @@
     "mergedText": "Ceny ze zboží z účtenky „{{name}}“ jsou teď u tohoto zboží.",
     "pendingTitle": "Tvoje ceny jsou přesunuté",
     "pendingText": "Sloučení pro všechny čeká na potvrzení dalších lidí ({{votes}} z {{required}}). Tvoje ceny najdeš u zboží:"
-  }
+  },
+  "noticesTitle": "Upozornění ke zboží"
 }

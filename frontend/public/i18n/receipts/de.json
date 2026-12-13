@@ -251,5 +251,13 @@
     "no": "Ohne Karte",
     "unset": "Noch nicht gewählt — Rabatte werden so erfasst, wie die App sie vom Kassenbon gelesen hat.",
     "hint": "Mit Karte werden Rabatte als Clubpreise erfasst, ohne Karte als Aktionspreise. An den Server geht nur diese Wahl zu diesem Bon; sie wird in diesem Browser für die nächsten Einkäufe in diesem Geschäft gespeichert."
+  },
+  "notices": {
+    "banner": "{count, plural, one {# Position auf diesem Kassenbon hat einen Hinweis} other {# Positionen auf diesem Kassenbon haben Hinweise}}",
+    "bannerPositive": "{count, plural, one {# Position auf diesem Kassenbon hat eine Auszeichnung} other {# Positionen auf diesem Kassenbon haben Auszeichnungen}}",
+    "bannerHigh": "Einige Produkte aus diesem Einkauf wurden zurückgerufen. Prüfe die Charge auf der Verpackung anhand des Hinweises bei der Position.",
+    "bannerText": "Die Hinweise betreffen diesen Einkauf — nach Kaufdatum und Geschäft. Details findest du bei den Positionen.",
+    "detail": "Produktdetails",
+    "count": "{count, plural, one {# Hinweis} other {# Hinweise}}"
   }
 }

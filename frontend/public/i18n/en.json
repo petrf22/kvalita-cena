@@ -21,6 +21,7 @@
   "nav": {
     "search": "Search",
     "price": "Add price",
+    "notices": "Notices",
     "receipts": "Receipts",
     "receiptsUnseen": "Receipts, {count, plural, one {# with news} other {# with news}}",
     "settings": "Settings",
@@ -300,5 +301,27 @@
   "receiptItem": {
     "tag": "From receipt",
     "hint": "Created from an unmatched receipt line. The name, price, store and time of purchase come from the receipt — brand, size and barcode are not verified."
+  },
+  "notice": {
+    "badge": {
+      "danger": "Recalled",
+      "warning": "Warning",
+      "positive": "Award"
+    },
+    "highAdvice": "According to the source, do not eat or use this product and return it to the store.",
+    "textLang": "Text language: {{language}}",
+    "scope": {
+      "lot": "Applies to batch or best-before date: {{lot}}",
+      "lotInChain": "Applies to batch or best-before date {{lot}}, only in {{chain}} stores",
+      "chain": "Applies only to {{chain}} stores"
+    },
+    "validUntil": "Valid until {{date}}",
+    "sourceLabel": "Source:",
+    "sourceLinkLabel": "Source {{source}} (opens in a new window)",
+    "publishedBy": "Published by a moderator on {{date}} based on the source above.",
+    "recallAlert": {
+      "title": "Recalled: {{name}}",
+      "detail": "Product and notice details"
+    }
   }
 }

@@ -1,0 +1,208 @@
+<ng-container *transloco="let t; scope: 'notices'">
+  <h1>{{ t('notices.title') }}</h1>
+  <p class="notices-intro">{{ t('notices.intro') }}</p>
+
+  <div class="notices-toolbar">
+    <nz-radio-group
+      class="sentiment-bar"
+      role="radiogroup"
+      [attr.aria-label]="t('notices.filter.sentimentLabel')"
+      [ngModel]="filter().sentiment ?? 'ALL'"
+      (ngModelChange)="selectSentiment($event === 'ALL' ? null : $event)"
+      nzButtonStyle="solid"
+      name="noticeSentiment"
+    >
+      @for (option of sentimentFilters; track option) {
+        <label nz-radio-button [nzValue]="option ?? 'ALL'" class="sentiment-option">
+          {{ option ? (sentimentKeys[option] | transloco) : t('notices.filter.all') }}
+        </label>
+      }
+    </nz-radio-group>
+    <nz-select
+      class="kind-select"
+      [ngModel]="filter().kind"
+      (ngModelChange)="selectKind($event ?? null)"
+      nzAllowClear
+      [nzPlaceHolder]="t('notices.filter.allKinds')"
+      [attr.aria-label]="t('notices.filter.kindLabel')"
+      name="noticeKind"
+    >
+      @for (kind of kindOptions(); track kind) {
+        <nz-option [nzValue]="kind" [nzLabel]="kindKeys[kind] | transloco" />
+      }
+    </nz-select>
+  </div>
+
+  @if (state() === 'ready' && !connectivity.online()) {
+    <nz-alert
+      nzType="info"
+      nzShowIcon
+      [nzMessage]="t('notices.offlineStale')"
+      class="notices-block"
+    />
+  }
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="notices-state">
+        <nz-spin nzSimple [nzTip]="t('notices.loading')" />
+      </div>
+    }
+    @case ('offline') {
+      <nz-alert
+        nzType="info"
+        nzShowIcon
+        [nzMessage]="t('notices.offlineTitle')"
+        [nzDescription]="t('notices.offlineText')"
+        [nzAction]="retryAction"
+        class="notices-block"
+      />
+    }
+    @case ('error') {
+      <nz-alert
+        nzType="error"
+        nzShowIcon
+        [nzMessage]="t('notices.loadFailed')"
+        [nzDescription]="errorMessage()"
+        [nzAction]="retryAction"
+        class="notices-block"
+      />
+    }
+    @default {
+      @if (rows().length === 0) {
+        <div class="notices-empty">
+          @if (filtered()) {
+            <h2 class="notices-empty-title">{{ t('notices.emptyFiltered.title') }}</h2>
+            <p class="notices-empty-text">{{ t('notices.emptyFiltered.text') }}</p>
+            <button nz-button type="button" (click)="resetFilter()">
+              {{ t('notices.emptyFiltered.reset') }}
+            </button>
+          } @else {
+            <h2 class="notices-empty-title">{{ t('notices.empty.title') }}</h2>
+            <p class="notices-empty-text">{{ t('notices.empty.text') }}</p>
+            <a nz-button routerLink="/">
+              <span nz-icon nzType="search"></span>
+              {{ t('notices.empty.search') }}
+            </a>
+          }
+        </div>
+      } @else {
+        <p class="notices-count">{{ t('notices.count', { count: totalCount() }) }}</p>
+        <ul class="notice-list">
+          @for (row of rows(); track row.notice.id) {
+            <li class="notice" [class.notice-high]="row.high">
+              <div class="notice-head">
+                <app-notice-badge [badge]="row.notice" />
+                <nz-tag [nzColor]="row.tagColor">{{
+                  kindKeys[row.notice.kind] | transloco
+                }}</nz-tag>
+                <span class="notice-date">{{
+                  t('notices.published', { date: format.date(row.notice.publishedAt) })
+                }}</span>
+              </div>
+              <h2 class="notice-title" [attr.lang]="row.notice.lang">{{ row.notice.title }}</h2>
+              <!-- textContent, ne interpolace: pre-wrap by ukázal odsazení šablony jako mezery. -->
+              <p
+                class="notice-body"
+                [class.notice-body-clamped]="row.expandable && !isExpanded(row.notice.id)"
+                [attr.lang]="row.notice.lang"
+                [id]="'notice-body-' + row.notice.id"
+                [textContent]="row.notice.body"
+              ></p>
+
+              @if (row.products.length > 0) {
+                <ul class="notice-products" [attr.aria-label]="t('notices.productsLabel')">
+                  @for (
+                    entry of visibleProducts(row.products, row.notice.id);
+                    track entry.product.id
+                  ) {
+                    <li>
+                      <a [routerLink]="['/product', entry.product.id]" class="notice-product">
+                        <app-product-thumb
+                          [name]="entry.product.name"
+                          [photos]="entry.product.photos"
+                          [externalImage]="entry.product.externalImage"
+                        />
+                        <span class="notice-product-text">
+                          <span class="notice-product-name">{{ entry.product.name }}</span>
+                          @for (scope of entry.scopes; track $index) {
+                            <span class="notice-product-scope">{{
+                              scope.key | transloco: scope.params
+                            }}</span>
+                          }
+                        </span>
+                      </a>
+                    </li>
+                  }
+                </ul>
+                @if (hiddenProductCount(row.products.length, row.notice.id); as hidden) {
+                  <p class="notice-meta">{{ t('notices.moreProducts', { count: hidden }) }}</p>
+                }
+              }
+
+              @if (row.chainNames.length > 0) {
+                <p class="notice-meta">
+                  {{ t('notices.chains', { chains: chainList(row.chainNames) }) }}
+                </p>
+              }
+
+              <p class="notice-meta">
+                @if (validity(row.notice); as validity) {
+                  <span class="notice-validity">{{
+                    validity.key | transloco: validity.params
+                  }}</span>
+                }
+                @if (row.sourceHref) {
+                  <span>
+                    {{ 'notice.sourceLabel' | transloco }}
+                    <a
+                      [href]="row.sourceHref"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      [attr.aria-label]="
+                        'notice.sourceLinkLabel' | transloco: { source: row.sourceLabel }
+                      "
+                      >{{ row.sourceLabel }} <span nz-icon nzType="export" aria-hidden="true"></span
+                    ></a>
+                    @if (row.notice.sourcePublishedAt) {
+                      ({{ format.date(row.notice.sourcePublishedAt) }})
+                    }
+                  </span>
+                }
+              </p>
+
+              @if (row.expandable) {
+                <button
+                  nz-button
+                  nzType="link"
+                  type="button"
+                  class="notice-toggle"
+                  [attr.aria-expanded]="isExpanded(row.notice.id)"
+                  [attr.aria-controls]="'notice-body-' + row.notice.id"
+                  (click)="toggleExpanded(row.notice.id)"
+                >
+                  {{ isExpanded(row.notice.id) ? t('notices.showLess') : t('notices.showMore') }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+        <p class="notices-footnote">{{ t('notices.footnote') }}</p>
+        <nz-pagination
+          class="notices-pagination"
+          [nzPageIndex]="filter().page"
+          [nzPageSize]="pageSize"
+          [nzTotal]="totalCount()"
+          nzHideOnSinglePage
+          (nzPageIndexChange)="onPageIndexChange($event)"
+        />
+      }
+    }
+  }
+
+  <ng-template #retryAction>
+    <button nz-button nzSize="small" type="button" (click)="load()">
+      {{ t('notices.retry') }}
+    </button>
+  </ng-template>
+</ng-container>
