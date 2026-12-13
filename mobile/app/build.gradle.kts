@@ -159,7 +159,7 @@ dependencies {
     implementation("androidx.camera:camera-camera2:1.7.0")
     implementation("androidx.camera:camera-lifecycle:1.7.0")
     implementation("androidx.camera:camera-view:1.7.0")
-    implementation("io.github.zxing-cpp:android:3.1.1")
+    implementation("io.github.zxing-cpp:android:3.2.2")
 
     // Snímání účtenky (ui/receipt/capture/, docs/rozvoj.md „Sběr snímků na klientovi") —
     // detekce hran a kontur, narovnání perspektivy a posun mezi snímky. OpenCV je od 4.5
