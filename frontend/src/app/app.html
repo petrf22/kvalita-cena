@@ -19,6 +19,20 @@
         <span nz-icon nzType="plus-circle"></span>
         <span class="app-menu-label">{{ 'nav.price' | transloco }}</span>
       </li>
+      <!--
+        Upozornění ke zboží — jen v širokém rozvržení. Ve spodní liště by šestá položka zkrátila
+        popisky všech ostatních; na úzkém displeji vede na seznam odkaz z úvodní stránky hledání
+        a upozornění samo se ukáže u zboží (hledání, detail, účtenka).
+      -->
+      <li
+        nz-menu-item
+        routerLink="/notices"
+        routerLinkActive="ant-menu-item-selected"
+        class="app-menu-wide-only"
+      >
+        <span nz-icon nzType="notification"></span>
+        <span class="app-menu-label">{{ 'nav.notices' | transloco }}</span>
+      </li>
       <!-- Účtenky jsou soukromé a bez účtu k ničemu — položka jen pro přihlášené. -->
       @if (auth.isLoggedIn()) {
         <!-- nz-badge vykresluje číslo jako rolovací číslice 0–9; čtečce dá počet aria-label. -->

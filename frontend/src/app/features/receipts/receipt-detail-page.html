@@ -254,6 +254,42 @@
                   </span>
                 </div>
 
+                <!--
+                  Upozornění ke zboží k TOMUHLE nákupu (server filtruje podle data nákupu
+                  a řetězce účtenky) — souhrn nad řádky, podrobnosti u řádku.
+                -->
+                @if (noticeSummary(); as notices) {
+                  @if (notices.lineCount > 0) {
+                    <nz-alert
+                      [nzType]="noticeAlertType(notices.tone ?? 'warning')"
+                      nzShowIcon
+                      [nzIcon]="noticeBannerIcon"
+                      [nzMessage]="
+                        t(
+                          notices.tone === 'positive'
+                            ? 'receipts.notices.bannerPositive'
+                            : 'receipts.notices.banner',
+                          { count: notices.lineCount }
+                        )
+                      "
+                      [nzDescription]="
+                        notices.tone === 'danger'
+                          ? t('receipts.notices.bannerHigh')
+                          : t('receipts.notices.bannerText')
+                      "
+                      class="block"
+                    />
+                    <ng-template #noticeBannerIcon>
+                      <span
+                        nz-icon
+                        [nzType]="noticeToneIcon(notices.tone ?? 'warning')"
+                        nzTheme="fill"
+                        aria-hidden="true"
+                      ></span>
+                    </ng-template>
+                  }
+                }
+
                 @if (showLoyaltyCard()) {
                   <!-- Billa tiskne slevu bez slova „klub" — klubová je až podle téhle volby. -->
                   <!--
@@ -469,6 +505,7 @@
                                     [name]="product.name"
                                     [photos]="product.photos"
                                     [externalImage]="product.externalImage"
+                                    [noticeBadge]="lineBadge(line.notices)"
                                   />
                                   <span>{{ product.name }}</span>
                                 </a>
@@ -506,6 +543,7 @@
                                 </span>
                               }
                             </div>
+                            <app-receipt-line-notices [line]="line" />
                             @if (line.skipReason) {
                               <p class="line-skip">
                                 {{ skipReasonKey(line.skipReason) | transloco }}

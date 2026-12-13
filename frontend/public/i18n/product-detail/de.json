@@ -90,5 +90,6 @@
     "mergedText": "Die Preise vom Artikel vom Kassenbon „{{name}}“ sind jetzt bei diesem Produkt.",
     "pendingTitle": "Deine Preise wurden verschoben",
     "pendingText": "Das Zusammenführen für alle wartet auf die Bestätigung weiterer Personen ({{votes}} von {{required}}). Deine Preise findest du jetzt bei:"
-  }
+  },
+  "noticesTitle": "Hinweise zum Produkt"
 }

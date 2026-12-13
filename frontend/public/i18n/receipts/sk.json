@@ -251,5 +251,13 @@
     "no": "Bez karty",
     "unset": "Zatiaľ nevyplnené — zľavy sa zapíšu podľa toho, čo appka prečítala z bločku.",
     "hint": "S kartou sa zľavy zapíšu ako klubové ceny, bez karty ako akciové. Na server ide len táto voľba pri tomto bločku; zapamätá sa v tomto prehliadači pre ďalšie nákupy v tomto obchode."
+  },
+  "notices": {
+    "banner": "{count, plural, one {# položka z tohto bločku má upozornenie} few {# položky z tohto bločku majú upozornenie} other {# položiek z tohto bločku má upozornenie}}",
+    "bannerPositive": "{count, plural, one {# položka z tohto bločku má ocenenie} few {# položky z tohto bločku majú ocenenie} other {# položiek z tohto bločku má ocenenie}}",
+    "bannerHigh": "Niektorý tovar z tohto nákupu je stiahnutý z predaja. Skontroluj šaržu na obale podľa upozornenia pri riadku.",
+    "bannerText": "Upozornenia sa týkajú tohto nákupu — podľa dátumu nákupu a obchodu. Podrobnosti nájdeš pri riadkoch.",
+    "detail": "Detail tovaru",
+    "count": "{count, plural, one {# upozornenie} few {# upozornenia} other {# upozornení}}"
   }
 }

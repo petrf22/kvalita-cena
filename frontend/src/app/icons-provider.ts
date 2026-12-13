@@ -12,6 +12,7 @@ import {
   EditOutline,
   EllipsisOutline,
   EnvironmentOutline,
+  ExportOutline,
   FilterOutline,
   FlagOutline,
   LeftOutline,
@@ -19,6 +20,7 @@ import {
   LoadingOutline,
   LogoutOutline,
   MinusCircleOutline,
+  NotificationOutline,
   PictureOutline,
   PlusCircleOutline,
   PlusOutline,
@@ -30,8 +32,10 @@ import {
   SortAscendingOutline,
   StarFill,
   StarOutline,
+  TrophyFill,
   UnorderedListOutline,
   UserOutline,
+  WarningFill,
 } from '@ant-design/icons-angular/icons';
 
 export const icons = [
@@ -73,4 +77,10 @@ export const icons = [
   ScanOutline,
   // Zástupná ikona miniatury zboží, když nemá vlastní fotku ani OFF obrázek (shared/product-thumb.ts).
   PictureOutline,
+  // Upozornění ke zboží (shared/notice-badge.ts, notice-card.ts): výstražný trojúhelník,
+  // pohár u ocenění, odkaz na zdroj v novém okně a položka „Upozornění" v menu.
+  WarningFill,
+  TrophyFill,
+  ExportOutline,
+  NotificationOutline,
 ];

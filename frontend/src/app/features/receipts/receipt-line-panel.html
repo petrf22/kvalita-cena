@@ -49,6 +49,7 @@
           [name]="product.name"
           [photos]="product.photos"
           [externalImage]="product.externalImage"
+          [noticeBadge]="lineBadge()"
         />
         <strong>{{ product.name }}</strong>
         @if (isReceiptItem(product)) {

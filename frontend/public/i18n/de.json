@@ -21,6 +21,7 @@
   "nav": {
     "search": "Suche",
     "price": "Preis eingeben",
+    "notices": "Hinweise",
     "receipts": "Kassenbons",
     "receiptsUnseen": "Kassenbons, {count, plural, one {# mit Neuigkeiten} other {# mit Neuigkeiten}}",
     "settings": "Einstellungen",
@@ -300,5 +301,27 @@
   "receiptItem": {
     "tag": "Vom Kassenbon",
     "hint": "Aus einer nicht zugeordneten Position eines Kassenbons entstanden. Name, Preis, Geschäft und Einkaufszeit stammen vom Kassenbon — Marke, Füllmenge und Barcode sind nicht geprüft."
+  },
+  "notice": {
+    "badge": {
+      "danger": "Rückruf",
+      "warning": "Warnhinweis",
+      "positive": "Auszeichnung"
+    },
+    "highAdvice": "Laut Quelle das Produkt nicht verzehren oder verwenden und in den Laden zurückbringen.",
+    "textLang": "Sprache des Textes: {{language}}",
+    "scope": {
+      "lot": "Betrifft Charge oder Mindesthaltbarkeitsdatum: {{lot}}",
+      "lotInChain": "Betrifft Charge oder Mindesthaltbarkeitsdatum {{lot}}, nur in Filialen von {{chain}}",
+      "chain": "Betrifft nur Filialen von {{chain}}"
+    },
+    "validUntil": "Gültig bis {{date}}",
+    "sourceLabel": "Quelle:",
+    "sourceLinkLabel": "Quelle {{source}} (öffnet sich in einem neuen Fenster)",
+    "publishedBy": "Von einem Moderator am {{date}} anhand der angegebenen Quelle veröffentlicht.",
+    "recallAlert": {
+      "title": "Rückruf: {{name}}",
+      "detail": "Details zu Produkt und Hinweis"
+    }
   }
 }

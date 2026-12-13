@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subscription, forkJoin } from 'rxjs';
 import { TranslocoDirective, TranslocoPipe, provideTranslocoScope } from '@jsverse/transloco';
 import type { NzTreeNode } from 'ng-zorro-antd/core/tree';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -16,6 +16,7 @@ import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzTreeSelectModule } from 'ng-zorro-antd/tree-select';
 import {
   ProductLookupResult,
+  ProductNotice,
   ProductSearchItem,
   ProductSort,
   SearchFacets,
@@ -23,11 +24,14 @@ import {
 import type { CategoriesQuery } from '../../models/generated/graphql';
 import { CountryService } from '../../services/country-service';
 import { INTL_TAGS, LanguageService } from '../../services/language-service';
+import { NoticeService } from '../../services/notice-service';
 import { ProductService } from '../../services/product-service';
 import { buildCategoryTree, categoryBreadcrumb } from '../../shared/category-tree';
 import { CodeQuery, classifyCodeQuery } from '../../shared/code-query';
 import { PRODUCT_SORT_KEYS } from '../../shared/enum-labels';
 import { MoneyPipe } from '../../shared/money.pipe';
+import { highNotices, noticeTone } from '../../shared/notice-display';
+import { NoticeRecallAlert } from '../../shared/notice-recall-alert';
 import { ProductThumb, usesExternalImageFallback } from '../../shared/product-thumb';
 import { QualityBadge } from '../../shared/quality-badge';
 import { ReceiptItemTag, isReceiptItem } from '../../shared/receipt-item-tag';
@@ -38,6 +42,14 @@ import { BarcodeScanner } from '../product-form/barcode-scanner';
 type CategoryOption = CategoriesQuery['categories'][number];
 
 const PAGE_SIZE = 20;
+/** Kolik zboží s HIGH upozorněním z výsledku hledání podle EANu se dotáhne s titulkem. */
+const MAX_RECALL_LOOKUPS = 3;
+
+interface RecallAlert {
+  productId: string;
+  productName: string;
+  notices: readonly ProductNotice[];
+}
 // Musí sedět s breakpointem v search-page.css (@media max-width: 767px).
 const DESKTOP_QUERY = '(min-width: 768px)';
 
@@ -66,6 +78,7 @@ const SORT_ORDER = ['REPORT_COUNT', 'PRICE_ASC', 'QUALITY', 'LAST_REPORTED', 'NA
     NzPaginationModule,
     NzTagModule,
     NzTreeSelectModule,
+    NoticeRecallAlert,
     ProductThumb,
     QualityBadge,
     ReceiptItemTag,
@@ -80,6 +93,7 @@ const SORT_ORDER = ['REPORT_COUNT', 'PRICE_ASC', 'QUALITY', 'LAST_REPORTED', 'NA
 })
 export class SearchPage {
   private readonly productService = inject(ProductService);
+  private readonly noticeService = inject(NoticeService);
   private readonly router = inject(Router);
   private readonly language = inject(LanguageService);
   protected readonly countryService = inject(CountryService);
@@ -115,6 +129,13 @@ export class SearchPage {
   /** Co o EANu bez výsledku ví katalog a Open Food Facts (`productLookupByCode`). */
   protected readonly codeLookup = signal<ProductLookupResult['status'] | null>(null);
   private lookupRequest: Subscription | null = null;
+  /**
+   * Stažení z prodeje (HIGH) u zboží nalezeného podle EANu — ukáže se hned u výsledku, ne až
+   * na detailu (docs/upozorneni.md, fáze 3). Výsledek hledání nese jen `noticeBadge`, titulek
+   * se dotahuje zvlášť (`NoticeService.noticesForProduct`), a jen když ikonka říká HIGH.
+   */
+  protected readonly recallAlerts = signal<RecallAlert[]>([]);
+  private recallRequest: Subscription | null = null;
   protected readonly facets = signal<SearchFacets>({ stores: [], cities: [] });
   protected readonly categories = signal<CategoryOption[]>([]);
 
@@ -146,6 +167,7 @@ export class SearchPage {
     inject(DestroyRef).onDestroy(() => {
       desktopQuery.removeEventListener('change', onDesktopQueryChange);
       this.lookupRequest?.unsubscribe();
+      this.recallRequest?.unsubscribe();
     });
 
     // country jde vždy explicitně z CountryService (klient je autoritativní, docs/lokalizace.md)
@@ -205,6 +227,8 @@ export class SearchPage {
     this.searchedCode.set(searched);
     this.codeLookup.set(null);
     this.lookupRequest?.unsubscribe();
+    this.recallRequest?.unsubscribe();
+    this.recallAlerts.set([]);
     this.productService
       .searchProducts({
         query: q,
@@ -222,12 +246,12 @@ export class SearchPage {
           this.totalCount.set(result.totalCount);
           this.loading.set(false);
           // Kód z TOHOHLE hledání — a jen pokud je pořád aktuální (odpověď mohla přijít pozdě).
-          if (
-            result.totalCount === 0 &&
-            searched.kind === 'ean' &&
-            searched === this.searchedCode()
-          ) {
-            this.lookUpCode(searched.code);
+          if (searched.kind === 'ean' && searched === this.searchedCode()) {
+            if (result.totalCount === 0) {
+              this.lookUpCode(searched.code);
+            } else {
+              this.loadRecallAlerts(searched, result.items);
+            }
           }
         },
         error: () => {
@@ -252,11 +276,53 @@ export class SearchPage {
     };
     this.lookupRequest = this.productService.lookupByCode(code).subscribe({
       next: (result) => {
-        if (isCurrent()) this.codeLookup.set(result.status);
+        if (!isCurrent()) return;
+        this.codeLookup.set(result.status);
+        // „Je, jen ne v tomhle filtru" — stažení z prodeje se ukáže i tak: člověk drží v ruce
+        // právě tohle zboží, filtr obchodu na tom nic nemění. Detail nese upozornění rovnou.
+        const product = result.status === 'EXISTING' ? result.product : null;
+        if (product && highNotices(product.notices).length > 0) {
+          this.recallAlerts.set([
+            { productId: product.id, productName: product.name, notices: product.notices },
+          ]);
+        }
       },
       error: () => {
         if (isCurrent()) this.codeLookup.set(null);
       },
+    });
+  }
+
+  /**
+   * Titulky stažení z prodeje pro výsledky hledání podle EANu. Jeden EAN typicky najde jedno
+   * zboží; strop chrání před dávkou dotazů, kdyby se kód shodoval u víc položek.
+   */
+  private loadRecallAlerts(searched: CodeQuery, items: readonly ProductSearchItem[]): void {
+    const flagged = items
+      .filter(
+        (item) => item.product.noticeBadge && noticeTone(item.product.noticeBadge) === 'danger',
+      )
+      .slice(0, MAX_RECALL_LOOKUPS);
+    if (flagged.length === 0) return;
+    this.recallRequest = forkJoin(
+      flagged.map((item) => this.noticeService.noticesForProduct(item.product.id)),
+    ).subscribe({
+      next: (products) => {
+        if (searched !== this.searchedCode()) return;
+        const alerts: RecallAlert[] = [];
+        for (const product of products) {
+          if (product && highNotices(product.notices).length > 0) {
+            alerts.push({
+              productId: product.id,
+              productName: product.name,
+              notices: product.notices,
+            });
+          }
+        }
+        this.recallAlerts.set(alerts);
+      },
+      // Ikonka u miniatury zůstává — výpadek dotažení titulku nesmí shodit hledání.
+      error: () => {},
     });
   }
 

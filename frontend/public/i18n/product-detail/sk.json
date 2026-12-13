@@ -90,5 +90,6 @@
     "mergedText": "Ceny z tovaru z bločku „{{name}}“ sú teraz pri tomto tovare.",
     "pendingTitle": "Tvoje ceny sú presunuté",
     "pendingText": "Zlúčenie pre všetkých čaká na potvrdenie ďalších ľudí ({{votes}} z {{required}}). Tvoje ceny nájdeš pri tovare:"
-  }
+  },
+  "noticesTitle": "Upozornenia k tovaru"
 }

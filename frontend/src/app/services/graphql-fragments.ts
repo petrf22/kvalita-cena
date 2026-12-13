@@ -117,6 +117,53 @@ export const priceCurrentFieldsFragment = graphql(`
   }
 `);
 
+/**
+ * Veřejné upozornění ke zboží (docs/upozorneni.md) — zveřejněné, v době platnosti, jen potvrzené
+ * vazby. Zboží ve vazbě nese jen to, co potřebuje odkaz s miniaturou (seznam `/notices`) a výběr
+ * vazeb pro konkrétní zboží (`shared/notice-display.ts`); `noticeBadge` záměrně ne — u zboží
+ * uvnitř upozornění by ikonka jen opakovala samotné upozornění.
+ */
+export const productNoticeFieldsFragment = graphql(`
+  fragment ProductNoticeFields on ProductNotice {
+    id
+    kind
+    sentiment
+    severity
+    # Jazyk textu (zatím vždy cs) — v jiném jazyce appky se u textu ukáže, v jakém je.
+    lang
+    title
+    body
+    sourceUrl
+    sourceName
+    sourcePublishedAt
+    validFrom
+    validUntil
+    publishedAt
+    links {
+      id
+      # Šarže / datum minimální trvanlivosti přesně podle zdroje; null = celé zboží.
+      lotText
+      # Vazba s řetězcem = týká se jen jeho prodejen.
+      chain {
+        id
+        name
+      }
+      product {
+        id
+        name
+        photos {
+          id
+          thumbnailUrl
+        }
+        externalImage {
+          thumbnailUrl
+          attribution
+        }
+      }
+    }
+  }
+`);
+
 export const productFieldsFragment = graphql(`
   fragment ProductFields on Product {
     id
@@ -165,6 +212,12 @@ export const productFieldsFragment = graphql(`
     }
     verified
     editedByMe
+    # Stejné pole jako v ProductSummaryFields — detail se místy předává jako souhrn (výsledek
+    # lookupByCode v nabídce párování), a ten ikonku upozornění nese vždy.
+    noticeBadge {
+      sentiment
+      severity
+    }
     prices {
       ...PriceCurrentFields
     }
@@ -244,6 +297,11 @@ export const productDetailFieldsFragment = graphql(`
       storeName
       lastSeenAt
     }
+    # Aktivní upozornění (stažení z prodeje, nález úřadu, test, ocenění) — pořadí určuje server:
+    # HIGH, negativní, nejnovější. Karty nad cenami na detailu, výrazné upozornění u skenu EANu.
+    notices {
+      ...ProductNoticeFields
+    }
   }
 `);
 
@@ -295,6 +353,12 @@ export const productSummaryFieldsFragment = graphql(`
     externalImage {
       thumbnailUrl
       attribution
+    }
+    # Ikonka u miniatury (shared/notice-badge.ts) — nejzávažnější aktivní upozornění, null = žádné.
+    # Jen sentiment a závažnost; text upozornění se tahá až tam, kde se čte (detail, sken EANu).
+    noticeBadge {
+      sentiment
+      severity
     }
   }
 `);
