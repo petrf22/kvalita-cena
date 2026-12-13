@@ -94,7 +94,7 @@
                   nzId="notice-kind"
                   class="field-full"
                   [nzPlaceHolder]="t('moderation.notices.editor.kindPlaceholder')"
-                  [nzDisabled]="readOnly()"
+                  [nzDisabled]="locked()"
                   [ngModel]="form().kind"
                   (ngModelChange)="onKindChange($event)"
                 >
@@ -114,7 +114,7 @@
               <nz-form-control>
                 <nz-radio-group
                   class="severity-group"
-                  [nzDisabled]="readOnly()"
+                  [nzDisabled]="locked()"
                   [ngModel]="form().severity"
                   (ngModelChange)="patch({ severity: $event })"
                   [attr.aria-label]="t('moderation.notices.editor.severityLabel')"
@@ -145,7 +145,7 @@
                 id="notice-title"
                 [nzStatus]="titleLength() > titleMax ? 'error' : ''"
                 [placeholder]="t('moderation.notices.editor.titlePlaceholder')"
-                [disabled]="readOnly()"
+                [disabled]="locked()"
                 [ngModel]="form().title"
                 (ngModelChange)="patch({ title: $event })"
               />
@@ -166,7 +166,7 @@
                 rows="5"
                 [nzStatus]="bodyLength() > bodyMax ? 'error' : ''"
                 [placeholder]="t('moderation.notices.editor.bodyPlaceholder')"
-                [disabled]="readOnly()"
+                [disabled]="locked()"
                 [ngModel]="form().body"
                 (ngModelChange)="patch({ body: $event })"
               ></textarea>
@@ -196,7 +196,7 @@
                 inputmode="url"
                 [nzStatus]="sourceInvalid() ? 'error' : ''"
                 [placeholder]="t('moderation.notices.editor.sourceUrlPlaceholder')"
-                [disabled]="readOnly()"
+                [disabled]="locked()"
                 [ngModel]="form().sourceUrl"
                 (ngModelChange)="patch({ sourceUrl: $event })"
               />
@@ -225,7 +225,7 @@
                   nz-input
                   id="notice-source-name"
                   [placeholder]="t('moderation.notices.editor.sourceNamePlaceholder')"
-                  [disabled]="readOnly()"
+                  [disabled]="locked()"
                   [ngModel]="form().sourceName"
                   (ngModelChange)="patch({ sourceName: $event })"
                 />
@@ -237,7 +237,7 @@
                 <nz-date-picker
                   class="field-full"
                   [nzFormat]="format.dateInputFormat()"
-                  [nzDisabled]="readOnly()"
+                  [nzDisabled]="locked()"
                   [ngModel]="toDate(form().sourcePublishedAt)"
                   (ngModelChange)="onSourcePublishedAtChange($event)"
                 />
@@ -257,7 +257,7 @@
                 <nz-date-picker
                   class="field-full"
                   [nzFormat]="format.dateInputFormat()"
-                  [nzDisabled]="readOnly()"
+                  [nzDisabled]="locked()"
                   [ngModel]="toDate(form().validFrom)"
                   (ngModelChange)="onValidFromChange($event)"
                 />
@@ -271,7 +271,7 @@
                   [nzFormat]="format.dateInputFormat()"
                   [nzDisabledDate]="isBeforeValidFrom"
                   [nzPlaceHolder]="t('moderation.notices.editor.validUntilEmpty')"
-                  [nzDisabled]="readOnly()"
+                  [nzDisabled]="locked()"
                   [ngModel]="toDate(form().validUntil)"
                   (ngModelChange)="onValidUntilChange($event)"
                 />
@@ -290,6 +290,7 @@
           <app-notice-links
             [links]="form().links"
             [readOnly]="readOnly()"
+            [disabled]="busy() !== null"
             (linksChange)="patch({ links: $event })"
           />
         </section>
@@ -303,7 +304,7 @@
             rows="3"
             [attr.aria-label]="t('moderation.notices.editor.noteLabel')"
             [placeholder]="t('moderation.notices.editor.notePlaceholder')"
-            [disabled]="readOnly()"
+            [disabled]="locked()"
             [ngModel]="form().moderatorNote"
             (ngModelChange)="patch({ moderatorNote: $event })"
           ></textarea>
