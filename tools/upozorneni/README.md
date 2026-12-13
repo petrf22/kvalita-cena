@@ -19,7 +19,9 @@ Rozhodnutí kolem této funkce jsou v těchto dokumentech:
    dál jen článek s klíčovým slovem (`feeds.PREFILTER`), jinak by model třídil stovky článků
    o politice. Zdroj mimo provoz běh nezastaví.
 2. **Co je nové.** Server si pamatuje URL a otisk obsahu (`POST /items/seen`), takže agent
-   nemá vlastní stav a článek nezpracuje dvakrát. Úřední zdroje se zpracují první.
+   nemá vlastní stav a článek nezpracuje dvakrát. Položku vrací, dokud ji agent neuzavře
+   (návrh, `POST /items/processed`) — výpadek modelu nebo denní strop návrhů ji tak neztratí;
+   po třech selháních (`POST /items/failed`) ji přestane nabízet. Úřední zdroje se zpracují první.
 3. **Třídění** (`claude-haiku-5-5`, [`prompts/triage.md`](prompts/triage.md)): je zpráva
    o konkrétním zboží? Jaký je druh, zboží, šarže a řetězec? Výsledek se uloží na server
    (`ai.notice_source_item.triage_result`) k ladění promptu.
@@ -52,9 +54,9 @@ export ANTHROPIC_API_KEY=...                                          # nebo `an
 
 `--dry-run` na server nic nezapisuje: ani „viděno", ani třídění, ani návrhy. Kandidáty
 z katalogu ale čte, takže backend musí běžet. `--url` zpracuje jeden článek, i když ho server
-už viděl. Hodí se k ladění promptu a k opakování položky, která v běhu selhala. Server si
-položku označí jako viděnou už před zpracováním, takže položka spadlá na chybě API se sama
-znovu nezpracuje. Najdeš ji v logu běhu.
+už viděl. Hodí se k ladění promptu a k opakování položky, která v běhu selhala víckrát, než
+server dovolí (`app.notice.max-item-failures`) — taková už se sama nevrátí. Najdeš ji v logu
+běhu.
 
 Testy běží bez sítě a bez API: `python3 -m unittest tools/upozorneni/test_agent.py`. Test
 schémat se přeskočí, pokud není nainstalované SDK.
