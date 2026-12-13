@@ -262,15 +262,15 @@ public class NoticeAgentService {
       if (l.productId() != null) productIds.add(l.productId());
       if (l.chainId() != null) chainIds.add(l.chainId());
     });
-    Set<Long> knownProducts = new HashSet<>();
-    productRepository.findAllById(productIds).forEach(p -> knownProducts.add(p.getId()));
+    // Jen zboží v katalogu: sloučené se přeloží na cíl, odmítnuté se zahodí (ProductNoticeService).
+    Map<Long, Long> knownProducts = noticeService.linkableProducts(productIds);
     Set<Long> knownChains = new HashSet<>();
     chainRepository.findAllById(chainIds).forEach(c -> knownChains.add(c.getId()));
 
     List<ProductNoticeLink> links = new ArrayList<>();
     Set<String> seen = new HashSet<>();
     for (DraftLink link : requested) {
-      Long productId = link.productId() != null && knownProducts.contains(link.productId()) ? link.productId() : null;
+      Long productId = link.productId() == null ? null : knownProducts.get(link.productId());
       Long chainId = link.chainId() != null && knownChains.contains(link.chainId()) ? link.chainId() : null;
       boolean productDropped = link.productId() != null && productId == null;
       boolean chainDropped = link.chainId() != null && chainId == null;
