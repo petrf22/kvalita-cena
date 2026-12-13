@@ -101,7 +101,7 @@ public class ProductMergeService {
     jdbcTemplate.update("UPDATE core.receipt_line SET product_id = ? WHERE product_id = ?", targetId, sourceId);
     // Upozornění ke zboží (docs/upozorneni.md) platí pro sloučené zboží dál — stažení z prodeje
     // nesmí sloučením zmizet.
-    jdbcTemplate.update("UPDATE core.product_notice_link SET product_id = ? WHERE product_id = ?", targetId, sourceId);
+    mergeNoticeLinks(sourceId, targetId);
     // Odmítnutý návrh zdroje je po sloučení odmítnutím cíle — je to stejné zboží.
     jdbcTemplate.update("UPDATE core.receipt_line SET rejected_product_id = ? WHERE rejected_product_id = ?",
         targetId, sourceId);
@@ -173,6 +173,29 @@ public class ProductMergeService {
       mediaRepository.delete(duplicate);
     }
     if (!duplicates.isEmpty()) mediaRepository.flush();
+  }
+
+  /**
+   * Vazby upozornění přejdou na cíl. Má-li upozornění vazbu na zdroj i cíl ve stejném řetězci,
+   * zůstane jen ta cílová (uq_product_notice_link) — potvrzení a text šarže ze zdroje se do ní
+   * přenesou, aby sloučením nic nezmizelo.
+   */
+  private void mergeNoticeLinks(Long sourceId, Long targetId) {
+    jdbcTemplate.update("""
+        UPDATE core.product_notice_link t
+        SET status = CASE WHEN s.status = 'CONFIRMED' THEN 'CONFIRMED' ELSE t.status END,
+            lot_text = COALESCE(t.lot_text, s.lot_text)
+        FROM core.product_notice_link s
+        WHERE t.product_id = ? AND s.product_id = ?
+          AND t.notice_id = s.notice_id AND t.chain_id IS NOT DISTINCT FROM s.chain_id
+        """, targetId, sourceId);
+    jdbcTemplate.update("""
+        DELETE FROM core.product_notice_link s
+        USING core.product_notice_link t
+        WHERE s.product_id = ? AND t.product_id = ?
+          AND t.notice_id = s.notice_id AND t.chain_id IS NOT DISTINCT FROM s.chain_id
+        """, sourceId, targetId);
+    jdbcTemplate.update("UPDATE core.product_notice_link SET product_id = ? WHERE product_id = ?", targetId, sourceId);
   }
 
   private void mergeCodes(Long sourceId, Long targetId) {

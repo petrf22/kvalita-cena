@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-13-04-product-notice-link-unique
+      author: Petr F.
+      changes:
+        - sql:
+            sql: |
+              -- Jedno upozornění smí mít na stejné zboží v témže řetězci jen jednu vazbu.
+              -- Sloučení zboží (ProductMergeService) by jinak přesunem zdroje na cíl vyrobilo
+              -- dvojici, kterou editor moderace neumí uložit. NULLS NOT DISTINCT: vazba bez
+              -- řetězce (chain_id NULL) je pořád jedna a táž.
+              DELETE FROM core.product_notice_link l
+              USING core.product_notice_link k
+              WHERE l.notice_id = k.notice_id
+                AND l.product_id IS NOT DISTINCT FROM k.product_id
+                AND l.chain_id IS NOT DISTINCT FROM k.chain_id
+                AND l.id > k.id;
+              ALTER TABLE core.product_notice_link ADD CONSTRAINT uq_product_notice_link
+                UNIQUE NULLS NOT DISTINCT (notice_id, product_id, chain_id);
+      rollback:
+        - sql:
+            sql: ALTER TABLE core.product_notice_link DROP CONSTRAINT IF EXISTS uq_product_notice_link;
