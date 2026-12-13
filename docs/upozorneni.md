@@ -10,7 +10,7 @@ zdroje, právní zásady a postup moderace — stejné pravidlo jako u prahů v 
 | Fáze | Obsah | Stav |
 |---|---|---|
 | 1 | datový model, GraphQL, moderace na webu, ruční zakládání, strojové API pro agenta | hotovo |
-| 2 | agent na VPS (`tools/upozorneni/`) — třídění a návrh přes Claude API | plánováno |
+| 2 | agent na VPS (`tools/upozorneni/`) — třídění a návrh přes Claude API | hotovo, nasazení podle `tools/upozorneni/README.md` |
 | 3 | zobrazení uživatelům: detail zboží, ikonka u fotky, sken, účtenka, seznam (web i mobil) | plánováno |
 
 ## Zásady
@@ -107,15 +107,17 @@ zaplavit frontu moderátora.
 
 ## Zdroje (fáze 2)
 
-Primárně úřední — mají šarže, data a jsou právně nejbezpečnější:
+Seznam je v `tools/upozorneni/sources.json` (URL ověřené 2026-12-13). Primárně úřední — mají
+šarže, data a jsou právně nejbezpečnější:
 
 - Potraviny na pranýři (SZPI) — nevyhovující a nebezpečné potraviny,
-- Státní veterinární správa — tiskové zprávy a stažení,
-- RASFF (EU) — jen oznámení týkající se ČR,
-- dTest — výsledky testů (fakt + odkaz, test sám je placený obsah).
+- SZPI — aktuality (stažení oznámená prodejci),
+- hlavní hygienik ČR — varování před nebezpečnými potravinami,
+- Státní veterinární správa — tiskové zprávy (s předfiltrem, většina se netýká zboží).
 
-Doplňkově zpravodajské RSS (stažení, která úřady nehlásí, např. dobrovolné stažení řetězcem).
-Konkrétní URL a formát feedů se ověří při implementaci agenta.
+Doplňkově zpravodajství (TN.cz) s předfiltrem klíčových slov — stažení, která úřady nehlásí
+(dobrovolné stažení řetězcem), a zprávy o testech. **dTest a RASFF RSS nemají** — výsledky
+testů zatím chodí jen přes zpravodajství (z dTestu jen fakt + odkaz, test sám je placený obsah).
 
 ## AI a soukromí
 

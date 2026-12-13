@@ -1,0 +1,218 @@
+"""Testy agenta upozornění bez sítě a bez Claude API.
+
+    python3 -m unittest tools/upozorneni/test_agent.py
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import sys
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import agent  # noqa: E402
+import feeds  # noqa: E402
+
+DATA = HERE / "testdata"
+SOURCE_TN = {"id": "TN_NOVA", "name": "TN.cz", "url": "https://tn.example/rss", "official": False,
+             "prefilter": True, "fetch_detail": True}
+SOURCE_PRANYR = {"id": "PRANYR", "name": "Potraviny na pranýři", "url": "https://pranyr.example/rss",
+                 "official": True, "prefilter": False, "fetch_detail": False}
+NOW = datetime(2026, 12, 13, 12, 0, tzinfo=timezone.utc)
+
+
+class FeedParsingTest(unittest.TestCase):
+    def test_rss_items_have_text_without_html(self):
+        items = feeds.parse_feed((DATA / "pranyr.xml").read_bytes(), SOURCE_PRANYR)
+        self.assertEqual(len(items), 2)
+        first = items[0]
+        self.assertTrue(first.url.startswith("https://www.potravinynapranyri.cz/Detail.aspx"))
+        self.assertTrue(first.title)
+        self.assertNotIn("<img", first.text)
+        self.assertIsNotNone(first.published)
+        self.assertTrue(first.official)
+
+    def test_content_encoded_wins_over_description(self):
+        items = feeds.parse_feed((DATA / "mzd_hygienik.xml").read_bytes(), {**SOURCE_PRANYR, "id": "MZD"})
+        self.assertEqual(len(items), 2)
+        self.assertIn("šarž", items[0].text.lower())
+        self.assertNotIn("<p>", items[0].text)
+
+    def test_atom_feed(self):
+        items = feeds.parse_feed((DATA / "tn_atom.xml").read_bytes(), SOURCE_TN)
+        self.assertEqual([i.url for i in items][0], "https://tn.example/clanek/1-retezec-stahuje-kakao")
+        self.assertEqual(items[0].published_date(), "2026-12-12")
+
+    def test_content_hash_is_stable_and_detail_does_not_change_it(self):
+        a = feeds.parse_feed((DATA / "tn_atom.xml").read_bytes(), SOURCE_TN)[0]
+        b = feeds.parse_feed((DATA / "tn_atom.xml").read_bytes(), SOURCE_TN)[0]
+        self.assertEqual(a.content_hash, b.content_hash)
+        original = a.content_hash
+        a.text = "delší text ze stránky článku"
+        self.assertEqual(a.content_hash, original)
+
+    def test_detail_text_skips_scripts_and_navigation(self):
+        text = feeds.detail_text("https://x", lambda url: (DATA / "detail.html").read_bytes())
+        self.assertIn("Řetězec stahuje kakao Xyz 100 g, šarže L2026-11.", text)
+        self.assertNotIn("nečíst", text)
+        self.assertNotIn("Menu", text)
+        self.assertNotIn("Patička", text)
+
+
+class FilterTest(unittest.TestCase):
+    def test_prefilter_keeps_recall_and_drops_politics(self):
+        items = feeds.parse_feed((DATA / "tn_atom.xml").read_bytes(), SOURCE_TN)
+        self.assertTrue(feeds.passes_prefilter(items[0]))
+        self.assertFalse(feeds.passes_prefilter(items[1]))
+
+    def test_collect_applies_prefilter_and_age(self):
+        fetcher = {SOURCE_TN["url"]: (DATA / "tn_atom.xml").read_bytes()}.__getitem__
+        items = agent.collect([SOURCE_TN], NOW, fetcher)
+        self.assertEqual([i.url for i in items], ["https://tn.example/clanek/1-retezec-stahuje-kakao"])
+
+    def test_broken_source_does_not_stop_others(self):
+        def fetcher(url):
+            if url == SOURCE_TN["url"]:
+                raise OSError("timeout")
+            return (DATA / "pranyr.xml").read_bytes()
+        items = agent.collect([SOURCE_TN, SOURCE_PRANYR], NOW.replace(year=2026), fetcher)
+        self.assertTrue(all(i.source == "PRANYR" for i in items))
+
+
+class DraftPayloadTest(unittest.TestCase):
+    ITEM = feeds.Item(source="TN_NOVA", source_name="TN.cz", official=False, url="https://tn.example/1",
+                      title="Kakao", text="text", published=NOW)
+    CANDIDATES = {"products": [{"id": 10}], "chains": [{"id": 3, "name": "Lidl"}]}
+
+    def draft(self, **overrides):
+        base = {"skip": False, "skip_reason": None, "duplicate_of": None, "kind": "RECALL", "severity": "HIGH",
+                "title": "Stažení kakaa", "body": "Text", "valid_until": "2027-02-01", "unmatched": ["Kakao Abc"],
+                "moderator_note": "Ověřit gramáž.",
+                "links": [
+                    {"product_id": 10, "chain_id": 3, "lot_text": "L1", "confidence": 0.9, "reason": "EAN"},
+                    {"product_id": 99, "chain_id": None, "lot_text": None, "confidence": 0.99, "reason": "vymyšlené"},
+                    {"product_id": None, "chain_id": 77, "lot_text": None, "confidence": 0.5, "reason": "neznámý"},
+                    {"product_id": None, "chain_id": None, "lot_text": None, "confidence": 0.5, "reason": "prázdné"},
+                ]}
+        base.update(overrides)
+        return base
+
+    def test_links_outside_candidates_are_dropped(self):
+        payload = agent.draft_payload(self.ITEM, self.draft(), self.CANDIDATES)
+        self.assertEqual(payload["links"], [{"productId": 10, "chainId": 3, "lotText": "L1", "confidence": 0.9,
+                                             "reason": "EAN"}])
+
+    def test_source_and_unmatched_go_to_payload(self):
+        payload = agent.draft_payload(self.ITEM, self.draft(), self.CANDIDATES)
+        self.assertEqual(payload["sourceUrl"], "https://tn.example/1")
+        self.assertEqual(payload["sourcePublishedAt"], NOW.date().isoformat())
+        self.assertIn("Nenalezeno v katalogu: Kakao Abc", payload["moderatorNote"])
+        self.assertEqual(payload["items"][0]["contentHash"], self.ITEM.content_hash)
+
+    def test_invalid_valid_until_is_dropped(self):
+        payload = agent.draft_payload(self.ITEM, self.draft(valid_until="po spotřebě"), self.CANDIDATES)
+        self.assertIsNone(payload["validUntil"])
+
+
+class FakeApi:
+    def __init__(self):
+        self.drafts, self.triaged, self.seen_calls = [], [], 0
+
+    def seen(self, items):
+        self.seen_calls += 1
+        return [{"url": i["url"], "contentHash": i["contentHash"]} for i in items]
+
+    def triage(self, url, content_hash, result):
+        self.triaged.append(url)
+
+    def candidates(self, ean=None, query=None, limit=8):
+        return {"products": [{"id": 10, "name": "Kakao Xyz", "brand": "Xyz"}], "chains": [{"id": 3, "name": "Lidl"}]}
+
+    def recent(self, days=60):
+        return []
+
+    def draft(self, payload):
+        self.drafts.append(payload)
+        return {"id": len(self.drafts), "links": len(payload["links"]), "droppedLinks": 0}
+
+
+class FakeLlm:
+    def __init__(self, relevant_urls, duplicate=False):
+        self.relevant_urls = relevant_urls
+        self.duplicate = duplicate
+        self.draft_calls = 0
+
+    def triage(self, article):
+        relevant = any(url in article for url in self.relevant_urls)
+        return {"relevant": relevant, "kind": "RECALL" if relevant else "NONE", "reason": "test",
+                "products": [{"name": "Kakao", "brand": "Xyz", "ean": None, "lot": "L1", "best_before": None,
+                              "package_size": "100 g"}] if relevant else [],
+                "chains": [], "is_official_source": False}
+
+    def draft(self, article, triage, candidates, recent, today):
+        self.draft_calls += 1
+        return {"skip": False, "skip_reason": None, "duplicate_of": 5 if self.duplicate else None,
+                "kind": "RECALL", "severity": "HIGH", "title": "Stažení kakaa", "body": "Text",
+                "valid_until": None, "unmatched": [], "moderator_note": "",
+                "links": [{"product_id": 10, "chain_id": None, "lot_text": "L1", "confidence": 0.8, "reason": "x"}]}
+
+
+class RunTest(unittest.TestCase):
+    def fetcher(self, url):
+        if url == SOURCE_TN["url"]:
+            return (DATA / "tn_atom.xml").read_bytes()
+        return (DATA / "detail.html").read_bytes()
+
+    def test_relevant_item_becomes_draft(self):
+        api = FakeApi()
+        llm = FakeLlm(["1-retezec-stahuje-kakao"])
+        stats = agent.run(api, llm, [SOURCE_TN], fetcher=self.fetcher)
+        self.assertEqual(stats["drafts"], 1)
+        self.assertEqual(api.drafts[0]["links"][0]["productId"], 10)
+        self.assertEqual(api.triaged, ["https://tn.example/clanek/1-retezec-stahuje-kakao"])
+
+    def test_duplicate_is_not_posted(self):
+        api = FakeApi()
+        stats = agent.run(api, FakeLlm(["1-retezec"], duplicate=True), [SOURCE_TN], fetcher=self.fetcher)
+        self.assertEqual(stats["duplicates"], 1)
+        self.assertEqual(api.drafts, [])
+
+    def test_dry_run_writes_nothing(self):
+        api = FakeApi()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            stats = agent.run(api, FakeLlm(["1-retezec"]), [SOURCE_TN], dry_run=True, fetcher=self.fetcher)
+        self.assertIn("Stažení kakaa", out.getvalue())
+        self.assertEqual(stats["drafts"], 1)
+        self.assertEqual((api.drafts, api.triaged, api.seen_calls), ([], [], 0))
+
+
+class SchemaTest(unittest.TestCase):
+    """Structured outputs vyžadují, aby každá vlastnost byla v required a additionalProperties false."""
+
+    def assert_strict(self, schema, path="root"):
+        if schema.get("type") == "object":
+            self.assertEqual(set(schema["required"]), set(schema["properties"]), path)
+            self.assertIs(schema["additionalProperties"], False, path)
+            for name, child in schema["properties"].items():
+                self.assert_strict(child, f"{path}.{name}")
+        if schema.get("type") == "array":
+            self.assert_strict(schema["items"], f"{path}[]")
+
+    def test_schemas_are_strict(self):
+        try:
+            import llm
+        except ImportError:
+            self.skipTest("anthropic SDK není nainstalované (requirements.txt)")
+        self.assert_strict(llm.TRIAGE_SCHEMA)
+        self.assert_strict(llm.DRAFT_SCHEMA)
+        self.assertEqual(llm.DRAFT_SCHEMA["properties"]["kind"]["enum"], llm.KINDS)
+
+
+if __name__ == "__main__":
+    unittest.main()

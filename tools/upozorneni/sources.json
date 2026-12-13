@@ -1,0 +1,45 @@
+{
+  "_poznamka": "Zdroje agenta upozornění (docs/upozorneni.md, „Zdroje“). official = úřední zdroj (má přednost, právně bezpečnější). prefilter = před modelem projde jen položka s klíčovým slovem (zpravodajství má stovky článků denně). fetch_detail = text z RSS nestačí, stáhne se stránka článku. URL ověřené 2026-12-13.",
+  "sources": [
+    {
+      "id": "PRANYR",
+      "name": "Potraviny na pranýři (SZPI)",
+      "url": "https://www.potravinynapranyri.cz/RSS.aspx",
+      "official": true,
+      "prefilter": false,
+      "fetch_detail": true
+    },
+    {
+      "id": "SZPI",
+      "name": "Státní zemědělská a potravinářská inspekce",
+      "url": "https://www.szpi.gov.cz/rss.aspx",
+      "official": true,
+      "prefilter": false,
+      "fetch_detail": true
+    },
+    {
+      "id": "MZD_HYGIENIK",
+      "name": "Hlavní hygienik ČR — nebezpečné potraviny",
+      "url": "https://mzd.gov.cz/category/ochrana-verejneho-zdravi/vyziva-a-potraviny/upozorneni-hlavniho-hygienika-cr-na-nebezpecne-potraviny/feed/",
+      "official": true,
+      "prefilter": false,
+      "fetch_detail": false
+    },
+    {
+      "id": "SVS",
+      "name": "Státní veterinární správa",
+      "url": "https://svs.gov.cz/feed/",
+      "official": true,
+      "prefilter": true,
+      "fetch_detail": false
+    },
+    {
+      "id": "TN_NOVA",
+      "name": "TN.cz",
+      "url": "https://tn.nova.cz/rss",
+      "official": false,
+      "prefilter": true,
+      "fetch_detail": true
+    }
+  ]
+}

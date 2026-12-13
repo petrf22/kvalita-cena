@@ -90,6 +90,21 @@ services:
     depends_on:
       - backend
 
+  # Agent upozornění ke zboží (tools/upozorneni/, docs/upozorneni.md) — NEběží trvale: profil
+  # `jobs` ho vyřadí z `up -d` a cron ho spouští jednou denně přes `run --rm` (README tam).
+  # Na backend mluví přes interní síť compose, ven jen na zdroje (RSS) a Claude API.
+  notice-agent:
+    image: kvalitacena-notice-agent
+    build:
+      context: ./tools/upozorneni
+    profiles: ['jobs']
+    environment:
+      - KC_API_URL=http://backend:8080
+      - KC_NOTICE_TOKEN=${KC_NOTICE_TOKEN:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    depends_on:
+      - backend
+
 # `name:` u kvalita-a-cena-media-prod napevno vypíná automatický prefix podle jména Compose
 # projektu (odvozený z názvu adresáře, viz komentář nahoře) — bez něj `ops/backup.sh` (holé
 # jméno v proměnné MEDIA_VOLUME) čte/zálohuje JINOU volume, než do které appka skutečně
