@@ -1,0 +1,113 @@
+# Upozornění ke zboží
+
+Sekce, která uživateli řekne, že zboží má věnovat pozornost — v negativním smyslu (stažení
+z prodeje, nález SZPI/SVS, propadnutí v testu) i v pozitivním (vítěz nebo dobrý výsledek testu,
+ocenění kvality). Dokument je **jeden zdroj pravdy** pro druhy upozornění, prahy platnosti,
+zdroje, právní zásady a postup moderace — stejné pravidlo jako u prahů v `docs/reputace.md`.
+
+## Stav
+
+| Fáze | Obsah | Stav |
+|---|---|---|
+| 1 | datový model, GraphQL, moderace na webu, ruční zakládání, strojové API pro agenta | hotovo |
+| 2 | agent na VPS (`tools/upozorneni/`) — třídění a návrh přes Claude API | plánováno |
+| 3 | zobrazení uživatelům: detail zboží, ikonka u fotky, sken, účtenka, seznam (web i mobil) | plánováno |
+
+## Zásady
+
+- **AI nerozhoduje** (`docs/ai.md`, „AI nikdy nerozhoduje"). Agent zakládá jen návrh
+  (`status = DRAFT`) a jeho vazby na zboží jsou jen návrh (`SUGGESTED`). Zveřejňuje
+  a propojuje výhradně moderátor; při zveřejnění se nepotvrzené vazby zahodí.
+- **Upozornění se týká zboží nebo řetězce, nikdy uživatele.** Žádné push notifikace —
+  upozornění se ukáže tam, kam se uživatel sám podívá (detail, sken, účtenka, seznam).
+- **Jen fakta ze zdroje, vlastními slovy, vždy s odkazem na zdroj.** Článek se nekopíruje
+  (autorské právo), text upozornění je vlastní (`data_origin` se tu nepoužívá, tabulka je celá
+  `OWN`). U negativního upozornění musí být konkrétní zdroj; šarže nebo datum minimální
+  trvanlivosti se uvádí, kdykoli je zdroj uvádí — upozornění se pak týká jen jich. Na celé
+  zboží platí jen tehdy, když to tak říká zdroj.
+- **Raději žádná vazba než špatná.** Špatně propojené negativní upozornění poškodí nevinný
+  výrobek. Proto potvrzuje člověk a agent smí navrhnout jen zboží, které mu katalog vrátil.
+- **Stažení moderátorem** (`WITHDRAWN`, s povinným důvodem) upozornění okamžitě skryje —
+  oprava chyby nesmí čekat na konec platnosti.
+
+## Druhy a sentiment
+
+| `kind` | Sentiment | Typická závažnost | Výchozí platnost |
+|---|---|---|---|
+| `RECALL` — stažení z prodeje, výzva k vrácení | NEGATIVE | `HIGH` | 90 dní |
+| `AUTHORITY_FINDING` — nález SZPI/SVS/ČOI | NEGATIVE | `INFO` | 365 dní |
+| `TEST_NEGATIVE` — propadlo ve srovnávacím testu | NEGATIVE | `INFO` | 24 měsíců |
+| `TEST_POSITIVE` — vítěz/dobrý výsledek testu | POSITIVE | `INFO` | 24 měsíců |
+| `AWARD` — ocenění kvality (Klasa, Regionální potravina) | POSITIVE | `INFO` | 24 měsíců |
+
+Sentiment je určený druhem (`NoticeKind.sentiment()`), v DB je uložený kvůli filtru a indexu.
+`HIGH` znamená „nejíst/nepoužívat, vrátit" — smí ho mít jen `RECALL`, a to jen když to říká
+zdroj. Výchozí platnost je jen předvyplnění (`app.notice.default-validity-days.*`), moderátor ji
+mění; `valid_until = NULL` znamená bez konce.
+
+Recepty se mění a test z doby před dvěma lety už o dnešním výrobku nevypovídá — proto i pozitivní
+upozornění končí.
+
+## Vazby (`core.product_notice_link`)
+
+Jedno upozornění může mířit na víc zboží a řetězců:
+
+- `product_id` + volitelně `chain_id` — zboží (např. stažené jen z prodejen jednoho řetězce,
+  typicky privátní značka);
+- jen `chain_id` — problém řetězce bez konkrétního zboží (např. hygienické nedostatky
+  prodejen);
+- `lot_text` — šarže / datum minimální trvanlivosti přesně podle zdroje, jako text (formáty
+  zdrojů se liší a strojové porovnání se šarží na obalu stejně dělá člověk).
+
+Při zobrazení na účtence (fáze 3) platí upozornění jen tehdy, když datum nákupu není starší než
+`valid_from − app.notice.receipt-lookback-days` (30 dní — zboží koupené dlouho před stažením už
+je typicky snědené, ale stažení se vyhlašuje se zpožděním) a řetězec vazby je prázdný nebo
+odpovídá řetězci účtenky.
+
+## Moderace
+
+Web, `/moderation`, záložka „Upozornění" (mobil moderaci nemá, stejně jako zbytek moderace):
+
+1. Fronta návrhů (`DRAFT`) od agenta i rozpracované vlastní.
+2. Editor: druh, závažnost, titulek (≤ 120 znaků), text (≤ 800 znaků), zdroj (URL, název,
+   datum), platnost, vazby — potvrdit / odebrat navržené, přidat zboží přes hledání, šarže,
+   řetězec.
+3. **Zveřejnit** — vyžaduje titulek, text, URL zdroje a aspoň jednu potvrzenou vazbu.
+   **Zamítnout** — návrh zmizí z fronty (`REJECTED`, zůstává kvůli deduplikaci agenta).
+   **Stáhnout** — zveřejněné upozornění skryje (`WITHDRAWN`, důvod povinný).
+
+## Strojové API pro agenta
+
+Token `ApiTokenScope.NOTICE_AGENT`, cesta `/api/agent/notices/**` (`NoticeAgentController`).
+Odpovědi jsou pro nástroj provozovatele, chyby nesou prostou zprávu (vzor
+`CuratorLabelController`).
+
+| Endpoint | Účel |
+|---|---|
+| `POST /items/seen` | ze seznamu `{url, contentHash}` vrátí jen dosud neviděné a zapíše je (`ai.notice_source_item`) — agent je bezstavový |
+| `POST /items/triage` | uloží výsledek třídění k položce (k ladění promptu) |
+| `GET /candidates?ean=&q=&limit=` | kandidáti z katalogu: EAN (normalizovaný na GTIN-14) přesně, jinak podobnost názvu; s nimi seznam řetězců |
+| `GET /recent?days=` | upozornění všech stavů za posledních N dní (deduplikace návrhů) |
+| `POST /drafts` | založí `DRAFT` s vazbami `SUGGESTED`; zboží mimo katalog se zahodí, nikdy nepublikuje |
+
+Strop návrhů za den `app.notice.max-agent-drafts-per-day` (20) — chyba v agentovi nesmí
+zaplavit frontu moderátora.
+
+## Zdroje (fáze 2)
+
+Primárně úřední — mají šarže, data a jsou právně nejbezpečnější:
+
+- Potraviny na pranýři (SZPI) — nevyhovující a nebezpečné potraviny,
+- Státní veterinární správa — tiskové zprávy a stažení,
+- RASFF (EU) — jen oznámení týkající se ČR,
+- dTest — výsledky testů (fakt + odkaz, test sám je placený obsah).
+
+Doplňkově zpravodajské RSS (stažení, která úřady nehlásí, např. dobrovolné stažení řetězcem).
+Konkrétní URL a formát feedů se ověří při implementaci agenta.
+
+## AI a soukromí
+
+Agent volá hostované Claude API — to je **vědomá výjimka** z `docs/ai.md`, „Proč lokálně",
+a platí jen proto, že do API jdou výhradně **veřejné** články a veřejný katalog (názvy, značky,
+EAN kandidátů). Nic z `auth.*`, žádné ceny, účtenky ani texty uživatelů. Podrobněji
+`docs/ai.md`, „Upozornění ke zboží".

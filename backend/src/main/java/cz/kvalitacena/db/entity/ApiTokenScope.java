@@ -9,7 +9,12 @@ public enum ApiTokenScope {
    * agregovaná nespárovaná označení a smí zapsat mapování označení → zboží. Oddělený od
    * workeru, ať token na stroji s OCR nemůže měnit katalog.
    */
-  LABEL_CURATOR;
+  LABEL_CURATOR,
+  /**
+   * Agent upozornění ke zboží (tools/upozorneni/, /api/agent/notices/**, docs/upozorneni.md) —
+   * smí jen zakládat návrhy a číst veřejný katalog, nikdy nic zveřejnit.
+   */
+  NOTICE_AGENT;
 
   /** Role Spring Security, kterou token dostane. */
   public String role() {

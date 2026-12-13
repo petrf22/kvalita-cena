@@ -724,3 +724,13 @@ budou zodpovězené otázky 1–3, má smysl vzdálený endpoint přímo v backe
 Streamable HTTP na `/mcp`, vedle dnešního `/graphql` v `frontend/Caddyfile`). Pozor na jednu
 past: v produkci je introspekce GraphQL vypnutá (`application-prod.yml`), takže klient si schéma
 nevytáhne za běhu a musí vycházet ze `schema.graphqls` v repu.
+
+## Upozornění na dřív koupené zboží v mobilu (NÁPAD)
+
+Navazuje na upozornění ke zboží (`docs/upozorneni.md`). Když vyjde stažení z prodeje u zboží,
+které uživatel dřív naskenoval nebo měl na účtence, mobil by ho mohl upozornit lokální
+notifikací. **Porovnání musí proběhnout jen v zařízení:** appka si stáhne seznam aktivních
+upozornění (veřejný) a porovná ho s vlastní historií skenů/účtenek uloženou v telefonu —
+serveru se nepošle nic o tom, co kdo koupil. Server sám notifikace podle nákupů neposílá
+(„upozornění se týká zboží, nikdy uživatele").
+
