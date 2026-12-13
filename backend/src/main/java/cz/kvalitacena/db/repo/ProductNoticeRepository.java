@@ -52,4 +52,13 @@ public interface ProductNoticeRepository extends JpaRepository<ProductNotice, Lo
   List<ProductNotice> findByCreatedAtAfterOrderByCreatedAtDesc(OffsetDateTime since);
 
   long countByOriginAndCreatedAtAfter(NoticeOrigin origin, OffsetDateTime since);
+
+  /**
+   * Transakční advisory zámek pro denní strop návrhů agenta ({@code NoticeAgentService
+   * .createDraft}) — drží se do commitu/rollbacku, stejný vzor jako
+   * {@code PriceObservationRepository.lockForSubmit}. Vrací vždy 1.
+   */
+  @Query(value = "SELECT count(*) FROM (SELECT pg_advisory_xact_lock(hashtextextended('notice-agent-draft', 0))) AS l",
+      nativeQuery = true)
+  long lockAgentDrafts();
 }

@@ -31,6 +31,8 @@ import {
 /** Limity `ProductNoticeService.MAX_TITLE`/`MAX_BODY` — kontrolu délky dělá i server. */
 export const NOTICE_TITLE_MAX = 120;
 export const NOTICE_BODY_MAX = 800;
+/** Limit `ProductNoticeService.MAX_LOT` — delší šarži server odmítne (`NOTICE_LOT_TOO_LONG`). */
+export const NOTICE_LOT_MAX = 300;
 
 // Sentiment podle druhu a nabídka druhů po skupinách — sdílené s veřejným seznamem `/notices`.
 export { NOTICE_KIND_GROUPS, NOTICE_KIND_SENTIMENT };
@@ -253,14 +255,21 @@ export function saveProblems(form: NoticeForm): ErrorCode[] {
   if (form.validFrom && form.validUntil && form.validUntil < form.validFrom) {
     problems.push(ErrorCode.NoticeValidityInvalid);
   }
+  if (form.links.some((link) => link.lotText.trim().length > NOTICE_LOT_MAX)) {
+    problems.push(ErrorCode.NoticeLotTooLong);
+  }
   const { incomplete } = linkProblems(form.links);
   if (incomplete.size > 0) problems.push(ErrorCode.NoticeLinkInvalid);
   return problems;
 }
 
-/** Co navíc chybí ke zveřejnění (docs/upozorneni.md, „Moderace", bod 3). */
-export function publishProblems(form: NoticeForm): ErrorCode[] {
+/**
+ * Co navíc chybí ke zveřejnění (docs/upozorneni.md, „Moderace", bod 3). `today` je ISO datum —
+ * prošlé upozornění server zveřejnit odmítne, nikde by se neukázalo.
+ */
+export function publishProblems(form: NoticeForm, today: string): ErrorCode[] {
   const problems: ErrorCode[] = [];
+  if (form.validUntil && form.validUntil < today) problems.push(ErrorCode.NoticeValidityExpired);
   if (!form.title.trim()) problems.push(ErrorCode.NoticeTitleRequired);
   if (!form.body.trim()) problems.push(ErrorCode.NoticeBodyRequired);
   if (!form.sourceUrl.trim()) problems.push(ErrorCode.NoticeSourceRequired);

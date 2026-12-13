@@ -37,8 +37,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.server.ResponseStatusException;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -47,6 +49,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -149,7 +152,15 @@ class ProductNoticeIntegrationTest {
     NoticeView expired = noticeService.save(new NoticeInput(null, NoticeKind.TEST_NEGATIVE, NoticeSeverity.INFO,
         "Propadlo", "Propadlo v testu.", "https://example.org/test", "Test", null, today.minusDays(30),
         today.minusDays(1), null, List.of(new LinkInput(product.getId(), null, null, true))));
+    // Prošlé zveřejnit nejde — nikde by se neukázalo, a moderátor by přitom viděl úspěch.
+    assertThatThrownBy(() -> noticeService.publish(expired.id(), null))
+        .isInstanceOf(ValidationException.class)
+        .extracting("code").isEqualTo(ErrorCode.NOTICE_VALIDITY_EXPIRED);
+    // Platnost, která propadne až po zveřejnění.
+    jdbcTemplate.update("UPDATE core.product_notice SET valid_until = ? WHERE id = ?", today, expired.id());
     noticeService.publish(expired.id(), null);
+    jdbcTemplate.update("UPDATE core.product_notice SET valid_until = ? WHERE id = ?", today.minusDays(1),
+        expired.id());
     NoticeView withdrawn = noticeService.save(input(null, NoticeKind.RECALL, NoticeSeverity.HIGH,
         List.of(new LinkInput(product.getId(), null, null, true))));
     noticeService.publish(withdrawn.id(), null);
@@ -268,6 +279,62 @@ class ProductNoticeIntegrationTest {
   }
 
   @Test
+  void tooLongLotIsRefusedNotTruncated() {
+    Product product = persistProduct("Dlouhá šarže " + UUID.randomUUID());
+    String lot = "L".repeat(ProductNoticeService.MAX_LOT + 1);
+    assertThatThrownBy(() -> noticeService.save(input(null, NoticeKind.RECALL, NoticeSeverity.HIGH,
+        List.of(new LinkInput(product.getId(), null, lot, true)))))
+        .isInstanceOf(ValidationException.class)
+        .extracting("code").isEqualTo(ErrorCode.NOTICE_LOT_TOO_LONG);
+    assertThatThrownBy(() -> agentService.createDraft(new DraftRequest(NoticeKind.RECALL, NoticeSeverity.HIGH,
+        "Stažení", "Text", "https://example.org/" + UUID.randomUUID(), "Zdroj", null, null, null, List.of(),
+        List.of(new DraftLink(product.getId(), null, lot, 0.9, "dlouhá šarže")))))
+        .isInstanceOf(ResponseStatusException.class);
+  }
+
+  @Test
+  void rejectedLinkedProductDoesNotBlockEditingAndIsHiddenFromPublic() {
+    Product kept = persistProduct("Zůstává " + UUID.randomUUID());
+    Product rejected = persistProduct("Zamítne se " + UUID.randomUUID());
+    Product hidden = persistProduct("Skryje se " + UUID.randomUUID());
+    List<LinkInput> links = List.of(new LinkInput(kept.getId(), null, null, true),
+        new LinkInput(rejected.getId(), null, null, true), new LinkInput(hidden.getId(), null, null, true));
+    NoticeView notice = noticeService.save(input(null, NoticeKind.RECALL, NoticeSeverity.HIGH, links));
+    noticeService.publish(notice.id(), null);
+    jdbcTemplate.update("UPDATE core.product SET status = 'REJECTED' WHERE id = ?", rejected.getId());
+    jdbcTemplate.update("UPDATE core.product SET hidden_at = CURRENT_TIMESTAMP WHERE id = ?", hidden.getId());
+
+    // Oprava překlepu s nezměněnými vazbami projde, i když jedno zboží mezitím zamítl moderátor.
+    NoticeView fixed = noticeService.save(new NoticeInput(notice.id(), NoticeKind.RECALL, NoticeSeverity.HIGH,
+        "Opravený titulek", "Text upozornění.", "https://example.org/zprava", "Zdroj", null, null, null, null,
+        links));
+    assertThat(fixed.title()).isEqualTo("Opravený titulek");
+    assertThat(fixed.links()).hasSize(3);
+
+    List<ProductNoticeService.LinkView> publicLinks = noticeService.publicDetail(notice.id()).links();
+    Map<ProductNoticeService.LinkView, Product> anonymous = noticeController.linkProduct(publicLinks, null);
+    assertThat(anonymous.values()).extracting(Product::getId).containsExactly(kept.getId());
+
+    UUID moderatorUid = persistUser(true);
+    Map<ProductNoticeService.LinkView, Product> moderator = noticeController.linkProduct(publicLinks,
+        new UsernamePasswordAuthenticationToken(moderatorUid, null, List.of()));
+    assertThat(moderator.values()).extracting(Product::getId)
+        .containsExactlyInAnyOrder(kept.getId(), rejected.getId(), hidden.getId());
+  }
+
+  @Test
+  void publishNeedsConfirmedLinkToVisibleProduct() {
+    Product rejected = persistProduct("Jen zamítnuté " + UUID.randomUUID());
+    NoticeView draft = noticeService.save(input(null, NoticeKind.RECALL, NoticeSeverity.HIGH,
+        List.of(new LinkInput(rejected.getId(), null, null, true))));
+    jdbcTemplate.update("UPDATE core.product SET status = 'REJECTED' WHERE id = ?", rejected.getId());
+
+    assertThatThrownBy(() -> noticeService.publish(draft.id(), null))
+        .isInstanceOf(ValidationException.class)
+        .extracting("code").isEqualTo(ErrorCode.NOTICE_LINK_REQUIRED);
+  }
+
+  @Test
   void agentCandidatesMatchEanExactly() {
     Product product = persistProduct("EAN zboží " + UUID.randomUUID());
     String ean = "859" + String.valueOf(System.nanoTime()).substring(0, 10);
@@ -296,13 +363,18 @@ class ProductNoticeIntegrationTest {
         List.of(new LinkInput(product.getId(), otherChain.getId(), null, true))));
     noticeService.publish(foreignChain.id(), null);
 
-    ReceiptLine recent = persistReceiptLine(store, product, OffsetDateTime.now().minusDays(3));
-    ReceiptLine old = persistReceiptLine(store, product, OffsetDateTime.now().minusDays(120));
+    ReceiptLine recent = persistReceiptLine(store, product, OffsetDateTime.now().minusDays(3), "MATCHED");
+    ReceiptLine old = persistReceiptLine(store, product, OffsetDateTime.now().minusDays(120), "MATCHED");
+    ReceiptLine suggested = persistReceiptLine(store, product, OffsetDateTime.now().minusDays(3), "SUGGESTED");
+    ReceiptLine ignored = persistReceiptLine(store, product, OffsetDateTime.now().minusDays(3), "IGNORED");
 
-    var result = noticeController.receiptLineNotices(List.of(recent, old));
+    var result = noticeController.receiptLineNotices(List.of(recent, old, suggested, ignored));
 
     assertThat(result.get(recent)).extracting(NoticeView::id).containsExactly(ownChain.id());
     assertThat(result.get(old)).isEmpty();
+    // Návrh serveru upozornění ukáže (kontrola účtenky), ignorovaný řádek nikdy.
+    assertThat(result.get(suggested)).extracting(NoticeView::id).containsExactly(ownChain.id());
+    assertThat(result.get(ignored)).isEmpty();
   }
 
   private static NoticeInput input(Long id, NoticeKind kind, NoticeSeverity severity, List<LinkInput> links) {
@@ -310,20 +382,24 @@ class ProductNoticeIntegrationTest {
         "Zdroj", LocalDate.now(), null, null, null, links);
   }
 
-  private ReceiptLine persistReceiptLine(Store store, Product product, OffsetDateTime purchasedAt) {
+  private UUID persistUser(boolean moderator) {
     String unique = UUID.randomUUID().toString();
-    Long owner = appUserRepository.saveAndFlush(AppUser.builder()
+    return appUserRepository.saveAndFlush(AppUser.builder()
         .publicUid(UUID.randomUUID()).emailHash(unique.getBytes()).emailEnc(unique.getBytes())
         .publicHandle(unique.substring(0, 30)).handleAdjective("blue").handleNoun("stork")
-        .handleNumber((short) 1).status(AppUserStatus.ACTIVE).build()).getId();
+        .handleNumber((short) 1).status(AppUserStatus.ACTIVE).moderator(moderator).build()).getPublicUid();
+  }
+
+  private ReceiptLine persistReceiptLine(Store store, Product product, OffsetDateTime purchasedAt, String status) {
+    Long owner = appUserRepository.findByPublicUid(persistUser(false)).orElseThrow().getId();
     Long receiptId = jdbcTemplate.queryForObject("""
         INSERT INTO core.receipt (owner_user_id, consent_version, store_id, store_confirmed_at, purchased_at)
         VALUES (?, 1, ?, CURRENT_TIMESTAMP, ?) RETURNING id
         """, Long.class, owner, store.getId(), purchasedAt);
     Long lineId = jdbcTemplate.queryForObject("""
         INSERT INTO core.receipt_line (receipt_id, line_no, label_raw, product_id, status)
-        VALUES (?, 1, 'KAKAO', ?, 'MATCHED') RETURNING id
-        """, Long.class, receiptId, product.getId());
+        VALUES (?, 1, 'KAKAO', ?, ?) RETURNING id
+        """, Long.class, receiptId, product.getId(), status);
     return receiptLineRepository.findById(lineId).orElseThrow();
   }
 

@@ -166,6 +166,8 @@
     "NOTICE_LINK_INVALID": "Väzba upozornenia musí smerovať na existujúci tovar alebo reťazec",
     "NOTICE_SEVERITY_INVALID": "Vysokú závažnosť smie mať len stiahnutie z predaja",
     "NOTICE_VALIDITY_INVALID": "Koniec platnosti nesmie byť pred jej začiatkom",
+    "NOTICE_VALIDITY_EXPIRED": "Platnosť upozornenia už skončila — posuň koniec platnosti",
+    "NOTICE_LOT_TOO_LONG": "Šarža alebo dátum trvanlivosti smie mať najviac {{p0}} znakov",
     "NOTICE_STATE_INVALID": "V tomto stave upozornenia táto akcia nejde",
     "NOTICE_WITHDRAW_REASON_REQUIRED": "Napíš dôvod stiahnutia upozornenia",
     "ACCOUNT_SUSPENDED": "Tento účet je pozastavený.",
