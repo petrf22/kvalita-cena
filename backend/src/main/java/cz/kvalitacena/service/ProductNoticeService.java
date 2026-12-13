@@ -7,8 +7,10 @@ import cz.kvalitacena.db.entity.NoticeOrigin;
 import cz.kvalitacena.db.entity.NoticeSentiment;
 import cz.kvalitacena.db.entity.NoticeSeverity;
 import cz.kvalitacena.db.entity.NoticeStatus;
+import cz.kvalitacena.db.entity.Product;
 import cz.kvalitacena.db.entity.ProductNotice;
 import cz.kvalitacena.db.entity.ProductNoticeLink;
+import cz.kvalitacena.db.entity.ProductStatus;
 import cz.kvalitacena.db.repo.ProductNoticeLinkRepository;
 import cz.kvalitacena.db.repo.ProductNoticeRepository;
 import cz.kvalitacena.db.repo.ProductRepository;
@@ -330,7 +332,8 @@ public class ProductNoticeService {
         .collect(Collectors.toSet());
     Set<Long> chainIds = links.stream().map(LinkInput::chainId).filter(Objects::nonNull)
         .collect(Collectors.toSet());
-    if (productRepository.findAllById(productIds).size() != productIds.size()
+    Map<Long, Long> linkable = linkableProducts(productIds);
+    if (linkable.size() != productIds.size()
         || chainRepository.findAllById(chainIds).size() != chainIds.size()) {
       throw new ValidationException(ErrorCode.NOTICE_LINK_INVALID);
     }
@@ -342,14 +345,15 @@ public class ProductNoticeService {
       if (link.productId() == null && link.chainId() == null) {
         throw new ValidationException(ErrorCode.NOTICE_LINK_INVALID);
       }
-      String key = linkKey(link.productId(), link.chainId());
+      Long productId = link.productId() == null ? null : linkable.get(link.productId());
+      String key = linkKey(productId, link.chainId());
       if (!seen.add(key)) {
         continue;
       }
       ProductNoticeLink old = previous.get(key);
       toSave.add(ProductNoticeLink.builder()
           .noticeId(noticeId)
-          .productId(link.productId())
+          .productId(productId)
           .chainId(link.chainId())
           .lotText(truncate(blankToNull(link.lotText()), MAX_LOT))
           .status(link.confirmed() ? NoticeLinkStatus.CONFIRMED : NoticeLinkStatus.SUGGESTED)
@@ -358,6 +362,25 @@ public class ProductNoticeService {
           .build());
     }
     linkRepository.saveAll(toSave);
+  }
+
+  /**
+   * Zboží, na které smí vazba ukazovat: id → id, na které se vazba skutečně zapíše. Sloučené
+   * zboží se přeloží na cíl (vazba na MERGED by se u živého zboží ani u řádků účtenek nikdy
+   * neukázala — hledá se podle product_id cíle), jeden skok stačí, protože sloučení přepisuje
+   * merged_into dřívějších zdrojů. Odmítnuté a neexistující zboží ve výsledku chybí.
+   */
+  @Transactional(readOnly = true)
+  public Map<Long, Long> linkableProducts(Collection<Long> productIds) {
+    Map<Long, Long> result = new HashMap<>();
+    productRepository.findAllById(productIds).forEach(p -> {
+      Product resolved = p.getStatus() == ProductStatus.MERGED ? p.getMergedInto() : p;
+      if (resolved != null
+          && (resolved.getStatus() == ProductStatus.ACTIVE || resolved.getStatus() == ProductStatus.DRAFT)) {
+        result.put(p.getId(), resolved.getId());
+      }
+    });
+    return result;
   }
 
   private static String linkKey(Long productId, Long chainId) {
