@@ -194,6 +194,37 @@ class ProductNoticeIntegrationTest {
   }
 
   @Test
+  void linksToMergedProductMoveToTargetAndRejectedProductsAreRefused() {
+    Product target = persistProduct("Cíl sloučení " + UUID.randomUUID());
+    Product merged = persistProduct("Sloučené " + UUID.randomUUID());
+    Product rejected = persistProduct("Odmítnuté " + UUID.randomUUID());
+    jdbcTemplate.update("UPDATE core.product SET status = 'MERGED', merged_into_id = ? WHERE id = ?",
+        target.getId(), merged.getId());
+    jdbcTemplate.update("UPDATE core.product SET status = 'REJECTED' WHERE id = ?", rejected.getId());
+
+    NoticeAgentService.DraftResponse response = agentService.createDraft(new DraftRequest(NoticeKind.RECALL,
+        NoticeSeverity.HIGH, "Stažení", "Text", "https://example.org/" + UUID.randomUUID(), "Zdroj", null, null,
+        null, List.of(), List.of(new DraftLink(merged.getId(), null, null, 0.9, "sloučené"),
+            new DraftLink(target.getId(), null, null, 0.8, "totéž zboží"),
+            new DraftLink(rejected.getId(), null, null, 0.9, "odmítnuté"))));
+
+    // Vazba na sloučené zboží přejde na cíl (a splyne s vazbou na cíl), odmítnuté se zahodí.
+    assertThat(response.links()).isEqualTo(1);
+    assertThat(response.droppedLinks()).isEqualTo(2);
+    assertThat(noticeService.moderationDetail(response.id()).links()).singleElement()
+        .extracting(ProductNoticeService.LinkView::productId).isEqualTo(target.getId());
+
+    NoticeView saved = noticeService.save(input(null, NoticeKind.RECALL, NoticeSeverity.HIGH,
+        List.of(new LinkInput(merged.getId(), null, null, true))));
+    assertThat(saved.links()).singleElement()
+        .extracting(ProductNoticeService.LinkView::productId).isEqualTo(target.getId());
+    assertThatThrownBy(() -> noticeService.save(input(null, NoticeKind.RECALL, NoticeSeverity.HIGH,
+        List.of(new LinkInput(rejected.getId(), null, null, true)))))
+        .isInstanceOf(ValidationException.class)
+        .extracting("code").isEqualTo(ErrorCode.NOTICE_LINK_INVALID);
+  }
+
+  @Test
   void agentCandidatesMatchEanExactly() {
     Product product = persistProduct("EAN zboží " + UUID.randomUUID());
     String ean = "859" + String.valueOf(System.nanoTime()).substring(0, 10);
