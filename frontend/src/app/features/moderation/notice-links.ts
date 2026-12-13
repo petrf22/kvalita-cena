@@ -86,9 +86,15 @@ export class NoticeLinks implements OnInit {
 
   readonly links = input.required<NoticeLinkDraft[]>();
   readonly readOnly = input(false);
+  /**
+   * Dočasně zamčeno (editor právě ukládá nebo zveřejňuje). Na rozdíl od `readOnly` ovládání
+   * neschová — jen ho vypne, ať změna během požadavku nezmizí s odpovědí serveru.
+   */
+  readonly disabled = input(false);
   readonly linksChange = output<NoticeLinkDraft[]>();
 
   protected readonly isReceiptItem = isReceiptItem;
+  protected readonly locked = computed(() => this.readOnly() || this.disabled());
   protected readonly linkIssues = computed(() => linkProblems(this.links()));
 
   protected readonly searchQuery = signal('');
@@ -137,12 +143,14 @@ export class NoticeLinks implements OnInit {
   // --- úpravy vazeb
 
   protected updateLink(key: string, changes: Partial<NoticeLinkDraft>): void {
+    if (this.locked()) return;
     this.linksChange.emit(
       this.links().map((link) => (link.key === key ? { ...link, ...changes } : link)),
     );
   }
 
   protected removeLink(key: string): void {
+    if (this.locked()) return;
     this.linksChange.emit(this.links().filter((link) => link.key !== key));
   }
 
@@ -156,6 +164,7 @@ export class NoticeLinks implements OnInit {
   }
 
   protected addProduct(product: NoticeLinkProduct): void {
+    if (this.locked()) return;
     if (this.isLinked(product)) {
       this.searchAlreadyLinked.set(true);
       return;
@@ -166,6 +175,7 @@ export class NoticeLinks implements OnInit {
 
   /** Vazba jen na řetězec (problém řetězce bez konkrétního zboží) — řetězec se vybere v ní. */
   protected addChainOnlyLink(): void {
+    if (this.locked()) return;
     this.linksChange.emit([...this.links(), this.newLink({})]);
   }
 
