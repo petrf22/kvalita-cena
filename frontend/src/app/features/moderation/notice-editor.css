@@ -1,0 +1,220 @@
+.editor-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-2);
+  margin-bottom: var(--kc-space-4);
+}
+
+.editor-status nz-tag {
+  margin: 0;
+}
+
+.editor-meta {
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+.editor-block {
+  display: block;
+  margin-bottom: var(--kc-space-4);
+}
+
+/* Poznámka od agenta bývá víceřádková (co ověřit, proč) — zalomení se drží. */
+.editor-note {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.editor-form {
+  display: grid;
+  gap: var(--kc-space-5);
+}
+
+.editor-section {
+  display: grid;
+  gap: var(--kc-space-2);
+}
+
+.editor-section-title {
+  margin: 0;
+  font-size: var(--kc-font-lg);
+  font-weight: 600;
+}
+
+/* Dvě související pole vedle sebe; na úzkém displeji se zalomí pod sebe samo. */
+.editor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  column-gap: var(--kc-space-4);
+}
+
+.editor-form nz-form-item {
+  margin-bottom: var(--kc-space-3);
+}
+
+.field-full {
+  width: 100%;
+}
+
+.field-hint {
+  margin: var(--kc-space-1) 0 0;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+.field-error {
+  margin: var(--kc-space-1) 0 0;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-danger);
+}
+
+.field-under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--kc-space-1) var(--kc-space-3);
+}
+
+.field-count {
+  margin: var(--kc-space-1) 0 0 auto;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+.field-count-over {
+  color: var(--kc-danger);
+}
+
+.source-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kc-space-1);
+  margin-top: var(--kc-space-1);
+  font-size: var(--kc-font-sm);
+}
+
+.severity-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-1) var(--kc-space-3);
+}
+
+.severity-option {
+  margin: 0;
+}
+
+.severity-high {
+  font-weight: 600;
+}
+
+/* Patička modálu — ng-zorro ji zarovnává doprava, hlášky nad tlačítky chtějí levý okraj. */
+.editor-footer {
+  display: grid;
+  gap: var(--kc-space-3);
+  text-align: left;
+}
+
+.footer-block {
+  display: block;
+}
+
+.discard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-2);
+}
+
+.footer-issues {
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+}
+
+.footer-issues-blocking {
+  color: var(--kc-danger);
+}
+
+.footer-issues-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.footer-issues ul {
+  margin: var(--kc-space-1) 0 0;
+  padding-left: var(--kc-space-5);
+}
+
+.withdraw {
+  display: grid;
+  gap: var(--kc-space-1);
+}
+
+.withdraw-label {
+  font-weight: 600;
+}
+
+.withdraw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--kc-space-2);
+}
+
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kc-space-2);
+}
+
+.editor-actions-side,
+.editor-actions-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-2);
+}
+
+.editor-actions-main {
+  margin-left: auto;
+}
+
+/*
+ * ng-zorro dává sousedním tlačítkům v patičce modálu levý okraj (`.ant-modal-footer .ant-btn +
+ * .ant-btn`) — mezery tu řeší `gap`. Selektor musí být specifičtější než ten jejich.
+ */
+div.editor-footer button.ant-btn {
+  margin: 0;
+}
+
+.saved-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kc-space-1);
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+}
+
+@media (max-width: 600px) {
+  /* Minimální dotykový cíl 44 px (docs/design.md) — zvětšuje se výška, ne písmo. */
+  .source-open,
+  .withdraw-actions button,
+  .editor-actions button {
+    min-height: 44px;
+  }
+
+  /* Hlavní akce na celou šířku pod sebou — „Zveřejnit" nesmí skončit schovaná vpravo dole. */
+  .editor-actions,
+  .editor-actions-side,
+  .editor-actions-main {
+    display: grid;
+    width: 100%;
+  }
+
+  .editor-actions-main {
+    margin-left: 0;
+  }
+}

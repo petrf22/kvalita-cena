@@ -1,0 +1,178 @@
+<ng-container *transloco="let t; scope: 'moderation'">
+  <p class="notices-hint">{{ t('moderation.notices.hint') }}</p>
+
+  <div class="notices-toolbar">
+    <nz-radio-group
+      class="status-bar"
+      role="radiogroup"
+      [attr.aria-label]="t('moderation.notices.statusLabel')"
+      [ngModel]="status()"
+      (ngModelChange)="selectStatus($event)"
+      nzButtonStyle="solid"
+      name="noticeStatusFilter"
+    >
+      @for (option of statusFilters; track option) {
+        <label nz-radio-button [nzValue]="option" class="status-option">
+          {{ t('moderation.notices.filter.' + option) }}
+        </label>
+      }
+    </nz-radio-group>
+    <button nz-button nzType="primary" type="button" class="notices-create" (click)="openNew()">
+      <span nz-icon nzType="plus"></span>
+      {{ t('moderation.notices.create') }}
+    </button>
+  </div>
+
+  @if (doneMessage()) {
+    <nz-alert
+      nzType="success"
+      nzShowIcon
+      nzCloseable
+      [nzMessage]="doneMessage()"
+      (nzOnClose)="doneMessage.set(null)"
+      class="notices-block"
+    />
+  }
+
+  @if (state() === 'ready' && !connectivity.online()) {
+    <nz-alert
+      nzType="info"
+      nzShowIcon
+      [nzMessage]="t('moderation.notices.offlineStale')"
+      class="notices-block"
+    />
+  }
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="notices-state">
+        <nz-spin nzSimple [nzTip]="t('moderation.notices.loading')" />
+      </div>
+    }
+    @case ('offline') {
+      <nz-alert
+        nzType="info"
+        nzShowIcon
+        [nzMessage]="t('moderation.notices.offlineTitle')"
+        [nzDescription]="t('moderation.notices.offlineText')"
+        [nzAction]="retryAction"
+        class="notices-block"
+      />
+    }
+    @case ('error') {
+      <nz-alert
+        nzType="error"
+        nzShowIcon
+        [nzMessage]="t('moderation.notices.loadFailed')"
+        [nzDescription]="errorMessage()"
+        [nzAction]="retryAction"
+        class="notices-block"
+      />
+    }
+    @default {
+      @if (rows().length === 0) {
+        <div class="notices-empty">
+          <h2 class="notices-empty-title">
+            {{ t('moderation.notices.empty.' + status() + '.title') }}
+          </h2>
+          <p class="notices-empty-text">
+            {{ t('moderation.notices.empty.' + status() + '.text') }}
+          </p>
+          @if (status() === 'DRAFT') {
+            <button nz-button type="button" (click)="openNew()">
+              <span nz-icon nzType="plus"></span>
+              {{ t('moderation.notices.create') }}
+            </button>
+          } @else {
+            <button nz-button type="button" (click)="selectStatus('DRAFT')">
+              {{ t('moderation.notices.showDrafts') }}
+            </button>
+          }
+        </div>
+      } @else {
+        <ul class="notice-list">
+          @for (row of rows(); track row.notice.id) {
+            <li class="notice" [class.notice-high]="row.notice.severity === high">
+              <div class="notice-main">
+                <div class="notice-tags">
+                  <nz-tag [nzColor]="tagColor(row.notice.sentiment)">{{
+                    kindKeys[row.notice.kind] | transloco
+                  }}</nz-tag>
+                  @if (row.notice.severity === high) {
+                    <nz-tag nzColor="red">{{
+                      severityKeys[row.notice.severity] | transloco
+                    }}</nz-tag>
+                  }
+                  <span class="notice-origin">{{ originKeys[row.notice.origin] | transloco }}</span>
+                </div>
+                <button type="button" class="notice-title" (click)="open(row.notice)">
+                  @if (row.notice.title) {
+                    {{ row.notice.title }}
+                  } @else {
+                    <span class="notice-untitled">{{ t('moderation.notices.untitled') }}</span>
+                  }
+                </button>
+                <p class="notice-meta">
+                  {{ t('moderation.notices.sourceLabel') }}
+                  @if (row.source) {
+                    {{ row.source }}
+                  } @else {
+                    <span class="notice-missing">{{ t('moderation.notices.sourceMissing') }}</span>
+                  }
+                  @if (row.notice.sourcePublishedAt) {
+                    · {{ format.date(row.notice.sourcePublishedAt) }}
+                  }
+                </p>
+                <p class="notice-meta">
+                  {{ t('moderation.notices.linksLabel') }}
+                  @if (row.links.confirmed === 0 && row.links.suggested === 0) {
+                    <span class="notice-missing">{{ t('moderation.notices.linksNone') }}</span>
+                  } @else {
+                    {{ t('moderation.notices.linksConfirmed', { count: row.links.confirmed }) }}
+                    @if (row.links.suggested > 0) {
+                      · {{ t('moderation.notices.linksSuggested', { count: row.links.suggested }) }}
+                    }
+                  }
+                  ·
+                  {{
+                    t('moderation.notices.updated', { date: format.dateTime(row.notice.updatedAt) })
+                  }}
+                </p>
+              </div>
+              <button nz-button type="button" class="notice-open" (click)="open(row.notice)">
+                {{ t('moderation.notices.open') }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+      @if (totalCount() > 0) {
+        <nz-pagination
+          class="notices-pagination"
+          [nzPageIndex]="pageIndex()"
+          [nzPageSize]="pageSize()"
+          [nzTotal]="totalCount()"
+          [nzShowSizeChanger]="true"
+          [nzPageSizeOptions]="pageSizeOptions"
+          (nzPageIndexChange)="onPageIndexChange($event)"
+          (nzPageSizeChange)="onPageSizeChange($event)"
+        />
+      }
+    }
+  }
+
+  @if (editing() !== undefined) {
+    <app-notice-editor
+      [notice]="editing() ?? null"
+      (closed)="onEditorClosed()"
+      (saved)="onEditorSaved()"
+      (done)="onEditorDone($event)"
+    />
+  }
+
+  <ng-template #retryAction>
+    <button nz-button nzSize="small" type="button" (click)="load()">
+      {{ t('moderation.notices.retry') }}
+    </button>
+  </ng-template>
+</ng-container>

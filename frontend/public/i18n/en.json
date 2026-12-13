@@ -153,6 +153,19 @@
     "MODERATION_PRODUCT_MERGE_INVALID": "Only two valid products without barcodes can be merged.",
     "MODERATION_PRODUCT_MERGE_SCOPE_MISMATCH": "The source prices do not belong to the target store or chain scope.",
     "MODERATION_PRODUCT_MERGE_UNIT_MISMATCH": "The source product's prices can't be converted to the target product's unit (piece, kg, litre or package) — merge the other way round or align the net content first.",
+    "NOTICE_NOT_FOUND": "The notice doesn't exist",
+    "NOTICE_TITLE_REQUIRED": "Fill in the notice title",
+    "NOTICE_TITLE_TOO_LONG": "The title can have at most {{p0}} characters",
+    "NOTICE_BODY_REQUIRED": "Fill in the notice text",
+    "NOTICE_BODY_TOO_LONG": "The text can have at most {{p0}} characters",
+    "NOTICE_SOURCE_REQUIRED": "Only a notice with a source link can be published",
+    "NOTICE_SOURCE_INVALID": "The source link must be an http or https address",
+    "NOTICE_LINK_REQUIRED": "Only a notice with at least one confirmed product or chain can be published",
+    "NOTICE_LINK_INVALID": "A notice link must point to an existing product or chain",
+    "NOTICE_SEVERITY_INVALID": "Only a recall can have high severity",
+    "NOTICE_VALIDITY_INVALID": "The end of validity can't be before its start",
+    "NOTICE_STATE_INVALID": "This action isn't possible in the notice's current state",
+    "NOTICE_WITHDRAW_REASON_REQUIRED": "Give the reason for withdrawing the notice",
     "ACCOUNT_SUSPENDED": "This account is suspended.",
     "FEEDBACK_MESSAGE_REQUIRED": "Please write a message",
     "FEEDBACK_MESSAGE_TOO_LONG": "Message may have at most {{p0}} characters",
@@ -257,6 +270,31 @@
       "PCS": "pcs",
       "KG": "kg",
       "L": "l"
+    },
+    "noticeKind": {
+      "RECALL": "Product recall",
+      "AUTHORITY_FINDING": "Authority finding",
+      "TEST_NEGATIVE": "Failed a test",
+      "TEST_POSITIVE": "Did well in a test",
+      "AWARD": "Quality award"
+    },
+    "noticeSentiment": {
+      "NEGATIVE": "Negative",
+      "POSITIVE": "Positive"
+    },
+    "noticeSeverity": {
+      "HIGH": "High severity",
+      "INFO": "Normal severity"
+    },
+    "noticeStatus": {
+      "DRAFT": "Draft",
+      "PUBLISHED": "Published",
+      "REJECTED": "Rejected",
+      "WITHDRAWN": "Withdrawn"
+    },
+    "noticeOrigin": {
+      "AGENT": "Agent",
+      "MODERATOR": "Moderator"
     }
   },
   "receiptItem": {

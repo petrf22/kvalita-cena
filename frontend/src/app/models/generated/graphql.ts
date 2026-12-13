@@ -157,6 +157,67 @@ export type NetContentUom =
   | 'ML'
   | 'PCS';
 
+export type NoticeInput = {
+  body: string;
+  /** Bez id založí nové upozornění (DRAFT, původ MODERATOR). */
+  id?: string | null | undefined;
+  kind: NoticeKind;
+  links: Array<NoticeLinkInput>;
+  moderatorNote?: string | null | undefined;
+  severity: NoticeSeverity;
+  sourceName?: string | null | undefined;
+  sourcePublishedAt?: string | null | undefined;
+  sourceUrl?: string | null | undefined;
+  title: string;
+  /** Bez hodnoty zůstane dosavadní začátek platnosti, u nového dnešek. */
+  validFrom?: string | null | undefined;
+  validUntil?: string | null | undefined;
+};
+
+/** Druh upozornění ke zboží (docs/upozorneni.md, „Druhy a sentiment“). */
+export type NoticeKind =
+  /** Nález SZPI/SVS/ČOI. */
+  | 'AUTHORITY_FINDING'
+  /** Ocenění kvality (Klasa, Regionální potravina). */
+  | 'AWARD'
+  /** Stažení z prodeje, výzva k vrácení. */
+  | 'RECALL'
+  /** Propadlo ve srovnávacím testu. */
+  | 'TEST_NEGATIVE'
+  /** Vítěz nebo dobrý výsledek srovnávacího testu. */
+  | 'TEST_POSITIVE';
+
+export type NoticeLinkInput = {
+  chainId?: string | null | undefined;
+  /** false = vazba zůstane jen návrhem a při zveřejnění se zahodí. */
+  confirmed: boolean;
+  lotText?: string | null | undefined;
+  productId?: string | null | undefined;
+};
+
+export type NoticeLinkStatus =
+  | 'CONFIRMED'
+  | 'SUGGESTED';
+
+export type NoticeOrigin =
+  | 'AGENT'
+  | 'MODERATOR';
+
+export type NoticeSentiment =
+  | 'NEGATIVE'
+  | 'POSITIVE';
+
+/** HIGH = nejíst/nepoužívat, vrátit — jen u RECALL. */
+export type NoticeSeverity =
+  | 'HIGH'
+  | 'INFO';
+
+export type NoticeStatus =
+  | 'DRAFT'
+  | 'PUBLISHED'
+  | 'REJECTED'
+  | 'WITHDRAWN';
+
 /** Jeden řádek formuláře: druh ceny + částka. MULTIBUY má místo priceAmount dvojici qty/total. */
 export type ObservationPriceInput = {
   /** Povinné pro MULTIBUY (např. „3 za 50“). */
@@ -528,6 +589,8 @@ export type ProductReviewFieldsFragment = { id: string, stars: number, text: str
 
 export type SearchItemFieldsFragment = { observationCount: number, bestPrice: number | null, bestUnitPrice: number | null, currency: string | null, bestPriceObservations: number | null, lastObservedAt: string | null, qualityAverage: number | null, qualityCount: number, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null }, converted: { amount: number, currency: string, rateDate: string } | null, convertedUnit: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null };
 
+export type ModerationNoticeFieldsFragment = { id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, status: NoticeStatus, origin: NoticeOrigin, title: string, body: string, sourceUrl: string | null, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, moderatorNote: string | null, createdAt: string, updatedAt: string, publishedAt: string | null, withdrawnAt: string | null, withdrawReason: string | null, links: Array<{ id: string, status: NoticeLinkStatus, confidence: number | null, reason: string | null, lotText: string | null, chain: { id: string, name: string, chainType: ChainType } | null, product: { gtin: string | null, netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> };
+
 export type UpdatePhotoMutationVariables = Exact<{
   id: string;
   caption?: string | null | undefined;
@@ -650,6 +713,52 @@ export type SetFeedbackQuarantinedMutationVariables = Exact<{
 
 
 export type SetFeedbackQuarantinedMutation = { setFeedbackQuarantined: boolean };
+
+export type ModerationNoticesQueryVariables = Exact<{
+  status?: NoticeStatus | null | undefined;
+  first?: number | null | undefined;
+  offset?: number | null | undefined;
+}>;
+
+
+export type ModerationNoticesQuery = { moderationNotices: { totalCount: number, items: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, status: NoticeStatus, origin: NoticeOrigin, title: string, body: string, sourceUrl: string | null, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, moderatorNote: string | null, createdAt: string, updatedAt: string, publishedAt: string | null, withdrawnAt: string | null, withdrawReason: string | null, links: Array<{ id: string, status: NoticeLinkStatus, confidence: number | null, reason: string | null, lotText: string | null, chain: { id: string, name: string, chainType: ChainType } | null, product: { gtin: string | null, netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }> } };
+
+export type NoticeDefaultValidUntilQueryVariables = Exact<{
+  kind: NoticeKind;
+  validFrom?: string | null | undefined;
+}>;
+
+
+export type NoticeDefaultValidUntilQuery = { noticeDefaultValidUntil: string | null };
+
+export type SaveNoticeMutationVariables = Exact<{
+  input: NoticeInput;
+}>;
+
+
+export type SaveNoticeMutation = { saveNotice: { id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, status: NoticeStatus, origin: NoticeOrigin, title: string, body: string, sourceUrl: string | null, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, moderatorNote: string | null, createdAt: string, updatedAt: string, publishedAt: string | null, withdrawnAt: string | null, withdrawReason: string | null, links: Array<{ id: string, status: NoticeLinkStatus, confidence: number | null, reason: string | null, lotText: string | null, chain: { id: string, name: string, chainType: ChainType } | null, product: { gtin: string | null, netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> } };
+
+export type PublishNoticeMutationVariables = Exact<{
+  id: string;
+}>;
+
+
+export type PublishNoticeMutation = { publishNotice: { id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, status: NoticeStatus, origin: NoticeOrigin, title: string, body: string, sourceUrl: string | null, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, moderatorNote: string | null, createdAt: string, updatedAt: string, publishedAt: string | null, withdrawnAt: string | null, withdrawReason: string | null, links: Array<{ id: string, status: NoticeLinkStatus, confidence: number | null, reason: string | null, lotText: string | null, chain: { id: string, name: string, chainType: ChainType } | null, product: { gtin: string | null, netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> } };
+
+export type RejectNoticeMutationVariables = Exact<{
+  id: string;
+}>;
+
+
+export type RejectNoticeMutation = { rejectNotice: { id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, status: NoticeStatus, origin: NoticeOrigin, title: string, body: string, sourceUrl: string | null, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, moderatorNote: string | null, createdAt: string, updatedAt: string, publishedAt: string | null, withdrawnAt: string | null, withdrawReason: string | null, links: Array<{ id: string, status: NoticeLinkStatus, confidence: number | null, reason: string | null, lotText: string | null, chain: { id: string, name: string, chainType: ChainType } | null, product: { gtin: string | null, netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> } };
+
+export type WithdrawNoticeMutationVariables = Exact<{
+  id: string;
+  reason: string;
+}>;
+
+
+export type WithdrawNoticeMutation = { withdrawNotice: { id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, status: NoticeStatus, origin: NoticeOrigin, title: string, body: string, sourceUrl: string | null, sourceName: string | null, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, moderatorNote: string | null, createdAt: string, updatedAt: string, publishedAt: string | null, withdrawnAt: string | null, withdrawReason: string | null, links: Array<{ id: string, status: NoticeLinkStatus, confidence: number | null, reason: string | null, lotText: string | null, chain: { id: string, name: string, chainType: ChainType } | null, product: { gtin: string | null, netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> } };
 
 export type MyProductsQueryVariables = Exact<{
   first?: number | null | undefined;
@@ -1673,6 +1782,107 @@ fragment ProductSummaryFields on Product {
     attribution
   }
 }`, {"fragmentName":"SearchItemFields"}) as unknown as TypedDocumentString<SearchItemFieldsFragment, unknown>;
+export const ModerationNoticeFieldsFragmentDoc = new TypedDocumentString(`
+    fragment ModerationNoticeFields on ModerationNotice {
+  id
+  kind
+  sentiment
+  severity
+  status
+  origin
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  moderatorNote
+  createdAt
+  updatedAt
+  publishedAt
+  withdrawnAt
+  withdrawReason
+  links {
+    id
+    status
+    confidence
+    reason
+    lotText
+    chain {
+      id
+      name
+      chainType
+    }
+    product {
+      ...ProductSummaryFields
+      gtin
+      netContentUom
+    }
+  }
+}
+    fragment StoreFields on Store {
+  id
+  name
+  street
+  city
+  postalCode
+  country
+  lat
+  lon
+  geoSource
+  ico
+  url
+  chain {
+    id
+    name
+    chainType
+  }
+  verified
+  editedByMe
+  pendingConfirmation
+}
+fragment ProductSummaryFields on Product {
+  id
+  name
+  nameLang
+  brand {
+    id
+    name
+    slug
+  }
+  category {
+    id
+    name
+    slug
+    path
+  }
+  unitBase
+  netContentValue
+  isVariableWeight
+  isGeneric
+  status
+  catalogScope
+  createdVia
+  scopeChain {
+    id
+    name
+    chainType
+  }
+  scopeStore {
+    ...StoreFields
+  }
+  verified
+  editedByMe
+  photos {
+    id
+    thumbnailUrl
+  }
+  externalImage {
+    thumbnailUrl
+    attribution
+  }
+}`, {"fragmentName":"ModerationNoticeFields"}) as unknown as TypedDocumentString<ModerationNoticeFieldsFragment, unknown>;
 export const ReceiptListFieldsFragmentDoc = new TypedDocumentString(`
     fragment ReceiptListFields on Receipt {
   id
@@ -2516,6 +2726,544 @@ export const SetFeedbackQuarantinedDocument = new TypedDocumentString(`
   setFeedbackQuarantined(id: $id, quarantined: $quarantined)
 }
     `) as unknown as TypedDocumentString<SetFeedbackQuarantinedMutation, SetFeedbackQuarantinedMutationVariables>;
+export const ModerationNoticesDocument = new TypedDocumentString(`
+    query ModerationNotices($status: NoticeStatus, $first: Int, $offset: Int) {
+  moderationNotices(status: $status, first: $first, offset: $offset) {
+    totalCount
+    items {
+      ...ModerationNoticeFields
+    }
+  }
+}
+    fragment StoreFields on Store {
+  id
+  name
+  street
+  city
+  postalCode
+  country
+  lat
+  lon
+  geoSource
+  ico
+  url
+  chain {
+    id
+    name
+    chainType
+  }
+  verified
+  editedByMe
+  pendingConfirmation
+}
+fragment ProductSummaryFields on Product {
+  id
+  name
+  nameLang
+  brand {
+    id
+    name
+    slug
+  }
+  category {
+    id
+    name
+    slug
+    path
+  }
+  unitBase
+  netContentValue
+  isVariableWeight
+  isGeneric
+  status
+  catalogScope
+  createdVia
+  scopeChain {
+    id
+    name
+    chainType
+  }
+  scopeStore {
+    ...StoreFields
+  }
+  verified
+  editedByMe
+  photos {
+    id
+    thumbnailUrl
+  }
+  externalImage {
+    thumbnailUrl
+    attribution
+  }
+}
+fragment ModerationNoticeFields on ModerationNotice {
+  id
+  kind
+  sentiment
+  severity
+  status
+  origin
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  moderatorNote
+  createdAt
+  updatedAt
+  publishedAt
+  withdrawnAt
+  withdrawReason
+  links {
+    id
+    status
+    confidence
+    reason
+    lotText
+    chain {
+      id
+      name
+      chainType
+    }
+    product {
+      ...ProductSummaryFields
+      gtin
+      netContentUom
+    }
+  }
+}`) as unknown as TypedDocumentString<ModerationNoticesQuery, ModerationNoticesQueryVariables>;
+export const NoticeDefaultValidUntilDocument = new TypedDocumentString(`
+    query NoticeDefaultValidUntil($kind: NoticeKind!, $validFrom: Date) {
+  noticeDefaultValidUntil(kind: $kind, validFrom: $validFrom)
+}
+    `) as unknown as TypedDocumentString<NoticeDefaultValidUntilQuery, NoticeDefaultValidUntilQueryVariables>;
+export const SaveNoticeDocument = new TypedDocumentString(`
+    mutation SaveNotice($input: NoticeInput!) {
+  saveNotice(input: $input) {
+    ...ModerationNoticeFields
+  }
+}
+    fragment StoreFields on Store {
+  id
+  name
+  street
+  city
+  postalCode
+  country
+  lat
+  lon
+  geoSource
+  ico
+  url
+  chain {
+    id
+    name
+    chainType
+  }
+  verified
+  editedByMe
+  pendingConfirmation
+}
+fragment ProductSummaryFields on Product {
+  id
+  name
+  nameLang
+  brand {
+    id
+    name
+    slug
+  }
+  category {
+    id
+    name
+    slug
+    path
+  }
+  unitBase
+  netContentValue
+  isVariableWeight
+  isGeneric
+  status
+  catalogScope
+  createdVia
+  scopeChain {
+    id
+    name
+    chainType
+  }
+  scopeStore {
+    ...StoreFields
+  }
+  verified
+  editedByMe
+  photos {
+    id
+    thumbnailUrl
+  }
+  externalImage {
+    thumbnailUrl
+    attribution
+  }
+}
+fragment ModerationNoticeFields on ModerationNotice {
+  id
+  kind
+  sentiment
+  severity
+  status
+  origin
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  moderatorNote
+  createdAt
+  updatedAt
+  publishedAt
+  withdrawnAt
+  withdrawReason
+  links {
+    id
+    status
+    confidence
+    reason
+    lotText
+    chain {
+      id
+      name
+      chainType
+    }
+    product {
+      ...ProductSummaryFields
+      gtin
+      netContentUom
+    }
+  }
+}`) as unknown as TypedDocumentString<SaveNoticeMutation, SaveNoticeMutationVariables>;
+export const PublishNoticeDocument = new TypedDocumentString(`
+    mutation PublishNotice($id: ID!) {
+  publishNotice(id: $id) {
+    ...ModerationNoticeFields
+  }
+}
+    fragment StoreFields on Store {
+  id
+  name
+  street
+  city
+  postalCode
+  country
+  lat
+  lon
+  geoSource
+  ico
+  url
+  chain {
+    id
+    name
+    chainType
+  }
+  verified
+  editedByMe
+  pendingConfirmation
+}
+fragment ProductSummaryFields on Product {
+  id
+  name
+  nameLang
+  brand {
+    id
+    name
+    slug
+  }
+  category {
+    id
+    name
+    slug
+    path
+  }
+  unitBase
+  netContentValue
+  isVariableWeight
+  isGeneric
+  status
+  catalogScope
+  createdVia
+  scopeChain {
+    id
+    name
+    chainType
+  }
+  scopeStore {
+    ...StoreFields
+  }
+  verified
+  editedByMe
+  photos {
+    id
+    thumbnailUrl
+  }
+  externalImage {
+    thumbnailUrl
+    attribution
+  }
+}
+fragment ModerationNoticeFields on ModerationNotice {
+  id
+  kind
+  sentiment
+  severity
+  status
+  origin
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  moderatorNote
+  createdAt
+  updatedAt
+  publishedAt
+  withdrawnAt
+  withdrawReason
+  links {
+    id
+    status
+    confidence
+    reason
+    lotText
+    chain {
+      id
+      name
+      chainType
+    }
+    product {
+      ...ProductSummaryFields
+      gtin
+      netContentUom
+    }
+  }
+}`) as unknown as TypedDocumentString<PublishNoticeMutation, PublishNoticeMutationVariables>;
+export const RejectNoticeDocument = new TypedDocumentString(`
+    mutation RejectNotice($id: ID!) {
+  rejectNotice(id: $id) {
+    ...ModerationNoticeFields
+  }
+}
+    fragment StoreFields on Store {
+  id
+  name
+  street
+  city
+  postalCode
+  country
+  lat
+  lon
+  geoSource
+  ico
+  url
+  chain {
+    id
+    name
+    chainType
+  }
+  verified
+  editedByMe
+  pendingConfirmation
+}
+fragment ProductSummaryFields on Product {
+  id
+  name
+  nameLang
+  brand {
+    id
+    name
+    slug
+  }
+  category {
+    id
+    name
+    slug
+    path
+  }
+  unitBase
+  netContentValue
+  isVariableWeight
+  isGeneric
+  status
+  catalogScope
+  createdVia
+  scopeChain {
+    id
+    name
+    chainType
+  }
+  scopeStore {
+    ...StoreFields
+  }
+  verified
+  editedByMe
+  photos {
+    id
+    thumbnailUrl
+  }
+  externalImage {
+    thumbnailUrl
+    attribution
+  }
+}
+fragment ModerationNoticeFields on ModerationNotice {
+  id
+  kind
+  sentiment
+  severity
+  status
+  origin
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  moderatorNote
+  createdAt
+  updatedAt
+  publishedAt
+  withdrawnAt
+  withdrawReason
+  links {
+    id
+    status
+    confidence
+    reason
+    lotText
+    chain {
+      id
+      name
+      chainType
+    }
+    product {
+      ...ProductSummaryFields
+      gtin
+      netContentUom
+    }
+  }
+}`) as unknown as TypedDocumentString<RejectNoticeMutation, RejectNoticeMutationVariables>;
+export const WithdrawNoticeDocument = new TypedDocumentString(`
+    mutation WithdrawNotice($id: ID!, $reason: String!) {
+  withdrawNotice(id: $id, reason: $reason) {
+    ...ModerationNoticeFields
+  }
+}
+    fragment StoreFields on Store {
+  id
+  name
+  street
+  city
+  postalCode
+  country
+  lat
+  lon
+  geoSource
+  ico
+  url
+  chain {
+    id
+    name
+    chainType
+  }
+  verified
+  editedByMe
+  pendingConfirmation
+}
+fragment ProductSummaryFields on Product {
+  id
+  name
+  nameLang
+  brand {
+    id
+    name
+    slug
+  }
+  category {
+    id
+    name
+    slug
+    path
+  }
+  unitBase
+  netContentValue
+  isVariableWeight
+  isGeneric
+  status
+  catalogScope
+  createdVia
+  scopeChain {
+    id
+    name
+    chainType
+  }
+  scopeStore {
+    ...StoreFields
+  }
+  verified
+  editedByMe
+  photos {
+    id
+    thumbnailUrl
+  }
+  externalImage {
+    thumbnailUrl
+    attribution
+  }
+}
+fragment ModerationNoticeFields on ModerationNotice {
+  id
+  kind
+  sentiment
+  severity
+  status
+  origin
+  title
+  body
+  sourceUrl
+  sourceName
+  sourcePublishedAt
+  validFrom
+  validUntil
+  moderatorNote
+  createdAt
+  updatedAt
+  publishedAt
+  withdrawnAt
+  withdrawReason
+  links {
+    id
+    status
+    confidence
+    reason
+    lotText
+    chain {
+      id
+      name
+      chainType
+    }
+    product {
+      ...ProductSummaryFields
+      gtin
+      netContentUom
+    }
+  }
+}`) as unknown as TypedDocumentString<WithdrawNoticeMutation, WithdrawNoticeMutationVariables>;
 export const MyProductsDocument = new TypedDocumentString(`
     query MyProducts($first: Int, $offset: Int) {
   myProducts(first: $first, offset: $offset) {
