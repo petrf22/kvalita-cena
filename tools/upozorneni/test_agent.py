@@ -125,6 +125,14 @@ class DraftPayloadTest(unittest.TestCase):
         self.assertEqual(payload["links"], [{"productId": 10, "chainId": 3, "lotText": "L1", "confidence": 0.9,
                                              "reason": "EAN"}])
 
+    def test_too_long_lot_is_dropped_with_note(self):
+        long_lot = "L" * (agent.MAX_LOT + 1)
+        draft = self.draft(links=[
+            {"product_id": 10, "chain_id": None, "lot_text": long_lot, "confidence": 0.9, "reason": "EAN"}])
+        payload = agent.draft_payload(self.ITEM, draft, self.CANDIDATES)
+        self.assertIsNone(payload["links"][0]["lotText"])
+        self.assertIn("delší než 300 znaků", payload["moderatorNote"])
+
     def test_source_and_unmatched_go_to_payload(self):
         payload = agent.draft_payload(self.ITEM, self.draft(), self.CANDIDATES)
         self.assertEqual(payload["sourceUrl"], "https://tn.example/1")

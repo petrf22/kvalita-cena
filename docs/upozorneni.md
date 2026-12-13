@@ -60,6 +60,9 @@ Jedno upozornění může mířit na víc zboží a řetězců:
   zdrojů se liší a strojové porovnání se šarží na obalu stejně dělá člověk). `NULL` znamená
   celé zboží, ne chybějící údaj. Delší než 300 znaků se odmítne (`NOTICE_LOT_TOO_LONG`,
   agentovi HTTP 400), nikdy neořízne — oříznutím by se tiše zveřejnil užší rozsah stažení.
+  Nástroj agenta (`tools/upozorneni/agent.py`) takovou šarži před odesláním vynechá a napíše
+  to do poznámky moderátorovi — jinak by opakované 400 položku po třech pokusech zahodilo
+  a stažení by se ztratilo.
 
 Na stejné zboží v témže řetězci má upozornění nejvýš jednu vazbu (`uq_product_notice_link`).
 Vazba vede vždy na zboží v katalogu (`ACTIVE`/`DRAFT`): sloučené zboží (`MERGED`) se při
