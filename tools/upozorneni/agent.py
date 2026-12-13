@@ -123,8 +123,8 @@ def _valid_date(value: str | None) -> str | None:
 
 
 def run(api: NoticeApi, llm, sources: list[dict], dry_run: bool = False, only_url: str | None = None,
-        fetcher=feeds.fetch) -> dict:
-    now = datetime.now(timezone.utc)
+        fetcher=feeds.fetch, now: datetime | None = None) -> dict:
+    now = now or datetime.now(timezone.utc)
     stats = {"items": 0, "relevant": 0, "drafts": 0, "duplicates": 0, "skipped": 0, "errors": 0}
 
     if only_url:

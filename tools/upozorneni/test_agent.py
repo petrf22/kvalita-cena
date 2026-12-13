@@ -201,7 +201,7 @@ class RunTest(unittest.TestCase):
     def test_relevant_item_becomes_draft(self):
         api = FakeApi()
         llm = FakeLlm(["1-retezec-stahuje-kakao"])
-        stats = agent.run(api, llm, [SOURCE_TN], fetcher=self.fetcher)
+        stats = agent.run(api, llm, [SOURCE_TN], fetcher=self.fetcher, now=NOW)
         self.assertEqual(stats["drafts"], 1)
         self.assertEqual(api.drafts[0]["links"][0]["productId"], 10)
         self.assertEqual(api.triaged, ["https://tn.example/clanek/1-retezec-stahuje-kakao"])
@@ -212,20 +212,20 @@ class RunTest(unittest.TestCase):
     def test_daily_cap_leaves_item_open_for_next_run(self):
         api = FakeApi()
         api.draft_error = agent.ApiError(429, "strop")
-        stats = agent.run(api, FakeLlm(["1-retezec"]), [SOURCE_TN], fetcher=self.fetcher)
+        stats = agent.run(api, FakeLlm(["1-retezec"]), [SOURCE_TN], fetcher=self.fetcher, now=NOW)
         self.assertEqual(stats["errors"], 1)
         self.assertEqual((api.processed_urls, api.failed_urls), ([], []))
 
     def test_failed_item_is_reported(self):
         api = FakeApi()
         api.draft_error = agent.ApiError(500, "chyba")
-        agent.run(api, FakeLlm(["1-retezec"]), [SOURCE_TN], fetcher=self.fetcher)
+        agent.run(api, FakeLlm(["1-retezec"]), [SOURCE_TN], fetcher=self.fetcher, now=NOW)
         self.assertEqual(api.failed_urls, ["https://tn.example/clanek/1-retezec-stahuje-kakao"])
         self.assertNotIn("https://tn.example/clanek/1-retezec-stahuje-kakao", api.processed_urls)
 
     def test_duplicate_is_not_posted(self):
         api = FakeApi()
-        stats = agent.run(api, FakeLlm(["1-retezec"], duplicate=True), [SOURCE_TN], fetcher=self.fetcher)
+        stats = agent.run(api, FakeLlm(["1-retezec"], duplicate=True), [SOURCE_TN], fetcher=self.fetcher, now=NOW)
         self.assertEqual(stats["duplicates"], 1)
         self.assertEqual(api.drafts, [])
         self.assertIn("https://tn.example/clanek/1-retezec-stahuje-kakao", api.processed_urls)
@@ -233,7 +233,7 @@ class RunTest(unittest.TestCase):
     def test_draft_from_this_run_is_visible_for_deduplication(self):
         api = FakeApi()
         llm = FakeLlm(["id=202456", "id=202455"])
-        agent.run(api, llm, [SOURCE_PRANYR], fetcher=lambda url: (DATA / "pranyr.xml").read_bytes())
+        agent.run(api, llm, [SOURCE_PRANYR], fetcher=lambda url: (DATA / "pranyr.xml").read_bytes(), now=NOW)
         self.assertEqual(len(llm.recent_seen), 2)
         self.assertEqual(llm.recent_seen[0], [])
         [previous] = llm.recent_seen[1]
@@ -243,7 +243,7 @@ class RunTest(unittest.TestCase):
     def test_single_url_needs_exactly_one_source(self):
         with self.assertRaises(ValueError):
             agent.run(FakeApi(), FakeLlm([]), [SOURCE_PRANYR, SOURCE_TN], only_url="https://tn.example/x",
-                      fetcher=self.fetcher)
+                      fetcher=self.fetcher, now=NOW)
 
     def test_url_without_source_is_rejected(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
@@ -254,7 +254,7 @@ class RunTest(unittest.TestCase):
         api = FakeApi()
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            stats = agent.run(api, FakeLlm(["1-retezec"]), [SOURCE_TN], dry_run=True, fetcher=self.fetcher)
+            stats = agent.run(api, FakeLlm(["1-retezec"]), [SOURCE_TN], dry_run=True, fetcher=self.fetcher, now=NOW)
         self.assertIn("Stažení kakaa", out.getvalue())
         self.assertEqual(stats["drafts"], 1)
         self.assertEqual((api.drafts, api.triaged, api.seen_calls), ([], [], 0))
