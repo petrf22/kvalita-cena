@@ -75,7 +75,7 @@
                 "
                 [nzStatus]="linkIssues().incomplete.has(link.key) ? 'error' : ''"
                 [nzLoading]="chainSearching()"
-                [nzDisabled]="readOnly()"
+                [nzDisabled]="locked()"
                 [attr.aria-label]="t('moderation.notices.link.chainLabel')"
                 [ngModel]="link.chain?.id ?? null"
                 (ngModelChange)="setLinkChain(link.key, $event)"
@@ -93,7 +93,7 @@
                 nz-input
                 [placeholder]="t('moderation.notices.link.lotPlaceholder')"
                 [attr.aria-label]="t('moderation.notices.link.lotLabel')"
-                [disabled]="readOnly()"
+                [disabled]="locked()"
                 [ngModel]="link.lotText"
                 (ngModelChange)="updateLink(link.key, { lotText: $event })"
               />
@@ -108,7 +108,7 @@
           <div class="link-actions">
             <label class="link-confirm">
               <nz-switch
-                [nzDisabled]="readOnly()"
+                [nzDisabled]="locked()"
                 [ngModel]="link.confirmed"
                 (ngModelChange)="updateLink(link.key, { confirmed: $event })"
               />
@@ -121,6 +121,7 @@
                 nzDanger
                 type="button"
                 class="link-remove"
+                [disabled]="disabled()"
                 (click)="removeLink(link.key)"
               >
                 <span nz-icon nzType="delete"></span>
@@ -143,12 +144,19 @@
             type="search"
             [placeholder]="t('moderation.notices.search.placeholder')"
             [attr.aria-label]="t('moderation.notices.search.placeholder')"
+            [disabled]="disabled()"
             [ngModel]="searchQuery()"
             (ngModelChange)="onSearchChange($event)"
             (keyup.enter)="search()"
           />
         </nz-input-wrapper>
-        <button nz-button type="button" class="link-chain-only" (click)="addChainOnlyLink()">
+        <button
+          nz-button
+          type="button"
+          class="link-chain-only"
+          [disabled]="disabled()"
+          (click)="addChainOnlyLink()"
+        >
           <span nz-icon nzType="shop"></span>
           {{ t('moderation.notices.search.chainOnly') }}
         </button>
@@ -192,7 +200,7 @@
                   <button
                     type="button"
                     class="search-item"
-                    [disabled]="isLinked(product)"
+                    [disabled]="isLinked(product) || disabled()"
                     (click)="addProduct(product)"
                   >
                     <app-product-thumb
