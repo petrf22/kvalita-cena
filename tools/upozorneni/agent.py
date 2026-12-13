@@ -66,12 +66,17 @@ def candidates_for(api: NoticeApi, triage: dict) -> dict:
     return {"products": list(products.values()), "chains": chains}
 
 
+# ProductNoticeService.MAX_LOT — delší šarži server odmítne (400), neořízne.
+MAX_LOT = 300
+
+
 def draft_payload(item: feeds.Item, draft: dict, candidates: dict) -> dict:
     """Návrh modelu → tělo POST /drafts. Vazbu mimo vrácené kandidáty zahodí už tady
     (server ji ověřuje znovu — model smí navrhnout jen zboží, které katalog vrátil)."""
     product_ids = {c["id"] for c in candidates.get("products", [])}
     chain_ids = {c["id"] for c in candidates.get("chains", [])}
     links = []
+    too_long_lots = []
     for link in draft.get("links", []):
         product_id, chain_id = link.get("product_id"), link.get("chain_id")
         if product_id is not None and product_id not in product_ids:
@@ -80,11 +85,20 @@ def draft_payload(item: feeds.Item, draft: dict, candidates: dict) -> dict:
             continue
         if product_id is None and chain_id is None:
             continue
+        lot_text = (link.get("lot_text") or "").strip() or None
+        if lot_text is not None and len(lot_text) > MAX_LOT:
+            # Server by celý návrh odmítl (400) a po opakovaném selhání by se stažení ztratilo.
+            # Bez šarže vazba platí na celé zboží — širší rozsah, moderátor ji doplní ze zdroje.
+            too_long_lots.append(len(lot_text))
+            lot_text = None
         links.append({
-            "productId": product_id, "chainId": chain_id, "lotText": link.get("lot_text"),
+            "productId": product_id, "chainId": chain_id, "lotText": lot_text,
             "confidence": link.get("confidence"), "reason": link.get("reason"),
         })
     note = draft.get("moderator_note") or ""
+    if too_long_lots:
+        note = (note + "\n" if note else "") + (
+            f"Šarže delší než {MAX_LOT} znaků se vynechala (vazeb: {len(too_long_lots)}) — doplň ji ze zdroje.")
     if draft.get("unmatched"):
         note = (note + "\n" if note else "") + "Nenalezeno v katalogu: " + "; ".join(draft["unmatched"])
     return {
