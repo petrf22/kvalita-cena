@@ -1,0 +1,495 @@
+<ng-container *transloco="let t; scope: 'moderation'">
+  <nz-modal
+    [nzVisible]="true"
+    [nzTitle]="
+      current() ? t('moderation.notices.editor.titleEdit') : t('moderation.notices.editor.titleNew')
+    "
+    [nzFooter]="footer"
+    nzWidth="760px"
+    (nzOnCancel)="requestClose()"
+  >
+    <ng-container *nzModalContent>
+      <div class="editor-status">
+        <nz-tag>{{ statusKeys[status()] | transloco }}</nz-tag>
+        @if (sentiment(); as sentimentValue) {
+          <nz-tag [nzColor]="tagColor(sentimentValue)">{{
+            sentimentKeys[sentimentValue] | transloco
+          }}</nz-tag>
+        }
+        @if (current(); as notice) {
+          <span class="editor-meta">
+            {{ t('moderation.notices.editor.originLabel') }}
+            {{ originKeys[notice.origin] | transloco }} ·
+            {{
+              t('moderation.notices.editor.createdAt', { date: format.dateTime(notice.createdAt) })
+            }}
+            ·
+            {{
+              t('moderation.notices.editor.updatedAt', { date: format.dateTime(notice.updatedAt) })
+            }}
+          </span>
+        }
+      </div>
+
+      @if (current(); as notice) {
+        @if (notice.status === 'WITHDRAWN') {
+          <nz-alert
+            nzType="warning"
+            nzShowIcon
+            [nzMessage]="
+              t('moderation.notices.editor.withdrawnAt', {
+                date: format.dateTime(notice.withdrawnAt),
+              })
+            "
+            [nzDescription]="notice.withdrawReason ?? ''"
+            class="editor-block"
+          />
+        }
+        @if (readOnly()) {
+          <nz-alert
+            nzType="info"
+            nzShowIcon
+            [nzMessage]="t('moderation.notices.editor.readOnly')"
+            class="editor-block"
+          />
+        } @else if (notice.status === 'PUBLISHED') {
+          <nz-alert
+            nzType="info"
+            nzShowIcon
+            [nzMessage]="t('moderation.notices.editor.publishedEditHint')"
+            class="editor-block"
+          />
+        }
+      }
+
+      <!--
+        Poznámka k ověření stojí nahoře a výrazně: od agenta v ní bývá, co je nejisté (šarže,
+        jestli jde o stejnou variantu zboží) — moderátor ji má vidět dřív, než začne potvrzovat.
+      -->
+      @if (form().moderatorNote.trim(); as note) {
+        <nz-alert
+          nzType="warning"
+          nzShowIcon
+          [nzMessage]="t('moderation.notices.editor.noteTitle')"
+          [nzDescription]="noteText"
+          class="editor-block"
+        />
+        <ng-template #noteText>
+          <p class="editor-note">{{ note }}</p>
+        </ng-template>
+      }
+
+      <div nz-form nzLayout="vertical" class="editor-form">
+        <section class="editor-section" aria-labelledby="notice-editor-content">
+          <h3 id="notice-editor-content" class="editor-section-title">
+            {{ t('moderation.notices.editor.contentSection') }}
+          </h3>
+          <div class="editor-grid">
+            <nz-form-item>
+              <nz-form-label nzRequired nzFor="notice-kind">{{
+                t('moderation.notices.editor.kindLabel')
+              }}</nz-form-label>
+              <nz-form-control>
+                <nz-select
+                  nzId="notice-kind"
+                  class="field-full"
+                  [nzPlaceHolder]="t('moderation.notices.editor.kindPlaceholder')"
+                  [nzDisabled]="readOnly()"
+                  [ngModel]="form().kind"
+                  (ngModelChange)="onKindChange($event)"
+                >
+                  @for (group of kindGroups; track group.sentiment) {
+                    <nz-option-group [nzLabel]="sentimentKeys[group.sentiment] | transloco">
+                      @for (kind of group.kinds; track kind) {
+                        <nz-option [nzValue]="kind" [nzLabel]="kindKeys[kind] | transloco" />
+                      }
+                    </nz-option-group>
+                  }
+                </nz-select>
+              </nz-form-control>
+            </nz-form-item>
+
+            <nz-form-item>
+              <nz-form-label>{{ t('moderation.notices.editor.severityLabel') }}</nz-form-label>
+              <nz-form-control>
+                <nz-radio-group
+                  class="severity-group"
+                  [nzDisabled]="readOnly()"
+                  [ngModel]="form().severity"
+                  (ngModelChange)="patch({ severity: $event })"
+                  [attr.aria-label]="t('moderation.notices.editor.severityLabel')"
+                >
+                  @for (severity of allSeverities; track severity) {
+                    <label
+                      nz-radio
+                      class="severity-option"
+                      [nzValue]="severity"
+                      [nzDisabled]="!severities().includes(severity)"
+                      [class.severity-high]="severity === highSeverity"
+                      >{{ severityKeys[severity] | transloco }}</label
+                    >
+                  }
+                </nz-radio-group>
+                <p class="field-hint">{{ t('moderation.notices.editor.severityHint') }}</p>
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+
+          <nz-form-item>
+            <nz-form-label nzFor="notice-title">{{
+              t('moderation.notices.editor.titleLabel')
+            }}</nz-form-label>
+            <nz-form-control>
+              <input
+                nz-input
+                id="notice-title"
+                [nzStatus]="titleLength() > titleMax ? 'error' : ''"
+                [placeholder]="t('moderation.notices.editor.titlePlaceholder')"
+                [disabled]="readOnly()"
+                [ngModel]="form().title"
+                (ngModelChange)="patch({ title: $event })"
+              />
+              <p class="field-count" [class.field-count-over]="titleLength() > titleMax">
+                {{ format.number(titleLength(), 0) }} / {{ format.number(titleMax, 0) }}
+              </p>
+            </nz-form-control>
+          </nz-form-item>
+
+          <nz-form-item>
+            <nz-form-label nzFor="notice-body">{{
+              t('moderation.notices.editor.bodyLabel')
+            }}</nz-form-label>
+            <nz-form-control>
+              <textarea
+                nz-input
+                id="notice-body"
+                rows="5"
+                [nzStatus]="bodyLength() > bodyMax ? 'error' : ''"
+                [placeholder]="t('moderation.notices.editor.bodyPlaceholder')"
+                [disabled]="readOnly()"
+                [ngModel]="form().body"
+                (ngModelChange)="patch({ body: $event })"
+              ></textarea>
+              <div class="field-under">
+                <p class="field-hint">{{ t('moderation.notices.editor.bodyHint') }}</p>
+                <p class="field-count" [class.field-count-over]="bodyLength() > bodyMax">
+                  {{ format.number(bodyLength(), 0) }} / {{ format.number(bodyMax, 0) }}
+                </p>
+              </div>
+            </nz-form-control>
+          </nz-form-item>
+        </section>
+
+        <section class="editor-section" aria-labelledby="notice-editor-source">
+          <h3 id="notice-editor-source" class="editor-section-title">
+            {{ t('moderation.notices.editor.sourceSection') }}
+          </h3>
+          <nz-form-item>
+            <nz-form-label nzFor="notice-source-url">{{
+              t('moderation.notices.editor.sourceUrlLabel')
+            }}</nz-form-label>
+            <nz-form-control>
+              <input
+                nz-input
+                id="notice-source-url"
+                type="url"
+                inputmode="url"
+                [nzStatus]="sourceInvalid() ? 'error' : ''"
+                [placeholder]="t('moderation.notices.editor.sourceUrlPlaceholder')"
+                [disabled]="readOnly()"
+                [ngModel]="form().sourceUrl"
+                (ngModelChange)="patch({ sourceUrl: $event })"
+              />
+              <div class="field-under">
+                @if (sourceInvalid()) {
+                  <p class="field-error">{{ errorText('NOTICE_SOURCE_INVALID') }}</p>
+                } @else {
+                  <p class="field-hint">{{ t('moderation.notices.editor.sourceUrlHint') }}</p>
+                }
+                @if (sourceLink(); as url) {
+                  <a class="source-open" [href]="url" target="_blank" rel="noopener noreferrer">
+                    <span nz-icon nzType="link"></span>
+                    {{ t('moderation.notices.editor.sourceOpen') }}
+                  </a>
+                }
+              </div>
+            </nz-form-control>
+          </nz-form-item>
+          <div class="editor-grid">
+            <nz-form-item>
+              <nz-form-label nzFor="notice-source-name">{{
+                t('moderation.notices.editor.sourceNameLabel')
+              }}</nz-form-label>
+              <nz-form-control>
+                <input
+                  nz-input
+                  id="notice-source-name"
+                  [placeholder]="t('moderation.notices.editor.sourceNamePlaceholder')"
+                  [disabled]="readOnly()"
+                  [ngModel]="form().sourceName"
+                  (ngModelChange)="patch({ sourceName: $event })"
+                />
+              </nz-form-control>
+            </nz-form-item>
+            <nz-form-item>
+              <nz-form-label>{{ t('moderation.notices.editor.sourceDateLabel') }}</nz-form-label>
+              <nz-form-control>
+                <nz-date-picker
+                  class="field-full"
+                  [nzFormat]="format.dateInputFormat()"
+                  [nzDisabled]="readOnly()"
+                  [ngModel]="toDate(form().sourcePublishedAt)"
+                  (ngModelChange)="onSourcePublishedAtChange($event)"
+                />
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+        </section>
+
+        <section class="editor-section" aria-labelledby="notice-editor-validity">
+          <h3 id="notice-editor-validity" class="editor-section-title">
+            {{ t('moderation.notices.editor.validitySection') }}
+          </h3>
+          <div class="editor-grid">
+            <nz-form-item>
+              <nz-form-label>{{ t('moderation.notices.editor.validFromLabel') }}</nz-form-label>
+              <nz-form-control>
+                <nz-date-picker
+                  class="field-full"
+                  [nzFormat]="format.dateInputFormat()"
+                  [nzDisabled]="readOnly()"
+                  [ngModel]="toDate(form().validFrom)"
+                  (ngModelChange)="onValidFromChange($event)"
+                />
+              </nz-form-control>
+            </nz-form-item>
+            <nz-form-item>
+              <nz-form-label>{{ t('moderation.notices.editor.validUntilLabel') }}</nz-form-label>
+              <nz-form-control>
+                <nz-date-picker
+                  class="field-full"
+                  [nzFormat]="format.dateInputFormat()"
+                  [nzDisabledDate]="isBeforeValidFrom"
+                  [nzPlaceHolder]="t('moderation.notices.editor.validUntilEmpty')"
+                  [nzDisabled]="readOnly()"
+                  [ngModel]="toDate(form().validUntil)"
+                  (ngModelChange)="onValidUntilChange($event)"
+                />
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+          <p class="field-hint">{{ t('moderation.notices.editor.validityHint') }}</p>
+        </section>
+
+        <section class="editor-section" aria-labelledby="notice-editor-links">
+          <h3 id="notice-editor-links" class="editor-section-title">
+            {{ t('moderation.notices.editor.linksSection') }}
+          </h3>
+          <p class="field-hint">{{ t('moderation.notices.editor.linksHint') }}</p>
+
+          <app-notice-links
+            [links]="form().links"
+            [readOnly]="readOnly()"
+            (linksChange)="patch({ links: $event })"
+          />
+        </section>
+
+        <section class="editor-section" aria-labelledby="notice-editor-note">
+          <h3 id="notice-editor-note" class="editor-section-title">
+            {{ t('moderation.notices.editor.noteLabel') }}
+          </h3>
+          <textarea
+            nz-input
+            rows="3"
+            [attr.aria-label]="t('moderation.notices.editor.noteLabel')"
+            [placeholder]="t('moderation.notices.editor.notePlaceholder')"
+            [disabled]="readOnly()"
+            [ngModel]="form().moderatorNote"
+            (ngModelChange)="patch({ moderatorNote: $event })"
+          ></textarea>
+          <p class="field-hint">{{ t('moderation.notices.editor.noteHint') }}</p>
+        </section>
+      </div>
+    </ng-container>
+
+    <ng-template #footer>
+      <div class="editor-footer">
+        @if (confirmDiscard()) {
+          <nz-alert
+            nzType="warning"
+            nzShowIcon
+            [nzMessage]="t('moderation.notices.actions.unsavedTitle')"
+            [nzAction]="discardActions"
+            class="footer-block"
+          />
+          <ng-template #discardActions>
+            <div class="discard-actions">
+              <button nz-button nzSize="small" nzDanger type="button" (click)="discard()">
+                {{ t('moderation.notices.actions.discard') }}
+              </button>
+              <button nz-button nzSize="small" type="button" (click)="confirmDiscard.set(false)">
+                {{ t('moderation.notices.actions.keepEditing') }}
+              </button>
+            </div>
+          </ng-template>
+        }
+
+        @if (actionError()) {
+          <nz-alert
+            nzType="error"
+            nzShowIcon
+            nzCloseable
+            [nzMessage]="actionError()"
+            (nzOnClose)="actionError.set(null)"
+            class="footer-block"
+          />
+        }
+
+        @if (!readOnly()) {
+          @if (!form().kind || saveIssues().length > 0 || hasDuplicateLinks()) {
+            <!-- Červeně jen skutečná chyba ve vyplněném; nevybraný druh nového upozornění je jen pokyn. -->
+            <div
+              class="footer-issues"
+              [class.footer-issues-blocking]="saveIssues().length > 0 || hasDuplicateLinks()"
+            >
+              <p class="footer-issues-title">{{ t('moderation.notices.actions.saveBlocked') }}</p>
+              <ul>
+                @if (!form().kind) {
+                  <li>{{ t('moderation.notices.editor.kindRequired') }}</li>
+                }
+                @for (code of saveIssues(); track code) {
+                  <li>{{ errorText(code) }}</li>
+                }
+                @if (hasDuplicateLinks()) {
+                  <li>{{ t('moderation.notices.link.duplicate') }}</li>
+                }
+              </ul>
+            </div>
+          } @else if (publishIssues().length > 0) {
+            <div class="footer-issues">
+              <p class="footer-issues-title">
+                {{ t('moderation.notices.actions.publishBlocked') }}
+              </p>
+              <ul>
+                @for (code of publishIssues(); track code) {
+                  <li>{{ errorText(code) }}</li>
+                }
+              </ul>
+            </div>
+          }
+        }
+
+        @if (withdrawOpen()) {
+          <div class="withdraw">
+            <label class="withdraw-label" for="notice-withdraw-reason">{{
+              t('moderation.notices.actions.withdrawReasonLabel')
+            }}</label>
+            <textarea
+              nz-input
+              id="notice-withdraw-reason"
+              rows="2"
+              [placeholder]="t('moderation.notices.actions.withdrawReasonPlaceholder')"
+              [ngModel]="withdrawReason()"
+              (ngModelChange)="withdrawReason.set($event)"
+            ></textarea>
+            <p class="field-hint">{{ t('moderation.notices.actions.withdrawHint') }}</p>
+            <div class="withdraw-actions">
+              <button nz-button type="button" (click)="withdrawOpen.set(false)">
+                {{ 'common.cancel' | transloco }}
+              </button>
+              <button
+                nz-button
+                nzType="primary"
+                nzDanger
+                type="button"
+                [disabled]="!withdrawReason().trim() || busy() !== null"
+                [nzLoading]="busy() === 'withdraw'"
+                (click)="withdraw()"
+              >
+                {{ t('moderation.notices.actions.withdrawConfirm') }}
+              </button>
+            </div>
+          </div>
+        }
+
+        <div class="editor-actions">
+          <div class="editor-actions-side">
+            @if (current() && status() === draftStatus) {
+              <button
+                nz-button
+                nzDanger
+                type="button"
+                nz-popconfirm
+                [nzPopconfirmTitle]="t('moderation.notices.actions.rejectConfirm')"
+                [nzOkText]="t('moderation.notices.actions.reject')"
+                [nzCancelText]="'common.cancel' | transloco"
+                nzOkDanger
+                [disabled]="busy() !== null"
+                [nzLoading]="busy() === 'reject'"
+                (nzOnConfirm)="reject()"
+              >
+                {{ t('moderation.notices.actions.reject') }}
+              </button>
+            }
+            @if (status() === publishedStatus && !withdrawOpen()) {
+              <button
+                nz-button
+                nzDanger
+                type="button"
+                [disabled]="busy() !== null"
+                (click)="openWithdraw()"
+              >
+                {{ t('moderation.notices.actions.withdraw') }}
+              </button>
+            }
+          </div>
+          <div class="editor-actions-main">
+            @if (savedNote()) {
+              <span class="saved-note" role="status">
+                <span nz-icon nzType="check"></span>
+                {{ t('moderation.notices.actions.saved') }}
+              </span>
+            }
+            <button nz-button type="button" [disabled]="busy() !== null" (click)="requestClose()">
+              {{ 'common.close' | transloco }}
+            </button>
+            @if (!readOnly()) {
+              <button
+                nz-button
+                [nzType]="status() === draftStatus ? 'default' : 'primary'"
+                type="button"
+                [disabled]="!canSave() || busy() !== null"
+                [nzLoading]="busy() === 'save'"
+                (click)="save()"
+              >
+                {{ t('moderation.notices.actions.save') }}
+              </button>
+            }
+            @if (status() === draftStatus) {
+              <button
+                nz-button
+                nzType="primary"
+                type="button"
+                nz-popconfirm
+                [nzPopconfirmTitle]="
+                  unconfirmed() > 0
+                    ? t('moderation.notices.actions.publishConfirmUnconfirmed', {
+                        count: unconfirmed(),
+                      })
+                    : t('moderation.notices.actions.publishConfirm')
+                "
+                [nzOkText]="t('moderation.notices.actions.publish')"
+                [nzCancelText]="'common.cancel' | transloco"
+                [disabled]="!canPublish() || busy() !== null"
+                [nzLoading]="busy() === 'publish'"
+                (nzOnConfirm)="publish()"
+              >
+                {{ t('moderation.notices.actions.publish') }}
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+    </ng-template>
+  </nz-modal>
+</ng-container>

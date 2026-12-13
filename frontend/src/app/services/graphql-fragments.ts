@@ -351,3 +351,49 @@ export const searchItemFieldsFragment = graphql(`
     }
   }
 `);
+
+/**
+ * Upozornění ke zboží v moderátorském pohledu (docs/upozorneni.md, „Moderace") — i navržené
+ * vazby s jistotou a zdůvodněním od agenta a neveřejná poznámka k ověření. Zboží ve vazbě nese
+ * navíc EAN a jednotku gramáže, ať moderátor pozná správnou variantu bez otevírání detailu.
+ */
+export const moderationNoticeFieldsFragment = graphql(`
+  fragment ModerationNoticeFields on ModerationNotice {
+    id
+    kind
+    sentiment
+    severity
+    status
+    origin
+    title
+    body
+    sourceUrl
+    sourceName
+    sourcePublishedAt
+    validFrom
+    validUntil
+    moderatorNote
+    createdAt
+    updatedAt
+    publishedAt
+    withdrawnAt
+    withdrawReason
+    links {
+      id
+      status
+      confidence
+      reason
+      lotText
+      chain {
+        id
+        name
+        chainType
+      }
+      product {
+        ...ProductSummaryFields
+        gtin
+        netContentUom
+      }
+    }
+  }
+`);

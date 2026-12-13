@@ -1,0 +1,238 @@
+.field-full {
+  width: 100%;
+}
+
+.field-hint {
+  margin: var(--kc-space-1) 0 0;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+.field-error {
+  margin: var(--kc-space-1) 0 0;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-danger);
+}
+
+.links-empty {
+  margin: 0;
+  padding: var(--kc-space-4);
+  text-align: center;
+  color: var(--kc-text-secondary);
+  border: 1px dashed var(--kc-border);
+  border-radius: var(--kc-space-1);
+  background: var(--kc-bg-subtle);
+}
+
+.link-list {
+  display: grid;
+  gap: var(--kc-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: grid;
+  gap: var(--kc-space-2);
+  padding: var(--kc-space-3);
+  border: 1px solid var(--kc-border-split);
+  border-radius: var(--kc-space-1);
+}
+
+/* Návrh agenta — odlišená plocha, ať je na první pohled vidět, co ještě nikdo nepotvrdil. */
+.link-suggested {
+  border-style: dashed;
+  border-color: var(--kc-border);
+  background: var(--kc-bg-subtle);
+}
+
+.link-problem {
+  border-color: var(--kc-danger);
+}
+
+/* Štítek návrhu se na úzkém displeji zalomí pod název, ať název nemá tři znaky na řádek. */
+.link-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--kc-space-2) var(--kc-space-3);
+}
+
+.link-text {
+  display: grid;
+  flex: 1 1 160px;
+  gap: var(--kc-space-1);
+  min-width: 0;
+}
+
+.link-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-2);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.link-meta {
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+.link-tag {
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.link-reason {
+  margin: 0;
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.link-reason-label {
+  font-weight: 600;
+}
+
+.link-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--kc-space-2) var(--kc-space-3);
+}
+
+.link-field {
+  display: grid;
+  gap: var(--kc-space-1);
+}
+
+.link-label {
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-secondary);
+}
+
+.link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kc-space-2);
+}
+
+.link-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kc-space-2);
+  cursor: pointer;
+}
+
+.link-add {
+  display: grid;
+  gap: var(--kc-space-2);
+  margin-top: var(--kc-space-2);
+  padding: var(--kc-space-3);
+  border: 1px solid var(--kc-border-split);
+  border-radius: var(--kc-space-1);
+  background: var(--kc-bg-subtle);
+}
+
+.link-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-2);
+}
+
+.link-search {
+  flex: 1 1 240px;
+}
+
+.search-state {
+  display: flex;
+  align-items: center;
+  gap: var(--kc-space-2);
+  padding: var(--kc-space-2) 0;
+}
+
+.search-message {
+  margin: 0;
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+}
+
+.search-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--kc-border-split);
+}
+
+.search-item {
+  display: flex;
+  align-items: center;
+  gap: var(--kc-space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--kc-space-2);
+  border: 0;
+  border-bottom: 1px solid var(--kc-border-split);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-item:hover:not(:disabled),
+.search-item:focus-visible {
+  background: var(--kc-border-split);
+}
+
+.search-item:disabled {
+  cursor: default;
+}
+
+.search-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.search-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-2);
+  color: var(--kc-text);
+  overflow-wrap: anywhere;
+}
+
+.search-meta {
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+.search-add {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kc-space-1);
+  flex-shrink: 0;
+  color: var(--kc-brand);
+}
+
+.search-item:disabled .search-add {
+  color: var(--kc-text-muted);
+}
+
+@media (max-width: 600px) {
+  /* Minimální dotykový cíl 44 px (docs/design.md) — zvětšuje se výška, ne písmo. */
+  .link-confirm,
+  .link-remove,
+  .link-chain-only {
+    min-height: 44px;
+  }
+
+  .link-chain-only {
+    width: 100%;
+  }
+}

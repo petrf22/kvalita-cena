@@ -42,10 +42,10 @@ import {
 import { MoneyPipe } from '../../shared/money.pipe';
 import { RelativeDatePipe } from '../../shared/relative-date.pipe';
 import { translateError } from '../../shared/error-message';
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from './moderation-paging';
+import { ModerationNotices } from './moderation-notices';
 
 const MERGE_SEARCH_DEBOUNCE_MS = 300;
-const DEFAULT_PAGE_SIZE = 10;
-const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 
 interface PagedResult<T> {
   items: T[];
@@ -79,7 +79,8 @@ function createSection<T>(fetch: Section<T>['fetch']): Section<T> {
 /**
  * Nástroj pro T4 (docs/reputace.md, "Odstupňování přístupu"; "Moderace") — fronta nahlášených
  * záznamů (core.record_flag), zamítání jednotlivých cen a pozastavování účtů
- * (docs/podminky-uziti.md, "Moderace a nahlašování"; "Ukončení a vyloučení"). Server
+ * (docs/podminky-uziti.md, "Moderace a nahlašování"; "Ukončení a vyloučení"). Upozornění ke
+ * zboží (docs/upozorneni.md) mají vlastní komponentu záložky (`moderation-notices.ts`). Server
  * autorizaci vynucuje sám (`MODERATION_REQUIRES_ROLE`) — `Viewer.moderator` tady jen řídí
  * zobrazení, stejně jako odkaz v `features/login/login-page.html`. Jen web, mobil nemá
  * (nástroj provozovatele, ne appky).
@@ -110,6 +111,7 @@ function createSection<T>(fetch: Section<T>['fetch']): Section<T> {
     NzTagModule,
     MoneyPipe,
     RelativeDatePipe,
+    ModerationNotices,
   ],
   providers: [provideTranslocoScope('moderation')],
   templateUrl: './moderation-page.html',

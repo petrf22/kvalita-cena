@@ -153,6 +153,19 @@
     "MODERATION_PRODUCT_MERGE_INVALID": "Można połączyć tylko dwa prawidłowe produkty bez kodu kreskowego.",
     "MODERATION_PRODUCT_MERGE_SCOPE_MISMATCH": "Ceny produktu źródłowego nie należą do zakresu sklepu lub sieci produktu docelowego.",
     "MODERATION_PRODUCT_MERGE_UNIT_MISMATCH": "Cen produktu źródłowego nie da się przeliczyć na jednostkę produktu docelowego (sztuka, kg, litr lub opakowanie) — połącz w odwrotnym kierunku albo najpierw ujednolić gramaturę.",
+    "NOTICE_NOT_FOUND": "Ostrzeżenie nie istnieje",
+    "NOTICE_TITLE_REQUIRED": "Wpisz tytuł ostrzeżenia",
+    "NOTICE_TITLE_TOO_LONG": "Tytuł może mieć najwyżej {{p0}} znaków",
+    "NOTICE_BODY_REQUIRED": "Wpisz treść ostrzeżenia",
+    "NOTICE_BODY_TOO_LONG": "Treść może mieć najwyżej {{p0}} znaków",
+    "NOTICE_SOURCE_REQUIRED": "Opublikować można tylko ostrzeżenie z odnośnikiem do źródła",
+    "NOTICE_SOURCE_INVALID": "Odnośnik do źródła musi być adresem http lub https",
+    "NOTICE_LINK_REQUIRED": "Opublikować można tylko ostrzeżenie z co najmniej jednym potwierdzonym produktem lub siecią",
+    "NOTICE_LINK_INVALID": "Powiązanie ostrzeżenia musi wskazywać istniejący produkt lub sieć",
+    "NOTICE_SEVERITY_INVALID": "Wysoką wagę może mieć tylko wycofanie ze sprzedaży",
+    "NOTICE_VALIDITY_INVALID": "Koniec ważności nie może być przed jej początkiem",
+    "NOTICE_STATE_INVALID": "Ta akcja nie jest możliwa w obecnym stanie ostrzeżenia",
+    "NOTICE_WITHDRAW_REASON_REQUIRED": "Podaj powód wycofania ostrzeżenia",
     "ACCOUNT_SUSPENDED": "To konto jest zawieszone.",
     "FEEDBACK_MESSAGE_REQUIRED": "Napisz proszę wiadomość",
     "FEEDBACK_MESSAGE_TOO_LONG": "Wiadomość może mieć najwyżej {{p0}} znaków",
@@ -257,6 +270,31 @@
       "PCS": "szt.",
       "KG": "kg",
       "L": "l"
+    },
+    "noticeKind": {
+      "RECALL": "Wycofanie z obrotu",
+      "AUTHORITY_FINDING": "Ustalenie urzędu",
+      "TEST_NEGATIVE": "Nie przeszło testu",
+      "TEST_POSITIVE": "Dobry wynik w teście",
+      "AWARD": "Wyróżnienie jakości"
+    },
+    "noticeSentiment": {
+      "NEGATIVE": "Negatywne",
+      "POSITIVE": "Pozytywne"
+    },
+    "noticeSeverity": {
+      "HIGH": "Wysoka waga",
+      "INFO": "Zwykła waga"
+    },
+    "noticeStatus": {
+      "DRAFT": "Projekt",
+      "PUBLISHED": "Opublikowane",
+      "REJECTED": "Odrzucone",
+      "WITHDRAWN": "Wycofane"
+    },
+    "noticeOrigin": {
+      "AGENT": "Agent",
+      "MODERATOR": "Moderator"
     }
   },
   "receiptItem": {

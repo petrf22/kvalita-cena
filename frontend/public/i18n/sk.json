@@ -153,6 +153,19 @@
     "MODERATION_PRODUCT_MERGE_INVALID": "Zlúčiť možno len dve platné položky bez čiarového kódu.",
     "MODERATION_PRODUCT_MERGE_SCOPE_MISMATCH": "Ceny zdrojového tovaru nepatria do rozsahu cieľového obchodu alebo reťazca.",
     "MODERATION_PRODUCT_MERGE_UNIT_MISMATCH": "Ceny zdrojového tovaru sa nedajú previesť na jednotku cieľového tovaru (kus, kg, liter alebo balenie) — zlúč opačným smerom alebo najprv zjednoť gramáž.",
+    "NOTICE_NOT_FOUND": "Upozornenie neexistuje",
+    "NOTICE_TITLE_REQUIRED": "Vyplň titulok upozornenia",
+    "NOTICE_TITLE_TOO_LONG": "Titulok smie mať najviac {{p0}} znakov",
+    "NOTICE_BODY_REQUIRED": "Vyplň text upozornenia",
+    "NOTICE_BODY_TOO_LONG": "Text smie mať najviac {{p0}} znakov",
+    "NOTICE_SOURCE_REQUIRED": "Zverejniť možno len upozornenie s odkazom na zdroj",
+    "NOTICE_SOURCE_INVALID": "Odkaz na zdroj musí byť adresa http alebo https",
+    "NOTICE_LINK_REQUIRED": "Zverejniť možno len upozornenie s aspoň jedným potvrdeným tovarom alebo reťazcom",
+    "NOTICE_LINK_INVALID": "Väzba upozornenia musí smerovať na existujúci tovar alebo reťazec",
+    "NOTICE_SEVERITY_INVALID": "Vysokú závažnosť smie mať len stiahnutie z predaja",
+    "NOTICE_VALIDITY_INVALID": "Koniec platnosti nesmie byť pred jej začiatkom",
+    "NOTICE_STATE_INVALID": "V tomto stave upozornenia táto akcia nejde",
+    "NOTICE_WITHDRAW_REASON_REQUIRED": "Napíš dôvod stiahnutia upozornenia",
     "ACCOUNT_SUSPENDED": "Tento účet je pozastavený.",
     "FEEDBACK_MESSAGE_REQUIRED": "Napíš prosím správu",
     "FEEDBACK_MESSAGE_TOO_LONG": "Správa smie mať najviac {{p0}} znakov",
@@ -257,6 +270,31 @@
       "PCS": "ks",
       "KG": "kg",
       "L": "l"
+    },
+    "noticeKind": {
+      "RECALL": "Stiahnutie z predaja",
+      "AUTHORITY_FINDING": "Zistenie úradu",
+      "TEST_NEGATIVE": "Neobstálo v teste",
+      "TEST_POSITIVE": "Obstálo v teste",
+      "AWARD": "Ocenenie kvality"
+    },
+    "noticeSentiment": {
+      "NEGATIVE": "Negatívne",
+      "POSITIVE": "Pozitívne"
+    },
+    "noticeSeverity": {
+      "HIGH": "Vysoká závažnosť",
+      "INFO": "Bežná závažnosť"
+    },
+    "noticeStatus": {
+      "DRAFT": "Návrh",
+      "PUBLISHED": "Zverejnené",
+      "REJECTED": "Zamietnuté",
+      "WITHDRAWN": "Stiahnuté"
+    },
+    "noticeOrigin": {
+      "AGENT": "Agent",
+      "MODERATOR": "Moderátor"
     }
   },
   "receiptItem": {

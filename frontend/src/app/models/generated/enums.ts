@@ -98,6 +98,19 @@ export const ErrorCode = {
   ModerationRecordNotFound: 'MODERATION_RECORD_NOT_FOUND',
   ModerationRequiresRole: 'MODERATION_REQUIRES_ROLE',
   ModerationUserNotFound: 'MODERATION_USER_NOT_FOUND',
+  NoticeBodyRequired: 'NOTICE_BODY_REQUIRED',
+  NoticeBodyTooLong: 'NOTICE_BODY_TOO_LONG',
+  NoticeLinkInvalid: 'NOTICE_LINK_INVALID',
+  NoticeLinkRequired: 'NOTICE_LINK_REQUIRED',
+  NoticeNotFound: 'NOTICE_NOT_FOUND',
+  NoticeSeverityInvalid: 'NOTICE_SEVERITY_INVALID',
+  NoticeSourceInvalid: 'NOTICE_SOURCE_INVALID',
+  NoticeSourceRequired: 'NOTICE_SOURCE_REQUIRED',
+  NoticeStateInvalid: 'NOTICE_STATE_INVALID',
+  NoticeTitleRequired: 'NOTICE_TITLE_REQUIRED',
+  NoticeTitleTooLong: 'NOTICE_TITLE_TOO_LONG',
+  NoticeValidityInvalid: 'NOTICE_VALIDITY_INVALID',
+  NoticeWithdrawReasonRequired: 'NOTICE_WITHDRAW_REASON_REQUIRED',
   ObservationAlreadySubmittedToday: 'OBSERVATION_ALREADY_SUBMITTED_TODAY',
   ObservationDuplicatePriceKind: 'OBSERVATION_DUPLICATE_PRICE_KIND',
   ObservationPricesRequired: 'OBSERVATION_PRICES_REQUIRED',
@@ -229,6 +242,54 @@ export const NetContentUom = {
 } as const;
 
 export type NetContentUom = typeof NetContentUom[keyof typeof NetContentUom];
+/** Druh upozornění ke zboží (docs/upozorneni.md, „Druhy a sentiment“). */
+export const NoticeKind = {
+  /** Nález SZPI/SVS/ČOI. */
+  AuthorityFinding: 'AUTHORITY_FINDING',
+  /** Ocenění kvality (Klasa, Regionální potravina). */
+  Award: 'AWARD',
+  /** Stažení z prodeje, výzva k vrácení. */
+  Recall: 'RECALL',
+  /** Propadlo ve srovnávacím testu. */
+  TestNegative: 'TEST_NEGATIVE',
+  /** Vítěz nebo dobrý výsledek srovnávacího testu. */
+  TestPositive: 'TEST_POSITIVE'
+} as const;
+
+export type NoticeKind = typeof NoticeKind[keyof typeof NoticeKind];
+export const NoticeLinkStatus = {
+  Confirmed: 'CONFIRMED',
+  Suggested: 'SUGGESTED'
+} as const;
+
+export type NoticeLinkStatus = typeof NoticeLinkStatus[keyof typeof NoticeLinkStatus];
+export const NoticeOrigin = {
+  Agent: 'AGENT',
+  Moderator: 'MODERATOR'
+} as const;
+
+export type NoticeOrigin = typeof NoticeOrigin[keyof typeof NoticeOrigin];
+export const NoticeSentiment = {
+  Negative: 'NEGATIVE',
+  Positive: 'POSITIVE'
+} as const;
+
+export type NoticeSentiment = typeof NoticeSentiment[keyof typeof NoticeSentiment];
+/** HIGH = nejíst/nepoužívat, vrátit — jen u RECALL. */
+export const NoticeSeverity = {
+  High: 'HIGH',
+  Info: 'INFO'
+} as const;
+
+export type NoticeSeverity = typeof NoticeSeverity[keyof typeof NoticeSeverity];
+export const NoticeStatus = {
+  Draft: 'DRAFT',
+  Published: 'PUBLISHED',
+  Rejected: 'REJECTED',
+  Withdrawn: 'WITHDRAWN'
+} as const;
+
+export type NoticeStatus = typeof NoticeStatus[keyof typeof NoticeStatus];
 export const ObservationStatus = {
   Active: 'ACTIVE',
   Disputed: 'DISPUTED',
