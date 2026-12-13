@@ -52,6 +52,19 @@ jobs:
       # Bez tohoto jobu změny regexů rozboru účtenek prošly PR jen s lokálním ověřením.
       - run: python3 -m unittest discover -s tools/uctenky -p 'test_*.py' -v
 
+  notice-agent:
+    name: Agent upozornění (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      # SDK se instaluje kvůli testu schémat strukturovaného výstupu; Claude API ani server se
+      # v testech nevolají (tools/upozorneni/README.md).
+      - run: pip install -r tools/upozorneni/requirements.txt
+      - run: python3 -m unittest discover -s tools/upozorneni -p 'test_*.py' -v
+
   backend:
     name: Backend (Spring Boot)
     runs-on: ubuntu-latest

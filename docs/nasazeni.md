@@ -484,6 +484,17 @@ Obrázky účtenek leží ve stejné volume jako fotky (`kvalita-a-cena-media-pr
 krátce, což je záměr (`docs/soukromi.md`, „Účtenky"). Upload účtenky je až 40 MB na request
 (`spring.servlet.multipart.max-request-size`); Caddy velikost těla neomezuje.
 
+### Agent upozornění ke zboží (VPS)
+
+Volitelné — bez agenta moderátor zakládá upozornění ručně (`docs/upozorneni.md`). Postup
+v `tools/upozorneni/README.md`, „Produkce (VPS)":
+
+1. Vydat token se scope `NOTICE_AGENT` (INSERT otisku do `auth.api_token`).
+2. Do `.env` na serveru `KC_NOTICE_TOKEN` a `ANTHROPIC_API_KEY` (`.env.example`).
+3. `docker compose -f compose.prod.yaml --profile jobs build notice-agent` a suchý běh
+   `docker compose -f compose.prod.yaml run --rm notice-agent --dry-run`.
+4. Cron jednou denně, log mimo `/var/log/`. Návrhy pak chodí na `/moderation` → „Upozornění".
+
 ### Protokol bety — koho pozvat a co s nálezy
 
 Profil `beta` (prahy 0/0/1, zboží z účtenek se zveřejňuje hned — `app.receipt.item-confirmations`

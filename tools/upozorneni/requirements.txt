@@ -1,0 +1,3 @@
+# Anthropic Python SDK (MIT). Jen agent upozornění — worker účtenek (tools/uctenky/) dál vystačí
+# se standardní knihovnou.
+anthropic==2.20.0
