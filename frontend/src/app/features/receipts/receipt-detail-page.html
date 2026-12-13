@@ -262,6 +262,7 @@
                   @if (notices.lineCount > 0) {
                     <nz-alert
                       [nzType]="noticeAlertType(notices.tone ?? 'warning')"
+                      [class]="noticeToneClass(notices.tone ?? 'warning')"
                       nzShowIcon
                       [nzIcon]="noticeBannerIcon"
                       [nzMessage]="

@@ -36,8 +36,9 @@ export const NOTICE_KIND_GROUPS: readonly {
 /**
  * Tón upozornění — určuje barvu i ikonu. `danger` je HIGH („nejíst/nepoužívat, vrátit", smí ho
  * mít jen stažení z prodeje), `warning` ostatní negativní, `positive` ocenění a úspěch v testu.
- * Barvy si řeší ng-zorro (předvolby `nz-alert`/`nz-tag` a sémantické třídy typografie), ne
- * vlastní hodnoty — docs/design.md je pro ně tokeny nemá, stejně jako pro `nzType="warning"`.
+ * Barvy jsou tokeny z docs/design.md (`--kc-danger`, `--kc-warning*`, `--kc-success*`), stejné
+ * jako na mobilu: `nz-alert`/`nz-tag` dostanou předvolbu podle [noticeAlertType] a k ní třídu
+ * z [noticeToneClass], která výchozí žlutou a zelenou ng-zorro přebije (`styles.css`).
  */
 export type NoticeTone = 'danger' | 'warning' | 'positive';
 
@@ -71,6 +72,18 @@ export function noticeToneLabelKey(tone: NoticeTone): string {
 }
 
 /** Předvolba `nz-alert` — barvu pozadí, okraje i ikony nese ng-zorro. */
+/** Třída k `nz-alert`/`nz-tag`, která přebije barvy předvolby tokeny; HIGH zůstává `error`. */
+export function noticeToneClass(tone: NoticeTone): string {
+  switch (tone) {
+    case 'danger':
+      return '';
+    case 'warning':
+      return 'kc-tone-warning';
+    case 'positive':
+      return 'kc-tone-positive';
+  }
+}
+
 export function noticeAlertType(tone: NoticeTone): 'error' | 'warning' | 'success' {
   switch (tone) {
     case 'danger':
