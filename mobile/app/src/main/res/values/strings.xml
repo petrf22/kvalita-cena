@@ -954,4 +954,49 @@
     </plurals>
     <!-- Odznak čekajících cen (sken, Moje příspěvky) -->
     <string name="pending_prices_badge_open">Zobrazit</string>
+    <!-- Upozornění ke zboží (docs/upozorneni.md) — detail, sken, účtenka, seznam -->
+    <string name="notice_kind_recall">Stažení z prodeje</string>
+    <string name="notice_kind_authority_finding">Nález úřadu</string>
+    <string name="notice_kind_test_negative">Propadlo v testu</string>
+    <string name="notice_kind_test_positive">Uspělo v testu</string>
+    <string name="notice_kind_award">Ocenění kvality</string>
+    <string name="notice_kind_other">Upozornění</string>
+    <string name="notice_badge_recall">Staženo z prodeje</string>
+    <string name="notice_badge_warning">Upozornění</string>
+    <string name="notice_badge_award">Ocenění</string>
+    <string name="notice_high_advice">Podle zdroje zboží nejez ani nepoužívej a vrať ho do prodejny.</string>
+    <string name="notice_lot">Šarže / datum trvanlivosti: %1$s</string>
+    <string name="notice_chain_only">Jen v prodejnách %1$s</string>
+    <string name="notice_whole_product">Zdroj šarži neuvádí — týká se celého zboží.</string>
+    <string name="notice_chain_link">Týká se prodejen %1$s</string>
+    <string name="notice_more_products">A další zboží: %1$d</string>
+    <string name="notice_valid_until">Platí do %1$s</string>
+    <string name="notice_source">Zdroj: %1$s</string>
+    <string name="notice_source_dated">Zdroj: %1$s, %2$s</string>
+    <string name="notice_moderated_note">Zveřejnil moderátor podle uvedeného zdroje. Text je shrnutí — podrobnosti najdeš ve zdroji.</string>
+    <string name="notice_show_more">Zobrazit vše</string>
+    <string name="notice_show_less">Zobrazit méně</string>
+    <string name="notice_open_product">Zobrazit detail zboží</string>
+    <string name="notice_details_in_product">Podrobnosti v detailu zboží</string>
+    <string name="notice_receipt_summary_hint">Platí pro datum nákupu a obchod z účtenky. Podrobnosti najdeš u označených položek.</string>
+    <string name="notices_title">Upozornění ke zboží</string>
+    <string name="notices_intro">Stažení z prodeje, nálezy úřadů, výsledky testů a ocenění. Zveřejňuje je moderátor podle uvedeného zdroje — text je shrnutí, podrobnosti najdeš ve zdroji.</string>
+    <string name="notices_filter_all">Vše</string>
+    <string name="notices_filter_negative">Varování</string>
+    <string name="notices_filter_positive">Pozitivní</string>
+    <string name="notices_empty_title">Žádná aktivní upozornění</string>
+    <string name="notices_empty_text">Teď žádné zboží nemá zveřejněné upozornění. Jakmile moderátor nějaké zveřejní — třeba stažení z prodeje —, objeví se tady i u zboží.</string>
+    <string name="notices_filter_empty">Pro zvolený filtr teď žádné upozornění není.</string>
+    <string name="notices_filter_clear">Zrušit filtr</string>
+    <string name="notices_error_title">Upozornění se nepodařilo načíst</string>
+    <string name="notices_offline_title">Jsi offline</string>
+    <string name="notices_offline_text">Upozornění se načtou, až bude signál.</string>
+    <string name="notices_offline_banner">Jsi offline — seznam se obnoví, až bude signál.</string>
+    <string name="search_notices_entry_text">Stažení z prodeje, nálezy úřadů, výsledky testů a ocenění</string>
+    <plurals name="notice_receipt_summary">
+        <item quantity="one">%d položka z této účtenky má upozornění</item>
+        <item quantity="few">%d položky z této účtenky mají upozornění</item>
+        <item quantity="many">%d položky z této účtenky má upozornění</item>
+        <item quantity="other">%d položek z této účtenky má upozornění</item>
+    </plurals>
 </resources>

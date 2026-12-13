@@ -58,6 +58,11 @@ import cz.kvalitacena.location.getCurrentLocation
 import cz.kvalitacena.location.hasAnyLocationPermission
 import cz.kvalitacena.location.hasOnlyApproximateLocation
 import cz.kvalitacena.ui.common.NavigationResults
+import cz.kvalitacena.ui.common.NoticeActionButton
+import cz.kvalitacena.ui.common.NoticeCard
+import cz.kvalitacena.ui.common.NoticeSummaryRow
+import cz.kvalitacena.ui.common.NoticeTone
+import cz.kvalitacena.ui.common.tone
 import cz.kvalitacena.ui.common.ProductImagePreview
 import cz.kvalitacena.ui.common.SELECTABLE_PRICE_KINDS
 import cz.kvalitacena.ui.common.SELECTABLE_VARIABLE_WEIGHT_QUANTITY_BASES
@@ -100,6 +105,7 @@ fun PriceEntryScreen(
   onAddStore: () -> Unit,
   onAddProduct: (barcode: String?) -> Unit,
   onSearchPrices: (query: String) -> Unit,
+  onOpenProduct: (productId: String) -> Unit,
 ) {
   val context = LocalContext.current
   val appContext = context.applicationContext
@@ -261,7 +267,19 @@ fun PriceEntryScreen(
         // vždycky (jiný smysl obrazovka bez zboží a bez sítě nemá).
         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.lg)) {
           if (product != null) {
-            ProductHeader(product = product, onSearchPrices = { onSearchPrices(viewModel.searchQueryForPrices()) })
+            ProductHeader(
+              product = product,
+              onSearchPrices = { onSearchPrices(viewModel.searchQueryForPrices()) },
+              // Ze skenu na detail; ze zápisu otevřeného z detailu je detail pod touhle obrazovkou
+              // a upozornění na něm už člověk viděl — druhé patro detailu by jen zmátlo Zpět.
+              // Bez potvrzení rozepsaného zápisu: obrazovka zůstává v zásobníku i s ViewModelem,
+              // stejně jako při zakládání obchodu.
+              onOpenProduct = if (target is PriceEntryTarget.ByBarcode) {
+                { onOpenProduct(product.id) }
+              } else {
+                null
+              },
+            )
           } else {
             PendingLookupNotice(
               barcode = viewModel.barcodeForNewProduct().orEmpty(),
@@ -450,7 +468,22 @@ fun PriceEntryScreen(
 
 /** Načtené zboží: fotka, název, aktuální ceny po obchodech a cesta k hledání jeho cen. */
 @Composable
-private fun ProductHeader(product: Product, onSearchPrices: () -> Unit) {
+private fun ProductHeader(product: Product, onSearchPrices: () -> Unit, onOpenProduct: (() -> Unit)?) {
+  // Stažení z prodeje (HIGH, „nejíst, vrátit") jako první věc po skenu — v obchodě i doma nad
+  // nákupem, dřív než fotka a ceny (docs/upozorneni.md). Text zkrácený, celý je v detailu.
+  val (alertNotices, otherNotices) = product.notices.partition { it.tone == NoticeTone.ALERT }
+  alertNotices.forEach { notice ->
+    NoticeCard(
+      notice = notice,
+      productId = product.id,
+      collapsible = true,
+      actions = onOpenProduct?.let { open ->
+        { NoticeActionButton(stringResource(R.string.notice_open_product), NoticeTone.ALERT, onClick = open) }
+      },
+    )
+    Gap()
+  }
+
   // Vizuální potvrzení, že sken trefil správné zboží — vlastní fotka, jinak obrázek
   // z Open Food Facts; bez obojího se nevykreslí nic (ProductImagePreview).
   ProductImagePreview(
@@ -477,6 +510,17 @@ private fun ProductHeader(product: Product, onSearchPrices: () -> Unit) {
   ).joinToString(" · ")
   Text(subtitle, style = MaterialTheme.typography.bodyMedium)
   Gap()
+
+  // Ostatní upozornění (nález, test, ocenění) jen na řádek — sken je o ceně, podrobnosti v detailu.
+  if (otherNotices.isNotEmpty()) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+      otherNotices.forEach { NoticeSummaryRow(it) }
+      onOpenProduct?.let { open ->
+        TextButton(onClick = open) { Text(stringResource(R.string.notice_details_in_product)) }
+      }
+    }
+    Gap()
+  }
 
   Text(stringResource(R.string.price_entry_current_prices), style = MaterialTheme.typography.titleMedium)
   if (product.prices.isEmpty()) {

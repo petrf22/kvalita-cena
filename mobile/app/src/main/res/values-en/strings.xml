@@ -865,4 +865,47 @@
     </plurals>
     <!-- Odznak čekajících cen (sken, Moje příspěvky) -->
     <string name="pending_prices_badge_open">View</string>
+    <!-- Upozornění ke zboží (docs/upozorneni.md) — detail, sken, účtenka, seznam -->
+    <string name="notice_kind_recall">Product recall</string>
+    <string name="notice_kind_authority_finding">Authority finding</string>
+    <string name="notice_kind_test_negative">Failed a test</string>
+    <string name="notice_kind_test_positive">Did well in a test</string>
+    <string name="notice_kind_award">Quality award</string>
+    <string name="notice_kind_other">Notice</string>
+    <string name="notice_badge_recall">Recalled</string>
+    <string name="notice_badge_warning">Warning</string>
+    <string name="notice_badge_award">Award</string>
+    <string name="notice_high_advice">According to the source, do not eat or use this product and return it to the store.</string>
+    <string name="notice_lot">Batch / best-before date: %1$s</string>
+    <string name="notice_chain_only">Only in %1$s stores</string>
+    <string name="notice_whole_product">The source names no batch — it applies to the whole product.</string>
+    <string name="notice_chain_link">Concerns %1$s stores</string>
+    <string name="notice_more_products">More products: %1$d</string>
+    <string name="notice_valid_until">Valid until %1$s</string>
+    <string name="notice_source">Source: %1$s</string>
+    <string name="notice_source_dated">Source: %1$s, %2$s</string>
+    <string name="notice_moderated_note">Published by a moderator based on the source above. The text is a summary — see the source for details.</string>
+    <string name="notice_show_more">Show all</string>
+    <string name="notice_show_less">Show less</string>
+    <string name="notice_open_product">Open product details</string>
+    <string name="notice_details_in_product">Details on the product page</string>
+    <string name="notice_receipt_summary_hint">Based on the purchase date and store on the receipt. See the marked items for details.</string>
+    <string name="notices_title">Product notices</string>
+    <string name="notices_intro">Recalls, official inspection findings, test results and awards. A moderator publishes them based on the linked source — the text is a summary, see the source for details.</string>
+    <string name="notices_filter_all">All</string>
+    <string name="notices_filter_negative">Warnings</string>
+    <string name="notices_filter_positive">Positive</string>
+    <string name="notices_empty_title">No active notices</string>
+    <string name="notices_empty_text">No product has a published notice right now. Once a moderator publishes one — a recall, for example — it will show up here and on the product.</string>
+    <string name="notices_filter_empty">There are no notices for this filter right now.</string>
+    <string name="notices_filter_clear">Clear filter</string>
+    <string name="notices_error_title">Notices could not be loaded</string>
+    <string name="notices_offline_title">You are offline</string>
+    <string name="notices_offline_text">Notices will load once you have a signal.</string>
+    <string name="notices_offline_banner">You are offline — the list will refresh once you have a signal.</string>
+    <string name="search_notices_entry_text">Recalls, inspection findings, test results and awards</string>
+    <plurals name="notice_receipt_summary">
+        <item quantity="one">%d item on this receipt has a notice</item>
+        <item quantity="other">%d items on this receipt have a notice</item>
+    </plurals>
 </resources>

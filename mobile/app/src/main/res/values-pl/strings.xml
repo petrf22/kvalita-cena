@@ -869,4 +869,49 @@
     </plurals>
     <!-- Odznak čekajících cen (sken, Moje příspěvky) -->
     <string name="pending_prices_badge_open">Pokaż</string>
+    <!-- Upozornění ke zboží (docs/upozorneni.md) — detail, sken, účtenka, seznam -->
+    <string name="notice_kind_recall">Wycofanie z obrotu</string>
+    <string name="notice_kind_authority_finding">Ustalenie urzędu</string>
+    <string name="notice_kind_test_negative">Nie przeszło testu</string>
+    <string name="notice_kind_test_positive">Dobry wynik w teście</string>
+    <string name="notice_kind_award">Wyróżnienie jakości</string>
+    <string name="notice_kind_other">Komunikat</string>
+    <string name="notice_badge_recall">Wycofane ze sprzedaży</string>
+    <string name="notice_badge_warning">Ostrzeżenie</string>
+    <string name="notice_badge_award">Wyróżnienie</string>
+    <string name="notice_high_advice">Według źródła nie jedz ani nie używaj tego produktu i zwróć go do sklepu.</string>
+    <string name="notice_lot">Partia / data ważności: %1$s</string>
+    <string name="notice_chain_only">Tylko w sklepach %1$s</string>
+    <string name="notice_whole_product">Źródło nie podaje partii — dotyczy całego produktu.</string>
+    <string name="notice_chain_link">Dotyczy sklepów %1$s</string>
+    <string name="notice_more_products">Inne produkty: %1$d</string>
+    <string name="notice_valid_until">Ważne do %1$s</string>
+    <string name="notice_source">Źródło: %1$s</string>
+    <string name="notice_source_dated">Źródło: %1$s, %2$s</string>
+    <string name="notice_moderated_note">Opublikowane przez moderatora na podstawie podanego źródła. Tekst jest streszczeniem — szczegóły znajdziesz w źródle.</string>
+    <string name="notice_show_more">Pokaż wszystko</string>
+    <string name="notice_show_less">Pokaż mniej</string>
+    <string name="notice_open_product">Otwórz szczegóły produktu</string>
+    <string name="notice_details_in_product">Szczegóły przy produkcie</string>
+    <string name="notice_receipt_summary_hint">Dotyczy daty zakupu i sklepu z paragonu. Szczegóły znajdziesz przy oznaczonych pozycjach.</string>
+    <string name="notices_title">Komunikaty o produktach</string>
+    <string name="notices_intro">Wycofania ze sprzedaży, ustalenia urzędów, wyniki testów i wyróżnienia. Publikuje je moderator na podstawie podanego źródła — tekst jest streszczeniem, szczegóły znajdziesz w źródle.</string>
+    <string name="notices_filter_all">Wszystkie</string>
+    <string name="notices_filter_negative">Ostrzeżenia</string>
+    <string name="notices_filter_positive">Pozytywne</string>
+    <string name="notices_empty_title">Brak aktywnych komunikatów</string>
+    <string name="notices_empty_text">Obecnie żaden produkt nie ma opublikowanego komunikatu. Gdy moderator jakiś opublikuje — np. wycofanie ze sprzedaży — pojawi się tutaj i przy produkcie.</string>
+    <string name="notices_filter_empty">Dla wybranego filtra nie ma teraz żadnych komunikatów.</string>
+    <string name="notices_filter_clear">Wyczyść filtr</string>
+    <string name="notices_error_title">Nie udało się wczytać komunikatów</string>
+    <string name="notices_offline_title">Jesteś offline</string>
+    <string name="notices_offline_text">Komunikaty wczytają się, gdy będzie zasięg.</string>
+    <string name="notices_offline_banner">Jesteś offline — lista odświeży się, gdy będzie zasięg.</string>
+    <string name="search_notices_entry_text">Wycofania ze sprzedaży, ustalenia urzędów, wyniki testów i wyróżnienia</string>
+    <plurals name="notice_receipt_summary">
+        <item quantity="one">%d pozycja z tego paragonu ma komunikat</item>
+        <item quantity="few">%d pozycje z tego paragonu mają komunikat</item>
+        <item quantity="many">%d pozycji z tego paragonu ma komunikat</item>
+        <item quantity="other">%d pozycji z tego paragonu ma komunikat</item>
+    </plurals>
 </resources>
