@@ -52,6 +52,8 @@ import static cz.kvalitacena.service.ProductNoticeService.truncate;
 public class NoticeAgentService {
 
   private static final int MAX_SEEN_BATCH = 500;
+  /** Agent posílá text ořezaný na feeds.MAX_TEXT (12 000); rezerva pro jistotu. */
+  private static final int MAX_ITEM_TEXT = 20_000;
   private static final int MAX_CANDIDATES = 20;
   private static final int MAX_LINKS = 30;
 
@@ -66,7 +68,18 @@ public class NoticeAgentService {
   private final NamedParameterJdbcTemplate jdbc;
   private final NoticeProperties properties;
 
-  public record SourceItem(String source, String url, String contentHash, String title) {
+  /**
+   * Položka ze zdroje. Text a datum z feedu server drží kvůli /items/pending — klíčem je jen
+   * (url, contentHash).
+   */
+  public record SourceItem(String source, String url, String contentHash, String title, String text,
+      OffsetDateTime publishedAt) {
+    public SourceItem(String source, String url, String contentHash, String title) {
+      this(source, url, contentHash, title, null, null);
+    }
+  }
+
+  public record PendingResponse(List<SourceItem> items) {
   }
 
   public record SeenRequest(List<SourceItem> items) {
@@ -126,21 +139,50 @@ public class NoticeAgentService {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Položka potřebuje source, url a contentHash");
       }
       int inserted = jdbc.update("""
-          INSERT INTO ai.notice_source_item (source, url, content_hash, title)
-          VALUES (:source, :url, :hash, :title)
-          ON CONFLICT (url, content_hash) DO UPDATE SET source = EXCLUDED.source
+          INSERT INTO ai.notice_source_item (source, url, content_hash, title, item_text, published_at)
+          VALUES (:source, :url, :hash, :title, :text, :publishedAt)
+          ON CONFLICT (url, content_hash) DO UPDATE SET source = EXCLUDED.source,
+              item_text = COALESCE(notice_source_item.item_text, EXCLUDED.item_text),
+              published_at = COALESCE(notice_source_item.published_at, EXCLUDED.published_at)
             WHERE notice_source_item.processed_at IS NULL AND notice_source_item.failures < :maxFailures
           """, new MapSqlParameterSource()
           .addValue("maxFailures", properties.getMaxItemFailures())
           .addValue("source", truncate(item.source().trim(), 50))
           .addValue("url", truncate(item.url().trim(), 1000))
           .addValue("hash", truncate(item.contentHash().trim(), 64))
-          .addValue("title", truncate(blankToNull(item.title()), 500)));
+          .addValue("title", truncate(blankToNull(item.title()), 500))
+          .addValue("text", truncate(blankToNull(item.text()), MAX_ITEM_TEXT))
+          .addValue("publishedAt", item.publishedAt()));
       if (inserted > 0) {
-        fresh.add(item);
+        // Bez textu — agent ho má, zpátky by šel jen zbytečně velký přenos.
+        fresh.add(new SourceItem(item.source(), item.url(), item.contentHash(), item.title()));
       }
     }
     return new SeenResponse(fresh);
+  }
+
+  /**
+   * Všechny položky, které agent ještě neuzavřel a nepřekročily strop selhání — bez ohledu na to,
+   * jestli jsou ještě v RSS. Odložená položka (strop návrhů, 429, výpadek) by jinak po vypadnutí
+   * z feedu zůstala navždy nevyřízená. Okno app.notice.pending-max-days, nejstarší napřed.
+   */
+  @Transactional(readOnly = true)
+  public PendingResponse pending(Integer limit) {
+    int max = limit == null || limit <= 0 ? MAX_SEEN_BATCH : Math.min(limit, MAX_SEEN_BATCH);
+    List<SourceItem> items = jdbc.query("""
+        SELECT source, url, content_hash, title, item_text, published_at
+        FROM ai.notice_source_item
+        WHERE processed_at IS NULL AND failures < :maxFailures
+          AND fetched_at >= CURRENT_TIMESTAMP - make_interval(days => :days)
+        ORDER BY fetched_at, id
+        LIMIT :limit
+        """, new MapSqlParameterSource()
+        .addValue("maxFailures", properties.getMaxItemFailures())
+        .addValue("days", properties.getPendingMaxDays())
+        .addValue("limit", max),
+        (rs, row) -> new SourceItem(rs.getString("source"), rs.getString("url"), rs.getString("content_hash"),
+            rs.getString("title"), rs.getString("item_text"), rs.getObject("published_at", OffsetDateTime.class)));
+    return new PendingResponse(items);
   }
 
   /** Agent položku dokončil (irelevantní, přeskočená, duplicitní) — /items/seen ji už nevrátí. */
