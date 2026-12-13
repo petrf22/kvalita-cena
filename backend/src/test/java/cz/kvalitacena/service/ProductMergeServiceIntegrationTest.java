@@ -141,6 +141,48 @@ class ProductMergeServiceIntegrationTest {
   }
 
   @Test
+  void mergeDoesNotPublishLotSuggestedByAgent() {
+    Store store = persistStore();
+    Product source = persistProduct(store, "Salám duplicita " + UUID.randomUUID());
+    Product target = persistProduct(store, "Salám " + UUID.randomUUID());
+    Long noticeId = jdbcTemplate.queryForObject("INSERT INTO core.product_notice (kind, sentiment, origin) "
+        + "VALUES ('RECALL', 'NEGATIVE', 'MODERATOR') RETURNING id", Long.class);
+    jdbcTemplate.update("INSERT INTO core.product_notice_link (notice_id, product_id, status, lot_text) "
+        + "VALUES (?, ?, 'CONFIRMED', 'L111')", noticeId, target.getId());
+    jdbcTemplate.update("INSERT INTO core.product_notice_link (notice_id, product_id, status, lot_text) "
+        + "VALUES (?, ?, 'SUGGESTED', 'odhad agenta')", noticeId, source.getId());
+
+    mergeService.merge(source.getId(), target.getId(), 1L);
+
+    // Šarži z nepotvrzeného návrhu sloučení nezveřejní — zůstane jen ta potvrzená.
+    var links = jdbcTemplate.queryForList(
+        "SELECT status, lot_text FROM core.product_notice_link WHERE notice_id = ?", noticeId);
+    assertThat(links).singleElement().satisfies(l -> assertThat(l)
+        .containsEntry("status", "CONFIRMED").containsEntry("lot_text", "L111"));
+  }
+
+  @Test
+  void mergeKeepsConfirmedLinkWithoutLotUnrestricted() {
+    Store store = persistStore();
+    Product source = persistProduct(store, "Salám duplicita " + UUID.randomUUID());
+    Product target = persistProduct(store, "Salám " + UUID.randomUUID());
+    Long noticeId = jdbcTemplate.queryForObject("INSERT INTO core.product_notice (kind, sentiment, origin) "
+        + "VALUES ('RECALL', 'NEGATIVE', 'MODERATOR') RETURNING id", Long.class);
+    jdbcTemplate.update("INSERT INTO core.product_notice_link (notice_id, product_id, status) "
+        + "VALUES (?, ?, 'CONFIRMED')", noticeId, target.getId());
+    jdbcTemplate.update("INSERT INTO core.product_notice_link (notice_id, product_id, status, lot_text) "
+        + "VALUES (?, ?, 'CONFIRMED', 'L123')", noticeId, source.getId());
+
+    mergeService.merge(source.getId(), target.getId(), 1L);
+
+    // NULL = celé zboží; sloučení ho nesmí zúžit na šarži jedné z vazeb.
+    var links = jdbcTemplate.queryForList(
+        "SELECT status, lot_text FROM core.product_notice_link WHERE notice_id = ?", noticeId);
+    assertThat(links).singleElement().satisfies(l -> assertThat(l)
+        .containsEntry("status", "CONFIRMED").containsEntry("lot_text", null));
+  }
+
+  @Test
   void mergeRefusesLotsThatDoNotFitIntoOneLink() {
     Store store = persistStore();
     Product source = persistProduct(store, "Salám duplicita " + UUID.randomUUID());
