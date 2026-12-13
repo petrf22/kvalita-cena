@@ -100,6 +100,28 @@ class ProductMergeServiceIntegrationTest {
   }
 
   @Test
+  void mergeOfProductsLinkedToSameNoticeKeepsSingleLink() {
+    Store store = persistStore();
+    Product source = persistProduct(store, "Salám duplicita " + UUID.randomUUID());
+    Product target = persistProduct(store, "Salám " + UUID.randomUUID());
+    Long noticeId = jdbcTemplate.queryForObject("INSERT INTO core.product_notice (kind, sentiment, origin) "
+        + "VALUES ('RECALL', 'NEGATIVE', 'MODERATOR') RETURNING id", Long.class);
+    jdbcTemplate.update("INSERT INTO core.product_notice_link (notice_id, product_id, status) "
+        + "VALUES (?, ?, 'SUGGESTED')", noticeId, target.getId());
+    jdbcTemplate.update("INSERT INTO core.product_notice_link (notice_id, product_id, status, lot_text) "
+        + "VALUES (?, ?, 'CONFIRMED', 'šarže 123')", noticeId, source.getId());
+
+    mergeService.merge(source.getId(), target.getId(), 1L);
+
+    // Jediná vazba, potvrzená a se šarží ze zdroje — jinak by editor upozornění nešel uložit.
+    var links = jdbcTemplate.queryForList(
+        "SELECT product_id, status, lot_text FROM core.product_notice_link WHERE notice_id = ?", noticeId);
+    assertThat(links).hasSize(1);
+    assertThat(links.getFirst()).containsEntry("product_id", target.getId())
+        .containsEntry("status", "CONFIRMED").containsEntry("lot_text", "šarže 123");
+  }
+
+  @Test
   void mergeRejectsObservationOutsideTargetStoreScope() {
     Store targetStore = persistStore();
     Store otherStore = persistStore();
