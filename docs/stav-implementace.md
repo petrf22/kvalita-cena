@@ -29,7 +29,7 @@ v příslušné sekci pod ní.
 | [Aditiva (E-čka) z OFF](#aditiva-e-čka-z-off) | hotovo | hotovo (beze změny) | hotovo (beze změny) | HOTOVO |
 | [Vícejazyčný název a fotky zboží](#vícejazyčný-název-a-fotky-zboží) | hotovo | hotovo | hotovo | HOTOVO |
 | [Účtenky](#účtenky) | hotovo | hotovo | hotovo | HOTOVO (worker na PC provozovatele) |
-| [Upozornění ke zboží](#upozornění-ke-zboží) | hotovo + agent | moderace hotová, zobrazení chybí | chybí | ČÁSTEČNĚ (fáze 2 ze 3) |
+| [Upozornění ke zboží](#upozornění-ke-zboží) | hotovo + agent | hotovo (moderace + zobrazení) | hotovo (zobrazení) | HOTOVO |
 | Neimplementováno | — | — | — | viz [„Neimplementováno"](#neimplementováno) níž |
 
 ## Passwordless auth a GraphQL základ
@@ -755,8 +755,18 @@ a návrh `claude-sonnet-5-5` se strukturovaným výstupem (`llm.py`, `prompts/`)
 s `--dry-run`/`--url` (`agent.py`). Služba `notice-agent` v `compose.prod.yaml` (profil `jobs`,
 cron). Testy `tools/upozorneni/test_agent.py` (bez sítě a bez API).
 
-**Chybí:** zobrazení uživatelům na webu a mobilu (fáze 3 — detail, ikonka u fotky, sken,
-účtenka, seznam).
+**Fáze 3 hotová** (pravidla `docs/upozorneni.md`, „Zobrazení"):
+
+- Web: `shared/notice-display.ts` (logika, sdílí ji i moderace), `notice-badge`, `notice-card`,
+  `notice-recall-alert`, `services/notice-service.ts`, stránka `features/notices/` (`/notices`),
+  `receipts/receipt-line-notices.ts`; ikonka v `shared/product-thumb.ts`. Fragmenty
+  `ProductNoticeFields`, `noticeBadge` v `ProductSummaryFields`/`ProductFields`, `notices`
+  v `ProductDetailFields` a `ReceiptLineFields`.
+- Mobil: `ui/common/ProductNoticeLogic.kt`, `ProductNoticeViews.kt`, `ui/notices/`
+  (seznam), ikonka v `ProductThumb`, detail, zápis ceny po skenu, detail a řádek účtenky.
+  `NOTICE_FIELDS` hlídá `GraphQlFragmentContractTest`.
+- Testy: `notice-display.spec.ts`, `notice-list-filter.spec.ts` (web); mobil ruční checklist.
+- Omezení: mobilní cache výsledku skenu drží stav upozornění do restartu appky.
 
 ## Neimplementováno
 

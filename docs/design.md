@@ -107,6 +107,15 @@ z Material schématu a v tmavém režimu má vypadat stejně. Webový protějše
 protože hvězdičky vykresluje `nz-rate` a upozornění `nzType="warning"` — obojí si barvu
 řeší samo uvnitř ng-zorro.
 
+**Barvy upozornění ke zboží** (`docs/upozorneni.md`) vlastní tokeny nemají. Web bere sémantiku
+ng-zorro — `nz-alert`/`nz-tag` `error`/`warning`/`success` a u ikonky třídy
+`ant-typography-danger`/`-warning`/`-success`, kruh pod ikonkou na `--kc-bg-subtle` (18 px je
+rozměr komponenty, ne rozestup). Mobil Material schéma bez oranžové a zelené role, proto HIGH
+= `error`/`errorContainer`, ostatní negativní = `tertiary` (v appce už „pozor, ne chyba")
+a pozitivní = `primary` — jedno místo, `noticeColors()` v `ui/common/ProductNoticeViews.kt`.
+Web a mobil se tu tedy v odstínu liší (oranžová/zelená proti tertiary/primary); sjednocení by
+znamenalo zapsat sem vlastní hodnoty a přidat je do obou klientů.
+
 Druhá vědomá výjimka je **kresba přes náhled kamery** (vodítko a animace před snímáním účtenky,
 `ui/receipt/capture/CaptureGuide.kt`): bílá s poloprůhledným černým stínem. Podklad tu není
 povrch appky, ale obraz z kamery — a návod ke snímání chce tmavou podložku, takže barva podle
