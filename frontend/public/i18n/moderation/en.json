@@ -136,6 +136,7 @@
       "chainAny": "All chains",
       "chainPick": "Choose a chain",
       "chainRequired": "A link without a product needs a chain.",
+      "lotTooLong": "The lot can have at most {{max}} characters — shorten it or split it into several links.",
       "lotLabel": "Batch / best-before date",
       "lotPlaceholder": "Exactly as in the source; empty = whole product",
       "duplicate": "The same product with the same chain is linked twice.",

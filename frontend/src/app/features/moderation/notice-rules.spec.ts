@@ -3,6 +3,7 @@ import type { ModerationNotice, ProductSummary } from '../../models/catalog';
 import { ErrorCode } from '../../models/generated/enums';
 import {
   NOTICE_BODY_MAX,
+  NOTICE_LOT_MAX,
   NOTICE_TITLE_MAX,
   NoticeForm,
   NoticeLinkDraft,
@@ -24,6 +25,8 @@ import {
   unconfirmedLinkCount,
   withKind,
 } from './notice-rules';
+
+const TODAY = '2026-12-13';
 
 /** Jen pole, na která pravidla sahají — zbytek fragmentu ProductSummaryFields testu nevadí. */
 function product(id: string, name = `Zboží ${id}`): ProductSummary {
@@ -225,7 +228,7 @@ describe('kontroly před uložením a zveřejněním', () => {
   it('rozpracovaný návrh bez textu uložit jde, zveřejnit ne', () => {
     const draft = form({ title: '', body: '' });
     expect(saveProblems(draft)).toEqual([]);
-    expect(publishProblems(draft)).toEqual([
+    expect(publishProblems(draft, TODAY)).toEqual([
       ErrorCode.NoticeTitleRequired,
       ErrorCode.NoticeBodyRequired,
       ErrorCode.NoticeSourceRequired,
@@ -240,10 +243,31 @@ describe('kontroly před uložením a zveřejněním', () => {
       sourceUrl: 'https://www.szpi.gov.cz/x',
       links: [link('a', { product: product('1'), confirmed: false })],
     });
-    expect(publishProblems(ready)).toEqual([ErrorCode.NoticeLinkRequired]);
-    expect(publishProblems({ ...ready, links: [link('a', { product: product('1') })] })).toEqual(
-      [],
-    );
+    expect(publishProblems(ready, TODAY)).toEqual([ErrorCode.NoticeLinkRequired]);
+    expect(
+      publishProblems({ ...ready, links: [link('a', { product: product('1') })] }, TODAY),
+    ).toEqual([]);
+  });
+
+  it('prošlé upozornění nejde zveřejnit, konec platnosti dnes ještě ano', () => {
+    const ready = form({
+      title: 'T',
+      body: 'B',
+      sourceUrl: 'https://www.szpi.gov.cz/x',
+      validFrom: '2026-09-01',
+      links: [link('a', { product: product('1') })],
+    });
+    expect(publishProblems({ ...ready, validUntil: '2026-12-12' }, TODAY)).toEqual([
+      ErrorCode.NoticeValidityExpired,
+    ]);
+    expect(publishProblems({ ...ready, validUntil: TODAY }, TODAY)).toEqual([]);
+  });
+
+  it('šarže delší než limit blokuje uložení — server ji odmítne, neořízne', () => {
+    const lot = (lotText: string) =>
+      form({ links: [link('a', { product: product('1'), lotText })] });
+    expect(saveProblems(lot('L'.repeat(NOTICE_LOT_MAX)))).toEqual([]);
+    expect(saveProblems(lot('L'.repeat(NOTICE_LOT_MAX + 1)))).toEqual([ErrorCode.NoticeLotTooLong]);
   });
 
   it('příliš dlouhý text, neplatný odkaz, obrácená platnost a neúplná vazba blokují uložení', () => {

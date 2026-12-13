@@ -166,6 +166,8 @@
     "NOTICE_LINK_INVALID": "A notice link must point to an existing product or chain",
     "NOTICE_SEVERITY_INVALID": "Only a recall can have high severity",
     "NOTICE_VALIDITY_INVALID": "The end of validity can't be before its start",
+    "NOTICE_VALIDITY_EXPIRED": "The notice has already expired — move the end of validity",
+    "NOTICE_LOT_TOO_LONG": "The lot or best-before date can have at most {{p0}} characters",
     "NOTICE_STATE_INVALID": "This action isn't possible in the notice's current state",
     "NOTICE_WITHDRAW_REASON_REQUIRED": "Give the reason for withdrawing the notice",
     "ACCOUNT_SUSPENDED": "This account is suspended.",

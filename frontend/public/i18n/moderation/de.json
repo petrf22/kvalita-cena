@@ -136,6 +136,7 @@
       "chainAny": "Alle Ketten",
       "chainPick": "Kette wählen",
       "chainRequired": "Eine Verknüpfung ohne Produkt braucht eine Kette.",
+      "lotTooLong": "Die Charge darf höchstens {{max}} Zeichen haben — kürze sie oder teile sie auf mehrere Verknüpfungen auf.",
       "lotLabel": "Charge / Mindesthaltbarkeitsdatum",
       "lotPlaceholder": "Genau wie in der Quelle; leer = ganzes Produkt",
       "duplicate": "Dasselbe Produkt mit derselben Kette ist doppelt verknüpft.",
