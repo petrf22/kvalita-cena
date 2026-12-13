@@ -155,6 +155,21 @@ public enum ErrorCode {
   MODERATION_PRODUCT_MERGE_SCOPE_MISMATCH("error.moderation.productMergeScopeMismatch"),
   MODERATION_PRODUCT_MERGE_UNIT_MISMATCH("error.moderation.productMergeUnitMismatch"),
 
+  // --- upozornění ke zboží (docs/upozorneni.md)
+  NOTICE_NOT_FOUND("error.notice.notFound"),
+  NOTICE_TITLE_REQUIRED("error.notice.titleRequired"),
+  NOTICE_TITLE_TOO_LONG("error.notice.titleTooLong"),
+  NOTICE_BODY_REQUIRED("error.notice.bodyRequired"),
+  NOTICE_BODY_TOO_LONG("error.notice.bodyTooLong"),
+  NOTICE_SOURCE_REQUIRED("error.notice.sourceRequired"),
+  NOTICE_SOURCE_INVALID("error.notice.sourceInvalid"),
+  NOTICE_LINK_REQUIRED("error.notice.linkRequired"),
+  NOTICE_LINK_INVALID("error.notice.linkInvalid"),
+  NOTICE_SEVERITY_INVALID("error.notice.severityInvalid"),
+  NOTICE_VALIDITY_INVALID("error.notice.validityInvalid"),
+  NOTICE_STATE_INVALID("error.notice.stateInvalid"),
+  NOTICE_WITHDRAW_REASON_REQUIRED("error.notice.withdrawReasonRequired"),
+
   // --- zpětná vazba (core.feedback, docs/nasazeni.md "Než pozvat první lidi")
   FEEDBACK_MESSAGE_REQUIRED("error.feedback.messageRequired"),
   FEEDBACK_MESSAGE_TOO_LONG("error.feedback.messageTooLong"),         // {0} = max délka

@@ -317,6 +317,28 @@ type Query {
   FeedbackInput spolu s token beze změny.
   """
   feedbackChallenge: FeedbackChallenge!
+
+  """
+  Veřejný seznam aktivních upozornění ke zboží (docs/upozorneni.md) — zveřejněná a v době
+  platnosti, nejnovější první. Filtr druhu a sentimentu je volitelný.
+  """
+  productNotices(kind: NoticeKind, sentiment: NoticeSentiment, first: Int = 20, offset: Int = 0): ProductNoticeResult!
+
+  "Jedno aktivní upozornění; nezveřejněné nebo mimo platnost vrátí NOTICE_NOT_FOUND."
+  productNotice(id: ID!): ProductNotice!
+
+  """
+  Upozornění ke zboží pro moderátora podle stavu (výchozí DRAFT = fronta návrhů od agenta
+  i rozpracovaných vlastních). Na rozdíl od productNotices vrací i nepotvrzené vazby a poznámku
+  k ověření. Jen moderátor.
+  """
+  moderationNotices(status: NoticeStatus, first: Int = 20, offset: Int = 0): ModerationNoticeResult!
+
+  "Jedno upozornění v libovolném stavu. Jen moderátor."
+  moderationNotice(id: ID!): ModerationNotice!
+
+  "Výchozí konec platnosti podle druhu (docs/upozorneni.md) — jen předvyplnění editoru."
+  noticeDefaultValidUntil(kind: NoticeKind!, validFrom: Date): Date
 }
 
 type Mutation {
@@ -516,6 +538,171 @@ type Mutation {
   moderátor.
   """
   setUserSuspended(publicUid: ID!, suspended: Boolean!, reason: String): Boolean!
+
+  """
+  Založí (bez id) nebo upraví upozornění ke zboží. Vazby se nahradí celé — vazba s confirmed
+  false zůstane jen návrhem a při zveřejnění se zahodí (docs/upozorneni.md, „Zásady“).
+  Zveřejněné jde upravit bez stažení (oprava textu), zamítnuté a stažené ne. Jen moderátor.
+  """
+  saveNotice(input: NoticeInput!): ModerationNotice!
+
+  "Zveřejní návrh — vyžaduje titulek, text, zdroj a aspoň jednu potvrzenou vazbu. Jen moderátor."
+  publishNotice(id: ID!): ModerationNotice!
+
+  "Zamítne návrh (zůstává kvůli deduplikaci návrhů agenta). Jen moderátor."
+  rejectNotice(id: ID!): ModerationNotice!
+
+  "Stáhne zveřejněné upozornění — okamžitě zmizí uživatelům. Důvod je povinný. Jen moderátor."
+  withdrawNotice(id: ID!, reason: String!): ModerationNotice!
+}
+
+"Druh upozornění ke zboží (docs/upozorneni.md, „Druhy a sentiment“)."
+enum NoticeKind {
+  "Stažení z prodeje, výzva k vrácení."
+  RECALL
+  "Nález SZPI/SVS/ČOI."
+  AUTHORITY_FINDING
+  "Vítěz nebo dobrý výsledek srovnávacího testu."
+  TEST_POSITIVE
+  "Propadlo ve srovnávacím testu."
+  TEST_NEGATIVE
+  "Ocenění kvality (Klasa, Regionální potravina)."
+  AWARD
+}
+
+enum NoticeSentiment {
+  POSITIVE
+  NEGATIVE
+}
+
+"HIGH = nejíst/nepoužívat, vrátit — jen u RECALL."
+enum NoticeSeverity {
+  HIGH
+  INFO
+}
+
+enum NoticeStatus {
+  DRAFT
+  PUBLISHED
+  REJECTED
+  WITHDRAWN
+}
+
+enum NoticeOrigin {
+  AGENT
+  MODERATOR
+}
+
+enum NoticeLinkStatus {
+  SUGGESTED
+  CONFIRMED
+}
+
+"Veřejné upozornění ke zboží — jen zveřejněné, v době platnosti, s potvrzenými vazbami."
+type ProductNotice {
+  id: ID!
+  kind: NoticeKind!
+  sentiment: NoticeSentiment!
+  severity: NoticeSeverity!
+  "Jazyk textu upozornění (zatím vždy cs)."
+  lang: String!
+  title: String!
+  body: String!
+  "Odkaz na zdroj — povinný u každého zveřejněného upozornění."
+  sourceUrl: String!
+  sourceName: String
+  sourcePublishedAt: Date
+  validFrom: Date!
+  "null = bez konce platnosti."
+  validUntil: Date
+  publishedAt: DateTime!
+  links: [ProductNoticeLink!]!
+}
+
+"""
+Vazba upozornění na zboží a/nebo řetězec. Jen řetězec = problém řetězce bez konkrétního zboží;
+lotText je šarže/datum minimální trvanlivosti přesně podle zdroje (null = celé zboží).
+"""
+type ProductNoticeLink {
+  id: ID!
+  product: Product
+  chain: RetailChain
+  lotText: String
+  "Jen v moderátorském pohledu se může objevit SUGGESTED; veřejně vždy CONFIRMED."
+  status: NoticeLinkStatus!
+  "Jistota od agenta (0–1) — veřejně vždy null."
+  confidence: Float
+  "Zdůvodnění vazby od agenta — veřejně vždy null."
+  reason: String
+}
+
+"Nejzávažnější aktivní upozornění zboží — pro ikonku u fotky v seznamech."
+type NoticeBadge {
+  sentiment: NoticeSentiment!
+  severity: NoticeSeverity!
+}
+
+type ProductNoticeResult {
+  items: [ProductNotice!]!
+  totalCount: Int!
+  hasMore: Boolean!
+}
+
+"Upozornění v moderátorském pohledu — všechny stavy, nepotvrzené vazby, poznámka k ověření."
+type ModerationNotice {
+  id: ID!
+  kind: NoticeKind!
+  sentiment: NoticeSentiment!
+  severity: NoticeSeverity!
+  status: NoticeStatus!
+  origin: NoticeOrigin!
+  lang: String!
+  title: String!
+  body: String!
+  sourceUrl: String
+  sourceName: String
+  sourcePublishedAt: Date
+  validFrom: Date!
+  validUntil: Date
+  "Co je nejisté a co ověřit — od agenta nebo moderátora, nikdy veřejné."
+  moderatorNote: String
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  publishedAt: DateTime
+  withdrawnAt: DateTime
+  withdrawReason: String
+  links: [ProductNoticeLink!]!
+}
+
+type ModerationNoticeResult {
+  items: [ModerationNotice!]!
+  totalCount: Int!
+  hasMore: Boolean!
+}
+
+input NoticeInput {
+  "Bez id založí nové upozornění (DRAFT, původ MODERATOR)."
+  id: ID
+  kind: NoticeKind!
+  severity: NoticeSeverity!
+  title: String!
+  body: String!
+  sourceUrl: String
+  sourceName: String
+  sourcePublishedAt: Date
+  "Bez hodnoty zůstane dosavadní začátek platnosti, u nového dnešek."
+  validFrom: Date
+  validUntil: Date
+  moderatorNote: String
+  links: [NoticeLinkInput!]!
+}
+
+input NoticeLinkInput {
+  productId: ID
+  chainId: ID
+  lotText: String
+  "false = vazba zůstane jen návrhem a při zveřejnění se zahodí."
+  confirmed: Boolean!
 }
 
 enum RecordType {
@@ -1080,6 +1267,13 @@ type Product {
   cizojazyčná etiketa je pořád lepší než žádná. Prázdné, dokud je nikdo nenahraje.
   """
   photos: [Photo!]!
+  """
+  Aktivní upozornění ke zboží (docs/upozorneni.md) — stažení z prodeje, nález úřadu, výsledek
+  testu, ocenění. Pořadí: HIGH napřed, pak negativní, pak nejnovější. Prázdné, když žádné není.
+  """
+  notices: [ProductNotice!]!
+  "Ikonka u fotky — nejzávažnější aktivní upozornění, null = žádné."
+  noticeBadge: NoticeBadge
 }
 
 enum CatalogDataSource {
@@ -1857,6 +2051,19 @@ enum ErrorCode {
   MODERATION_PRODUCT_MERGE_INVALID
   MODERATION_PRODUCT_MERGE_SCOPE_MISMATCH
   MODERATION_PRODUCT_MERGE_UNIT_MISMATCH
+  NOTICE_NOT_FOUND
+  NOTICE_TITLE_REQUIRED
+  NOTICE_TITLE_TOO_LONG
+  NOTICE_BODY_REQUIRED
+  NOTICE_BODY_TOO_LONG
+  NOTICE_SOURCE_REQUIRED
+  NOTICE_SOURCE_INVALID
+  NOTICE_LINK_REQUIRED
+  NOTICE_LINK_INVALID
+  NOTICE_SEVERITY_INVALID
+  NOTICE_VALIDITY_INVALID
+  NOTICE_STATE_INVALID
+  NOTICE_WITHDRAW_REASON_REQUIRED
   FEEDBACK_MESSAGE_REQUIRED
   FEEDBACK_MESSAGE_TOO_LONG
   FEEDBACK_CONTACT_EMAIL_INVALID
@@ -2052,6 +2259,12 @@ type ReceiptLine {
   nonProduct: Boolean!
   "Vypadá na chybu čtení (chybí cena, množství × cena ≠ celkem, nečitelný název) — ukázat ke kontrole."
   suspicious: Boolean!
+  """
+  Aktivní upozornění ke spárovanému zboží, která se týkají TOHOTO nákupu (docs/upozorneni.md,
+  „Vazby“): nákup není starší než začátek platnosti mínus app.notice.receipt-lookback-days
+  a řetězec vazby je prázdný nebo stejný jako řetězec účtenky. Prázdné bez spárovaného zboží.
+  """
+  notices: [ProductNotice!]!
 }
 
 "Odkud je předvyplněná hodnota formuláře nového zboží — klient u AI ukáže, že jde o návrh."

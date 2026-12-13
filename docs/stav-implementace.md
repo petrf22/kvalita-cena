@@ -29,6 +29,7 @@ v příslušné sekci pod ní.
 | [Aditiva (E-čka) z OFF](#aditiva-e-čka-z-off) | hotovo | hotovo (beze změny) | hotovo (beze změny) | HOTOVO |
 | [Vícejazyčný název a fotky zboží](#vícejazyčný-název-a-fotky-zboží) | hotovo | hotovo | hotovo | HOTOVO |
 | [Účtenky](#účtenky) | hotovo | hotovo | hotovo | HOTOVO (worker na PC provozovatele) |
+| [Upozornění ke zboží](#upozornění-ke-zboží) | hotovo | moderace hotová, zobrazení chybí | chybí | ČÁSTEČNĚ (fáze 1 ze 3) |
 | Neimplementováno | — | — | — | viz [„Neimplementováno"](#neimplementováno) níž |
 
 ## Passwordless auth a GraphQL základ
@@ -727,6 +728,28 @@ uživatel sáhl, zůstanou (`ReceiptLineMerger`), po retenci obrázků se znovu 
 - ověření detekce účtenky na světlé podložce na skutečných telefonech,
 - kalibrace návrhu kategorie na víc účtenkách (model 14B na testovacích datech pořád občas
   sáhne vedle, proto je to jen návrh).
+
+## Upozornění ke zboží
+
+Zdroj pravdy `docs/upozorneni.md` (druhy, platnost, zásady, API agenta). **Fáze 1 hotová:**
+
+- Data: `core.product_notice` + `core.product_notice_link` (vazba na zboží a/nebo řetězec,
+  šarže jako text, stav `SUGGESTED`/`CONFIRMED`), `ai.notice_source_item` (co agent už viděl,
+  výsledek třídění). Migrace `2026-12-13/01-product-notice.yaml`.
+- `ProductNoticeService` — veřejné čtení (jen `PUBLISHED` v době platnosti, jen `CONFIRMED`
+  vazby), moderátor (`save`/`publish`/`reject`/`withdraw`; zveřejnění maže nepotvrzené vazby).
+  GraphQL `NoticeGraphQlController`: `Product.notices`, `Product.noticeBadge` (dávkově),
+  `ReceiptLine.notices` (filtr podle data nákupu a řetězce účtenky), `productNotices`,
+  `productNotice`, moderátorské `moderationNotices`/`saveNotice`/`publishNotice`/
+  `rejectNotice`/`withdrawNotice`/`noticeDefaultValidUntil`.
+- Strojové API agenta `/api/agent/notices/**` (`NoticeAgentController`, `NoticeAgentService`,
+  token `NOTICE_AGENT`) — jen návrhy, denní strop `app.notice.max-agent-drafts-per-day`.
+- Sloučení zboží přepojí vazby (`ProductMergeService`).
+- Web: záložka „Upozornění" na `/moderation` — fronta, editor, ruční založení.
+- Testy: `ProductNoticeIntegrationTest`, `ProductMergeServiceIntegrationTest`.
+
+**Chybí:** agent na VPS (fáze 2, `tools/upozorneni/`), zobrazení uživatelům na webu a mobilu
+(fáze 3 — detail, ikonka u fotky, sken, účtenka, seznam).
 
 ## Neimplementováno
 

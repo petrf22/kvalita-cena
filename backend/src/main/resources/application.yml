@@ -182,6 +182,17 @@ app:
     # draft-confirmations jiných přispěvatelů.
     min-account-age-days: 7
     min-observations: 5
+  notice:
+    # Upozornění ke zboží — zdůvodnění hodnot v docs/upozorneni.md, „Druhy a sentiment".
+    default-validity-days:
+      RECALL: 90
+      AUTHORITY_FINDING: 365
+      TEST_NEGATIVE: 730
+      TEST_POSITIVE: 730
+      AWARD: 730
+    receipt-lookback-days: 30
+    max-agent-drafts-per-day: 20
+    recent-max-days: 180
   moderation:
     # Kolik různých nahlášení skryje záznam a pošle ho k přezkumu (docs/reputace.md,
     # "Nesouhlas se vyjadřuje k faktu, ne k člověku").

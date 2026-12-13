@@ -73,8 +73,16 @@ class ProductMergeServiceIntegrationTest {
     insertObservation(source.getId(), store.getId());
     jdbcTemplate.update("INSERT INTO core.product_alias(product_id,name,status) VALUES (?,?,'PENDING')",
         source.getId(), "Chléb třicátník");
+    Long noticeId = jdbcTemplate.queryForObject("INSERT INTO core.product_notice (kind, sentiment, origin) "
+        + "VALUES ('RECALL', 'NEGATIVE', 'MODERATOR') RETURNING id", Long.class);
+    jdbcTemplate.update("INSERT INTO core.product_notice_link (notice_id, product_id) VALUES (?, ?)", noticeId,
+        source.getId());
 
     Product result = mergeService.merge(source.getId(), target.getId(), 1L);
+
+    // Stažení z prodeje nesmí sloučením zmizet (docs/upozorneni.md).
+    assertThat(jdbcTemplate.queryForObject("SELECT product_id FROM core.product_notice_link WHERE notice_id = ?",
+        Long.class, noticeId)).isEqualTo(target.getId());
 
     assertThat(result.getId()).isEqualTo(target.getId());
     Product merged = productRepository.findWithMergedIntoById(source.getId()).orElseThrow();

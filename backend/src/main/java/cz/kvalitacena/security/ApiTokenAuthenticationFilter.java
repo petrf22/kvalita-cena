@@ -29,7 +29,7 @@ import java.util.Optional;
  * Principal je {@link WorkerPrincipal}, ne UUID uživatele, takže {@link ViewerContextResolver}
  * z něj udělá anonyma: stroj nesmí zdědit nic z toho, co smí přihlášený člověk (zápis cen,
  * recenze). Jediné, na co dosáhne, je role svého rozsahu ({@link ApiTokenScope#role()}):
- * {@code ROLE_RECEIPT_WORKER} nebo {@code ROLE_LABEL_CURATOR}, nikdy obojí.
+ * {@code ROLE_RECEIPT_WORKER}, {@code ROLE_LABEL_CURATOR} nebo {@code ROLE_NOTICE_AGENT}, nikdy víc naráz.
  *
  * <p>Revokovaný token přestane platit nejpozději za 60 s (cache), stejně jako pozastavený
  * účet u {@link JwtAuthenticationFilter}.
