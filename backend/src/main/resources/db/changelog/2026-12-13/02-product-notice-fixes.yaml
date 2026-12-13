@@ -20,3 +20,21 @@ databaseChangeLog:
       rollback:
         - sql:
             sql: ALTER TABLE core.product_notice_link DROP CONSTRAINT IF EXISTS uq_product_notice_link;
+  - changeSet:
+      id: 2026-12-13-05-notice-source-item-processed
+      author: Petr F.
+      changes:
+        - sql:
+            sql: |
+              -- „Viděno" ≠ „zpracováno": položka se agentovi vrací, dokud ji neuzavře
+              -- (/items/processed, návrh) nebo nepřekročí strop selhání (/items/failed,
+              -- app.notice.max-item-failures). Jinak by výpadek modelu nebo denní strop návrhů
+              -- stažení z prodeje navždy ztratil. Dosavadní řádky platí za zpracované.
+              ALTER TABLE ai.notice_source_item
+                ADD COLUMN processed_at TIMESTAMPTZ,
+                ADD COLUMN failures SMALLINT NOT NULL DEFAULT 0;
+              UPDATE ai.notice_source_item SET processed_at = fetched_at;
+      rollback:
+        - sql:
+            sql: |
+              ALTER TABLE ai.notice_source_item DROP COLUMN processed_at, DROP COLUMN failures;

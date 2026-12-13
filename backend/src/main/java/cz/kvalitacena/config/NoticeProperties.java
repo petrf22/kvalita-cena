@@ -24,4 +24,9 @@ public class NoticeProperties {
   private int maxAgentDraftsPerDay;
   /** Nejdelší okno GET /api/agent/notices/recent. */
   private int recentMaxDays;
+  /**
+   * Kolikrát smí zpracování jedné položky ze zdroje selhat, než ji POST /items/seen přestane
+   * vracet — chybná položka nesmí agenta zatěžovat donekonečna.
+   */
+  private int maxItemFailures;
 }
