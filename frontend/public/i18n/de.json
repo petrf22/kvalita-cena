@@ -153,6 +153,7 @@
     "MODERATION_PRODUCT_RENAME_INVALID": "Nur aktive Artikel ohne Barcode können umbenannt werden",
     "MODERATION_PRODUCT_MERGE_INVALID": "Es können nur zwei gültige Waren ohne Strichcode zusammengeführt werden.",
     "MODERATION_PRODUCT_MERGE_SCOPE_MISMATCH": "Die Preise der Quellware gehören nicht zum Bereich der Zielfiliale oder Zielkette.",
+    "MODERATION_PRODUCT_MERGE_NOTICE_LOT_CONFLICT": "Die Chargen einer Warnung passen nach dem Zusammenführen nicht in eine Verknüpfung — vereinheitlichen Sie sie zuerst in der Warnung.",
     "MODERATION_PRODUCT_MERGE_UNIT_MISMATCH": "Die Preise der Quellware lassen sich nicht in die Einheit der Zielware umrechnen (Stück, kg, Liter oder Packung) — führe in umgekehrter Richtung zusammen oder gleiche zuerst die Füllmenge an.",
     "NOTICE_NOT_FOUND": "Der Hinweis existiert nicht",
     "NOTICE_TITLE_REQUIRED": "Gib den Titel des Hinweises ein",

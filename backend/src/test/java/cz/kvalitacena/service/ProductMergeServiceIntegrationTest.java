@@ -122,6 +122,44 @@ class ProductMergeServiceIntegrationTest {
   }
 
   @Test
+  void mergeOfLinksWithDifferentLotsKeepsBothLots() {
+    Store store = persistStore();
+    Product source = persistProduct(store, "Salám duplicita " + UUID.randomUUID());
+    Product target = persistProduct(store, "Salám " + UUID.randomUUID());
+    Long noticeId = jdbcTemplate.queryForObject("INSERT INTO core.product_notice (kind, sentiment, origin) "
+        + "VALUES ('RECALL', 'NEGATIVE', 'MODERATOR') RETURNING id", Long.class);
+    jdbcTemplate.update("INSERT INTO core.product_notice_link (notice_id, product_id, status, lot_text) "
+        + "VALUES (?, ?, 'CONFIRMED', 'L111')", noticeId, target.getId());
+    jdbcTemplate.update("INSERT INTO core.product_notice_link (notice_id, product_id, status, lot_text) "
+        + "VALUES (?, ?, 'CONFIRMED', 'L222')", noticeId, source.getId());
+
+    mergeService.merge(source.getId(), target.getId(), 1L);
+
+    assertThat(jdbcTemplate.queryForList(
+        "SELECT lot_text FROM core.product_notice_link WHERE notice_id = ?", String.class, noticeId))
+        .containsExactly("L111; L222");
+  }
+
+  @Test
+  void mergeRefusesLotsThatDoNotFitIntoOneLink() {
+    Store store = persistStore();
+    Product source = persistProduct(store, "Salám duplicita " + UUID.randomUUID());
+    Product target = persistProduct(store, "Salám " + UUID.randomUUID());
+    Long noticeId = jdbcTemplate.queryForObject("INSERT INTO core.product_notice (kind, sentiment, origin) "
+        + "VALUES ('RECALL', 'NEGATIVE', 'MODERATOR') RETURNING id", Long.class);
+    jdbcTemplate.update("INSERT INTO core.product_notice_link (notice_id, product_id, lot_text) VALUES (?, ?, ?)",
+        noticeId, target.getId(), "A".repeat(200));
+    jdbcTemplate.update("INSERT INTO core.product_notice_link (notice_id, product_id, lot_text) VALUES (?, ?, ?)",
+        noticeId, source.getId(), "B".repeat(200));
+
+    assertThatThrownBy(() -> mergeService.merge(source.getId(), target.getId(), 1L))
+        .isInstanceOf(ValidationException.class)
+        .extracting("code").isEqualTo(ErrorCode.MODERATION_PRODUCT_MERGE_NOTICE_LOT_CONFLICT);
+    assertThat(jdbcTemplate.queryForObject(
+        "SELECT count(*) FROM core.product_notice_link WHERE notice_id = ?", Long.class, noticeId)).isEqualTo(2L);
+  }
+
+  @Test
   void mergeRejectsObservationOutsideTargetStoreScope() {
     Store targetStore = persistStore();
     Store otherStore = persistStore();
