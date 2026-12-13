@@ -153,6 +153,7 @@
     "MODERATION_PRODUCT_RENAME_INVALID": "Zmienić nazwę można tylko aktywnym produktom bez kodu kreskowego",
     "MODERATION_PRODUCT_MERGE_INVALID": "Można połączyć tylko dwa prawidłowe produkty bez kodu kreskowego.",
     "MODERATION_PRODUCT_MERGE_SCOPE_MISMATCH": "Ceny produktu źródłowego nie należą do zakresu sklepu lub sieci produktu docelowego.",
+    "MODERATION_PRODUCT_MERGE_NOTICE_LOT_CONFLICT": "Partie przy ostrzeżeniu po połączeniu nie mieszczą się w jednym powiązaniu — najpierw ujednolicić je w ostrzeżeniu.",
     "MODERATION_PRODUCT_MERGE_UNIT_MISMATCH": "Cen produktu źródłowego nie da się przeliczyć na jednostkę produktu docelowego (sztuka, kg, litr lub opakowanie) — połącz w odwrotnym kierunku albo najpierw ujednolić gramaturę.",
     "NOTICE_NOT_FOUND": "Ostrzeżenie nie istnieje",
     "NOTICE_TITLE_REQUIRED": "Wpisz tytuł ostrzeżenia",

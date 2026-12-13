@@ -91,6 +91,7 @@ export const ErrorCode = {
   LocaleUnsupported: 'LOCALE_UNSUPPORTED',
   ModerationObservationNotFound: 'MODERATION_OBSERVATION_NOT_FOUND',
   ModerationProductMergeInvalid: 'MODERATION_PRODUCT_MERGE_INVALID',
+  ModerationProductMergeNoticeLotConflict: 'MODERATION_PRODUCT_MERGE_NOTICE_LOT_CONFLICT',
   ModerationProductMergeSame: 'MODERATION_PRODUCT_MERGE_SAME',
   ModerationProductMergeScopeMismatch: 'MODERATION_PRODUCT_MERGE_SCOPE_MISMATCH',
   ModerationProductMergeUnitMismatch: 'MODERATION_PRODUCT_MERGE_UNIT_MISMATCH',

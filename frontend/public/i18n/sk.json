@@ -153,6 +153,7 @@
     "MODERATION_PRODUCT_RENAME_INVALID": "Premenovať možno len aktívny tovar bez čiarového kódu",
     "MODERATION_PRODUCT_MERGE_INVALID": "Zlúčiť možno len dve platné položky bez čiarového kódu.",
     "MODERATION_PRODUCT_MERGE_SCOPE_MISMATCH": "Ceny zdrojového tovaru nepatria do rozsahu cieľového obchodu alebo reťazca.",
+    "MODERATION_PRODUCT_MERGE_NOTICE_LOT_CONFLICT": "Šarže pri upozornení sa po spojení nezmestia do jednej väzby — najprv ich v upozornení zjednoťte.",
     "MODERATION_PRODUCT_MERGE_UNIT_MISMATCH": "Ceny zdrojového tovaru sa nedajú previesť na jednotku cieľového tovaru (kus, kg, liter alebo balenie) — zlúč opačným smerom alebo najprv zjednoť gramáž.",
     "NOTICE_NOT_FOUND": "Upozornenie neexistuje",
     "NOTICE_TITLE_REQUIRED": "Vyplň titulok upozornenia",

@@ -280,6 +280,8 @@ export const ERROR_CODE_KEYS: Record<ErrorCode, string> = {
   [ErrorCode.ModerationProductRenameInvalid]: 'errors.MODERATION_PRODUCT_RENAME_INVALID',
   [ErrorCode.ModerationProductMergeInvalid]: 'errors.MODERATION_PRODUCT_MERGE_INVALID',
   [ErrorCode.ModerationProductMergeScopeMismatch]: 'errors.MODERATION_PRODUCT_MERGE_SCOPE_MISMATCH',
+  [ErrorCode.ModerationProductMergeNoticeLotConflict]:
+    'errors.MODERATION_PRODUCT_MERGE_NOTICE_LOT_CONFLICT',
   [ErrorCode.ModerationProductMergeUnitMismatch]: 'errors.MODERATION_PRODUCT_MERGE_UNIT_MISMATCH',
   [ErrorCode.NoticeNotFound]: 'errors.NOTICE_NOT_FOUND',
   [ErrorCode.NoticeTitleRequired]: 'errors.NOTICE_TITLE_REQUIRED',
