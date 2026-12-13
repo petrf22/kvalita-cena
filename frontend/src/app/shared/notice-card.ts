@@ -14,6 +14,7 @@ import {
   noticeSourceHref,
   noticeSourceLabel,
   noticeTone,
+  noticeToneClass,
   noticeToneIcon,
   noticeValidityText,
 } from './notice-display';
@@ -32,6 +33,7 @@ import {
   imports: [NzAlertModule, NzIconModule, TranslocoPipe],
   template: `
     <nz-alert
+      [class]="toneClass()"
       [nzType]="alertType()"
       nzShowIcon
       [nzIcon]="iconTemplate"
@@ -132,6 +134,7 @@ export class NoticeCard {
   readonly productId = input<string | null>(null);
 
   private readonly tone = computed(() => noticeTone(this.notice()));
+  protected readonly toneClass = computed(() => noticeToneClass(this.tone()));
   protected readonly alertType = computed(() => noticeAlertType(this.tone()));
   protected readonly icon = computed(() => noticeToneIcon(this.tone()));
   protected readonly high = computed(() => isHighNotice(this.notice()));

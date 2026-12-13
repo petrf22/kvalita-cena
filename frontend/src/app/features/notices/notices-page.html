@@ -93,7 +93,7 @@
             <li class="notice" [class.notice-high]="row.high">
               <div class="notice-head">
                 <app-notice-badge [badge]="row.notice" />
-                <nz-tag [nzColor]="row.tagColor">{{
+                <nz-tag [nzColor]="row.tagColor" [class]="row.tagClass">{{
                   kindKeys[row.notice.kind] | transloco
                 }}</nz-tag>
                 <span class="notice-date">{{

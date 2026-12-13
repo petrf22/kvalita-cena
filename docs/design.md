@@ -92,6 +92,12 @@ platí i pro inline `styles:` uvnitř komponent (`shared/product-thumb.ts`, `qua
 | `--kc-border-split` | `#f0f0f0` | dělicí linka, okraj karty |
 | `--kc-bg-subtle` | `#fafafa` | podklad odlišené plochy |
 | `--kc-danger` | `#ff4d4f` | chyba, destruktivní akce |
+| `--kc-warning` | `#ad4e00` | výstraha „pozor, ne chyba" — ikona, plná plocha s bílou |
+| `--kc-warning-bg` | `#fff7e6` | podklad výstražné karty |
+| `--kc-warning-border` | `#ffd591` | okraj výstražné karty |
+| `--kc-success` | `#237804` | kladná zpráva — ikona, plná plocha s bílou |
+| `--kc-success-bg` | `#f6ffed` | podklad kladné karty |
+| `--kc-success-border` | `#b7eb8f` | okraj kladné karty |
 
 Odstín textu se **vždy** zapisuje tokenem, nikdy číselně — `rgba(0, 0, 0, 0.45)` a
 `rgb(0 0 0 / 45%)` jsou dnes v repu obojí a znamenají totéž. Barva chyby je `#ff4d4f`; dnešní
@@ -107,14 +113,30 @@ z Material schématu a v tmavém režimu má vypadat stejně. Webový protějše
 protože hvězdičky vykresluje `nz-rate` a upozornění `nzType="warning"` — obojí si barvu
 řeší samo uvnitř ng-zorro.
 
-**Barvy upozornění ke zboží** (`docs/upozorneni.md`) vlastní tokeny nemají. Web bere sémantiku
-ng-zorro — `nz-alert`/`nz-tag` `error`/`warning`/`success` a u ikonky třídy
-`ant-typography-danger`/`-warning`/`-success`, kruh pod ikonkou na `--kc-bg-subtle` (18 px je
-rozměr komponenty, ne rozestup). Mobil Material schéma bez oranžové a zelené role, proto HIGH
-= `error`/`errorContainer`, ostatní negativní = `tertiary` (v appce už „pozor, ne chyba")
-a pozitivní = `primary` — jedno místo, `noticeColors()` v `ui/common/ProductNoticeViews.kt`.
-Web a mobil se tu tedy v odstínu liší (oranžová/zelená proti tertiary/primary); sjednocení by
-znamenalo zapsat sem vlastní hodnoty a přidat je do obou klientů.
+**Výstražná oranžová a kladná zelená** (`--kc-warning*`, `--kc-success*`) jsou z palety Ant
+Design, ze které vychází i ng-zorro: oranžová `orange-1/3/8/9`, zelená `green-1/3/8/9`. Plná
+barva je záměrně odstín 8, ne výchozí 6 (`#fa8c16`, `#52c41a`) — odstín 6 má na bílé kontrast
+jen ~2,3 : 1 a nesplní ani 3 : 1 pro ikonu, odstín 8 dá s bílou ~5,4 : 1 (oranžová) a ~5,7 : 1
+(zelená), takže na plné ploše unese i text tlačítka. Barvy se zatím používají jen u upozornění
+ke zboží (`docs/upozorneni.md`); jinde dál platí `nzType="warning"`/`"success"` z ng-zorro.
+
+| Role | Mobil světlý | Mobil tmavý |
+|---|---|---|
+| `warning` / `onWarning` | `#AD4E00` / bílá | `#E89A3C` / černá |
+| `warningContainer` / `onWarningContainer` | `#FFF7E6` / `#873800` | `#442A11` / `#F8CF8D` |
+| `success` / `onSuccess` | `#237804` / bílá | `#6ABE39` / černá |
+| `successContainer` / `onSuccessContainer` | `#F6FFED` / `#135200` | `#1D3712` / `#B2E58B` |
+
+Tmavé hodnoty jsou z tmavé palety Ant Design (odstíny 2, 7 a 9). Na mobilu je Material schéma
+nezná, takže žijí v `StatusColors` (`ui/theme/StatusColors.kt`), které `KvalitaACenaTheme`
+podává přes `LocalStatusColors` podle režimu — obrazovka je bere odtud, nikdy jako vlastní
+`Color(…)`. Jediné použití je `noticeColors()` v `ui/common/ProductNoticeViews.kt`: stažení
+z prodeje (HIGH) = `error`/`errorContainer` (jediný tón „stop"), ostatní negativní = `warning`,
+pozitivní = `success`. Na webu nesou stejné hodnoty `nz-alert` a `nz-tag` upozornění —
+předvolba `warning`/`success` plus třída `kc-tone-warning`/`kc-tone-positive` ze `styles.css`
+(`noticeToneClass()` v `shared/notice-display.ts`), která podklad, okraj a ikonu přebije
+tokeny — i ikonka u fotky (barva ikony tokenem, kruh pod ní na `--kc-bg-subtle`, 18 px je rozměr
+komponenty, ne rozestup).
 
 Druhá vědomá výjimka je **kresba přes náhled kamery** (vodítko a animace před snímáním účtenky,
 `ui/receipt/capture/CaptureGuide.kt`): bílá s poloprůhledným černým stínem. Podklad tu není
