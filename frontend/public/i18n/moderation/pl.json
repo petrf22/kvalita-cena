@@ -136,6 +136,7 @@
       "chainAny": "Wszystkie sieci",
       "chainPick": "Wybierz sieć",
       "chainRequired": "Powiązanie bez produktu musi mieć wybraną sieć.",
+      "lotTooLong": "Partia może mieć najwyżej {{max}} znaków — skróć ją lub podziel na kilka powiązań.",
       "lotLabel": "Partia / data minimalnej trwałości",
       "lotPlaceholder": "Dokładnie jak w źródle; puste = cały produkt",
       "duplicate": "Ten sam produkt z tą samą siecią jest powiązany dwa razy.",

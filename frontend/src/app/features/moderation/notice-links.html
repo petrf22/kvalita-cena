@@ -99,6 +99,11 @@
               />
             </div>
           </div>
+          @if (link.lotText.trim().length > lotMax) {
+            <p class="field-error">
+              {{ t('moderation.notices.link.lotTooLong', { max: lotMax }) }}
+            </p>
+          }
           @if (linkIssues().incomplete.has(link.key)) {
             <p class="field-error">{{ t('moderation.notices.link.chainRequired') }}</p>
           }
