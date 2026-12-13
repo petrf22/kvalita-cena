@@ -122,6 +122,8 @@ class DraftPayloadTest(unittest.TestCase):
 class FakeApi:
     def __init__(self):
         self.drafts, self.triaged, self.seen_calls = [], [], 0
+        self.processed_urls, self.failed_urls = [], []
+        self.draft_error = None
 
     def seen(self, items):
         self.seen_calls += 1
@@ -130,6 +132,12 @@ class FakeApi:
     def triage(self, url, content_hash, result):
         self.triaged.append(url)
 
+    def processed(self, url, content_hash):
+        self.processed_urls.append(url)
+
+    def failed(self, url, content_hash):
+        self.failed_urls.append(url)
+
     def candidates(self, ean=None, query=None, limit=8):
         return {"products": [{"id": 10, "name": "Kakao Xyz", "brand": "Xyz"}], "chains": [{"id": 3, "name": "Lidl"}]}
 
@@ -137,6 +145,8 @@ class FakeApi:
         return []
 
     def draft(self, payload):
+        if self.draft_error:
+            raise self.draft_error
         self.drafts.append(payload)
         return {"id": len(self.drafts), "links": len(payload["links"]), "droppedLinks": 0}
 
@@ -175,12 +185,30 @@ class RunTest(unittest.TestCase):
         self.assertEqual(stats["drafts"], 1)
         self.assertEqual(api.drafts[0]["links"][0]["productId"], 10)
         self.assertEqual(api.triaged, ["https://tn.example/clanek/1-retezec-stahuje-kakao"])
+        # Návrh položku uzavírá na serveru sám, irelevantní uzavírá agent.
+        self.assertNotIn("https://tn.example/clanek/1-retezec-stahuje-kakao", api.processed_urls)
+        self.assertEqual(len(api.processed_urls), len(api.triaged) - 1)
+
+    def test_daily_cap_leaves_item_open_for_next_run(self):
+        api = FakeApi()
+        api.draft_error = agent.ApiError(429, "strop")
+        stats = agent.run(api, FakeLlm(["1-retezec"]), [SOURCE_TN], fetcher=self.fetcher)
+        self.assertEqual(stats["errors"], 1)
+        self.assertEqual((api.processed_urls, api.failed_urls), ([], []))
+
+    def test_failed_item_is_reported(self):
+        api = FakeApi()
+        api.draft_error = agent.ApiError(500, "chyba")
+        agent.run(api, FakeLlm(["1-retezec"]), [SOURCE_TN], fetcher=self.fetcher)
+        self.assertEqual(api.failed_urls, ["https://tn.example/clanek/1-retezec-stahuje-kakao"])
+        self.assertNotIn("https://tn.example/clanek/1-retezec-stahuje-kakao", api.processed_urls)
 
     def test_duplicate_is_not_posted(self):
         api = FakeApi()
         stats = agent.run(api, FakeLlm(["1-retezec"], duplicate=True), [SOURCE_TN], fetcher=self.fetcher)
         self.assertEqual(stats["duplicates"], 1)
         self.assertEqual(api.drafts, [])
+        self.assertIn("https://tn.example/clanek/1-retezec-stahuje-kakao", api.processed_urls)
 
     def test_dry_run_writes_nothing(self):
         api = FakeApi()
