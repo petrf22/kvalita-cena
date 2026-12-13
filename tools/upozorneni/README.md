@@ -54,7 +54,7 @@ export ANTHROPIC_API_KEY=...                                          # nebo `an
 
 `--dry-run` na server nic nezapisuje: ani „viděno", ani třídění, ani návrhy. Kandidáty
 z katalogu ale čte, takže backend musí běžet. `--url` zpracuje jeden článek, i když ho server
-už viděl. Hodí se k ladění promptu a k opakování položky, která v běhu selhala víckrát, než
+už viděl; vyžaduje `--source`, jinak by návrh nesl cizí zdroj. Hodí se k ladění promptu a k opakování položky, která v běhu selhala víckrát, než
 server dovolí (`app.notice.max-item-failures`) — taková už se sama nevrátí. Najdeš ji v logu
 běhu.
 

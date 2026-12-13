@@ -174,6 +174,7 @@ class FakeLlm:
         self.relevant_urls = relevant_urls
         self.duplicate = duplicate
         self.draft_calls = 0
+        self.recent_seen = []
 
     def triage(self, article):
         relevant = any(url in article for url in self.relevant_urls)
@@ -184,6 +185,7 @@ class FakeLlm:
 
     def draft(self, article, triage, candidates, recent, today):
         self.draft_calls += 1
+        self.recent_seen.append(list(recent))
         return {"skip": False, "skip_reason": None, "duplicate_of": 5 if self.duplicate else None,
                 "kind": "RECALL", "severity": "HIGH", "title": "Stažení kakaa", "body": "Text",
                 "valid_until": None, "unmatched": [], "moderator_note": "",
@@ -227,6 +229,26 @@ class RunTest(unittest.TestCase):
         self.assertEqual(stats["duplicates"], 1)
         self.assertEqual(api.drafts, [])
         self.assertIn("https://tn.example/clanek/1-retezec-stahuje-kakao", api.processed_urls)
+
+    def test_draft_from_this_run_is_visible_for_deduplication(self):
+        api = FakeApi()
+        llm = FakeLlm(["id=202456", "id=202455"])
+        agent.run(api, llm, [SOURCE_PRANYR], fetcher=lambda url: (DATA / "pranyr.xml").read_bytes())
+        self.assertEqual(len(llm.recent_seen), 2)
+        self.assertEqual(llm.recent_seen[0], [])
+        [previous] = llm.recent_seen[1]
+        self.assertEqual((previous["id"], previous["status"], previous["productIds"]), (1, "DRAFT", [10]))
+        self.assertEqual(previous["sourceUrl"], api.drafts[0]["sourceUrl"])
+
+    def test_single_url_needs_exactly_one_source(self):
+        with self.assertRaises(ValueError):
+            agent.run(FakeApi(), FakeLlm([]), [SOURCE_PRANYR, SOURCE_TN], only_url="https://tn.example/x",
+                      fetcher=self.fetcher)
+
+    def test_url_without_source_is_rejected(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
+            agent.main(["--url", "https://tn.example/x"])
+        self.assertEqual(raised.exception.code, 2)
 
     def test_dry_run_writes_nothing(self):
         api = FakeApi()
