@@ -1,0 +1,55 @@
+package cz.kvalitacena.db.repo;
+
+import cz.kvalitacena.db.entity.NoticeOrigin;
+import cz.kvalitacena.db.entity.NoticeStatus;
+import cz.kvalitacena.db.entity.ProductNotice;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.Collection;
+import java.util.List;
+
+public interface ProductNoticeRepository extends JpaRepository<ProductNotice, Long> {
+
+  /** Veřejné = zveřejněné a v době platnosti (docs/upozorneni.md). */
+  String ACTIVE = "n.status = cz.kvalitacena.db.entity.NoticeStatus.PUBLISHED AND n.validFrom <= :today "
+      + "AND (n.validUntil IS NULL OR n.validUntil >= :today)";
+
+  /** Aktivní upozornění s potvrzenou vazbou na některé ze zboží — Product.notices/noticeBadge dávkově. */
+  @Query("SELECT DISTINCT n FROM ProductNotice n, ProductNoticeLink l WHERE l.noticeId = n.id "
+      + "AND l.status = cz.kvalitacena.db.entity.NoticeLinkStatus.CONFIRMED AND l.productId IN :productIds AND "
+      + ACTIVE)
+  List<ProductNotice> findActiveForProducts(@Param("productIds") Collection<Long> productIds,
+      @Param("today") LocalDate today);
+
+  /** Veřejné v nativním SQL — stejná podmínka jako {@link #ACTIVE}. */
+  String ACTIVE_SQL = "n.status = 'PUBLISHED' AND n.valid_from <= :today "
+      + "AND (n.valid_until IS NULL OR n.valid_until >= :today) "
+      + "AND (CAST(:kind AS VARCHAR) IS NULL OR n.kind = :kind) "
+      + "AND (CAST(:sentiment AS VARCHAR) IS NULL OR n.sentiment = :sentiment)";
+
+  /** Veřejný seznam s volitelným filtrem druhu a sentimentu, nejnovější první. */
+  @Query(value = "SELECT n.* FROM core.product_notice n WHERE " + ACTIVE_SQL
+      + " ORDER BY n.published_at DESC, n.id DESC LIMIT :limit OFFSET :offset", nativeQuery = true)
+  List<ProductNotice> findActivePage(@Param("kind") String kind, @Param("sentiment") String sentiment,
+      @Param("today") LocalDate today, @Param("limit") int limit, @Param("offset") int offset);
+
+  @Query(value = "SELECT COUNT(*) FROM core.product_notice n WHERE " + ACTIVE_SQL, nativeQuery = true)
+  long countActive(@Param("kind") String kind, @Param("sentiment") String sentiment,
+      @Param("today") LocalDate today);
+
+  /** Fronta moderátora podle stavu, naposledy upravené první. */
+  @Query(value = "SELECT * FROM core.product_notice WHERE status = :status "
+      + "ORDER BY updated_at DESC, id DESC LIMIT :limit OFFSET :offset", nativeQuery = true)
+  List<ProductNotice> findByStatusPage(@Param("status") String status, @Param("limit") int limit,
+      @Param("offset") int offset);
+
+  long countByStatus(NoticeStatus status);
+
+  List<ProductNotice> findByCreatedAtAfterOrderByCreatedAtDesc(OffsetDateTime since);
+
+  long countByOriginAndCreatedAtAfter(NoticeOrigin origin, OffsetDateTime since);
+}

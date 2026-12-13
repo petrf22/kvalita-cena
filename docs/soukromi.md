@@ -122,6 +122,13 @@ provozovatele appky (lokální PC), takže fotky ani texty uživatelů neopoušt
 třetí straně. Verdikt je navíc vždy jen poradní, nikdy sám nerozhoduje — viz `docs/ai.md`, „AI nikdy
 nerozhoduje".
 
+**Výjimka: agent upozornění ke zboží volá hostované Claude API** (`docs/upozorneni.md`,
+`docs/ai.md`, „Upozornění ke zboží"). Je to slučitelné s pravidlem výš jen proto, že do API
+jdou výhradně veřejné články a veřejný katalog (názvy, značky, EAN kandidátů) — nic od
+uživatelů: žádné ceny, účtenky, fotky, texty ani nic z `auth.*`. Upozornění se navíc týká zboží
+a řetězců, nikdy uživatelů, a uživateli se ukazuje jen tam, kam se sám podívá (žádné push
+notifikace podle toho, co koupil).
+
 ## Retence vazby observace → uživatel: 180 dní
 
 | Fáze | Doba | Co je uloženo |

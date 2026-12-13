@@ -711,8 +711,26 @@ zboží na katalogovou položku"; soukromí: `docs/soukromi.md`, „Účtenky"; 
   s řádkem. Předvyplnění skládá `NewProductDefaultsService` a návrh modelu má v něm nejnižší
   přednost (`docs/ai.md`, „Návrh kategorie a jednotky").
 - **`auth.api_token`** — strojové tokeny (scope `RECEIPT_WORKER` pro worker, `LABEL_CURATOR`
-  pro kurátorství označení; token dostane jen roli svého scope), v DB jen SHA-256, prefix
-  `kcw_`. Stroj nemá `app_user`.
+  pro kurátorství označení, `NOTICE_AGENT` pro agenta upozornění; token dostane jen roli svého
+  scope), v DB jen SHA-256, prefix `kcw_`. Stroj nemá `app_user`.
+
+## Upozornění ke zboží
+
+Zdroj pravdy `docs/upozorneni.md`. Proč tabulky vypadají takhle:
+
+- **`core.product_notice` je v `core`**, i když návrhy zakládá model: zveřejněný text je
+  vlastní (moderátor ho schválil vlastními slovy s odkazem na zdroj), ne kopie článku. Návrh
+  (`DRAFT`) i zamítnutý (`REJECTED`) leží v téže tabulce, aby agent viděl, co už navrhl; čistý
+  export je může vynechat podle `status`. Syrové položky ze zdrojů a výsledek třídění modelem
+  jsou strojový výstup → `ai.notice_source_item`, mimo čistý export.
+- **Vazba je samostatná tabulka** (`core.product_notice_link`), ne pole na upozornění: jedno
+  stažení se týká víc zboží s různými šaržemi a může platit jen pro prodejny jednoho řetězce.
+  Vazba jen s `chain_id` je problém řetězce bez konkrétního zboží.
+- **Šarže je text** (`lot_text`) — formáty zdrojů se liší a porovnání se šarží na obalu dělá
+  stejně člověk.
+- **`sentiment` je uložený**, i když ho určuje `kind` — kvůli filtru veřejného seznamu.
+- **Platnost je datum** (`valid_from`/`valid_until`), ne okamžik — počítá se v časové zóně
+  `Europe/Prague`.
 
 ## Co ještě není implementováno
 

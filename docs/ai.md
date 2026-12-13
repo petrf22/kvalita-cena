@@ -369,6 +369,31 @@ počítá z provozních dat, kolik řádků trefil stroj a kolik musel dohledat 
 k tomu worker zapisuje do `ai.receipt_job.extraction.models`. Postup:
 `tools/uctenky/README.md`, „Regresní sada" a „Měření kvality".
 
+## Upozornění ke zboží
+
+Agent, který jednou denně projde zprávy a úřední zdroje o potravinách a připraví **návrh**
+upozornění ke zboží (stažení z prodeje, nález úřadu, výsledek testu, ocenění) — zdroj pravdy
+pro funkci je `docs/upozorneni.md`. Zásady z tohoto dokumentu platí beze změny: agent zakládá
+jen návrh, zveřejňuje a vazbu na zboží potvrzuje moderátor.
+
+**Vědomá výjimka z „Proč lokálně":** agent běží na VPS a volá **hostované Claude API**. VPS
+(2 vCPU / 4 GB RAM) lokální model rozumné kvality neuveze a domácí PC by znamenalo upozornění
+jen tehdy, když je zapnuté — u stažení potraviny z prodeje je zpoždění horší než u účtenky.
+Výjimka je přípustná jen proto, že do API nejde **žádný uživatelský obsah**: vstupem jsou
+veřejné články a veřejný katalog (`docs/soukromi.md`). Kdyby se úloha měla rozšířit o cokoli od
+uživatelů, výjimka neplatí.
+
+Volba modelu (prosinec 2026, ceny za 1M tokenů vstup/výstup):
+
+| Krok | Model | Proč |
+|---|---|---|
+| Třídění článku (relevantní? druh, zboží, šarže) | `claude-haiku-5-5` ($0,10/$0,50), effort `low` | velký objem, jednoduchá extrakce |
+| Návrh textu a vazeb na kandidáty z katalogu | `claude-sonnet-5-5` ($2/$10), effort `medium` | jen u relevantních, kvalita češtiny a opatrnost u vazeb |
+
+Odhad: ~60 článků denně a ~3 návrhy denně ≈ 3 USD měsíčně. Výstup je vždy strukturovaný JSON
+podle schématu, článek je v promptu oddělený jako nedůvěryhodná data a model nemá žádné nástroje.
+Server výstup validuje znovu a zboží, které agentovi nevrátil katalog, zahodí.
+
 ## Konfigurace (až přijde čas)
 
 Prefix `app.ai.*`, přes `@ConfigurationProperties` stejným vzorem jako `ModerationProperties`/

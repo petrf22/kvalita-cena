@@ -1,0 +1,277 @@
+package cz.kvalitacena.service;
+
+import cz.kvalitacena.controller.NoticeGraphQlController;
+import cz.kvalitacena.db.entity.AppUser;
+import cz.kvalitacena.db.entity.AppUserStatus;
+import cz.kvalitacena.db.entity.Category;
+import cz.kvalitacena.db.entity.ChainType;
+import cz.kvalitacena.db.entity.NoticeKind;
+import cz.kvalitacena.db.entity.NoticeLinkStatus;
+import cz.kvalitacena.db.entity.NoticeSentiment;
+import cz.kvalitacena.db.entity.NoticeSeverity;
+import cz.kvalitacena.db.entity.NoticeStatus;
+import cz.kvalitacena.db.entity.Product;
+import cz.kvalitacena.db.entity.ProductScope;
+import cz.kvalitacena.db.entity.ProductStatus;
+import cz.kvalitacena.db.entity.ReceiptLine;
+import cz.kvalitacena.db.entity.RetailChain;
+import cz.kvalitacena.db.entity.Store;
+import cz.kvalitacena.db.entity.StoreStatus;
+import cz.kvalitacena.db.entity.UnitBase;
+import cz.kvalitacena.db.repo.AppUserRepository;
+import cz.kvalitacena.db.repo.CategoryRepository;
+import cz.kvalitacena.db.repo.ProductRepository;
+import cz.kvalitacena.db.repo.ReceiptLineRepository;
+import cz.kvalitacena.db.repo.RetailChainRepository;
+import cz.kvalitacena.db.repo.StoreRepository;
+import cz.kvalitacena.exception.ErrorCode;
+import cz.kvalitacena.exception.ValidationException;
+import cz.kvalitacena.service.NoticeAgentService.DraftLink;
+import cz.kvalitacena.service.NoticeAgentService.DraftRequest;
+import cz.kvalitacena.service.NoticeAgentService.SeenRequest;
+import cz.kvalitacena.service.NoticeAgentService.SourceItem;
+import cz.kvalitacena.service.ProductNoticeService.LinkInput;
+import cz.kvalitacena.service.ProductNoticeService.NoticeInput;
+import cz.kvalitacena.service.ProductNoticeService.NoticeView;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** Upozornění ke zboží (docs/upozorneni.md) — reálný PostgreSQL kvůli CHECK omezením a platnosti. */
+@Testcontainers
+@SpringBootTest
+class ProductNoticeIntegrationTest {
+
+  @Container
+  static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17");
+
+  @DynamicPropertySource
+  static void registerProperties(DynamicPropertyRegistry registry) {
+    registry.add("spring.datasource.url", postgres::getJdbcUrl);
+    registry.add("spring.datasource.username", postgres::getUsername);
+    registry.add("spring.datasource.password", postgres::getPassword);
+    registry.add("spring.docker.compose.enabled", () -> false);
+  }
+
+  @Autowired
+  private ProductNoticeService noticeService;
+  @Autowired
+  private NoticeAgentService agentService;
+  @Autowired
+  private NoticeGraphQlController noticeController;
+  @Autowired
+  private ProductRepository productRepository;
+  @Autowired
+  private CategoryRepository categoryRepository;
+  @Autowired
+  private StoreRepository storeRepository;
+  @Autowired
+  private RetailChainRepository chainRepository;
+  @Autowired
+  private ReceiptLineRepository receiptLineRepository;
+  @Autowired
+  private AppUserRepository appUserRepository;
+  @Autowired
+  private JdbcTemplate jdbcTemplate;
+
+  @Test
+  void draftIsNotPublicUntilPublishedAndSuggestedLinksAreDropped() {
+    Product confirmed = persistProduct("Kakao " + UUID.randomUUID());
+    Product suggested = persistProduct("Kakao jiné " + UUID.randomUUID());
+    NoticeView draft = noticeService.save(input(null, NoticeKind.RECALL, NoticeSeverity.HIGH, List.of(
+        new LinkInput(confirmed.getId(), null, "šarže L123", true),
+        new LinkInput(suggested.getId(), null, null, false))));
+
+    assertThat(draft.status()).isEqualTo(NoticeStatus.DRAFT);
+    assertThat(draft.sentiment()).isEqualTo(NoticeSentiment.NEGATIVE);
+    assertThat(noticeService.activeForProducts(List.of(confirmed.getId()))).isEmpty();
+
+    noticeService.publish(draft.id(), null);
+
+    assertThat(noticeService.activeForProducts(List.of(confirmed.getId(), suggested.getId())))
+        .containsOnlyKeys(confirmed.getId());
+    NoticeView published = noticeService.moderationDetail(draft.id());
+    assertThat(published.links()).extracting(ProductNoticeService.LinkView::status)
+        .containsExactly(NoticeLinkStatus.CONFIRMED);
+    assertThat(published.links().getFirst().lotText()).isEqualTo("šarže L123");
+    assertThat(ProductNoticeService.badgeOf(noticeService.activeForProducts(List.of(confirmed.getId()))
+        .get(confirmed.getId()))).isEqualTo(new ProductNoticeService.NoticeBadge(NoticeSentiment.NEGATIVE,
+        NoticeSeverity.HIGH));
+  }
+
+  @Test
+  void publishRequiresConfirmedLinkAndSource() {
+    Product product = persistProduct("Bez potvrzení " + UUID.randomUUID());
+    NoticeView draft = noticeService.save(input(null, NoticeKind.TEST_POSITIVE, NoticeSeverity.INFO,
+        List.of(new LinkInput(product.getId(), null, null, false))));
+
+    assertThatThrownBy(() -> noticeService.publish(draft.id(), null))
+        .isInstanceOf(ValidationException.class)
+        .extracting("code").isEqualTo(ErrorCode.NOTICE_LINK_REQUIRED);
+
+    NoticeInput noSource = new NoticeInput(draft.id(), NoticeKind.TEST_POSITIVE, NoticeSeverity.INFO, "Vítěz",
+        "Vyhrál test.", null, null, null, null, null, null,
+        List.of(new LinkInput(product.getId(), null, null, true)));
+    noticeService.save(noSource);
+    assertThatThrownBy(() -> noticeService.publish(draft.id(), null))
+        .isInstanceOf(ValidationException.class)
+        .extracting("code").isEqualTo(ErrorCode.NOTICE_SOURCE_REQUIRED);
+  }
+
+  @Test
+  void highSeverityOnlyForRecall() {
+    Product product = persistProduct("Ocenění " + UUID.randomUUID());
+    assertThatThrownBy(() -> noticeService.save(input(null, NoticeKind.AWARD, NoticeSeverity.HIGH,
+        List.of(new LinkInput(product.getId(), null, null, true)))))
+        .isInstanceOf(ValidationException.class)
+        .extracting("code").isEqualTo(ErrorCode.NOTICE_SEVERITY_INVALID);
+  }
+
+  @Test
+  void expiredAndWithdrawnNoticesAreNotPublic() {
+    Product product = persistProduct("Prošlé " + UUID.randomUUID());
+    LocalDate today = LocalDate.now(ProductNoticeService.ZONE);
+    NoticeView expired = noticeService.save(new NoticeInput(null, NoticeKind.TEST_NEGATIVE, NoticeSeverity.INFO,
+        "Propadlo", "Propadlo v testu.", "https://example.org/test", "Test", null, today.minusDays(30),
+        today.minusDays(1), null, List.of(new LinkInput(product.getId(), null, null, true))));
+    noticeService.publish(expired.id(), null);
+    NoticeView withdrawn = noticeService.save(input(null, NoticeKind.RECALL, NoticeSeverity.HIGH,
+        List.of(new LinkInput(product.getId(), null, null, true))));
+    noticeService.publish(withdrawn.id(), null);
+    assertThat(noticeService.activeForProducts(List.of(product.getId())).get(product.getId())).hasSize(1);
+
+    assertThatThrownBy(() -> noticeService.withdraw(withdrawn.id(), " "))
+        .isInstanceOf(ValidationException.class)
+        .extracting("code").isEqualTo(ErrorCode.NOTICE_WITHDRAW_REASON_REQUIRED);
+    noticeService.withdraw(withdrawn.id(), "Chybná vazba");
+
+    assertThat(noticeService.activeForProducts(List.of(product.getId()))).isEmpty();
+  }
+
+  @Test
+  void agentCreatesDraftWithSuggestedLinksAndDropsUnknownProducts() {
+    Product product = persistProduct("Agent " + UUID.randomUUID());
+    String url = "https://example.org/stazeni-" + UUID.randomUUID();
+    SourceItem item = new SourceItem("TEST", url, "hash1", "Stažení");
+
+    assertThat(agentService.seen(new SeenRequest(List.of(item))).fresh()).hasSize(1);
+    assertThat(agentService.seen(new SeenRequest(List.of(item))).fresh()).isEmpty();
+
+    NoticeAgentService.DraftResponse response = agentService.createDraft(new DraftRequest(NoticeKind.AWARD,
+        NoticeSeverity.HIGH, "Ocenění", "Text", url, "Zdroj", null, null, "ověřit gramáž", List.of(item),
+        List.of(new DraftLink(product.getId(), null, null, 0.9, "shoda názvu"),
+            new DraftLink(Long.MAX_VALUE, null, null, 0.99, "neexistuje"))));
+
+    assertThat(response.links()).isEqualTo(1);
+    assertThat(response.droppedLinks()).isEqualTo(1);
+    NoticeView draft = noticeService.moderationDetail(response.id());
+    assertThat(draft.status()).isEqualTo(NoticeStatus.DRAFT);
+    // Vysoká závažnost u ocenění se agentovi tiše sníží, místo aby návrh propadl.
+    assertThat(draft.severity()).isEqualTo(NoticeSeverity.INFO);
+    assertThat(draft.validUntil()).isNotNull();
+    assertThat(draft.links()).singleElement().satisfies(l -> {
+      assertThat(l.status()).isEqualTo(NoticeLinkStatus.SUGGESTED);
+      assertThat(l.confidence()).isEqualByComparingTo("0.90");
+    });
+    assertThat(jdbcTemplate.queryForObject("SELECT notice_id FROM ai.notice_source_item WHERE url = ?",
+        Long.class, url)).isEqualTo(response.id());
+    assertThat(agentService.recent(7)).anySatisfy(r -> assertThat(r.id()).isEqualTo(response.id()));
+  }
+
+  @Test
+  void agentCandidatesMatchEanExactly() {
+    Product product = persistProduct("EAN zboží " + UUID.randomUUID());
+    String ean = "859" + String.valueOf(System.nanoTime()).substring(0, 10);
+    jdbcTemplate.update("INSERT INTO core.product_code (product_id, code, code_type, is_primary) "
+        + "VALUES (?, ?, 'GTIN', true)", product.getId(), GtinNormalization.toGtin14(ean));
+
+    NoticeAgentService.CandidatesResponse response = agentService.candidates(ean, null, 5);
+
+    assertThat(response.products()).singleElement().satisfies(c -> {
+      assertThat(c.id()).isEqualTo(product.getId());
+      assertThat(c.matchedBy()).isEqualTo("EAN");
+    });
+  }
+
+  @Test
+  void receiptLineShowsOnlyNoticesForItsChainAndPurchaseDate() {
+    RetailChain chain = persistChain();
+    RetailChain otherChain = persistChain();
+    Store store = storeRepository.saveAndFlush(Store.builder().name("Obchod " + UUID.randomUUID()).city("Praha")
+        .country("CZ").status(StoreStatus.ACTIVE).chain(chain).build());
+    Product product = persistProduct("Účtenka " + UUID.randomUUID());
+    NoticeView ownChain = noticeService.save(input(null, NoticeKind.RECALL, NoticeSeverity.HIGH,
+        List.of(new LinkInput(product.getId(), chain.getId(), null, true))));
+    noticeService.publish(ownChain.id(), null);
+    NoticeView foreignChain = noticeService.save(input(null, NoticeKind.RECALL, NoticeSeverity.HIGH,
+        List.of(new LinkInput(product.getId(), otherChain.getId(), null, true))));
+    noticeService.publish(foreignChain.id(), null);
+
+    ReceiptLine recent = persistReceiptLine(store, product, OffsetDateTime.now().minusDays(3));
+    ReceiptLine old = persistReceiptLine(store, product, OffsetDateTime.now().minusDays(120));
+
+    var result = noticeController.receiptLineNotices(List.of(recent, old));
+
+    assertThat(result.get(recent)).extracting(NoticeView::id).containsExactly(ownChain.id());
+    assertThat(result.get(old)).isEmpty();
+  }
+
+  private static NoticeInput input(Long id, NoticeKind kind, NoticeSeverity severity, List<LinkInput> links) {
+    return new NoticeInput(id, kind, severity, "Titulek", "Text upozornění.", "https://example.org/zprava",
+        "Zdroj", LocalDate.now(), null, null, null, links);
+  }
+
+  private ReceiptLine persistReceiptLine(Store store, Product product, OffsetDateTime purchasedAt) {
+    String unique = UUID.randomUUID().toString();
+    Long owner = appUserRepository.saveAndFlush(AppUser.builder()
+        .publicUid(UUID.randomUUID()).emailHash(unique.getBytes()).emailEnc(unique.getBytes())
+        .publicHandle(unique.substring(0, 30)).handleAdjective("blue").handleNoun("stork")
+        .handleNumber((short) 1).status(AppUserStatus.ACTIVE).build()).getId();
+    Long receiptId = jdbcTemplate.queryForObject("""
+        INSERT INTO core.receipt (owner_user_id, consent_version, store_id, store_confirmed_at, purchased_at)
+        VALUES (?, 1, ?, CURRENT_TIMESTAMP, ?) RETURNING id
+        """, Long.class, owner, store.getId(), purchasedAt);
+    Long lineId = jdbcTemplate.queryForObject("""
+        INSERT INTO core.receipt_line (receipt_id, line_no, label_raw, product_id, status)
+        VALUES (?, 1, 'KAKAO', ?, 'MATCHED') RETURNING id
+        """, Long.class, receiptId, product.getId());
+    return receiptLineRepository.findById(lineId).orElseThrow();
+  }
+
+  private RetailChain persistChain() {
+    String suffix = UUID.randomUUID().toString();
+    return chainRepository.saveAndFlush(RetailChain.builder().name("Řetězec " + suffix).slug("r-" + suffix)
+        .chainType(ChainType.CHAIN).build());
+  }
+
+  private Product persistProduct(String name) {
+    Category category = categoryRepository.saveAndFlush(Category.builder()
+        .name("Upozornění kategorie " + UUID.randomUUID())
+        .slug("notice-" + UUID.randomUUID())
+        .path("notice-" + UUID.randomUUID())
+        .build());
+    return productRepository.saveAndFlush(Product.builder()
+        .name(name)
+        .category(category)
+        .unitBase(UnitBase.COUNT)
+        .netContentBase(BigDecimal.ONE)
+        .catalogScope(ProductScope.GLOBAL)
+        .status(ProductStatus.ACTIVE)
+        .build());
+  }
+}

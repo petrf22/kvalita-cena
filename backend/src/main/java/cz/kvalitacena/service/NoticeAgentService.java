@@ -1,0 +1,304 @@
+package cz.kvalitacena.service;
+
+import cz.kvalitacena.config.NoticeProperties;
+import cz.kvalitacena.db.entity.CodeType;
+import cz.kvalitacena.db.entity.NoticeKind;
+import cz.kvalitacena.db.entity.NoticeLinkStatus;
+import cz.kvalitacena.db.entity.NoticeOrigin;
+import cz.kvalitacena.db.entity.NoticeSeverity;
+import cz.kvalitacena.db.entity.NoticeStatus;
+import cz.kvalitacena.db.entity.Product;
+import cz.kvalitacena.db.entity.ProductNotice;
+import cz.kvalitacena.db.entity.ProductNoticeLink;
+import cz.kvalitacena.db.repo.ProductCodeRepository;
+import cz.kvalitacena.db.repo.ProductNoticeLinkRepository;
+import cz.kvalitacena.db.repo.ProductNoticeRepository;
+import cz.kvalitacena.db.repo.ProductRepository;
+import cz.kvalitacena.db.repo.RetailChainRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+import static cz.kvalitacena.service.ProductNoticeService.blankToNull;
+import static cz.kvalitacena.service.ProductNoticeService.trimToEmpty;
+import static cz.kvalitacena.service.ProductNoticeService.truncate;
+
+/**
+ * Strojové API agenta upozornění (tools/upozorneni/, docs/upozorneni.md, „Strojové API pro
+ * agenta"). Agent smí jen číst veřejný katalog a zakládat NÁVRHY — upozornění s vazbami
+ * {@code SUGGESTED}. Zveřejnit nesmí nic (docs/ai.md, „AI nikdy nerozhoduje").
+ *
+ * <p>Chyby jsou prostý text pro nástroj provozovatele (vzor {@code CuratorLabelController}),
+ * ne lokalizovaný kód pro klienta appky.
+ */
+@Service
+@RequiredArgsConstructor
+public class NoticeAgentService {
+
+  private static final int MAX_SEEN_BATCH = 500;
+  private static final int MAX_CANDIDATES = 20;
+  private static final int MAX_LINKS = 30;
+
+  private final ProductNoticeRepository noticeRepository;
+  private final ProductNoticeLinkRepository linkRepository;
+  private final ProductNoticeService noticeService;
+  private final ProductRepository productRepository;
+  private final ProductCodeRepository productCodeRepository;
+  private final RetailChainRepository chainRepository;
+  private final LabelCurationService labelCurationService;
+  private final ProductOverlayService productOverlayService;
+  private final NamedParameterJdbcTemplate jdbc;
+  private final NoticeProperties properties;
+
+  public record SourceItem(String source, String url, String contentHash, String title) {
+  }
+
+  public record SeenRequest(List<SourceItem> items) {
+  }
+
+  public record SeenResponse(List<SourceItem> fresh) {
+  }
+
+  public record TriageRequest(String url, String contentHash, String resultJson) {
+  }
+
+  public record Candidate(Long id, String name, String brand, String gtin, BigDecimal netContentValue,
+      String netContentUom, String matchedBy, double score) {
+  }
+
+  public record ChainRef(Long id, String name) {
+  }
+
+  public record CandidatesResponse(List<Candidate> products, List<ChainRef> chains) {
+  }
+
+  public record RecentNotice(Long id, NoticeKind kind, NoticeStatus status, String title, String sourceUrl,
+      OffsetDateTime createdAt, List<Long> productIds, List<Long> chainIds) {
+  }
+
+  public record DraftLink(Long productId, Long chainId, String lotText, Double confidence, String reason) {
+  }
+
+  public record DraftRequest(NoticeKind kind, NoticeSeverity severity, String title, String body, String sourceUrl,
+      String sourceName, LocalDate sourcePublishedAt, LocalDate validUntil, String moderatorNote,
+      List<SourceItem> items, List<DraftLink> links) {
+  }
+
+  public record DraftResponse(Long id, int links, int droppedLinks) {
+  }
+
+  /** Ze seznamu vrátí jen dosud neviděné položky a rovnou je zapíše — agent je bezstavový. */
+  @Transactional
+  public SeenResponse seen(SeenRequest request) {
+    List<SourceItem> items = request == null || request.items() == null ? List.of() : request.items();
+    if (items.size() > MAX_SEEN_BATCH) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nejvýš " + MAX_SEEN_BATCH + " položek naráz");
+    }
+    List<SourceItem> fresh = new ArrayList<>();
+    for (SourceItem item : items) {
+      if (blankToNull(item.url()) == null || blankToNull(item.contentHash()) == null
+          || blankToNull(item.source()) == null) {
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Položka potřebuje source, url a contentHash");
+      }
+      int inserted = jdbc.update("""
+          INSERT INTO ai.notice_source_item (source, url, content_hash, title)
+          VALUES (:source, :url, :hash, :title)
+          ON CONFLICT (url, content_hash) DO NOTHING
+          """, new MapSqlParameterSource()
+          .addValue("source", truncate(item.source().trim(), 50))
+          .addValue("url", truncate(item.url().trim(), 1000))
+          .addValue("hash", truncate(item.contentHash().trim(), 64))
+          .addValue("title", truncate(blankToNull(item.title()), 500)));
+      if (inserted > 0) {
+        fresh.add(item);
+      }
+    }
+    return new SeenResponse(fresh);
+  }
+
+  /** Výsledek třídění modelem k položce — jen k ladění promptu, nic z něj nerozhoduje. */
+  @Transactional
+  public void triage(TriageRequest request) {
+    if (request == null || blankToNull(request.url()) == null || blankToNull(request.contentHash()) == null) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chybí url nebo contentHash");
+    }
+    jdbc.update("""
+        UPDATE ai.notice_source_item SET triage_result = CAST(:result AS JSONB)
+        WHERE url = :url AND content_hash = :hash
+        """, new MapSqlParameterSource()
+        .addValue("result", request.resultJson())
+        .addValue("url", request.url().trim())
+        .addValue("hash", request.contentHash().trim()));
+  }
+
+  /**
+   * Kandidáti z katalogu: EAN přesně (normalizovaný na GTIN-14), jinak podobnost názvu. Řetězce
+   * jdou celé — je jich pár desítek a model je potřebuje znát jménem.
+   */
+  @Transactional(readOnly = true)
+  public CandidatesResponse candidates(String ean, String query, Integer limit) {
+    int size = Math.clamp(limit == null ? 10 : limit, 1, MAX_CANDIDATES);
+    Map<Long, Candidate> result = new LinkedHashMap<>();
+    String digits = ean == null ? "" : ean.replaceAll("\\D", "");
+    if (digits.length() >= 8 && digits.length() <= 14) {
+      productCodeRepository.findFirstByCodeAndCodeType(GtinNormalization.toGtin14(digits), CodeType.GTIN)
+          .ifPresent(code -> {
+            Product product = productOverlayService
+                .applyOverlay(productRepository.findWithBrandAndCategoryByIdIn(List.of(code.getProduct().getId())),
+                    null)
+                .stream().findFirst().orElse(null);
+            if (product != null) {
+              result.put(product.getId(), toCandidate(product, code.getCode(), "EAN", 1.0));
+            }
+          });
+    }
+    if (blankToNull(query) != null) {
+      for (LabelCurationService.ProductCandidate c : labelCurationService.searchProducts(query, null, size)) {
+        result.putIfAbsent(c.id(), new Candidate(c.id(), c.name(), c.brand(), null, c.netContentValue(),
+            c.netContentUom(), "NAME", c.score()));
+      }
+    }
+    List<ChainRef> chains = chainRepository.findAll().stream()
+        .map(ch -> new ChainRef(ch.getId(), ch.getName()))
+        .sorted((a, b) -> a.name().compareToIgnoreCase(b.name()))
+        .toList();
+    return new CandidatesResponse(result.values().stream().limit(size).toList(), chains);
+  }
+
+  private static Candidate toCandidate(Product product, String gtin, String matchedBy, double score) {
+    String brand = product.getBrand() != null ? product.getBrand().getName() : product.getExternalBrandName();
+    return new Candidate(product.getId(), product.getName(), brand, gtin, product.getNetContentValue(),
+        product.getNetContentUom() == null ? null : product.getNetContentUom().name(), matchedBy, score);
+  }
+
+  /** Upozornění všech stavů za posledních N dní — agent podle nich pozná, že událost už zná. */
+  @Transactional(readOnly = true)
+  public List<RecentNotice> recent(Integer days) {
+    int window = Math.clamp(days == null ? 60 : days, 1, properties.getRecentMaxDays());
+    List<ProductNotice> notices = noticeRepository
+        .findByCreatedAtAfterOrderByCreatedAtDesc(OffsetDateTime.now().minusDays(window));
+    Map<Long, List<ProductNoticeLink>> links = new LinkedHashMap<>();
+    if (!notices.isEmpty()) {
+      linkRepository.findByNoticeIdInOrderByIdAsc(notices.stream().map(ProductNotice::getId).toList())
+          .forEach(l -> links.computeIfAbsent(l.getNoticeId(), k -> new ArrayList<>()).add(l));
+    }
+    return notices.stream().map(n -> {
+      List<ProductNoticeLink> own = links.getOrDefault(n.getId(), List.of());
+      return new RecentNotice(n.getId(), n.getKind(), n.getStatus(), n.getTitle(), n.getSourceUrl(),
+          n.getCreatedAt(),
+          own.stream().map(ProductNoticeLink::getProductId).filter(Objects::nonNull).distinct().toList(),
+          own.stream().map(ProductNoticeLink::getChainId).filter(Objects::nonNull).distinct().toList());
+    }).toList();
+  }
+
+  /**
+   * Založí návrh. Vazba na zboží nebo řetězec, který neexistuje, se tiše zahodí (počet vrací
+   * odpověď) — model smí navrhnout jen to, co mu vrátil {@link #candidates}, a server to
+   * nepředpokládá, ale ověřuje.
+   */
+  @Transactional
+  public DraftResponse createDraft(DraftRequest request) {
+    if (request == null || request.kind() == null) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chybí kind");
+    }
+    long today = noticeRepository.countByOriginAndCreatedAtAfter(NoticeOrigin.AGENT,
+        OffsetDateTime.now().minusDays(1));
+    if (today >= properties.getMaxAgentDraftsPerDay()) {
+      throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+          "Denní strop návrhů (" + properties.getMaxAgentDraftsPerDay() + ") je vyčerpaný");
+    }
+    String sourceUrl = blankToNull(request.sourceUrl());
+    if (sourceUrl == null || !ProductNoticeService.isHttpUrl(sourceUrl)) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "sourceUrl musí být adresa http(s)");
+    }
+    // Vysokou závažnost smí mít jen stažení z prodeje — u jiného druhu ji agent nedostane,
+    // místo aby kvůli tomu návrh propadl.
+    NoticeSeverity severity = request.kind() == NoticeKind.RECALL && request.severity() == NoticeSeverity.HIGH
+        ? NoticeSeverity.HIGH : NoticeSeverity.INFO;
+    LocalDate validFrom = ProductNoticeService.today();
+    LocalDate validUntil = request.validUntil() != null && !request.validUntil().isBefore(validFrom)
+        ? request.validUntil() : noticeService.defaultValidUntil(request.kind(), validFrom);
+    OffsetDateTime now = OffsetDateTime.now();
+    ProductNotice notice = noticeRepository.save(ProductNotice.builder()
+        .kind(request.kind())
+        .sentiment(request.kind().sentiment())
+        .severity(severity)
+        .status(NoticeStatus.DRAFT)
+        .origin(NoticeOrigin.AGENT)
+        .lang("cs")
+        .country("CZ")
+        .title(truncate(trimToEmpty(request.title()), ProductNoticeService.MAX_TITLE))
+        .body(truncate(trimToEmpty(request.body()), ProductNoticeService.MAX_BODY))
+        .sourceUrl(sourceUrl)
+        .sourceName(truncate(blankToNull(request.sourceName()), 200))
+        .sourcePublishedAt(request.sourcePublishedAt())
+        .validFrom(validFrom)
+        .validUntil(validUntil)
+        .moderatorNote(truncate(blankToNull(request.moderatorNote()), 2000))
+        .createdAt(now)
+        .updatedAt(now)
+        .build());
+
+    List<DraftLink> requested = request.links() == null ? List.of() : request.links();
+    Set<Long> productIds = new HashSet<>();
+    Set<Long> chainIds = new HashSet<>();
+    requested.forEach(l -> {
+      if (l.productId() != null) productIds.add(l.productId());
+      if (l.chainId() != null) chainIds.add(l.chainId());
+    });
+    Set<Long> knownProducts = new HashSet<>();
+    productRepository.findAllById(productIds).forEach(p -> knownProducts.add(p.getId()));
+    Set<Long> knownChains = new HashSet<>();
+    chainRepository.findAllById(chainIds).forEach(c -> knownChains.add(c.getId()));
+
+    List<ProductNoticeLink> links = new ArrayList<>();
+    Set<String> seen = new HashSet<>();
+    for (DraftLink link : requested) {
+      Long productId = link.productId() != null && knownProducts.contains(link.productId()) ? link.productId() : null;
+      Long chainId = link.chainId() != null && knownChains.contains(link.chainId()) ? link.chainId() : null;
+      boolean productDropped = link.productId() != null && productId == null;
+      boolean chainDropped = link.chainId() != null && chainId == null;
+      if ((productId == null && chainId == null) || productDropped || chainDropped || links.size() >= MAX_LINKS
+          || !seen.add(productId + ":" + chainId)) {
+        continue;
+      }
+      links.add(ProductNoticeLink.builder()
+          .noticeId(notice.getId())
+          .productId(productId)
+          .chainId(chainId)
+          .lotText(truncate(blankToNull(link.lotText()), 300))
+          .status(NoticeLinkStatus.SUGGESTED)
+          .confidence(link.confidence() == null ? null
+              : BigDecimal.valueOf(Math.clamp(link.confidence(), 0.0, 1.0)).setScale(2, RoundingMode.HALF_UP))
+          .reason(truncate(blankToNull(link.reason()), 500))
+          .build());
+    }
+    linkRepository.saveAll(links);
+
+    if (request.items() != null) {
+      for (SourceItem item : request.items()) {
+        if (item.url() == null || item.contentHash() == null) continue;
+        jdbc.update("UPDATE ai.notice_source_item SET notice_id = :id WHERE url = :url AND content_hash = :hash",
+            new MapSqlParameterSource().addValue("id", notice.getId()).addValue("url", item.url().trim())
+                .addValue("hash", item.contentHash().trim()));
+      }
+    }
+    return new DraftResponse(notice.getId(), links.size(), requested.size() - links.size());
+  }
+}

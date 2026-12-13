@@ -99,6 +99,9 @@ public class ProductMergeService {
     // sloučení rozbilo párování, které předtím fungovalo (docs/rozvoj.md).
     jdbcTemplate.update("UPDATE core.product_store_label SET product_id = ? WHERE product_id = ?", targetId, sourceId);
     jdbcTemplate.update("UPDATE core.receipt_line SET product_id = ? WHERE product_id = ?", targetId, sourceId);
+    // Upozornění ke zboží (docs/upozorneni.md) platí pro sloučené zboží dál — stažení z prodeje
+    // nesmí sloučením zmizet.
+    jdbcTemplate.update("UPDATE core.product_notice_link SET product_id = ? WHERE product_id = ?", targetId, sourceId);
     // Odmítnutý návrh zdroje je po sloučení odmítnutím cíle — je to stejné zboží.
     jdbcTemplate.update("UPDATE core.receipt_line SET rejected_product_id = ? WHERE rejected_product_id = ?",
         targetId, sourceId);
