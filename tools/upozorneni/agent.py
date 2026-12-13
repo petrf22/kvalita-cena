@@ -102,6 +102,17 @@ def draft_payload(item: feeds.Item, draft: dict, candidates: dict) -> dict:
     }
 
 
+def recent_entry(payload: dict, draft_id, now: datetime) -> dict:
+    """Návrh z tohoto běhu ve tvaru GET /recent — další článek o téže události ho musí vidět."""
+    links = payload.get("links", [])
+    return {
+        "id": draft_id, "kind": payload["kind"], "status": "DRAFT", "title": payload["title"],
+        "sourceUrl": payload["sourceUrl"], "createdAt": now.isoformat(),
+        "productIds": [link["productId"] for link in links if link.get("productId") is not None],
+        "chainIds": [link["chainId"] for link in links if link.get("chainId") is not None],
+    }
+
+
 def _valid_date(value: str | None) -> str | None:
     if not value:
         return None
@@ -117,6 +128,8 @@ def run(api: NoticeApi, llm, sources: list[dict], dry_run: bool = False, only_ur
     stats = {"items": 0, "relevant": 0, "drafts": 0, "duplicates": 0, "skipped": 0, "errors": 0}
 
     if only_url:
+        if len(sources) != 1:
+            raise ValueError("--url potřebuje právě jeden zdroj (--source), jinak by článek dostal cizí zdroj")
         source = sources[0]
         text = feeds.detail_text(only_url, fetcher)
         items = [feeds.Item(source=source["id"], source_name=source["name"], official=bool(source.get("official")),
@@ -191,17 +204,23 @@ def run(api: NoticeApi, llm, sources: list[dict], dry_run: bool = False, only_ur
                 close(item)
                 continue
             payload = draft_payload(item, draft, candidates)
+            draft_id = None
             if dry_run:
                 print(json.dumps(payload, ensure_ascii=False, indent=2))
             else:
                 response = api.draft(payload)
-                log.info("Návrh %s (%d vazeb, %d zahozeno): %s", response.get("id"), response.get("links", 0),
+                draft_id = response.get("id")
+                log.info("Návrh %s (%d vazeb, %d zahozeno): %s", draft_id, response.get("links", 0),
                          response.get("droppedLinks", 0), payload["title"])
+            # Úřady vydávají totéž stažení týž den — druhý článek musí vidět i návrh z tohoto běhu.
+            recent.insert(0, recent_entry(payload, draft_id, now))
             stats["drafts"] += 1
         except ApiError as error:
             stats["errors"] += 1
             log.error("Server odmítl %s: %s", item.url, error)
             if error.status == 429:
+                log.warning("Denní strop návrhů — %d položek přijde v dalším běhu",
+                            len(items) - stats["items"] + 1)
                 break
             report_failure(item)
         except Exception as error:  # noqa: BLE001 — jedna položka nesmí shodit celý běh
@@ -217,6 +236,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--url", help="zpracovat jen tenhle článek (i už viděný)")
     parser.add_argument("--source", help="id zdroje ze sources.json (s --url: odkud článek je)")
     args = parser.parse_args(argv)
+    if args.url and not args.source:
+        parser.error("--url vyžaduje --source (odkud článek je — jinak by dostal cizí zdroj)")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
     base_url = os.environ.get("KC_API_URL", "http://localhost:8080")
