@@ -113,6 +113,44 @@ def recent_entry(payload: dict, draft_id, now: datetime) -> dict:
     }
 
 
+def seen_entry(item: feeds.Item) -> dict:
+    """Položka pro POST /items/seen — i s textem a datem, ať ji jde zpracovat z /items/pending,
+    až z feedu vypadne."""
+    return {"source": item.source, "url": item.url, "contentHash": item.content_hash, "title": item.title[:500],
+            "text": item.text, "publishedAt": item.published.isoformat() if item.published else None}
+
+
+def pending_items(pending: list[dict], current: dict, sources: list[dict]) -> list[feeds.Item]:
+    """Nezpracované položky ze serveru → Item. Položka ještě ve feedu se vezme z něj, jinak se
+    složí z uloženého textu s PŮVODNÍM otiskem (processed/failed ji podle něj musí najít)."""
+    sources_by_id = {s["id"]: s for s in sources}
+    items: list[feeds.Item] = []
+    for entry in pending:
+        key = (entry["url"], entry["contentHash"])
+        if key in current:
+            items.append(current[key])
+            continue
+        source = sources_by_id.get(entry.get("source"))
+        if source is None:
+            # Zdroj vyřazený ze sources.json (nebo běh jen s --source) — položka zůstane otevřená.
+            continue
+        items.append(feeds.Item(
+            source=source["id"], source_name=source["name"], official=bool(source.get("official")),
+            url=entry["url"], title=entry.get("title") or "", text=entry.get("text") or "",
+            published=_parse_datetime(entry.get("publishedAt")), content_hash=entry["contentHash"]))
+    return items
+
+
+def _parse_datetime(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
 def _valid_date(value: str | None) -> str | None:
     if not value:
         return None
@@ -137,10 +175,10 @@ def run(api: NoticeApi, llm, sources: list[dict], dry_run: bool = False, only_ur
     else:
         items = collect(sources, now, fetcher)
         if not dry_run:
-            fresh = {(f["url"], f["contentHash"]) for f in api.seen(
-                [{"source": i.source, "url": i.url, "contentHash": i.content_hash, "title": i.title[:500]}
-                 for i in items])}
-            items = [i for i in items if (i.url, i.content_hash) in fresh]
+            api.seen([seen_entry(i) for i in items])
+            # Ze serveru, ne z feedu: odložená položka (strop návrhů, 429, chyba) mezitím mohla
+            # z RSS vypadnout nebo zestárnout přes MAX_AGE_DAYS — a pořád čeká na zpracování.
+            items = pending_items(api.pending(), {(i.url, i.content_hash): i for i in items}, sources)
         # Úřední zdroje napřed — když strop běhu nestačí, ať zbude zpravodajství, ne úřady.
         items.sort(key=lambda i: not i.official)
         if len(items) > MAX_ITEMS_PER_RUN:

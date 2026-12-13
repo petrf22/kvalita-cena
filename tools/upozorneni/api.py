@@ -38,13 +38,19 @@ class NoticeApi:
             raise ApiError(error.code, error.read().decode("utf-8", "replace")) from error
         return json.loads(content.decode("utf-8")) if content else None
 
-    def seen(self, items: list[dict]) -> list[dict]:
-        """Zapíše nové položky a vrátí ty, které agent ještě nezpracoval (processed/failed)."""
+    def seen(self, items: list[dict], batch: int = 100) -> list[dict]:
+        """Zapíše nové položky (i s textem a datem z feedu) a vrátí ty z nich, které agent ještě
+        nezpracoval. Dávka 100: položka nese až 12 000 znaků textu."""
         fresh: list[dict] = []
-        for start in range(0, len(items), 500):
-            response = self._request("POST", "/api/agent/notices/items/seen", {"items": items[start:start + 500]})
+        for start in range(0, len(items), batch):
+            response = self._request("POST", "/api/agent/notices/items/seen", {"items": items[start:start + batch]})
             fresh.extend(response.get("fresh", []))
         return fresh
+
+    def pending(self, limit: int = 500) -> list[dict]:
+        """Všechny nezpracované položky, i ty, které už z RSS vypadly (odložené strop, 429, chyba)."""
+        response = self._request("GET", f"/api/agent/notices/items/pending?limit={limit}")
+        return (response or {}).get("items", [])
 
     def processed(self, url: str, content_hash: str) -> None:
         """Položka je vyřízená (irelevantní, přeskočená, duplicitní) — seen ji už nevrátí."""

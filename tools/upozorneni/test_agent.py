@@ -142,16 +142,26 @@ class FakeApi:
         self.drafts, self.triaged, self.seen_calls = [], [], 0
         self.processed_urls, self.failed_urls = [], []
         self.draft_error = None
+        self.stored, self.closed = {}, set()
 
     def seen(self, items):
         self.seen_calls += 1
-        return [{"url": i["url"], "contentHash": i["contentHash"]} for i in items]
+        for i in items:
+            key = (i["url"], i["contentHash"])
+            if key not in self.closed:
+                self.stored.setdefault(key, i)
+        return [{"url": i["url"], "contentHash": i["contentHash"]} for i in items
+                if (i["url"], i["contentHash"]) not in self.closed]
+
+    def pending(self, limit=500):
+        return [item for key, item in self.stored.items() if key not in self.closed][:limit]
 
     def triage(self, url, content_hash, result):
         self.triaged.append(url)
 
     def processed(self, url, content_hash):
         self.processed_urls.append(url)
+        self.closed.add((url, content_hash))
 
     def failed(self, url, content_hash):
         self.failed_urls.append(url)
@@ -215,6 +225,25 @@ class RunTest(unittest.TestCase):
         stats = agent.run(api, FakeLlm(["1-retezec"]), [SOURCE_TN], fetcher=self.fetcher, now=NOW)
         self.assertEqual(stats["errors"], 1)
         self.assertEqual((api.processed_urls, api.failed_urls), ([], []))
+
+    def test_deferred_item_is_processed_after_it_leaves_the_feed(self):
+        api = FakeApi()
+        api.draft_error = agent.ApiError(429, "strop")
+        agent.run(api, FakeLlm(["1-retezec"]), [SOURCE_TN], fetcher=self.fetcher, now=NOW)
+        self.assertEqual(api.drafts, [])
+
+        # Další den: článek už v RSS není (prázdný feed), návrh ale vznikne z uložené položky.
+        api.draft_error = None
+        empty = b'<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"></feed>'
+        later = datetime(2026, 12, 30, 12, 0, tzinfo=timezone.utc)
+        stats = agent.run(api, FakeLlm(["1-retezec"]), [SOURCE_TN], now=later,
+                          fetcher=lambda url: empty if url == SOURCE_TN["url"] else self.fetcher(url))
+        self.assertEqual(stats["drafts"], 1)
+        [payload] = api.drafts
+        self.assertEqual(payload["sourceUrl"], "https://tn.example/clanek/1-retezec-stahuje-kakao")
+        stored = api.stored[(payload["sourceUrl"], payload["items"][0]["contentHash"])]
+        self.assertEqual(payload["items"][0]["contentHash"], stored["contentHash"])
+        self.assertEqual(payload["sourcePublishedAt"], "2026-12-12")
 
     def test_failed_item_is_reported(self):
         api = FakeApi()
