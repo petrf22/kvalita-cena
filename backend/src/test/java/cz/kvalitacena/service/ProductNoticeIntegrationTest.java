@@ -214,6 +214,29 @@ class ProductNoticeIntegrationTest {
   }
 
   @Test
+  void pendingReturnsOpenItemsWithTextEvenWhenNoLongerInFeed() {
+    OffsetDateTime published = OffsetDateTime.parse("2026-12-01T08:00:00Z");
+    SourceItem open = new SourceItem("TEST", "https://example.org/p-" + UUID.randomUUID(), "h", "Stažení",
+        "Text z RSS", published);
+    SourceItem closed = new SourceItem("TEST", "https://example.org/q-" + UUID.randomUUID(), "h", "Jiné");
+    agentService.seen(new SeenRequest(List.of(open, closed)));
+    agentService.processed(new NoticeAgentService.ItemsRequest(List.of(closed)));
+
+    // Další běh: položky už ve feedu nejsou, seen je nedostane — pending ano, i s textem.
+    var pending = agentService.pending(500).items();
+    assertThat(pending).anySatisfy(item -> {
+      assertThat(item.url()).isEqualTo(open.url());
+      assertThat(item.text()).isEqualTo("Text z RSS");
+      assertThat(item.publishedAt()).isEqualTo(published);
+    });
+    assertThat(pending).noneMatch(item -> item.url().equals(closed.url()));
+
+    jdbcTemplate.update("UPDATE ai.notice_source_item SET fetched_at = CURRENT_TIMESTAMP - INTERVAL '31 days' "
+        + "WHERE url = ?", open.url());
+    assertThat(agentService.pending(500).items()).noneMatch(item -> item.url().equals(open.url()));
+  }
+
+  @Test
   void linksToMergedProductMoveToTargetAndRejectedProductsAreRefused() {
     Product target = persistProduct("Cíl sloučení " + UUID.randomUUID());
     Product merged = persistProduct("Sloučené " + UUID.randomUUID());

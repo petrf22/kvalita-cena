@@ -194,6 +194,7 @@ app:
     max-agent-drafts-per-day: 20
     recent-max-days: 180
     max-item-failures: 3
+    pending-max-days: 30
   moderation:
     # Kolik různých nahlášení skryje záznam a pošle ho k přezkumu (docs/reputace.md,
     # "Nesouhlas se vyjadřuje k faktu, ne k člověku").

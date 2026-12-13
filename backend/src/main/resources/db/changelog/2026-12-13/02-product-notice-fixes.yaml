@@ -38,3 +38,22 @@ databaseChangeLog:
         - sql:
             sql: |
               ALTER TABLE ai.notice_source_item DROP COLUMN processed_at, DROP COLUMN failures;
+  - changeSet:
+      id: 2026-12-13-06-notice-source-item-pending
+      author: Petr F.
+      changes:
+        - sql:
+            sql: |
+              -- Odložená položka (strop návrhů za běh, denní strop serveru, výpadek modelu) musí
+              -- jít zpracovat i poté, co z průběžně obměňovaného RSS vypadne — agent ji pak bere
+              -- z GET /items/pending, ne z feedu. Proto server drží i text a datum z feedu.
+              ALTER TABLE ai.notice_source_item
+                ADD COLUMN item_text    TEXT,
+                ADD COLUMN published_at TIMESTAMPTZ;
+              CREATE INDEX ix_notice_source_item_pending ON ai.notice_source_item (fetched_at)
+                WHERE processed_at IS NULL;
+      rollback:
+        - sql:
+            sql: |
+              DROP INDEX IF EXISTS ai.ix_notice_source_item_pending;
+              ALTER TABLE ai.notice_source_item DROP COLUMN item_text, DROP COLUMN published_at;

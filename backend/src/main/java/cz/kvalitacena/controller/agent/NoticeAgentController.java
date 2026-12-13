@@ -5,6 +5,7 @@ import cz.kvalitacena.service.NoticeAgentService.CandidatesResponse;
 import cz.kvalitacena.service.NoticeAgentService.DraftRequest;
 import cz.kvalitacena.service.NoticeAgentService.DraftResponse;
 import cz.kvalitacena.service.NoticeAgentService.ItemsRequest;
+import cz.kvalitacena.service.NoticeAgentService.PendingResponse;
 import cz.kvalitacena.service.NoticeAgentService.RecentNotice;
 import cz.kvalitacena.service.NoticeAgentService.SeenRequest;
 import cz.kvalitacena.service.NoticeAgentService.SeenResponse;
@@ -36,6 +37,11 @@ public class NoticeAgentController {
   @PostMapping("/items/seen")
   public SeenResponse seen(@RequestBody SeenRequest request) {
     return agentService.seen(request);
+  }
+
+  @GetMapping("/items/pending")
+  public PendingResponse pending(@RequestParam(value = "limit", required = false) Integer limit) {
+    return agentService.pending(limit);
   }
 
   @PostMapping("/items/processed")

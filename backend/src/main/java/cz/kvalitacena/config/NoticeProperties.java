@@ -29,4 +29,9 @@ public class NoticeProperties {
    * vracet — chybná položka nesmí agenta zatěžovat donekonečna.
    */
   private int maxItemFailures;
+  /**
+   * Jak dlouho od prvního zápisu vrací GET /items/pending nezpracovanou položku — odložená
+   * položka se zpracuje i po vypadnutí z RSS, ale ne donekonečna.
+   */
+  private int pendingMaxDays;
 }
