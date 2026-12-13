@@ -136,6 +136,7 @@
       "chainAny": "Všechny řetězce",
       "chainPick": "Vyber řetězec",
       "chainRequired": "Vazba bez zboží musí mít vybraný řetězec.",
+      "lotTooLong": "Šarže smí mít nejvýš {{max}} znaků — zkrať ji, nebo ji rozděl do víc vazeb.",
       "lotLabel": "Šarže / datum minimální trvanlivosti",
       "lotPlaceholder": "Přesně podle zdroje; prázdné = celé zboží",
       "duplicate": "Stejné zboží se stejným řetězcem je ve vazbách dvakrát.",

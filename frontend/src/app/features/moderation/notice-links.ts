@@ -30,6 +30,7 @@ import { translateError } from '../../shared/error-message';
 import { ProductThumb } from '../../shared/product-thumb';
 import { ReceiptItemTag, isReceiptItem } from '../../shared/receipt-item-tag';
 import {
+  NOTICE_LOT_MAX,
   NoticeLinkDraft,
   NoticeLinkProduct,
   displayGtin,
@@ -94,6 +95,7 @@ export class NoticeLinks implements OnInit {
   readonly linksChange = output<NoticeLinkDraft[]>();
 
   protected readonly isReceiptItem = isReceiptItem;
+  protected readonly lotMax = NOTICE_LOT_MAX;
   protected readonly locked = computed(() => this.readOnly() || this.disabled());
   protected readonly linkIssues = computed(() => linkProblems(this.links()));
 

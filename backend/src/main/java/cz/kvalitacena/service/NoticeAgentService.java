@@ -310,8 +310,19 @@ public class NoticeAgentService {
     if (request == null || request.kind() == null) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chybí kind");
     }
+    if (request.links() != null && request.links().stream()
+        .map(l -> blankToNull(l == null ? null : l.lotText()))
+        .anyMatch(lot -> lot != null && lot.length() > ProductNoticeService.MAX_LOT)) {
+      // Oříznutá šarže by v návrhu tvrdila užší rozsah stažení, než má zdroj.
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "lotText smí mít nejvýš " + ProductNoticeService.MAX_LOT + " znaků");
+    }
+    // Strop je na kalendářní den (Europe/Prague), ne na posledních 24 h — denní běh spuštěný
+    // o něco dřív než včera by jinak narazil na včerejší návrhy. Zámek do konce transakce řadí
+    // souběžné běhy za sebe, ať kontrolu a zápis nepředběhne jiný request.
+    noticeRepository.lockAgentDrafts();
     long today = noticeRepository.countByOriginAndCreatedAtAfter(NoticeOrigin.AGENT,
-        OffsetDateTime.now().minusDays(1));
+        ProductNoticeService.today().atStartOfDay(ProductNoticeService.ZONE).toOffsetDateTime());
     if (today >= properties.getMaxAgentDraftsPerDay()) {
       throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
           "Denní strop návrhů (" + properties.getMaxAgentDraftsPerDay() + ") je vyčerpaný");
@@ -375,7 +386,7 @@ public class NoticeAgentService {
           .noticeId(notice.getId())
           .productId(productId)
           .chainId(chainId)
-          .lotText(truncate(blankToNull(link.lotText()), 300))
+          .lotText(blankToNull(link.lotText()))
           .status(NoticeLinkStatus.SUGGESTED)
           .confidence(link.confidence() == null ? null
               : BigDecimal.valueOf(Math.clamp(link.confidence(), 0.0, 1.0)).setScale(2, RoundingMode.HALF_UP))

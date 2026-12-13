@@ -294,6 +294,8 @@ export const ERROR_CODE_KEYS: Record<ErrorCode, string> = {
   [ErrorCode.NoticeLinkInvalid]: 'errors.NOTICE_LINK_INVALID',
   [ErrorCode.NoticeSeverityInvalid]: 'errors.NOTICE_SEVERITY_INVALID',
   [ErrorCode.NoticeValidityInvalid]: 'errors.NOTICE_VALIDITY_INVALID',
+  [ErrorCode.NoticeValidityExpired]: 'errors.NOTICE_VALIDITY_EXPIRED',
+  [ErrorCode.NoticeLotTooLong]: 'errors.NOTICE_LOT_TOO_LONG',
   [ErrorCode.NoticeStateInvalid]: 'errors.NOTICE_STATE_INVALID',
   [ErrorCode.NoticeWithdrawReasonRequired]: 'errors.NOTICE_WITHDRAW_REASON_REQUIRED',
   [ErrorCode.FeedbackMessageRequired]: 'errors.FEEDBACK_MESSAGE_REQUIRED',
