@@ -153,6 +153,7 @@ public enum ErrorCode {
   MODERATION_PRODUCT_RENAME_INVALID("error.moderation.productRenameInvalid"),
   MODERATION_PRODUCT_MERGE_INVALID("error.moderation.productMergeInvalid"),
   MODERATION_PRODUCT_MERGE_SCOPE_MISMATCH("error.moderation.productMergeScopeMismatch"),
+  MODERATION_PRODUCT_MERGE_NOTICE_LOT_CONFLICT("error.moderation.productMergeNoticeLotConflict"),
   MODERATION_PRODUCT_MERGE_UNIT_MISMATCH("error.moderation.productMergeUnitMismatch"),
 
   // --- upozornění ke zboží (docs/upozorneni.md)

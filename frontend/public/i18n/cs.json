@@ -153,6 +153,7 @@
     "MODERATION_PRODUCT_RENAME_INVALID": "Přejmenovat lze jen aktivní bezkódové zboží",
     "MODERATION_PRODUCT_MERGE_INVALID": "Sloučit lze jen dvě platné bezkódové položky.",
     "MODERATION_PRODUCT_MERGE_SCOPE_MISMATCH": "Ceny zdrojového zboží nepatří do rozsahu cílového obchodu nebo řetězce.",
+    "MODERATION_PRODUCT_MERGE_NOTICE_LOT_CONFLICT": "Šarže u upozornění se po spojení nevejdou do jedné vazby — nejdřív je v upozornění sjednoťte.",
     "MODERATION_PRODUCT_MERGE_UNIT_MISMATCH": "Ceny zdrojového zboží nejdou převést na jednotku cílového zboží (kus, kg, litr nebo balení) — sluč opačným směrem nebo nejdřív sjednoť gramáž.",
     "NOTICE_NOT_FOUND": "Upozornění neexistuje",
     "NOTICE_TITLE_REQUIRED": "Vyplň titulek upozornění",
