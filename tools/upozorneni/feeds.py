@@ -9,7 +9,10 @@ from __future__ import annotations
 
 import hashlib
 import html
+import ipaddress
 import re
+import socket
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
@@ -57,9 +60,44 @@ class Item:
         return self.published.date().isoformat() if self.published else None
 
 
+def check_url(url: str) -> None:
+    """Odkaz z cizího feedu smí vést jen na veřejnou http(s) adresu.
+
+    Jinak by položka s `file:///proc/self/environ` nebo `http://backend:8080/…` nechala agenta
+    přečíst tajemství kontejneru nebo interní službu a text by šel do promptu i do návrhu.
+    DNS rebinding (jiná adresa při překladu a při spojení) se vědomě neřeší — agent jen čte.
+    """
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError(f"Nepovolená adresa {url!r}: jen http(s)")
+    try:
+        infos = socket.getaddrinfo(parsed.hostname, parsed.port or None, proto=socket.IPPROTO_TCP)
+    except socket.gaierror as error:
+        raise ValueError(f"Host {parsed.hostname!r} nejde přeložit: {error}") from error
+    for info in infos:
+        address = ipaddress.ip_address(info[4][0].split("%", 1)[0])
+        if address.version == 6 and address.ipv4_mapped:
+            address = address.ipv4_mapped
+        if (address.is_private or address.is_loopback or address.is_link_local or address.is_reserved
+                or address.is_multicast or address.is_unspecified):
+            raise ValueError(f"Nepovolená adresa {url!r}: {address} není veřejná")
+
+
+class _CheckedRedirect(urllib.request.HTTPRedirectHandler):
+    """Přesměrování se kontroluje stejně jako původní odkaz."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        check_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(_CheckedRedirect)
+
+
 def fetch(url: str, timeout: int = 30) -> bytes:
+    check_url(url)
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=timeout) as response:
+    with _OPENER.open(request, timeout=timeout) as response:
         return response.read()
 
 
