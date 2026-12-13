@@ -75,6 +75,10 @@ public class NoticeAgentService {
   public record SeenResponse(List<SourceItem> fresh) {
   }
 
+  /** Položky, jejichž zpracování agent dokončil (processed) nebo v něm selhal (failed). */
+  public record ItemsRequest(List<SourceItem> items) {
+  }
+
   public record TriageRequest(String url, String contentHash, String resultJson) {
   }
 
@@ -103,7 +107,12 @@ public class NoticeAgentService {
   public record DraftResponse(Long id, int links, int droppedLinks) {
   }
 
-  /** Ze seznamu vrátí jen dosud neviděné položky a rovnou je zapíše — agent je bezstavový. */
+  /**
+   * Ze seznamu vrátí položky, které agent ještě nezpracoval, a nové rovnou zapíše — agent je
+   * bezstavový. Zapsaná položka se vrací dál, dokud ji agent neoznačí jako zpracovanou
+   * (/items/processed, /drafts) nebo dokud nepřekročí strop selhání (/items/failed). Jinak by
+   * výpadek modelu nebo denní strop návrhů stažení z prodeje navždy ztratil.
+   */
   @Transactional
   public SeenResponse seen(SeenRequest request) {
     List<SourceItem> items = request == null || request.items() == null ? List.of() : request.items();
@@ -119,8 +128,10 @@ public class NoticeAgentService {
       int inserted = jdbc.update("""
           INSERT INTO ai.notice_source_item (source, url, content_hash, title)
           VALUES (:source, :url, :hash, :title)
-          ON CONFLICT (url, content_hash) DO NOTHING
+          ON CONFLICT (url, content_hash) DO UPDATE SET source = EXCLUDED.source
+            WHERE notice_source_item.processed_at IS NULL AND notice_source_item.failures < :maxFailures
           """, new MapSqlParameterSource()
+          .addValue("maxFailures", properties.getMaxItemFailures())
           .addValue("source", truncate(item.source().trim(), 50))
           .addValue("url", truncate(item.url().trim(), 1000))
           .addValue("hash", truncate(item.contentHash().trim(), 64))
@@ -130,6 +141,46 @@ public class NoticeAgentService {
       }
     }
     return new SeenResponse(fresh);
+  }
+
+  /** Agent položku dokončil (irelevantní, přeskočená, duplicitní) — /items/seen ji už nevrátí. */
+  @Transactional
+  public void processed(ItemsRequest request) {
+    for (SourceItem item : requireItems(request)) {
+      jdbc.update("""
+          UPDATE ai.notice_source_item SET processed_at = CURRENT_TIMESTAMP
+          WHERE url = :url AND content_hash = :hash AND processed_at IS NULL
+          """, itemKey(item));
+    }
+  }
+
+  /** Zpracování položky selhalo — po app.notice.max-item-failures ji /items/seen přestane vracet. */
+  @Transactional
+  public void failed(ItemsRequest request) {
+    for (SourceItem item : requireItems(request)) {
+      jdbc.update("""
+          UPDATE ai.notice_source_item SET failures = failures + 1
+          WHERE url = :url AND content_hash = :hash AND processed_at IS NULL
+          """, itemKey(item));
+    }
+  }
+
+  private static List<SourceItem> requireItems(ItemsRequest request) {
+    List<SourceItem> items = request == null || request.items() == null ? List.of() : request.items();
+    if (items.size() > MAX_SEEN_BATCH) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nejvýš " + MAX_SEEN_BATCH + " položek naráz");
+    }
+    for (SourceItem item : items) {
+      if (blankToNull(item.url()) == null || blankToNull(item.contentHash()) == null) {
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Položka potřebuje url a contentHash");
+      }
+    }
+    return items;
+  }
+
+  private static MapSqlParameterSource itemKey(SourceItem item) {
+    return new MapSqlParameterSource().addValue("url", item.url().trim())
+        .addValue("hash", item.contentHash().trim());
   }
 
   /** Výsledek třídění modelem k položce — jen k ladění promptu, nic z něj nerozhoduje. */
@@ -294,9 +345,12 @@ public class NoticeAgentService {
     if (request.items() != null) {
       for (SourceItem item : request.items()) {
         if (item.url() == null || item.contentHash() == null) continue;
-        jdbc.update("UPDATE ai.notice_source_item SET notice_id = :id WHERE url = :url AND content_hash = :hash",
-            new MapSqlParameterSource().addValue("id", notice.getId()).addValue("url", item.url().trim())
-                .addValue("hash", item.contentHash().trim()));
+        // Návrh položku uzavírá — /items/seen ji už nevrátí.
+        jdbc.update("""
+            UPDATE ai.notice_source_item
+            SET notice_id = :id, processed_at = COALESCE(processed_at, CURRENT_TIMESTAMP)
+            WHERE url = :url AND content_hash = :hash
+            """, itemKey(item).addValue("id", notice.getId()));
       }
     }
     return new DraftResponse(notice.getId(), links.size(), requested.size() - links.size());

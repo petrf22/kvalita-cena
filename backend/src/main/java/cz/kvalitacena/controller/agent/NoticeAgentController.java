@@ -4,6 +4,7 @@ import cz.kvalitacena.service.NoticeAgentService;
 import cz.kvalitacena.service.NoticeAgentService.CandidatesResponse;
 import cz.kvalitacena.service.NoticeAgentService.DraftRequest;
 import cz.kvalitacena.service.NoticeAgentService.DraftResponse;
+import cz.kvalitacena.service.NoticeAgentService.ItemsRequest;
 import cz.kvalitacena.service.NoticeAgentService.RecentNotice;
 import cz.kvalitacena.service.NoticeAgentService.SeenRequest;
 import cz.kvalitacena.service.NoticeAgentService.SeenResponse;
@@ -35,6 +36,18 @@ public class NoticeAgentController {
   @PostMapping("/items/seen")
   public SeenResponse seen(@RequestBody SeenRequest request) {
     return agentService.seen(request);
+  }
+
+  @PostMapping("/items/processed")
+  public ResponseEntity<Void> processed(@RequestBody ItemsRequest request) {
+    agentService.processed(request);
+    return ResponseEntity.noContent().build();
+  }
+
+  @PostMapping("/items/failed")
+  public ResponseEntity<Void> failed(@RequestBody ItemsRequest request) {
+    agentService.failed(request);
+    return ResponseEntity.noContent().build();
   }
 
   @PostMapping("/items/triage")
