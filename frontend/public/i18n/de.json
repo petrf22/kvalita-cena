@@ -166,6 +166,8 @@
     "NOTICE_LINK_INVALID": "Eine Verknüpfung des Hinweises muss auf eine vorhandene Ware oder Kette zeigen",
     "NOTICE_SEVERITY_INVALID": "Nur ein Rückruf darf eine hohe Dringlichkeit haben",
     "NOTICE_VALIDITY_INVALID": "Das Ende der Gültigkeit darf nicht vor ihrem Beginn liegen",
+    "NOTICE_VALIDITY_EXPIRED": "Die Gültigkeit des Hinweises ist bereits abgelaufen — verschiebe das Ende der Gültigkeit",
+    "NOTICE_LOT_TOO_LONG": "Charge oder Mindesthaltbarkeitsdatum dürfen höchstens {{p0}} Zeichen haben",
     "NOTICE_STATE_INVALID": "Diese Aktion ist im aktuellen Zustand des Hinweises nicht möglich",
     "NOTICE_WITHDRAW_REASON_REQUIRED": "Gib den Grund für das Zurückziehen des Hinweises an",
     "ACCOUNT_SUSPENDED": "Dieses Konto ist gesperrt.",

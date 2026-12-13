@@ -50,7 +50,8 @@ public class ProductNoticeService {
 
   public static final int MAX_TITLE = 120;
   public static final int MAX_BODY = 800;
-  private static final int MAX_LOT = 300;
+  /** Délka core.product_notice_link.lot_text — delší šarže se odmítne, neořezává. */
+  static final int MAX_LOT = 300;
   private static final int MAX_SOURCE_NAME = 200;
   private static final int MAX_SOURCE_URL = 1000;
   private static final int MAX_NOTE = 2000;
@@ -226,6 +227,11 @@ public class ProductNoticeService {
       throw new ValidationException(ErrorCode.NOTICE_STATE_INVALID);
     }
     validateContent(notice, true);
+    // Zveřejnit už prošlé by skončilo stavem PUBLISHED, který se nikde neukáže — moderátor by
+    // viděl úspěch u upozornění, které nikdo neuvidí. Ať posune konec platnosti, nebo ho zamítne.
+    if (notice.getValidUntil() != null && notice.getValidUntil().isBefore(today())) {
+      throw new ValidationException(ErrorCode.NOTICE_VALIDITY_EXPIRED);
+    }
     requireConfirmedLink(id);
     linkRepository.deleteByNoticeIdAndStatus(id, NoticeLinkStatus.SUGGESTED);
     OffsetDateTime now = OffsetDateTime.now();
@@ -318,8 +324,18 @@ public class ProductNoticeService {
     }
   }
 
+  /**
+   * Aspoň jedna potvrzená vazba, která se veřejně ukáže — na řetězec, nebo na zboží, které je
+   * ACTIVE/DRAFT. Vazba na zboží zamítnuté po uložení (replaceLinks ji nechá) se nepočítá,
+   * jinak by šlo zveřejnit upozornění, které se u žádného zboží neobjeví.
+   */
   private void requireConfirmedLink(Long noticeId) {
-    if (linkRepository.countByNoticeIdAndStatus(noticeId, NoticeLinkStatus.CONFIRMED) == 0) {
+    List<ProductNoticeLink> confirmed = linkRepository.findByNoticeIdInOrderByIdAsc(List.of(noticeId)).stream()
+        .filter(l -> l.getStatus() == NoticeLinkStatus.CONFIRMED)
+        .toList();
+    Map<Long, Long> linkable = linkableProducts(confirmed.stream().map(ProductNoticeLink::getProductId)
+        .filter(Objects::nonNull).collect(Collectors.toSet()));
+    if (confirmed.stream().noneMatch(l -> l.getProductId() == null || linkable.containsKey(l.getProductId()))) {
       throw new ValidationException(ErrorCode.NOTICE_LINK_REQUIRED);
     }
   }
@@ -332,7 +348,13 @@ public class ProductNoticeService {
         .collect(Collectors.toSet());
     Set<Long> chainIds = links.stream().map(LinkInput::chainId).filter(Objects::nonNull)
         .collect(Collectors.toSet());
-    Map<Long, Long> linkable = linkableProducts(productIds);
+    Map<Long, Long> linkable = new HashMap<>(linkableProducts(productIds));
+    // Už uložená vazba projde i na zboží, které mezitím moderátor zamítl — jinak by se kvůli
+    // ní neuložila ani oprava překlepu (editor posílá vždy všechny vazby). Veřejně se taková
+    // vazba neukáže (NoticeGraphQlController.linkProduct, requireConfirmedLink).
+    previous.values().stream().map(ProductNoticeLink::getProductId)
+        .filter(id -> id != null && productIds.contains(id))
+        .forEach(id -> linkable.putIfAbsent(id, id));
     if (linkable.size() != productIds.size()
         || chainRepository.findAllById(chainIds).size() != chainIds.size()) {
       throw new ValidationException(ErrorCode.NOTICE_LINK_INVALID);
@@ -345,6 +367,11 @@ public class ProductNoticeService {
       if (link.productId() == null && link.chainId() == null) {
         throw new ValidationException(ErrorCode.NOTICE_LINK_INVALID);
       }
+      String lotText = blankToNull(link.lotText());
+      // Oříznout by znamenalo tiše zveřejnit užší rozsah stažení, než moderátor zadal.
+      if (lotText != null && lotText.length() > MAX_LOT) {
+        throw new ValidationException(ErrorCode.NOTICE_LOT_TOO_LONG, MAX_LOT);
+      }
       Long productId = link.productId() == null ? null : linkable.get(link.productId());
       String key = linkKey(productId, link.chainId());
       if (!seen.add(key)) {
@@ -355,7 +382,7 @@ public class ProductNoticeService {
           .noticeId(noticeId)
           .productId(productId)
           .chainId(link.chainId())
-          .lotText(truncate(blankToNull(link.lotText()), MAX_LOT))
+          .lotText(lotText)
           .status(link.confirmed() ? NoticeLinkStatus.CONFIRMED : NoticeLinkStatus.SUGGESTED)
           .confidence(old == null ? null : old.getConfidence())
           .reason(old == null ? null : old.getReason())

@@ -148,7 +148,9 @@ export class NoticeEditor implements OnInit {
   });
   protected readonly severities = computed(() => allowedSeverities(this.form().kind));
   protected readonly saveBlockers = computed(() => saveProblems(this.form()));
-  protected readonly publishBlockers = computed(() => publishProblems(this.form()));
+  protected readonly publishBlockers = computed(() =>
+    publishProblems(this.form(), toIsoDate(new Date())),
+  );
   protected readonly unconfirmed = computed(() => unconfirmedLinkCount(this.form().links));
   protected readonly sourceLink = computed(() => {
     const url = this.form().sourceUrl.trim();

@@ -57,14 +57,24 @@ Jedno upozornění může mířit na víc zboží a řetězců:
 - jen `chain_id` — problém řetězce bez konkrétního zboží (např. hygienické nedostatky
   prodejen);
 - `lot_text` — šarže / datum minimální trvanlivosti přesně podle zdroje, jako text (formáty
-  zdrojů se liší a strojové porovnání se šarží na obalu stejně dělá člověk).
+  zdrojů se liší a strojové porovnání se šarží na obalu stejně dělá člověk). `NULL` znamená
+  celé zboží, ne chybějící údaj. Delší než 300 znaků se odmítne (`NOTICE_LOT_TOO_LONG`,
+  agentovi HTTP 400), nikdy neořízne — oříznutím by se tiše zveřejnil užší rozsah stažení.
 
 Na stejné zboží v témže řetězci má upozornění nejvýš jednu vazbu (`uq_product_notice_link`).
 Vazba vede vždy na zboží v katalogu (`ACTIVE`/`DRAFT`): sloučené zboží (`MERGED`) se při
 uložení přeloží na cíl sloučení, odmítnuté (`REJECTED`) neprojde — agentovi se zahodí,
-moderátorovi se uložení odmítne. Sloučení zboží vazby přesune na cíl; má-li upozornění vazbu
-na zdroj i cíl, zůstane jedna a převezme potvrzení zdroje; liší-li se šarže, spojí se
-(„šarže cíle; šarže zdroje"), žádná nezmizí. Nevejde-li se spojení do `lot_text` (300 znaků),
+moderátorovi se uložení odmítne. Jen u NOVÉ vazby: už uložená vazba na zboží, které moderátor
+zamítl až potom, při dalším uložení projde, jinak by se kvůli ní neuložila ani oprava překlepu.
+Veřejně se takové zboží neukáže (vazba vrátí `product: null`, stejná viditelnost jako
+`product(id)` — skryté a zamítnuté vidí jen moderátor) a ke zveřejnění se nepočítá: zveřejnit
+jde jen s potvrzenou vazbou na řetězec nebo na `ACTIVE`/`DRAFT` zboží.
+
+Sloučení zboží vazby přesune na cíl; má-li upozornění vazbu na zdroj i cíl, zůstane jedna
+a převezme potvrzení zdroje. Šarže: potvrzená + navržená vazba → jen šarže potvrzené (šarži,
+kterou odhadl agent, sloučení nezveřejní); stejný stav a jedna bez šarže → bez šarže (celé
+zboží se nezúží); jinak se spojí („šarže cíle; šarže zdroje"), žádná nezmizí. Nevejde-li se
+spojení do `lot_text` (300 znaků),
 sloučení se odmítne (`MODERATION_PRODUCT_MERGE_NOTICE_LOT_CONFLICT`) — oříznutí by tiše
 ztratilo část dotčených šarží, moderátor je nejdřív sjednotí v upozornění
 (`ProductMergeService`).
@@ -72,7 +82,9 @@ ztratilo část dotčených šarží, moderátor je nejdřív sjednotí v upozor
 Při zobrazení na účtence (fáze 3) platí upozornění jen tehdy, když datum nákupu není starší než
 `valid_from − app.notice.receipt-lookback-days` (30 dní — zboží koupené dlouho před stažením už
 je typicky snědené, ale stažení se vyhlašuje se zpožděním) a řetězec vazby je prázdný nebo
-odpovídá řetězci účtenky.
+odpovídá řetězci účtenky. A jen u řádku `MATCHED` (potvrzený nákup) nebo `SUGGESTED` (návrh
+serveru — stažení má být vidět už při kontrole účtenky); `IGNORED` a `UNMATCHED` nikdy,
+uživatel tím řekl, že párování nesedí.
 
 ## Zobrazení
 
@@ -112,7 +124,9 @@ Web, `/moderation`, záložka „Upozornění" (mobil moderaci nemá, stejně ja
 2. Editor: druh, závažnost, titulek (≤ 120 znaků), text (≤ 800 znaků), zdroj (URL, název,
    datum), platnost, vazby — potvrdit / odebrat navržené, přidat zboží přes hledání, šarže,
    řetězec.
-3. **Zveřejnit** — vyžaduje titulek, text, URL zdroje a aspoň jednu potvrzenou vazbu.
+3. **Zveřejnit** — vyžaduje titulek, text, URL zdroje, aspoň jednu potvrzenou vazbu a konec
+   platnosti nejdřív dnes (`NOTICE_VALIDITY_EXPIRED` — prošlé by mělo stav `PUBLISHED`, ale
+   nikde by se neukázalo).
    **Zamítnout** — návrh zmizí z fronty (`REJECTED`, zůstává kvůli deduplikaci agenta).
    **Stáhnout** — zveřejněné upozornění skryje (`WITHDRAWN`, důvod povinný).
 
@@ -141,7 +155,10 @@ obměňovaného RSS do dalšího běhu klidně vypadne nebo přeleze filtr stá�
 z uloženého textu s PŮVODNÍM `contentHash`, jinak by ji `processed`/`failed` nenašly.
 
 Strop návrhů za den `app.notice.max-agent-drafts-per-day` (20) — chyba v agentovi nesmí
-zaplavit frontu moderátora.
+zaplavit frontu moderátora. Den je kalendářní (od půlnoci Europe/Prague), ne posledních 24 h —
+jinak by denní běh spuštěný o chvíli dřív než včera dostal rovnou 429. Kontrolu a zápis řadí za
+sebe transakční advisory zámek (`ProductNoticeRepository.lockAgentDrafts`), souběžné běhy strop
+nepřekročí.
 
 ## Zdroje (fáze 2)
 

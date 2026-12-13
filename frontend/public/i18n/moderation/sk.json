@@ -136,6 +136,7 @@
       "chainAny": "Všetky reťazce",
       "chainPick": "Vyber reťazec",
       "chainRequired": "Väzba bez tovaru musí mať vybraný reťazec.",
+      "lotTooLong": "Šarža smie mať najviac {{max}} znakov — skráť ju alebo ju rozdeľ do viacerých väzieb.",
       "lotLabel": "Šarža / dátum minimálnej trvanlivosti",
       "lotPlaceholder": "Presne podľa zdroja; prázdne = celý tovar",
       "duplicate": "Rovnaký tovar s rovnakým reťazcom je vo väzbách dvakrát.",
