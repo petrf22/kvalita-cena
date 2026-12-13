@@ -734,8 +734,9 @@ uživatel sáhl, zůstanou (`ReceiptLineMerger`), po retenci obrázků se znovu 
 Zdroj pravdy `docs/upozorneni.md` (druhy, platnost, zásady, API agenta). **Fáze 1 hotová:**
 
 - Data: `core.product_notice` + `core.product_notice_link` (vazba na zboží a/nebo řetězec,
-  šarže jako text, stav `SUGGESTED`/`CONFIRMED`), `ai.notice_source_item` (co agent už viděl,
-  výsledek třídění). Migrace `2026-12-13/01-product-notice.yaml`.
+  šarže jako text, stav `SUGGESTED`/`CONFIRMED`), `ai.notice_source_item` (co agent už viděl
+  a zpracoval, výsledek třídění). Migrace `2026-12-13/01-product-notice.yaml`,
+  `02-product-notice-fixes.yaml`.
 - `ProductNoticeService` — veřejné čtení (jen `PUBLISHED` v době platnosti, jen `CONFIRMED`
   vazby), moderátor (`save`/`publish`/`reject`/`withdraw`; zveřejnění maže nepotvrzené vazby).
   GraphQL `NoticeGraphQlController`: `Product.notices`, `Product.noticeBadge` (dávkově),

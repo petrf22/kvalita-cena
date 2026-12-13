@@ -59,6 +59,12 @@ Jedno upozornění může mířit na víc zboží a řetězců:
 - `lot_text` — šarže / datum minimální trvanlivosti přesně podle zdroje, jako text (formáty
   zdrojů se liší a strojové porovnání se šarží na obalu stejně dělá člověk).
 
+Na stejné zboží v témže řetězci má upozornění nejvýš jednu vazbu (`uq_product_notice_link`).
+Vazba vede vždy na zboží v katalogu (`ACTIVE`/`DRAFT`): sloučené zboží (`MERGED`) se při
+uložení přeloží na cíl sloučení, odmítnuté (`REJECTED`) neprojde — agentovi se zahodí,
+moderátorovi se uložení odmítne. Sloučení zboží vazby přesune na cíl; má-li upozornění vazbu
+na zdroj i cíl, zůstane jedna a převezme potvrzení i šarži zdroje (`ProductMergeService`).
+
 Při zobrazení na účtence (fáze 3) platí upozornění jen tehdy, když datum nákupu není starší než
 `valid_from − app.notice.receipt-lookback-days` (30 dní — zboží koupené dlouho před stažením už
 je typicky snědené, ale stažení se vyhlašuje se zpožděním) a řetězec vazby je prázdný nebo
@@ -84,11 +90,17 @@ Odpovědi jsou pro nástroj provozovatele, chyby nesou prostou zprávu (vzor
 
 | Endpoint | Účel |
 |---|---|
-| `POST /items/seen` | ze seznamu `{url, contentHash}` vrátí jen dosud neviděné a zapíše je (`ai.notice_source_item`) — agent je bezstavový |
+| `POST /items/seen` | ze seznamu `{url, contentHash}` vrátí ty, které agent ještě nezpracoval, a nové zapíše (`ai.notice_source_item`) — agent je bezstavový |
+| `POST /items/processed` | položky uzavře (irelevantní, přeskočené, duplicitní); `POST /drafts` uzavírá své položky sám |
+| `POST /items/failed` | zpracování selhalo — po `app.notice.max-item-failures` (3) selháních `seen` položku přestane vracet |
 | `POST /items/triage` | uloží výsledek třídění k položce (k ladění promptu) |
 | `GET /candidates?ean=&q=&limit=` | kandidáti z katalogu: EAN (normalizovaný na GTIN-14) přesně, jinak podobnost názvu; s nimi seznam řetězců |
 | `GET /recent?days=` | upozornění všech stavů za posledních N dní (deduplikace návrhů) |
 | `POST /drafts` | založí `DRAFT` s vazbami `SUGGESTED`; zboží mimo katalog se zahodí, nikdy nepublikuje |
+
+„Viděno" ≠ „zpracováno": kdyby `seen` položku rovnou uzavřel, výpadek modelu nebo denní strop
+návrhů by stažení z prodeje navždy ztratil. Denní strop (HTTP 429) se proto jako selhání
+nepočítá — položka přijde znovu další den.
 
 Strop návrhů za den `app.notice.max-agent-drafts-per-day` (20) — chyba v agentovi nesmí
 zaplavit frontu moderátora.
