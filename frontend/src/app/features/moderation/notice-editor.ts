@@ -190,6 +190,12 @@ export class NoticeEditor implements OnInit {
   );
 
   protected readonly busy = signal<Busy | null>(null);
+  /**
+   * Pole jdou upravit, jen když neběží požadavek. Odpověď na uložení formulář přepíše
+   * (`reset`), takže změna napsaná během ní by tiše zmizela — a zveřejnění by zveřejnilo
+   * stav z kliknutí, ne ten, který moderátor vidí.
+   */
+  protected readonly locked = computed(() => this.readOnly() || this.busy() !== null);
   protected readonly actionError = signal<string | null>(null);
   protected readonly savedNote = signal(false);
   /** Zavření s neuloženými změnami se nejdřív zeptá (křížek, Esc i klik vedle okna). */
@@ -221,11 +227,13 @@ export class NoticeEditor implements OnInit {
   // --- pole formuláře
 
   protected patch(changes: Partial<NoticeForm>): void {
+    if (this.busy()) return;
     this.form.update((form) => ({ ...form, ...changes }));
     this.savedNote.set(false);
   }
 
   protected onKindChange(kind: NoticeKind): void {
+    if (this.busy()) return;
     this.form.update((form) => withKind(form, kind));
     this.savedNote.set(false);
     this.prefillValidUntil();
