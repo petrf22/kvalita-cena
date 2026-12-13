@@ -1,11 +1,12 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { ProductSummary, ReceiptLine } from '../../models/catalog';
 import { FormatService } from '../../services/format-service';
 import { MoneyPipe } from '../../shared/money.pipe';
+import { badgeFromNotices } from '../../shared/notice-display';
 import { ProductThumb } from '../../shared/product-thumb';
 import { ReceiptItemTag, isReceiptItem } from '../../shared/receipt-item-tag';
 import { OffCandidateLabelSource, offCandidateLabel } from './off-candidate-label';
@@ -67,6 +68,8 @@ export class ReceiptLinePanel {
   protected readonly isOffSuggestion = isLineOffSuggestion;
   protected readonly lineGtin = lineGtin;
   protected readonly lineRawLabel = lineRawLabel;
+  /** Ikonka podle upozornění k TOMUHLE nákupu (`ReceiptLine.notices`), ne `product.noticeBadge`. */
+  protected readonly lineBadge = computed(() => badgeFromNotices(this.line().notices));
 
   protected offLabel(candidate: OffCandidateLabelSource): string {
     return offCandidateLabel(candidate, this.format, this.transloco);

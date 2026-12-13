@@ -31,6 +31,8 @@ import { ProductService } from '../../services/product-service';
 import { translateError } from '../../shared/error-message';
 import { NET_CONTENT_UOM_KEYS, PRICE_KIND_KEYS } from '../../shared/enum-labels';
 import { MoneyPipe } from '../../shared/money.pipe';
+import { NoticeCard } from '../../shared/notice-card';
+import { isHighNotice } from '../../shared/notice-display';
 import { PhotoGallery } from '../../shared/photo-gallery';
 import { PriceEntryForm } from '../../shared/price-entry-form';
 import { QualityBadge } from '../../shared/quality-badge';
@@ -82,6 +84,7 @@ type RematchNotice =
     ReceiptItemRematch,
     ReceiptItemTag,
     ReceiptLabels,
+    NoticeCard,
     PhotoGallery,
     ProductForm,
     TranslocoDirective,
@@ -118,6 +121,17 @@ export class ProductDetailPage {
    * nabídne dopárování na skutečné zboží (`receipt-item-rematch.ts`).
    */
   protected readonly isReceiptItem = computed(() => isReceiptItem(this.product()));
+
+  /**
+   * Upozornění ke zboží (docs/upozorneni.md) — pořadí určuje server (HIGH, negativní,
+   * nejnovější). Stažení z prodeje (HIGH) se kreslí nahoře pod názvem, ostatní nad cenami.
+   */
+  protected readonly highNotices = computed(() =>
+    (this.product()?.notices ?? []).filter(isHighNotice),
+  );
+  protected readonly otherNotices = computed(() =>
+    (this.product()?.notices ?? []).filter((notice) => !isHighNotice(notice)),
+  );
   protected readonly rematchOpen = signal(false);
   protected readonly rematchNotice = signal<RematchNotice | null>(null);
   /** Upozornění „sloučeno" patří na cílové zboží — při přechodu na něj se nesmaže. */

@@ -1,0 +1,34 @@
+{
+  "title": "Upozornenia k tovaru",
+  "intro": "Stiahnutie z predaja, zistenia úradov, výsledky porovnávacích testov a ocenenia kvality. Každé upozornenie zverejnil moderátor podľa uvedeného zdroja a platí len po stanovenú dobu.",
+  "loading": "Načítavam upozornenia…",
+  "filter": {
+    "sentimentLabel": "Druh upozornenia podľa vyznenia",
+    "all": "Všetky",
+    "kindLabel": "Druh upozornenia",
+    "allKinds": "Všetky druhy"
+  },
+  "count": "{count, plural, one {# aktívne upozornenie} few {# aktívne upozornenia} other {# aktívnych upozornení}}",
+  "published": "Zverejnené {{date}}",
+  "productsLabel": "Tovar, ktorého sa upozornenie týka",
+  "moreProducts": "a {count, plural, one {# ďalší tovar} few {# ďalšie tovary} other {# ďalších tovarov}}",
+  "chains": "Týka sa predajní {{chains}}",
+  "showMore": "Zobraziť celé",
+  "showLess": "Zbaliť",
+  "footnote": "Text upozornenia je vlastné zhrnutie moderátora — rozhodujúci je vždy uvedený zdroj. Upozornenie sa týka tovaru alebo predajní, nikdy ľudí.",
+  "offlineTitle": "Si offline",
+  "offlineText": "Upozornenia sa načítajú, hneď ako bude pripojenie späť.",
+  "offlineStale": "Si offline — zoznam nemusí zodpovedať aktuálnemu stavu.",
+  "loadFailed": "Upozornenia sa nepodarilo načítať",
+  "retry": "Skúsiť znova",
+  "empty": {
+    "title": "Žiadne aktívne upozornenie",
+    "text": "Teraz žiadny tovar nemá zverejnené upozornenie. Hneď ako moderátor zverejní stiahnutie z predaja alebo ocenenie, uvidíš ho tu aj pri tovare vo vyhľadávaní a na bločku.",
+    "search": "Hľadať tovar"
+  },
+  "emptyFiltered": {
+    "title": "Pre tento filter tu nič nie je",
+    "text": "S vybraným druhom teraz nie je aktívne žiadne upozornenie. Skús iný druh alebo zobraz všetky.",
+    "reset": "Zobraziť všetky upozornenia"
+  }
+}

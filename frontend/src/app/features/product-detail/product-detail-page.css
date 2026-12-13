@@ -65,6 +65,11 @@ app-photo-gallery {
   margin-bottom: var(--kc-space-4);
 }
 
+/* Karta upozornění ke zboží (shared/notice-card.ts) — HIGH pod názvem, ostatní nad cenami. */
+.notice-block {
+  margin-bottom: var(--kc-space-4);
+}
+
 /* Text a akce uvnitř popisu nz-alert (zboží z účtenky, čekající sloučení). */
 .alert-text {
   margin: 0 0 var(--kc-space-2);

@@ -90,5 +90,6 @@
     "mergedText": "Ceny z produktu z paragonu „{{name}}” są teraz przy tym produkcie.",
     "pendingTitle": "Twoje ceny zostały przeniesione",
     "pendingText": "Scalenie dla wszystkich czeka na potwierdzenie innych osób ({{votes}} z {{required}}). Twoje ceny znajdziesz przy produkcie:"
-  }
+  },
+  "noticesTitle": "Ostrzeżenia dotyczące produktu"
 }

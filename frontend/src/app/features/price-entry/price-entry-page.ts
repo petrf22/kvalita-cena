@@ -18,6 +18,7 @@ import { AuthService } from '../../services/auth-service';
 import { ProductService } from '../../services/product-service';
 import { PRICE_KIND_KEYS } from '../../shared/enum-labels';
 import { MoneyPipe } from '../../shared/money.pipe';
+import { NoticeRecallAlert } from '../../shared/notice-recall-alert';
 import { PriceEntryForm } from '../../shared/price-entry-form';
 import { ReceiptItemTag, isReceiptItem } from '../../shared/receipt-item-tag';
 import {
@@ -47,6 +48,7 @@ const SUGGESTIONS_DEBOUNCE_MS = 300;
     NzButtonModule,
     NzAlertModule,
     NzSpinModule,
+    NoticeRecallAlert,
     PriceEntryForm,
     ProductForm,
     ProductPreview,

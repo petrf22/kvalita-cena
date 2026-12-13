@@ -1,0 +1,226 @@
+.notices-intro {
+  margin: 0 0 var(--kc-space-4);
+  max-width: 720px;
+  color: var(--kc-text-secondary);
+}
+
+.notices-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-3);
+  margin-bottom: var(--kc-space-4);
+}
+
+/*
+ * Přepínač sentimentu jako samostatné dlaždice s mezerou (stejně jako filtr účtenek a fronta
+ * moderace) — na úzkém displeji se zalomí a stránka do strany nescrolluje.
+ */
+.sentiment-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-2);
+}
+
+.sentiment-option {
+  border-inline-start-width: 1px;
+  border-radius: var(--kc-space-1);
+}
+
+.sentiment-option::before {
+  display: none;
+}
+
+/* Rozměr, ne rozestup — nejdelší název druhu se má vejít bez zkrácení. */
+.kind-select {
+  min-width: 220px;
+}
+
+.notices-block {
+  display: block;
+  margin-bottom: var(--kc-space-4);
+}
+
+.notices-state {
+  display: flex;
+  justify-content: center;
+  padding: var(--kc-space-6) 0;
+}
+
+.notices-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--kc-space-2);
+  padding: var(--kc-space-6) var(--kc-space-4);
+  text-align: center;
+  border: 1px dashed var(--kc-border);
+  border-radius: var(--kc-space-2);
+  background: var(--kc-bg-subtle);
+}
+
+.notices-empty-title {
+  margin: 0;
+  font-size: var(--kc-font-xl);
+  font-weight: 600;
+}
+
+.notices-empty-text {
+  max-width: 480px;
+  margin: 0 0 var(--kc-space-2);
+  color: var(--kc-text-secondary);
+}
+
+.notices-count {
+  margin: 0 0 var(--kc-space-2);
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-muted);
+}
+
+.notice-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--kc-border-split);
+}
+
+.notice {
+  display: grid;
+  gap: var(--kc-space-2);
+  padding: var(--kc-space-4) 0;
+  border-bottom: 1px solid var(--kc-border-split);
+  min-width: 0;
+}
+
+/* HIGH („nejíst, vrátit") — pruh v barvě chyby, stejně jako ve frontě moderace. */
+.notice-high {
+  padding-left: var(--kc-space-3);
+  box-shadow: inset var(--kc-space-1) 0 0 var(--kc-danger);
+}
+
+.notice-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-2);
+}
+
+.notice-head nz-tag {
+  margin: 0;
+}
+
+.notice-date {
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+.notice-title {
+  margin: 0;
+  font-size: var(--kc-font-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.notice-body {
+  margin: 0;
+  max-width: 720px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--kc-text-secondary);
+}
+
+/* Sbalená položka — tři řádky textu; celé se ukáže po „Zobrazit celé". */
+.notice-body-clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+.notice-products {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-2) var(--kc-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notice-product {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kc-space-2);
+  min-width: 0;
+  min-height: 44px;
+}
+
+.notice-product-text {
+  display: grid;
+  min-width: 0;
+}
+
+.notice-product-name {
+  overflow-wrap: anywhere;
+}
+
+.notice-product-scope {
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.notice-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--kc-space-3);
+  margin: 0;
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.notice-toggle {
+  justify-self: start;
+  height: auto;
+  padding: 0;
+}
+
+.notices-footnote {
+  margin: var(--kc-space-4) 0 0;
+  max-width: 720px;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+.notices-pagination {
+  margin-top: var(--kc-space-4);
+  text-align: right;
+}
+
+@media (max-width: 600px) {
+  /* Minimální dotykový cíl 44 px (docs/design.md) — zvětšuje se výška, ne písmo. */
+  .sentiment-option {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: var(--kc-space-3);
+  }
+
+  .kind-select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .notice-toggle {
+    min-height: 44px;
+  }
+
+  /* Zboží pod sebou — vedle sebe by se dva dlouhé názvy na 360 px zalamovaly po slovech. */
+  .notice-products {
+    flex-direction: column;
+  }
+
+  .notices-pagination {
+    text-align: center;
+  }
+}

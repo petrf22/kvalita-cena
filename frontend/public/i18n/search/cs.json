@@ -25,5 +25,6 @@
   "codeFiltered": "Zboží s tímhle kódem v katalogu je, jen neodpovídá zvoleným filtrům.",
   "codeNotFound": "Zboží s kódem {{code}} zatím v katalogu není. Přidej ho a zapiš cenu.",
   "codeOffCandidate": "Zboží s kódem {{code}} zná Open Food Facts, v katalogu zatím není. Přidej ho — údaje se předvyplní.",
-  "addWithCode": "Přidat zboží s tímto kódem"
+  "addWithCode": "Přidat zboží s tímto kódem",
+  "noticesLink": "Přehled upozornění ke zboží — stažení z prodeje, nálezy úřadů a ocenění"
 }
