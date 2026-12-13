@@ -34,6 +34,7 @@ import {
   badgeFromNotices,
   highNotices,
   noticeAlertType,
+  noticeToneClass,
   noticeToneIcon,
   receiptNoticeSummary,
 } from '../../shared/notice-display';
@@ -174,6 +175,7 @@ export class ReceiptDetailPage {
   /** Ikonka u miniatury řádku — z upozornění k tomuhle nákupu, ne z `product.noticeBadge`. */
   protected readonly lineBadge = badgeFromNotices;
   protected readonly noticeAlertType = noticeAlertType;
+  protected readonly noticeToneClass = noticeToneClass;
   protected readonly noticeToneIcon = noticeToneIcon;
   protected readonly selectLabelKey = selectLabelKey;
   protected readonly skipReasonKey = skipReasonKey;
