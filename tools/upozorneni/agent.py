@@ -131,9 +131,26 @@ def run(api: NoticeApi, llm, sources: list[dict], dry_run: bool = False, only_ur
         # Úřední zdroje napřed — když strop běhu nestačí, ať zbude zpravodajství, ne úřady.
         items.sort(key=lambda i: not i.official)
         if len(items) > MAX_ITEMS_PER_RUN:
-            log.warning("Nových položek je %d, zpracuje se jen %d — zbytek už server označil jako viděné",
+            log.warning("Nových položek je %d, zpracuje se jen %d — zbytek přijde v příštím běhu",
                         len(items), MAX_ITEMS_PER_RUN)
             items = items[:MAX_ITEMS_PER_RUN]
+
+    # Server položku vrací ze seen, dokud ji agent neuzavře — návrh ji uzavře sám, ostatní konce
+    # (irelevantní, přeskočená, duplicitní) se hlásí tady. Strop návrhů za běh ani denní strop
+    # serveru (429) položku neuzavírá: přijde znovu v dalším běhu.
+    reports = not dry_run and not only_url
+
+    def close(item: feeds.Item) -> None:
+        if reports:
+            api.processed(item.url, item.content_hash)
+
+    def report_failure(item: feeds.Item) -> None:
+        if not reports:
+            return
+        try:
+            api.failed(item.url, item.content_hash)
+        except Exception as error:  # noqa: BLE001 — bez hlášení přijde položka znovu, nic se neztratí
+            log.warning("Selhání %s nejde nahlásit: %s", item.url, error)
 
     recent = None
     sources_by_id = {s["id"]: s for s in sources}
@@ -153,10 +170,11 @@ def run(api: NoticeApi, llm, sources: list[dict], dry_run: bool = False, only_ur
             if not dry_run and not only_url:
                 api.triage(item.url, item.content_hash, triage)
             if not triage.get("relevant") or triage.get("kind") == "NONE":
+                close(item)
                 continue
             stats["relevant"] += 1
             if stats["drafts"] >= MAX_DRAFTS_PER_RUN:
-                log.warning("Strop %d návrhů za běh — %s zůstane bez návrhu", MAX_DRAFTS_PER_RUN, item.url)
+                log.warning("Strop %d návrhů za běh — %s přijde v příštím běhu", MAX_DRAFTS_PER_RUN, item.url)
                 continue
             if recent is None:
                 recent = api.recent(60)
@@ -165,10 +183,12 @@ def run(api: NoticeApi, llm, sources: list[dict], dry_run: bool = False, only_ur
             if draft.get("skip"):
                 stats["skipped"] += 1
                 log.info("Přeskočeno %s: %s", item.url, draft.get("skip_reason"))
+                close(item)
                 continue
             if draft.get("duplicate_of"):
                 stats["duplicates"] += 1
                 log.info("Duplicita %s k upozornění %s", item.url, draft["duplicate_of"])
+                close(item)
                 continue
             payload = draft_payload(item, draft, candidates)
             if dry_run:
@@ -183,9 +203,11 @@ def run(api: NoticeApi, llm, sources: list[dict], dry_run: bool = False, only_ur
             log.error("Server odmítl %s: %s", item.url, error)
             if error.status == 429:
                 break
+            report_failure(item)
         except Exception as error:  # noqa: BLE001 — jedna položka nesmí shodit celý běh
             stats["errors"] += 1
             log.error("Položka %s selhala: %s", item.url, error)
+            report_failure(item)
     return stats
 
 

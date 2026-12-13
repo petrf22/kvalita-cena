@@ -39,12 +39,22 @@ class NoticeApi:
         return json.loads(content.decode("utf-8")) if content else None
 
     def seen(self, items: list[dict]) -> list[dict]:
-        """Zapíše položky a vrátí jen ty, které server dosud neviděl."""
+        """Zapíše nové položky a vrátí ty, které agent ještě nezpracoval (processed/failed)."""
         fresh: list[dict] = []
         for start in range(0, len(items), 500):
             response = self._request("POST", "/api/agent/notices/items/seen", {"items": items[start:start + 500]})
             fresh.extend(response.get("fresh", []))
         return fresh
+
+    def processed(self, url: str, content_hash: str) -> None:
+        """Položka je vyřízená (irelevantní, přeskočená, duplicitní) — seen ji už nevrátí."""
+        self._request("POST", "/api/agent/notices/items/processed",
+                      {"items": [{"url": url, "contentHash": content_hash}]})
+
+    def failed(self, url: str, content_hash: str) -> None:
+        """Zpracování selhalo — po několika selháních ji seen přestane vracet."""
+        self._request("POST", "/api/agent/notices/items/failed",
+                      {"items": [{"url": url, "contentHash": content_hash}]})
 
     def triage(self, url: str, content_hash: str, result: dict) -> None:
         self._request("POST", "/api/agent/notices/items/triage", {
