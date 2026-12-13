@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,7 +35,12 @@ import cz.kvalitacena.R
 import cz.kvalitacena.network.ExternalProductCandidate
 import cz.kvalitacena.network.ProductSummary
 import cz.kvalitacena.network.ReceiptLine
+import cz.kvalitacena.ui.common.NoticeIcon
+import cz.kvalitacena.ui.common.NoticeSummaryRow
 import cz.kvalitacena.ui.common.ReceiptItemBadge
+import cz.kvalitacena.ui.common.mostSevere
+import cz.kvalitacena.ui.common.noticeColors
+import cz.kvalitacena.ui.common.tone
 import cz.kvalitacena.ui.common.globalGtinOrNull
 import cz.kvalitacena.ui.common.isReceiptItem
 import cz.kvalitacena.ui.common.rememberNetContentLabeler
@@ -96,6 +102,13 @@ internal fun ReceiptLineSheet(
       Text(line.shownLabel, style = MaterialTheme.typography.titleMedium)
       LineSource(line.rawLabelIfDifferent, globalGtinOrNull(line.internalCode))
       LinePriceSummary(line, currency)
+      // Upozornění k tomuhle nákupu dřív než akce — u stažení z prodeje je důležitější než párování.
+      if (line.notices.isNotEmpty()) {
+        LineNotices(
+          line = line,
+          onOpenProduct = line.product?.let { product -> { viewModel.closeSheet(); onProductClick(product.id) } },
+        )
+      }
       line.skipReason?.let {
         Text(skipReasonText(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
       }
@@ -153,6 +166,29 @@ internal fun ReceiptLineSheet(
         }
 
         else -> ProductSearch(line, viewModel, onCreateProduct, onScanCode, busy)
+      }
+    }
+  }
+}
+
+/**
+ * Upozornění řádku (`ReceiptLine.notices` — už filtrovaná podle data nákupu a řetězce účtenky):
+ * titulky v kartě barvy nejzávažnějšího a odkaz na detail zboží, kde jsou celá.
+ */
+@Composable
+private fun LineNotices(line: ReceiptLine, onOpenProduct: (() -> Unit)?) {
+  val tone = mostSevere(line.notices)?.tone ?: return
+  val colors = noticeColors(tone)
+  Card(
+    colors = CardDefaults.cardColors(containerColor = colors.container, contentColor = colors.content),
+    modifier = Modifier.fillMaxWidth(),
+  ) {
+    Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+      line.notices.forEach { NoticeSummaryRow(it, onContainer = true) }
+      onOpenProduct?.let { open ->
+        TextButton(onClick = open, colors = ButtonDefaults.textButtonColors(contentColor = colors.content)) {
+          Text(stringResource(R.string.notice_details_in_product))
+        }
       }
     }
   }
@@ -261,7 +297,11 @@ private fun SuggestionRow(product: ProductSummary, enabled: Boolean, onClick: ()
     Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).padding(vertical = Spacing.md),
     verticalArrangement = Arrangement.spacedBy(Spacing.xs),
   ) {
-    Text(productLabel(product), style = MaterialTheme.typography.bodyMedium)
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+      // Upozornění ke zboží už při výběru — stažené zboží se pozná dřív, než se na něj řádek spáruje.
+      product.noticeBadge?.let { NoticeIcon(it.tone) }
+      Text(productLabel(product), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+    }
     if (product.isReceiptItem) ReceiptItemBadge()
   }
 }

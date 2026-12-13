@@ -53,6 +53,9 @@ import cz.kvalitacena.network.PriceCurrent
 import cz.kvalitacena.network.ProductReview
 import cz.kvalitacena.ui.common.LabelValueRow
 import cz.kvalitacena.ui.common.NavigationResults
+import cz.kvalitacena.ui.common.NoticeCard
+import cz.kvalitacena.ui.common.NoticeTone
+import cz.kvalitacena.ui.common.tone
 import cz.kvalitacena.ui.common.PhotoGallery
 import cz.kvalitacena.ui.common.PhotoPicker
 import cz.kvalitacena.ui.common.QualityBadge
@@ -72,7 +75,9 @@ import cz.kvalitacena.ui.theme.Spacing
  * Detail produktu: název, fotky, graf vývoje ceny (rozklikávací rozsah), nejlevnější obchod,
  * odkazy do otevřených databází (Open Food Facts), počet hlášení/cena/datum/obchod po řádcích
  * — klik na obchod vede na jeho detail (adresa, mapa, fotky), viz StoreDetailScreen.
- * Hodnocení kvality hvězdičkami (5 nejlepší) vyžaduje přihlášení.
+ * Hodnocení kvality hvězdičkami (5 nejlepší) vyžaduje přihlášení. Upozornění ke zboží
+ * (`Product.notices`, docs/upozorneni.md) jsou karty [NoticeCard]: stažení z prodeje hned pod
+ * názvem, ostatní nad cenami; chodí s detailem, vlastní načítání ani cache nemají.
  *
  * Zboží z účtenky (`createdVia = RECEIPT`, ui/common/ReceiptItem.kt) má pod názvem štítek
  * s vysvětlením, co na něm ověřené není, a přihlášenému nabídne „Spárovat se zbožím"
@@ -143,6 +148,13 @@ fun ProductDetailScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
+        }
+        // Stažení z prodeje (HIGH, „nejíst, vrátit") hned pod názvem, nad fotkami — musí být
+        // vidět bez posouvání. Ostatní upozornění jsou až nad cenami (docs/upozorneni.md).
+        val (alertNotices, otherNotices) = product.notices.partition { it.tone == NoticeTone.ALERT }
+        alertNotices.forEach { notice ->
+          Gap()
+          NoticeCard(notice = notice, productId = product.id)
         }
         // Hned pod názvem: u zboží z účtenky je název jediné, co pochází z tisku — co z údajů
         // níž platí, musí být jasné dřív, než je člověk začne číst.
@@ -236,6 +248,12 @@ fun ProductDetailScreen(
           Text(it.asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Gap()
+
+        // Nález úřadu, výsledek testu, ocenění — nad cenami, protože mění, jak cenu číst.
+        otherNotices.forEach { notice ->
+          NoticeCard(notice = notice, productId = product.id)
+          Gap()
+        }
 
         // Cena je primární obsah detailu — patří před graf, kvalitu a recenze.
         val stats = product.stats

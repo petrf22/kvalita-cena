@@ -194,6 +194,11 @@ data class Product(
   val externalImages: List<ExternalProductImage> = emptyList(),
   // Jen v detailu — jak zboží tisknou obchody na účtenku (core.product_store_label).
   val storeLabels: List<ProductStoreLabel> = emptyList(),
+  // Aktivní upozornění (docs/upozorneni.md) — pořadí určuje server: HIGH, negativní, nejnovější.
+  // Chodí s PRODUCT_FIELDS, ať je má i výsledek skenu (productLookupByCode), ne jen detail.
+  val notices: List<ProductNotice> = emptyList(),
+  // Nejzávažnější z [notices] pro ikonku u fotky; null = žádné upozornění.
+  val noticeBadge: NoticeBadge? = null,
 )
 
 /**
@@ -280,6 +285,8 @@ data class ProductSummary(
   // Miniatura v řádku — priorita zdroje: vlastní fotka > OFF > zástupná ikona (ui/common/ProductThumb.kt).
   val photos: List<Photo> = emptyList(),
   val externalImage: ExternalProductImage? = null,
+  // Ikonka upozornění u miniatury (docs/upozorneni.md) — null = žádné aktivní upozornění.
+  val noticeBadge: NoticeBadge? = null,
 )
 
 /**
@@ -305,6 +312,61 @@ fun Product.toSummary() = ProductSummary(
   editedByMe = editedByMe,
   photos = photos,
   externalImage = externalImage,
+  noticeBadge = noticeBadge,
+)
+
+/**
+ * Veřejné upozornění ke zboží (docs/upozorneni.md) — stažení z prodeje, nález úřadu, výsledek
+ * testu, ocenění. Zveřejňuje ho výhradně moderátor podle zdroje ([sourceUrl] je u zveřejněného
+ * povinné). Enumy se jako všude jinde mapují ručně na String: [kind]
+ * RECALL/AUTHORITY_FINDING/TEST_POSITIVE/TEST_NEGATIVE/AWARD, [sentiment] POSITIVE/NEGATIVE,
+ * [severity] HIGH/INFO (HIGH = nejíst/nepoužívat, vrátit — jen u RECALL). Neznámá budoucí
+ * hodnota se kreslí jako obecné upozornění (ui/common/ProductNoticeLogic.kt).
+ *
+ * Data jsou ISO řetězce: [validFrom]/[validUntil]/[sourcePublishedAt] den `yyyy-MM-dd`,
+ * [publishedAt] okamžik. [validUntil] null = bez konce platnosti. Defaulty kvůli tomu, aby
+ * chybějící nepovinné pole neshodilo deserializaci (GraphQlFragmentContractTest).
+ */
+@Serializable
+data class ProductNotice(
+  val id: String,
+  val kind: String,
+  val sentiment: String,
+  val severity: String = "INFO",
+  val lang: String? = null,
+  val title: String,
+  val body: String,
+  val sourceUrl: String = "",
+  val sourceName: String? = null,
+  val sourcePublishedAt: String? = null,
+  val validFrom: String? = null,
+  val validUntil: String? = null,
+  val publishedAt: String? = null,
+  val links: List<ProductNoticeLink> = emptyList(),
+)
+
+/**
+ * Vazba upozornění na zboží a/nebo řetězec — veřejně jen potvrzené. Jen [chain] = problém
+ * řetězce bez konkrétního zboží; [chain] u zboží = týká se jen prodejen toho řetězce.
+ * [lotText] je šarže/datum minimální trvanlivosti přesně podle zdroje, null = celé zboží.
+ */
+@Serializable
+data class ProductNoticeLink(
+  val id: String,
+  val product: ProductSummary? = null,
+  val chain: RetailChain? = null,
+  val lotText: String? = null,
+)
+
+/** Nejzávažnější aktivní upozornění zboží — jen pro ikonku u fotky v seznamech. */
+@Serializable
+data class NoticeBadge(val sentiment: String, val severity: String = "INFO")
+
+@Serializable
+data class ProductNoticeResult(
+  val items: List<ProductNotice> = emptyList(),
+  val totalCount: Int = 0,
+  val hasMore: Boolean = false,
 )
 
 @Serializable
@@ -861,6 +923,9 @@ data class ReceiptLine(
   // Vypadá na chybu čtení (chybí cena, množství × cena ≠ celkem, nečitelný název) — zvýrazní
   // se, když kontrolní součet účtenky nesedí (ReceiptLineSelection.kt).
   val suspicious: Boolean = false,
+  // Upozornění ke spárovanému zboží, která se týkají TOHOTO nákupu — datum nákupu a řetězec
+  // účtenky filtruje server (docs/upozorneni.md, „Vazby"). Prázdné bez spárovaného zboží.
+  val notices: List<ProductNotice> = emptyList(),
 )
 
 /**
@@ -1240,6 +1305,9 @@ data class MarkReceiptSeenData(val markReceiptSeen: Receipt)
 
 @Serializable
 data class DeleteReceiptData(val deleteReceipt: Boolean)
+
+@Serializable
+data class ProductNoticesData(val productNotices: ProductNoticeResult)
 
 /**
  * `extensions.code`/`params` je strojový kontrakt chyby (docs/lokalizace.md), stejný jako

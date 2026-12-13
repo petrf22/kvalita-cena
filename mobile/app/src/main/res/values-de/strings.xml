@@ -867,4 +867,47 @@
     </plurals>
     <!-- Odznak čekajících cen (sken, Moje příspěvky) -->
     <string name="pending_prices_badge_open">Anzeigen</string>
+    <!-- Upozornění ke zboží (docs/upozorneni.md) — detail, sken, účtenka, seznam -->
+    <string name="notice_kind_recall">Rückruf</string>
+    <string name="notice_kind_authority_finding">Behördlicher Befund</string>
+    <string name="notice_kind_test_negative">Im Test durchgefallen</string>
+    <string name="notice_kind_test_positive">Im Test gut abgeschnitten</string>
+    <string name="notice_kind_award">Qualitätsauszeichnung</string>
+    <string name="notice_kind_other">Hinweis</string>
+    <string name="notice_badge_recall">Rückruf</string>
+    <string name="notice_badge_warning">Warnhinweis</string>
+    <string name="notice_badge_award">Auszeichnung</string>
+    <string name="notice_high_advice">Laut Quelle das Produkt nicht verzehren oder verwenden und in den Laden zurückbringen.</string>
+    <string name="notice_lot">Charge / Mindesthaltbarkeit: %1$s</string>
+    <string name="notice_chain_only">Nur in Filialen von %1$s</string>
+    <string name="notice_whole_product">Die Quelle nennt keine Charge — es betrifft das ganze Produkt.</string>
+    <string name="notice_chain_link">Betrifft Filialen von %1$s</string>
+    <string name="notice_more_products">Weitere Produkte: %1$d</string>
+    <string name="notice_valid_until">Gültig bis %1$s</string>
+    <string name="notice_source">Quelle: %1$s</string>
+    <string name="notice_source_dated">Quelle: %1$s, %2$s</string>
+    <string name="notice_moderated_note">Von einem Moderator anhand der angegebenen Quelle veröffentlicht. Der Text ist eine Zusammenfassung — Details findest du in der Quelle.</string>
+    <string name="notice_show_more">Alles anzeigen</string>
+    <string name="notice_show_less">Weniger anzeigen</string>
+    <string name="notice_open_product">Produktdetails öffnen</string>
+    <string name="notice_details_in_product">Details beim Produkt</string>
+    <string name="notice_receipt_summary_hint">Gilt für das Kaufdatum und das Geschäft auf dem Kassenbon. Details findest du bei den markierten Artikeln.</string>
+    <string name="notices_title">Produkthinweise</string>
+    <string name="notices_intro">Rückrufe, behördliche Befunde, Testergebnisse und Auszeichnungen. Ein Moderator veröffentlicht sie anhand der angegebenen Quelle — der Text ist eine Zusammenfassung, Details findest du in der Quelle.</string>
+    <string name="notices_filter_all">Alle</string>
+    <string name="notices_filter_negative">Warnungen</string>
+    <string name="notices_filter_positive">Positiv</string>
+    <string name="notices_empty_title">Keine aktiven Hinweise</string>
+    <string name="notices_empty_text">Derzeit hat kein Produkt einen veröffentlichten Hinweis. Sobald ein Moderator einen veröffentlicht — etwa einen Rückruf —, erscheint er hier und beim Produkt.</string>
+    <string name="notices_filter_empty">Für diesen Filter gibt es derzeit keine Hinweise.</string>
+    <string name="notices_filter_clear">Filter zurücksetzen</string>
+    <string name="notices_error_title">Hinweise konnten nicht geladen werden</string>
+    <string name="notices_offline_title">Du bist offline</string>
+    <string name="notices_offline_text">Die Hinweise werden geladen, sobald du Empfang hast.</string>
+    <string name="notices_offline_banner">Du bist offline — die Liste wird aktualisiert, sobald du Empfang hast.</string>
+    <string name="search_notices_entry_text">Rückrufe, behördliche Befunde, Testergebnisse und Auszeichnungen</string>
+    <plurals name="notice_receipt_summary">
+        <item quantity="one">%d Artikel auf diesem Kassenbon hat einen Hinweis</item>
+        <item quantity="other">%d Artikel auf diesem Kassenbon haben einen Hinweis</item>
+    </plurals>
 </resources>

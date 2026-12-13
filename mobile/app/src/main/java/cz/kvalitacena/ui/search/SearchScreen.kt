@@ -31,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,6 +59,10 @@ import cz.kvalitacena.AppContainer
 import cz.kvalitacena.R
 import cz.kvalitacena.network.ProductSearchItem
 import cz.kvalitacena.ui.common.NavigationResults
+import cz.kvalitacena.ui.common.NoticeBadgeLabel
+import cz.kvalitacena.ui.common.NoticeTone
+import cz.kvalitacena.ui.common.noticeIconRes
+import cz.kvalitacena.ui.common.tone
 import cz.kvalitacena.ui.common.ProductThumb
 import cz.kvalitacena.ui.common.QualityBadge
 import cz.kvalitacena.ui.common.ReceiptItemBadge
@@ -83,6 +88,7 @@ fun SearchScreen(
   onProductClick: (String) -> Unit,
   onAddProduct: (barcode: String?) -> Unit = {},
   onScanCode: () -> Unit = {},
+  onOpenNotices: () -> Unit = {},
 ) {
   val viewModel: SearchViewModel = viewModel(
     factory = viewModelFactory {
@@ -228,8 +234,13 @@ fun SearchScreen(
       }
 
       !viewModel.hasSearched -> {
-        Box(modifier = Modifier.fillMaxSize().padding(Spacing.xl), contentAlignment = Alignment.Center) {
+        Column(
+          modifier = Modifier.fillMaxSize().padding(Spacing.xl),
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.spacedBy(Spacing.xl, Alignment.CenterVertically),
+        ) {
           Text(stringResource(R.string.search_hint), style = MaterialTheme.typography.bodyMedium)
+          NoticesEntry(onClick = onOpenNotices)
         }
       }
 
@@ -331,6 +342,7 @@ private fun SearchResultCard(item: ProductSearchItem, onClick: () -> Unit) {
           size = 72.dp,
           modifier = Modifier.padding(end = Spacing.md),
           placeholderIcon = if (receiptItem) R.drawable.ic_receipt else R.drawable.ic_picture,
+          noticeBadge = item.product.noticeBadge,
         )
         Column(modifier = Modifier.weight(1f)) {
           Text(
@@ -361,12 +373,16 @@ private fun SearchResultCard(item: ProductSearchItem, onClick: () -> Unit) {
           }
           // Zboží z účtenky (ui/common/ReceiptItem.kt) dostane štítek vedle „Neověřeno" — název
           // je jen přepis tisku pokladny, na rozdíl od ručně založeného zboží ho nikdo nevyplňoval.
-          if (receiptItem || !item.product.verified) {
+          // Stažení z prodeje navíc slovy — u „nejíst, vrátit" nestačí ikonka u fotky
+          // (docs/upozorneni.md; platí i pro zboží vyhledané podle naskenovaného kódu).
+          val recalled = item.product.noticeBadge?.tone == NoticeTone.ALERT
+          if (recalled || receiptItem || !item.product.verified) {
             Row(
               modifier = Modifier.padding(top = Spacing.sm),
               horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
               verticalAlignment = Alignment.CenterVertically,
             ) {
+              if (recalled) NoticeBadgeLabel(NoticeTone.ALERT)
               if (receiptItem) ReceiptItemBadge()
               if (!item.product.verified) {
                 Text(
@@ -443,6 +459,36 @@ private fun SearchResultCard(item: ProductSearchItem, onClick: () -> Unit) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = Spacing.xs),
       )
+    }
+  }
+}
+
+/**
+ * Vstup na seznam upozornění ke zboží (ROUTE_NOTICES) na úvodní obrazovce hledání — seznam je
+ * obsah k procházení jako hledání samo a vidí ho i nepřihlášený. Neutrální barvy: varovná by
+ * tu tvrdila, že se něco děje, i když žádné stažení z prodeje zrovna neplatí.
+ */
+@Composable
+private fun NoticesEntry(onClick: () -> Unit) {
+  OutlinedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    Row(
+      modifier = Modifier.padding(Spacing.lg),
+      horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Icon(
+        painterResource(noticeIconRes(NoticeTone.CAUTION)),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Text(stringResource(R.string.notices_title), style = MaterialTheme.typography.titleSmall)
+        Text(
+          stringResource(R.string.search_notices_entry_text),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
     }
   }
 }

@@ -53,6 +53,39 @@ internal val PRICE_CURRENT_FIELDS = """
   converted { $CONVERTED_PRICE_FIELDS }
 """
 
+/**
+ * Photo/ExternalProductImage mají `url`/`width`/`height` bez defaultu (Dto.kt) — musí se žádat
+ * celé, i když je řádek seznamu nepoužije, jinak kotlinx.serialization spadne na
+ * `MissingFieldException` (viz `GraphQlFragmentContractTest`).
+ *
+ * Stojí PŘED [NOTICE_FIELDS] a [PRODUCT_FIELDS], které ho vkládají: top-level `val` se
+ * inicializují v pořadí souboru, později deklarovaný fragment by se do šablony vložil jako `null`.
+ */
+internal val PRODUCT_SUMMARY_FIELDS = """
+  id name nameLang
+  brand { id name slug }
+  category { id name slug path }
+  unitBase netContentValue netContentUom isVariableWeight
+  isGeneric
+  status
+  catalogScope createdVia scopeChain { id name chainType } scopeStore { $STORE_FIELDS }
+  verified editedByMe
+  photos { id url thumbnailUrl width height }
+  externalImage { url thumbnailUrl kind lang attribution }
+  noticeBadge { sentiment severity }
+"""
+
+/**
+ * Veřejné upozornění ke zboží (docs/upozorneni.md) — jeden fragment pro detail zboží, výsledek
+ * skenu, řádek účtenky i seznam upozornění. Zboží ve vazbě jako [PRODUCT_SUMMARY_FIELDS]
+ * (miniatura a název v seznamu); veřejně jsou vazby vždy jen potvrzené.
+ */
+internal val NOTICE_FIELDS = """
+  id kind sentiment severity lang title body sourceUrl sourceName sourcePublishedAt
+  validFrom validUntil publishedAt
+  links { id lotText chain { id name chainType } product { $PRODUCT_SUMMARY_FIELDS } }
+"""
+
 internal val PRODUCT_FIELDS = """
   id name nameLang
   catalogSource catalogAttribution
@@ -64,6 +97,8 @@ internal val PRODUCT_FIELDS = """
   verified editedByMe
   prices { $PRICE_CURRENT_FIELDS }
   photos { $PHOTO_FIELDS }
+  noticeBadge { sentiment severity }
+  notices { $NOTICE_FIELDS }
 """
 
 /** Název zboží na účtenkách jednoho řetězce/obchodu (core.product_store_label). */
@@ -101,24 +136,6 @@ internal val PRODUCT_REVIEW_FIELDS = """
   id stars text authorPublicUid authorName createdAt updatedAt mine
 """
 
-/**
- * Photo/ExternalProductImage mají `url`/`width`/`height` bez defaultu (Dto.kt) — musí se žádat
- * celé, i když je řádek seznamu nepoužije, jinak kotlinx.serialization spadne na
- * `MissingFieldException` (viz `GraphQlFragmentContractTest`).
- */
-internal val PRODUCT_SUMMARY_FIELDS = """
-  id name nameLang
-  brand { id name slug }
-  category { id name slug path }
-  unitBase netContentValue netContentUom isVariableWeight
-  isGeneric
-  status
-  catalogScope createdVia scopeChain { id name chainType } scopeStore { $STORE_FIELDS }
-  verified editedByMe
-  photos { id url thumbnailUrl width height }
-  externalImage { url thumbnailUrl kind lang attribution }
-"""
-
 /** Veřejná identita přihlášeného uživatele — společné pro me/updateProfile/deleteAvatar. */
 internal val VIEWER_FIELDS = """
   publicHandle displayName createdAt trusted
@@ -148,6 +165,7 @@ internal val RECEIPT_LINE_FIELDS = """
   priceKind discountPriceKind status matchSource observationId confirmed skipReason nonProduct suspicious
   product { $PRODUCT_SUMMARY_FIELDS }
   offCandidate { code name nameLang brandName netContentValue netContentUom image { url thumbnailUrl kind lang attribution } sourceUrl attribution }
+  notices { $NOTICE_FIELDS }
 """
 
 /** Účtenka bez řádků — pro seznam; detail přidává `lines` (RECEIPT_DETAIL_FIELDS). */
@@ -1081,6 +1099,31 @@ class GraphQlClient(private val authRepository: AuthRepository, private val clie
     val gql = "mutation(${'$'}id: ID!) { deleteReceipt(id: ${'$'}id) }"
     val variables = buildJsonObject { put("id", id) }
     return execute(gql, variables, GraphQlResponse.serializer(DeleteReceiptData.serializer())).deleteReceipt
+  }
+
+  // --- Upozornění ke zboží (docs/upozorneni.md) — veřejné čtení, přihlášení nepotřebuje.
+
+  /**
+   * Aktivní upozornění, nejnovější první. [kind] (NoticeKind) a [sentiment] (NoticeSentiment)
+   * jsou volitelný filtr; `null` jde na server jako explicitní null = bez filtru (argumenty
+   * nemají ve schématu výchozí hodnotu, kterou by null přebil).
+   */
+  suspend fun productNotices(kind: String?, sentiment: String?, first: Int = 20, offset: Int = 0): ProductNoticeResult {
+    val gql = """
+      query(${'$'}kind: NoticeKind, ${'$'}sentiment: NoticeSentiment, ${'$'}first: Int, ${'$'}offset: Int) {
+        productNotices(kind: ${'$'}kind, sentiment: ${'$'}sentiment, first: ${'$'}first, offset: ${'$'}offset) {
+          totalCount hasMore
+          items { $NOTICE_FIELDS }
+        }
+      }
+    """
+    val variables = buildJsonObject {
+      put("kind", kind)
+      put("sentiment", sentiment)
+      put("first", first)
+      put("offset", offset)
+    }
+    return execute(gql, variables, GraphQlResponse.serializer(ProductNoticesData.serializer())).productNotices
   }
 
   private suspend fun <T> execute(

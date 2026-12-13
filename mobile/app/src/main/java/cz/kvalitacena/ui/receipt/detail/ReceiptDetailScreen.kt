@@ -30,6 +30,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -53,6 +54,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -63,10 +67,19 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import coil3.compose.AsyncImage
 import cz.kvalitacena.AppContainer
 import cz.kvalitacena.R
+import cz.kvalitacena.network.ProductNotice
 import cz.kvalitacena.network.ProductSummary
 import cz.kvalitacena.network.Receipt
 import cz.kvalitacena.network.ReceiptLine
 import cz.kvalitacena.ui.common.NavigationResults
+import cz.kvalitacena.ui.common.NoticeIcon
+import cz.kvalitacena.ui.common.NoticeSummaryRow
+import cz.kvalitacena.ui.common.NoticeTone
+import cz.kvalitacena.ui.common.ReceiptNoticeSummary
+import cz.kvalitacena.ui.common.mostSevere
+import cz.kvalitacena.ui.common.noticeColors
+import cz.kvalitacena.ui.common.receiptNoticeSummary
+import cz.kvalitacena.ui.common.tone
 import cz.kvalitacena.ui.common.ReceiptItemBadge
 import cz.kvalitacena.ui.common.StorePicker
 import cz.kvalitacena.ui.common.ZoomableImage
@@ -292,6 +305,11 @@ private fun ReceiptContent(
         item { Text(message.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
       }
       if (processed) {
+        // Upozornění ke zboží z TOHOTO nákupu (datum a řetězec filtruje server) — nad položkami,
+        // stažení z prodeje jmenovitě (docs/upozorneni.md, „Vazby").
+        receiptNoticeSummary(receipt.lines)?.let { summary ->
+          item(key = "notices") { ReceiptNoticeBanner(summary, onProductClick) }
+        }
         item {
           Text(
             stringResource(R.string.receipt_lines_title, receipt.lines.size),
@@ -666,6 +684,7 @@ private fun LineRow(
             modifier = Modifier.clickable { onProductClick(product.id) },
           )
         }
+        mostSevere(line.notices)?.let { LineNoticeHint(it) }
         if (line.product == null) {
           line.offCandidate?.let { candidate ->
             Text(offCandidateLabel(candidate), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
@@ -755,6 +774,69 @@ private fun LineRow(
           }
         }
       }
+    }
+  }
+}
+
+/**
+ * Nejzávažnější upozornění řádku pod spárovaným zbožím — ikona tónu a titulek; stažení
+ * z prodeje v barvě chyby, ať se v dlouhé účtence neztratí. Všechna jsou v panelu řádku.
+ */
+@Composable
+private fun LineNoticeHint(notice: ProductNotice) {
+  val tone = notice.tone
+  Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+    NoticeIcon(tone)
+    Text(
+      notice.title,
+      style = MaterialTheme.typography.bodySmall,
+      color = if (tone == NoticeTone.ALERT) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+      maxLines = 2,
+      overflow = TextOverflow.Ellipsis,
+    )
+  }
+}
+
+/**
+ * Souhrn upozornění nad položkami účtenky: kolik položek nějaké má (jen když aspoň jedna),
+ * barva podle nejzávažnějšího ([noticeColors]) a stažení z prodeje jmenovitě s odkazem na
+ * detail zboží — u „nejíst, vrátit" nestačí, že je řádek někde v seznamu označený.
+ */
+@Composable
+private fun ReceiptNoticeBanner(summary: ReceiptNoticeSummary, onProductClick: (String) -> Unit) {
+  val colors = noticeColors(summary.tone)
+  Card(
+    colors = CardDefaults.cardColors(containerColor = colors.container, contentColor = colors.content),
+    modifier = Modifier.fillMaxWidth(),
+  ) {
+    Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+      Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+        NoticeIcon(summary.tone, tint = LocalContentColor.current, contentDescription = null)
+        Text(
+          pluralStringResource(R.plurals.notice_receipt_summary, summary.lineCount, summary.lineCount),
+          style = MaterialTheme.typography.titleSmall,
+          modifier = Modifier.weight(1f),
+        )
+      }
+      summary.alertLines.forEach { line ->
+        val notice = line.notices.firstOrNull { it.tone == NoticeTone.ALERT } ?: return@forEach
+        val product = line.product
+        Column(
+          Modifier.fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .clickable(enabled = product != null) { product?.let { onProductClick(it.id) } }
+            .padding(vertical = Spacing.xs),
+          verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        ) {
+          Text(
+            product?.let { productLabel(it) } ?: line.shownLabel,
+            style = MaterialTheme.typography.bodyMedium,
+            textDecoration = if (product != null) TextDecoration.Underline else null,
+          )
+          NoticeSummaryRow(notice, onContainer = true)
+        }
+      }
+      Text(stringResource(R.string.notice_receipt_summary_hint), style = MaterialTheme.typography.bodySmall)
     }
   }
 }
