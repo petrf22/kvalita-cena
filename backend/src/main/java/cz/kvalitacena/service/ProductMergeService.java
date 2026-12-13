@@ -178,13 +178,11 @@ public class ProductMergeService {
     if (!duplicates.isEmpty()) mediaRepository.flush();
   }
 
-  /** Délka core.product_notice_link.lot_text. */
-  private static final int NOTICE_LOT_TEXT_MAX = 300;
-
   /**
-   * Šarže zdroje i cíle u téže vazby se při sloučení spojí (mergeNoticeLinks). Když se spojení
-   * do sloupce nevejde, sloučení se odmítne — moderátor šarže nejdřív sjednotí v upozornění;
-   * oříznout by znamenalo tiše ztratit část dotčených šarží.
+   * Šarže zdroje i cíle u téže vazby se při sloučení spojí (mergeNoticeLinks) — jen když mají
+   * obě vazby stejný stav a obě šarži. Když se spojení do sloupce nevejde, sloučení se odmítne
+   * — moderátor šarže nejdřív sjednotí v upozornění; oříznout by znamenalo tiše ztratit část
+   * dotčených šarží.
    */
   private boolean noticeLotsTooLongToJoin(Long sourceId, Long targetId) {
     Boolean tooLong = jdbcTemplate.queryForObject("""
@@ -193,25 +191,34 @@ public class ProductMergeService {
           JOIN core.product_notice_link s
             ON t.notice_id = s.notice_id AND t.chain_id IS NOT DISTINCT FROM s.chain_id
           WHERE t.product_id = ? AND s.product_id = ?
+            AND t.status = s.status
             AND t.lot_text IS NOT NULL AND s.lot_text IS NOT NULL AND t.lot_text <> s.lot_text
             AND length(t.lot_text) + 2 + length(s.lot_text) > ?)
-        """, Boolean.class, targetId, sourceId, NOTICE_LOT_TEXT_MAX);
+        """, Boolean.class, targetId, sourceId, ProductNoticeService.MAX_LOT);
     return Boolean.TRUE.equals(tooLong);
   }
 
   /**
    * Vazby upozornění přejdou na cíl. Má-li upozornění vazbu na zdroj i cíl ve stejném řetězci,
-   * zůstane jen ta cílová (uq_product_notice_link) — potvrzení ze zdroje se do ní přenese
-   * a šarže obou se spojí („cíl; zdroj"), aby sloučením nic nezmizelo. Délku spojení hlídá
-   * předem noticeLotsTooLongToJoin.
+   * zůstane jen ta cílová (uq_product_notice_link) — potvrzení ze zdroje se do ní přenese.
+   * Šarže (lot_text NULL = celé zboží, ne chybějící údaj):
+   * <ul>
+   *   <li>potvrzená + navržená → jen šarže potvrzené; šarži, kterou odhadl agent a nikdo
+   *       nepotvrdil, sloučení nesmí zveřejnit (docs/upozorneni.md, „AI nerozhoduje"),</li>
+   *   <li>stejný stav a jedna bez šarže → bez šarže; vazba na celé zboží se nesmí zúžit,</li>
+   *   <li>jinak se šarže spojí („cíl; zdroj"), aby sloučením nic nezmizelo — délku hlídá předem
+   *       noticeLotsTooLongToJoin.</li>
+   * </ul>
    */
   private void mergeNoticeLinks(Long sourceId, Long targetId) {
     jdbcTemplate.update("""
         UPDATE core.product_notice_link t
         SET status = CASE WHEN s.status = 'CONFIRMED' THEN 'CONFIRMED' ELSE t.status END,
             lot_text = CASE
-              WHEN t.lot_text IS NULL THEN s.lot_text
-              WHEN s.lot_text IS NULL OR s.lot_text = t.lot_text THEN t.lot_text
+              WHEN t.status <> s.status
+                THEN CASE WHEN t.status = 'CONFIRMED' THEN t.lot_text ELSE s.lot_text END
+              WHEN t.lot_text IS NULL OR s.lot_text IS NULL THEN NULL
+              WHEN s.lot_text = t.lot_text THEN t.lot_text
               ELSE t.lot_text || '; ' || s.lot_text
             END
         FROM core.product_notice_link s
