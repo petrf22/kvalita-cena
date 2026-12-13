@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Zpravodajství</title>
+<link href="https://tn.example/"></link>
+<updated>2026-12-13T18:00:00+01:00</updated>
+<entry>
+  <title>Řetězec stahuje z prodeje kakao, vrátíme vám peníze, slibuje</title>
+  <link href="https://tn.example/clanek/1-retezec-stahuje-kakao" rel="alternate"></link>
+  <published>2026-12-12T10:00:00+01:00</published>
+  <summary>Obchodní řetězec stahuje z prodeje kakao kvůli zvýšenému obsahu kadmia.</summary>
+</entry>
+<entry>
+  <title>Sněmovna schválila rozpočet</title>
+  <link href="https://tn.example/clanek/2-rozpocet" rel="alternate"></link>
+  <published>2026-12-12T11:00:00+01:00</published>
+  <summary>Poslanci po dlouhé debatě schválili státní rozpočet na příští rok.</summary>
+</entry>
+<entry>
+  <title>Stará zpráva o stažení sýra</title>
+  <link href="https://tn.example/clanek/3-stary-syr" rel="alternate"></link>
+  <published>2026-10-01T11:00:00+02:00</published>
+  <summary>Řetězec stáhl sýr kvůli listeriím.</summary>
+</entry>
+</feed>

@@ -29,7 +29,7 @@ v příslušné sekci pod ní.
 | [Aditiva (E-čka) z OFF](#aditiva-e-čka-z-off) | hotovo | hotovo (beze změny) | hotovo (beze změny) | HOTOVO |
 | [Vícejazyčný název a fotky zboží](#vícejazyčný-název-a-fotky-zboží) | hotovo | hotovo | hotovo | HOTOVO |
 | [Účtenky](#účtenky) | hotovo | hotovo | hotovo | HOTOVO (worker na PC provozovatele) |
-| [Upozornění ke zboží](#upozornění-ke-zboží) | hotovo | moderace hotová, zobrazení chybí | chybí | ČÁSTEČNĚ (fáze 1 ze 3) |
+| [Upozornění ke zboží](#upozornění-ke-zboží) | hotovo + agent | moderace hotová, zobrazení chybí | chybí | ČÁSTEČNĚ (fáze 2 ze 3) |
 | Neimplementováno | — | — | — | viz [„Neimplementováno"](#neimplementováno) níž |
 
 ## Passwordless auth a GraphQL základ
@@ -749,8 +749,14 @@ Zdroj pravdy `docs/upozorneni.md` (druhy, platnost, zásady, API agenta). **Fáz
 - Web: záložka „Upozornění" na `/moderation` — fronta, editor, ruční založení.
 - Testy: `ProductNoticeIntegrationTest`, `ProductMergeServiceIntegrationTest`.
 
-**Chybí:** agent na VPS (fáze 2, `tools/upozorneni/`), zobrazení uživatelům na webu a mobilu
-(fáze 3 — detail, ikonka u fotky, sken, účtenka, seznam).
+**Fáze 2 hotová:** agent `tools/upozorneni/` (Python, Anthropic SDK) — RSS zdroje
+(`sources.json`), předfiltr a rozbor bez modelu (`feeds.py`), třídění `claude-haiku-5-5`
+a návrh `claude-sonnet-5-5` se strukturovaným výstupem (`llm.py`, `prompts/`), běh
+s `--dry-run`/`--url` (`agent.py`). Služba `notice-agent` v `compose.prod.yaml` (profil `jobs`,
+cron). Testy `tools/upozorneni/test_agent.py` (bez sítě a bez API).
+
+**Chybí:** zobrazení uživatelům na webu a mobilu (fáze 3 — detail, ikonka u fotky, sken,
+účtenka, seznam).
 
 ## Neimplementováno
 
