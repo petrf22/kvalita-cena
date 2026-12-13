@@ -11,7 +11,7 @@ zdroje, právní zásady a postup moderace — stejné pravidlo jako u prahů v 
 |---|---|---|
 | 1 | datový model, GraphQL, moderace na webu, ruční zakládání, strojové API pro agenta | hotovo |
 | 2 | agent na VPS (`tools/upozorneni/`) — třídění a návrh přes Claude API | hotovo, nasazení podle `tools/upozorneni/README.md` |
-| 3 | zobrazení uživatelům: detail zboží, ikonka u fotky, sken, účtenka, seznam (web i mobil) | plánováno |
+| 3 | zobrazení uživatelům: detail zboží, ikonka u fotky, sken, účtenka, seznam (web i mobil) | hotovo, viz „Zobrazení" |
 
 ## Zásady
 
@@ -69,6 +69,36 @@ Při zobrazení na účtence (fáze 3) platí upozornění jen tehdy, když datu
 `valid_from − app.notice.receipt-lookback-days` (30 dní — zboží koupené dlouho před stažením už
 je typicky snědené, ale stažení se vyhlašuje se zpožděním) a řetězec vazby je prázdný nebo
 odpovídá řetězci účtenky.
+
+## Zobrazení
+
+Web i mobil ukazují jen to, co vrátí server (`PUBLISHED` v době platnosti, `CONFIRMED`
+vazby). Klient nic nefiltruje ani nepřepočítává:
+
+- **Ikonka u miniatury** (`Product.noticeBadge`: sentiment + nejvyšší závažnost) ve výsledcích
+  hledání, na zápisu ceny, v párování a dopárování řádku účtenky. HIGH = výrazný trojúhelník,
+  ostatní negativní = trojúhelník, pozitivní = pohár/ocenění; vždy s textovou alternativou.
+- **Řádek účtenky bere ikonku z `ReceiptLine.notices`, nikdy z `product.noticeBadge`** — badge
+  zboží neví nic o datu nákupu ani řetězci účtenky, takže by ukázal i stažení, které se tohoto
+  nákupu netýká (filtr výš, „Vazby").
+- **Detail zboží:** HIGH karta hned pod názvem (na mobilu by ji jinak odsunuly fotky), ostatní
+  nad cenami. Karta nese druh, titulek, text, šarži/řetězec vazby k tomuto zboží, „Platí do"
+  (jen je-li `valid_until`), odkaz na zdroj (jen http(s)) a datum zveřejnění. Text má `lang`
+  (zatím `cs`); v jiném jazyce appky se u něj uvede, v jakém jazyce je.
+- **Sken / hledání podle EANu / zápis ceny:** má-li zboží HIGH, ukáže se upozornění hned nad
+  výsledkem, ještě před otevřením detailu. HIGH smí mít jen `RECALL`, proto popisek „Staženo
+  z prodeje" stačí odvodit z badge (ten druh nenese).
+- **Účtenka:** souhrnný banner nad položkami („N položek má upozornění", u HIGH výzva
+  zkontrolovat šarži) a upozornění u řádku. Na webu se skupina řádků s HIGH sama rozbalí, aby
+  banner neposílal hledat do sbalené skupiny.
+- **Seznam** `/notices` (web; mobil obrazovka „Upozornění" z úvodu záložky Hledat): filtr druhu
+  a sentimentu, stránkování po 20. Na webu je odkaz v menu jen v širokém rozvržení — šestá
+  položka spodní lišty by zkrátila popisky ostatních; na úzkém displeji vede na seznam karta
+  z úvodu hledání.
+- **Offline:** upozornění se do zařízení záměrně necachují — stažené (`WITHDRAWN`) upozornění
+  má zmizet hned a stará kopie by ho dál ukazovala. Offline stav obrazovky to řekne. Výjimka:
+  mobilní výsledek skenu drží odpověď v paměti procesu (`productLookupByCode`), takže do
+  restartu appky může ukázat upozornění, které moderátor mezitím stáhl.
 
 ## Moderace
 
