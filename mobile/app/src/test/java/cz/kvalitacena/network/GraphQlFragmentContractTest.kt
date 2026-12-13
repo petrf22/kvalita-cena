@@ -106,6 +106,7 @@ class GraphQlFragmentContractTest {
     "PRODUCT_REVIEW_FIELDS" to PRODUCT_REVIEW_FIELDS,
     "PRODUCT_STORE_LABEL_FIELDS" to PRODUCT_STORE_LABEL_FIELDS,
     "RECEIPT_LINE_FIELDS" to RECEIPT_LINE_FIELDS,
+    "NOTICE_FIELDS" to NOTICE_FIELDS,
     "RECEIPT_FIELDS" to RECEIPT_FIELDS,
     "RECEIPT_DETAIL_FIELDS" to RECEIPT_DETAIL_FIELDS,
   )
@@ -186,6 +187,10 @@ class GraphQlFragmentContractTest {
   @Test
   fun receiptLineFieldsCoverRequiredDtoFields() =
     assertContract("RECEIPT_LINE_FIELDS", RECEIPT_LINE_FIELDS, ReceiptLine.serializer().descriptor)
+
+  @Test
+  fun noticeFieldsCoverRequiredDtoFields() =
+    assertContract("NOTICE_FIELDS", NOTICE_FIELDS, ProductNotice.serializer().descriptor)
 
   @Test
   fun receiptFieldsCoverRequiredDtoFields() =

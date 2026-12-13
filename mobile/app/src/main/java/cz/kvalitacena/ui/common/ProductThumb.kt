@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import cz.kvalitacena.R
 import cz.kvalitacena.network.ExternalProductImage
+import cz.kvalitacena.network.NoticeBadge
 import cz.kvalitacena.network.Photo
 
 /**
@@ -51,6 +52,9 @@ fun usesExternalImage(photos: List<Photo>, externalImage: ExternalProductImage?)
  *
  * [placeholderIcon] mění jen zástupnou ikonu — zboží z účtenky (ui/common/ReceiptItem.kt) fotku
  * skoro nikdy nemá a ikona účtenky ho odliší od běžného zboží bez fotky už v miniatuře.
+ *
+ * [noticeBadge] (`ProductSummary.noticeBadge`) přidá do rohu odznak upozornění ke zboží
+ * ([NoticeBadgeIcon], docs/upozorneni.md) — stažení z prodeje, nález, test, ocenění.
  */
 @Composable
 fun ProductThumb(
@@ -60,30 +64,36 @@ fun ProductThumb(
   modifier: Modifier = Modifier,
   size: Dp = 36.dp,
   @DrawableRes placeholderIcon: Int = R.drawable.ic_picture,
+  noticeBadge: NoticeBadge? = null,
 ) {
   val url = productImageUrl(photos, externalImage)
 
-  if (url != null) {
-    AsyncImage(
-      model = url,
-      contentDescription = name,
-      contentScale = ContentScale.Crop,
-      modifier = modifier.size(size).clip(RoundedCornerShape(12.dp)),
-    )
-  } else {
-    Box(
-      modifier = modifier
-        .size(size)
-        .clip(RoundedCornerShape(12.dp))
-        .background(MaterialTheme.colorScheme.surfaceVariant),
-      contentAlignment = Alignment.Center,
-    ) {
-      Icon(
-        painter = painterResource(placeholderIcon),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.size(size * 0.5f),
+  Box(modifier) {
+    if (url != null) {
+      AsyncImage(
+        model = url,
+        contentDescription = name,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.size(size).clip(RoundedCornerShape(12.dp)),
       )
+    } else {
+      Box(
+        modifier = Modifier
+          .size(size)
+          .clip(RoundedCornerShape(12.dp))
+          .background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+          painter = painterResource(placeholderIcon),
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.size(size * 0.5f),
+        )
+      }
+    }
+    noticeBadge?.let {
+      NoticeBadgeIcon(it, modifier = Modifier.align(Alignment.BottomEnd), size = noticeBadgeSizeFor(size))
     }
   }
 }
