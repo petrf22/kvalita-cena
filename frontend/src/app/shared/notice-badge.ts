@@ -9,10 +9,8 @@ import { noticeTone, noticeToneIcon, noticeToneLabelKey } from './notice-display
  * upozornění (HIGH = stažení z prodeje červeně a s červeným lemem, ostatní oranžově), pohár
  * u ocenění a úspěchu v testu (zeleně). Bez upozornění nevykreslí nic.
  *
- * Barvu ikony nese sémantická třída typografie ng-zorro (`ant-typography-danger/-warning/
- * -success`) — stejné odstíny jako `nz-alert` stejného typu, docs/design.md vlastní tokeny pro
- * výstrahu a úspěch nemá a barvu nechává na ng-zorro. Textová alternativa (aria-label
- * i tooltip) je povinná: tvar a barva ikonky samy o sobě nic neřeknou čtečce ani barvoslepému.
+ * Barvu ikony nesou tokeny `--kc-danger`/`--kc-warning`/`--kc-success` (docs/design.md) — stejné
+ * odstíny jako karta upozornění a mobil. Textová alternativa (aria-label i tooltip) je povinná: tvar a barva ikonky samy o sobě nic neřeknou čtečce ani barvoslepému.
  *
  * Malá sdílená komponenta bez vlastní stránky — kořenové klíče `notice.badge.*`, stejný vzor
  * jako `quality-badge.ts`. Přes miniaturu ji klade `product-thumb.ts`.
@@ -34,10 +32,9 @@ import { noticeTone, noticeToneIcon, noticeToneLabelKey } from './notice-display
           nz-icon
           [nzType]="icon()"
           nzTheme="fill"
-          class="ant-typography"
-          [class.ant-typography-danger]="tone === 'danger'"
-          [class.ant-typography-warning]="tone === 'warning'"
-          [class.ant-typography-success]="tone === 'positive'"
+          [class.notice-icon-danger]="tone === 'danger'"
+          [class.notice-icon-warning]="tone === 'warning'"
+          [class.notice-icon-positive]="tone === 'positive'"
           aria-hidden="true"
         ></span>
       </span>
@@ -63,6 +60,15 @@ import { noticeTone, noticeToneIcon, noticeToneLabelKey } from './notice-display
     /* HIGH (nejíst, vrátit) — lem v barvě chyby, ať se mezi oranžovými neztratí. */
     .notice-badge-danger {
       box-shadow: 0 0 0 1px var(--kc-danger);
+    }
+    .notice-icon-danger {
+      color: var(--kc-danger);
+    }
+    .notice-icon-warning {
+      color: var(--kc-warning);
+    }
+    .notice-icon-positive {
+      color: var(--kc-success);
     }
   `,
 })

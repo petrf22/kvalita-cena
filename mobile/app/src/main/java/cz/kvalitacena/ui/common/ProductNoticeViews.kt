@@ -46,6 +46,7 @@ import cz.kvalitacena.R
 import cz.kvalitacena.network.NoticeBadge
 import cz.kvalitacena.network.ProductNotice
 import cz.kvalitacena.network.ProductNoticeLink
+import cz.kvalitacena.ui.theme.LocalStatusColors
 import cz.kvalitacena.ui.theme.Spacing
 
 // Rozměry komponent, ne rozestupy (docs/design.md, „Škála rozestupů" — výjimka pro rozměry).
@@ -76,25 +77,23 @@ private const val COLLAPSED_LINKS = 3
 data class NoticeColors(val container: Color, val content: Color, val accent: Color, val onAccent: Color)
 
 /**
- * Výhradně role z `MaterialTheme.colorScheme` (docs/design.md, „Barevné tokeny"), takže platí
- * ve světlém i tmavém režimu bez vlastních hodnot:
- * - stažení z prodeje (HIGH) — `error`: jediný tón, který v appce znamená „stop",
- * - ostatní negativní — `tertiary`: v appce zavedený tón „pozor, ne chyba" (nesedící součet
- *   účtenky, nespárovaný řádek, zboží z účtenky),
- * - pozitivní — `primary`: tón „v pořádku" jako potvrzený řádek účtenky.
+ * Stejné odstíny jako web (docs/design.md, „Barevné tokeny"), ve světlém i tmavém režimu:
+ * - stažení z prodeje (HIGH) — `colorScheme.error`: jediný tón, který v appce znamená „stop",
+ * - ostatní negativní — výstražná oranžová `LocalStatusColors.warning`,
+ * - pozitivní — kladná zelená `LocalStatusColors.success`.
  *
- * Varovnou oranžovou ani zelenou Material schéma nemá a docs/design.md je nezavádí; rozdíl
- * negativní × pozitivní proto nese i tvar ikony (trojúhelník × medaile), nejen barva.
+ * Rozdíl negativní × pozitivní nese i tvar ikony (trojúhelník × medaile), nejen barva.
  */
 @Composable
 fun noticeColors(tone: NoticeTone): NoticeColors {
   val scheme = MaterialTheme.colorScheme
+  val status = LocalStatusColors.current
   return when (tone) {
     NoticeTone.ALERT -> NoticeColors(scheme.errorContainer, scheme.onErrorContainer, scheme.error, scheme.onError)
     NoticeTone.CAUTION ->
-      NoticeColors(scheme.tertiaryContainer, scheme.onTertiaryContainer, scheme.tertiary, scheme.onTertiary)
+      NoticeColors(status.warningContainer, status.onWarningContainer, status.warning, status.onWarning)
     NoticeTone.POSITIVE ->
-      NoticeColors(scheme.primaryContainer, scheme.onPrimaryContainer, scheme.primary, scheme.onPrimary)
+      NoticeColors(status.successContainer, status.onSuccessContainer, status.success, status.onSuccess)
   }
 }
 
@@ -367,7 +366,7 @@ private fun NoticeSource(notice: ProductNotice, contentColor: Color) {
 /**
  * Upozornění na jeden řádek — ikona, druh a titulek (panel řádku účtenky, výsledek skenu,
  * souhrn účtenky). [onContainer]: uvnitř barevné karty bere barvu jejího obsahu, ne barvu tónu
- * (`primary` na `primaryContainer` by v tmavém režimu neměla kontrast).
+ * (plná barva tónu na jeho kontejneru by v tmavém režimu neměla kontrast).
  */
 @Composable
 fun NoticeSummaryRow(notice: ProductNotice, modifier: Modifier = Modifier, onContainer: Boolean = false) {
