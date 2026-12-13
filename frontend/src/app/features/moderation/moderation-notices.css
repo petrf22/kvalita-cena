@@ -1,0 +1,184 @@
+.notices-hint {
+  margin: 0 0 var(--kc-space-4);
+  max-width: 720px;
+  color: var(--kc-text-secondary);
+}
+
+.notices-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--kc-space-3);
+  margin-bottom: var(--kc-space-4);
+}
+
+/*
+ * Přepínač stavu jako samostatné dlaždice s mezerou (stejně jako filtr účtenek) — na úzkém
+ * displeji se zalomí do dalšího řádku a stránka do strany nescrolluje.
+ */
+.status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-2);
+}
+
+.status-option {
+  border-inline-start-width: 1px;
+  border-radius: var(--kc-space-1);
+}
+
+.status-option::before {
+  display: none;
+}
+
+.notices-block {
+  display: block;
+  margin-bottom: var(--kc-space-4);
+}
+
+.notices-state {
+  display: flex;
+  justify-content: center;
+  padding: var(--kc-space-6) 0;
+}
+
+.notices-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--kc-space-2);
+  padding: var(--kc-space-6) var(--kc-space-4);
+  text-align: center;
+  border: 1px dashed var(--kc-border);
+  border-radius: var(--kc-space-2);
+  background: var(--kc-bg-subtle);
+}
+
+.notices-empty-title {
+  margin: 0;
+  font-size: var(--kc-font-xl);
+  font-weight: 600;
+}
+
+.notices-empty-text {
+  max-width: 480px;
+  margin: 0 0 var(--kc-space-2);
+  color: var(--kc-text-secondary);
+}
+
+.notice-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--kc-border-split);
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--kc-space-3);
+  padding: var(--kc-space-3) 0;
+  border-bottom: 1px solid var(--kc-border-split);
+}
+
+/* HIGH („nejíst, vrátit") — pruh v barvě chyby, ať ho moderátor ve frontě nepřehlédne. */
+.notice-high {
+  padding-left: var(--kc-space-3);
+  box-shadow: inset var(--kc-space-1) 0 0 var(--kc-danger);
+}
+
+.notice-main {
+  display: grid;
+  flex: 1;
+  gap: var(--kc-space-1);
+  min-width: 0;
+}
+
+.notice-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-2);
+}
+
+.notice-tags nz-tag {
+  margin: 0;
+}
+
+.notice-origin {
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+/* Titulek je tlačítko (otevírá editor), ale vypadá jako odkaz s nadpisovou vahou. */
+.notice-title {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--kc-font-lg);
+  font-weight: 600;
+  color: var(--kc-brand);
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.notice-title:hover,
+.notice-title:focus-visible {
+  text-decoration: underline;
+}
+
+.notice-untitled {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--kc-text-muted);
+}
+
+.notice-meta {
+  margin: 0;
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+}
+
+.notice-missing {
+  color: var(--kc-text-muted);
+  font-style: italic;
+}
+
+.notice-open {
+  flex-shrink: 0;
+}
+
+.notices-pagination {
+  margin-top: var(--kc-space-4);
+  text-align: right;
+}
+
+@media (max-width: 600px) {
+  /* Minimální dotykový cíl 44 px (docs/design.md) — zvětšuje se výška, ne písmo. */
+  .status-option {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: var(--kc-space-2);
+  }
+
+  .notices-create {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .notice {
+    flex-wrap: wrap;
+  }
+
+  .notice-title {
+    min-height: 44px;
+  }
+
+  .notice-open {
+    width: 100%;
+    min-height: 44px;
+  }
+}

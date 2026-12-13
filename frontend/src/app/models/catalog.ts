@@ -19,6 +19,7 @@ import type {
   FxInfoQuery,
   GeocodeAddressQuery,
   OsmStoresAtAddressQuery,
+  ModerationNoticeFieldsFragment,
   ModerationObservationsQuery,
   MyEditsQuery,
   MyObservationsQuery,
@@ -190,6 +191,13 @@ export type ModerationObservationItem =
 
 /** Jedno hlášení ve frontě zpětné vazby (core.feedback, jen moderátor) — docs/nasazeni.md. */
 export type FeedbackItem = FeedbackItemsQuery['feedbackItems']['items'][number];
+
+/**
+ * Upozornění ke zboží v moderátorském pohledu (docs/upozorneni.md) — všechny stavy, i vazby
+ * navržené agentem (`SUGGESTED`) a neveřejná poznámka k ověření. Jen moderátor.
+ */
+export type ModerationNotice = ModerationNoticeFieldsFragment;
+export type ModerationNoticeLink = ModerationNotice['links'][number];
 
 /**
  * Účtenky (docs/datovy-model.md, „Účtenky") — soukromé, vidí je jen vlastník. Řádek seznamu

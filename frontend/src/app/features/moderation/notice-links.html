@@ -1,0 +1,237 @@
+<ng-container *transloco="let t; scope: 'moderation'">
+  @if (links().length === 0) {
+    <p class="links-empty">{{ t('moderation.notices.editor.linksEmpty') }}</p>
+  } @else {
+    <ul class="link-list">
+      @for (link of links(); track link.key) {
+        <li
+          class="link"
+          [class.link-suggested]="!link.confirmed"
+          [class.link-problem]="
+            linkIssues().incomplete.has(link.key) || linkIssues().duplicate.has(link.key)
+          "
+        >
+          <div class="link-head">
+            @if (link.product; as product) {
+              <app-product-thumb
+                [name]="product.name"
+                [photos]="product.photos"
+                [externalImage]="product.externalImage"
+              />
+              <div class="link-text">
+                <span class="link-name">
+                  <a
+                    [routerLink]="['/product', product.id]"
+                    target="_blank"
+                    rel="noopener"
+                    [title]="t('moderation.notices.link.openProduct')"
+                    >{{ product.name }}</a
+                  >
+                  @if (isReceiptItem(product)) {
+                    <app-receipt-item-tag />
+                  }
+                </span>
+                @if (productMeta(product); as meta) {
+                  <span class="link-meta">{{ meta }}</span>
+                }
+              </div>
+            } @else {
+              <div class="link-text">
+                <span class="link-name">{{ t('moderation.notices.link.chainOnly') }}</span>
+              </div>
+            }
+            @if (!link.confirmed) {
+              <nz-tag nzColor="gold" class="link-tag">
+                {{ t('moderation.notices.link.suggested') }}
+                @if (link.confidence != null) {
+                  ·
+                  {{
+                    t('moderation.notices.link.confidence', {
+                      value: confidencePercent(link.confidence),
+                    })
+                  }}
+                }
+              </nz-tag>
+            }
+          </div>
+          @if (link.reason) {
+            <p class="link-reason">
+              <span class="link-reason-label">{{ t('moderation.notices.link.reasonLabel') }}</span>
+              {{ link.reason }}
+            </p>
+          }
+          <div class="link-fields">
+            <div class="link-field">
+              <span class="link-label">{{ t('moderation.notices.link.chainLabel') }}</span>
+              <nz-select
+                class="field-full"
+                nzShowSearch
+                nzServerSearch
+                nzAllowClear
+                [nzPlaceHolder]="
+                  link.product
+                    ? t('moderation.notices.link.chainAny')
+                    : t('moderation.notices.link.chainPick')
+                "
+                [nzStatus]="linkIssues().incomplete.has(link.key) ? 'error' : ''"
+                [nzLoading]="chainSearching()"
+                [nzDisabled]="readOnly()"
+                [attr.aria-label]="t('moderation.notices.link.chainLabel')"
+                [ngModel]="link.chain?.id ?? null"
+                (ngModelChange)="setLinkChain(link.key, $event)"
+                (nzOnSearch)="onChainSearch($event)"
+                (nzOpenChange)="onChainOpenChange($event)"
+              >
+                @for (chain of chainOptions(); track chain.id) {
+                  <nz-option [nzValue]="chain.id" [nzLabel]="chain.name" />
+                }
+              </nz-select>
+            </div>
+            <div class="link-field">
+              <span class="link-label">{{ t('moderation.notices.link.lotLabel') }}</span>
+              <input
+                nz-input
+                [placeholder]="t('moderation.notices.link.lotPlaceholder')"
+                [attr.aria-label]="t('moderation.notices.link.lotLabel')"
+                [disabled]="readOnly()"
+                [ngModel]="link.lotText"
+                (ngModelChange)="updateLink(link.key, { lotText: $event })"
+              />
+            </div>
+          </div>
+          @if (linkIssues().incomplete.has(link.key)) {
+            <p class="field-error">{{ t('moderation.notices.link.chainRequired') }}</p>
+          }
+          @if (linkIssues().duplicate.has(link.key)) {
+            <p class="field-error">{{ t('moderation.notices.link.duplicate') }}</p>
+          }
+          <div class="link-actions">
+            <label class="link-confirm">
+              <nz-switch
+                [nzDisabled]="readOnly()"
+                [ngModel]="link.confirmed"
+                (ngModelChange)="updateLink(link.key, { confirmed: $event })"
+              />
+              {{ t('moderation.notices.link.confirmed') }}
+            </label>
+            @if (!readOnly()) {
+              <button
+                nz-button
+                nzType="text"
+                nzDanger
+                type="button"
+                class="link-remove"
+                (click)="removeLink(link.key)"
+              >
+                <span nz-icon nzType="delete"></span>
+                {{ t('moderation.notices.link.remove') }}
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (!readOnly()) {
+    <div class="link-add">
+      <div class="link-add-row">
+        <nz-input-wrapper class="link-search">
+          <span nzInputPrefix nz-icon nzType="search"></span>
+          <input
+            nz-input
+            type="search"
+            [placeholder]="t('moderation.notices.search.placeholder')"
+            [attr.aria-label]="t('moderation.notices.search.placeholder')"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="onSearchChange($event)"
+            (keyup.enter)="search()"
+          />
+        </nz-input-wrapper>
+        <button nz-button type="button" class="link-chain-only" (click)="addChainOnlyLink()">
+          <span nz-icon nzType="shop"></span>
+          {{ t('moderation.notices.search.chainOnly') }}
+        </button>
+      </div>
+
+      @if (searchAlreadyLinked()) {
+        <p class="search-message">{{ t('moderation.notices.search.alreadyLinked') }}</p>
+      }
+
+      @switch (searchState()) {
+        @case ('idle') {
+          <p class="field-hint">{{ t('moderation.notices.search.hint') }}</p>
+        }
+        @case ('loading') {
+          <div class="search-state"><nz-spin nzSimple nzSize="small" /></div>
+        }
+        @case ('offline') {
+          <p class="search-message">{{ t('moderation.notices.search.offline') }}</p>
+        }
+        @case ('error') {
+          <div class="search-state search-message">
+            <span>{{ searchError() }}</span>
+            <button nz-button nzSize="small" type="button" (click)="search()">
+              {{ t('moderation.notices.retry') }}
+            </button>
+          </div>
+        }
+        @default {
+          @if (searchScaleCode()) {
+            <p class="search-message">{{ t('moderation.notices.search.scaleCode') }}</p>
+          } @else if (searchUnknownCode(); as unknown) {
+            <p class="search-message">
+              {{ t('moderation.notices.search.eanUnknown', { code: unknown }) }}
+            </p>
+          } @else if (searchResults().length === 0) {
+            <p class="search-message">{{ t('moderation.notices.search.empty') }}</p>
+          } @else {
+            <ul class="search-list">
+              @for (product of searchResults(); track product.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="search-item"
+                    [disabled]="isLinked(product)"
+                    (click)="addProduct(product)"
+                  >
+                    <app-product-thumb
+                      [name]="product.name"
+                      [photos]="product.photos"
+                      [externalImage]="product.externalImage"
+                    />
+                    <span class="search-text">
+                      <span class="search-name">
+                        {{ product.name }}
+                        @if (isReceiptItem(product)) {
+                          <app-receipt-item-tag />
+                        }
+                      </span>
+                      <span class="search-meta">
+                        @if (product.brand) {
+                          {{ product.brand.name }} ·
+                        }
+                        {{ product.category.name }}
+                        @if (product.status === 'DRAFT') {
+                          · {{ t('moderation.notices.search.unconfirmedProduct') }}
+                        }
+                      </span>
+                    </span>
+                    <span class="search-add">
+                      @if (isLinked(product)) {
+                        {{ t('moderation.notices.search.added') }}
+                      } @else {
+                        <span nz-icon nzType="plus"></span>
+                        {{ t('moderation.notices.search.add') }}
+                      }
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        }
+      }
+    </div>
+  }
+</ng-container>

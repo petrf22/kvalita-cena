@@ -12,6 +12,11 @@ import {
 } from '../models/catalog';
 import {
   ErrorCode,
+  NoticeKind,
+  NoticeOrigin,
+  NoticeSentiment,
+  NoticeSeverity,
+  NoticeStatus,
   QuantityUnit,
   ReceiptLineStatus,
   ReceiptListFilter,
@@ -153,6 +158,42 @@ export const QUANTITY_UNIT_KEYS: Record<QuantityUnit, string> = {
   [QuantityUnit.L]: 'enum.quantityUnit.L',
 };
 
+/**
+ * Upozornění ke zboží (docs/upozorneni.md, „Druhy a sentiment") — popisky jsou v kořenovém
+ * bundlu, ne ve scope moderace, protože je bude potřebovat i veřejné zobrazení (fáze 3).
+ */
+export const NOTICE_KIND_KEYS: Record<NoticeKind, string> = {
+  [NoticeKind.Recall]: 'enum.noticeKind.RECALL',
+  [NoticeKind.AuthorityFinding]: 'enum.noticeKind.AUTHORITY_FINDING',
+  [NoticeKind.TestNegative]: 'enum.noticeKind.TEST_NEGATIVE',
+  [NoticeKind.TestPositive]: 'enum.noticeKind.TEST_POSITIVE',
+  [NoticeKind.Award]: 'enum.noticeKind.AWARD',
+};
+
+export const NOTICE_SENTIMENT_KEYS: Record<NoticeSentiment, string> = {
+  [NoticeSentiment.Negative]: 'enum.noticeSentiment.NEGATIVE',
+  [NoticeSentiment.Positive]: 'enum.noticeSentiment.POSITIVE',
+};
+
+/** `HIGH` = nejíst/nepoužívat, vrátit — smí ho mít jen `RECALL`. */
+export const NOTICE_SEVERITY_KEYS: Record<NoticeSeverity, string> = {
+  [NoticeSeverity.High]: 'enum.noticeSeverity.HIGH',
+  [NoticeSeverity.Info]: 'enum.noticeSeverity.INFO',
+};
+
+export const NOTICE_STATUS_KEYS: Record<NoticeStatus, string> = {
+  [NoticeStatus.Draft]: 'enum.noticeStatus.DRAFT',
+  [NoticeStatus.Published]: 'enum.noticeStatus.PUBLISHED',
+  [NoticeStatus.Rejected]: 'enum.noticeStatus.REJECTED',
+  [NoticeStatus.Withdrawn]: 'enum.noticeStatus.WITHDRAWN',
+};
+
+/** Kdo upozornění založil — agent jen navrhuje, zveřejňuje vždy moderátor. */
+export const NOTICE_ORIGIN_KEYS: Record<NoticeOrigin, string> = {
+  [NoticeOrigin.Agent]: 'enum.noticeOrigin.AGENT',
+  [NoticeOrigin.Moderator]: 'enum.noticeOrigin.MODERATOR',
+};
+
 /** Díky `enum ErrorCode` ve `schema.graphqls` (docs/lokalizace.md) generuje codegen i tohle zadarmo. */
 export const ERROR_CODE_KEYS: Record<ErrorCode, string> = {
   [ErrorCode.OffUnavailable]: 'errors.OFF_UNAVAILABLE',
@@ -240,6 +281,19 @@ export const ERROR_CODE_KEYS: Record<ErrorCode, string> = {
   [ErrorCode.ModerationProductMergeInvalid]: 'errors.MODERATION_PRODUCT_MERGE_INVALID',
   [ErrorCode.ModerationProductMergeScopeMismatch]: 'errors.MODERATION_PRODUCT_MERGE_SCOPE_MISMATCH',
   [ErrorCode.ModerationProductMergeUnitMismatch]: 'errors.MODERATION_PRODUCT_MERGE_UNIT_MISMATCH',
+  [ErrorCode.NoticeNotFound]: 'errors.NOTICE_NOT_FOUND',
+  [ErrorCode.NoticeTitleRequired]: 'errors.NOTICE_TITLE_REQUIRED',
+  [ErrorCode.NoticeTitleTooLong]: 'errors.NOTICE_TITLE_TOO_LONG',
+  [ErrorCode.NoticeBodyRequired]: 'errors.NOTICE_BODY_REQUIRED',
+  [ErrorCode.NoticeBodyTooLong]: 'errors.NOTICE_BODY_TOO_LONG',
+  [ErrorCode.NoticeSourceRequired]: 'errors.NOTICE_SOURCE_REQUIRED',
+  [ErrorCode.NoticeSourceInvalid]: 'errors.NOTICE_SOURCE_INVALID',
+  [ErrorCode.NoticeLinkRequired]: 'errors.NOTICE_LINK_REQUIRED',
+  [ErrorCode.NoticeLinkInvalid]: 'errors.NOTICE_LINK_INVALID',
+  [ErrorCode.NoticeSeverityInvalid]: 'errors.NOTICE_SEVERITY_INVALID',
+  [ErrorCode.NoticeValidityInvalid]: 'errors.NOTICE_VALIDITY_INVALID',
+  [ErrorCode.NoticeStateInvalid]: 'errors.NOTICE_STATE_INVALID',
+  [ErrorCode.NoticeWithdrawReasonRequired]: 'errors.NOTICE_WITHDRAW_REASON_REQUIRED',
   [ErrorCode.FeedbackMessageRequired]: 'errors.FEEDBACK_MESSAGE_REQUIRED',
   [ErrorCode.FeedbackMessageTooLong]: 'errors.FEEDBACK_MESSAGE_TOO_LONG',
   [ErrorCode.FeedbackContactEmailInvalid]: 'errors.FEEDBACK_CONTACT_EMAIL_INVALID',

@@ -2,12 +2,14 @@ import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
 import { GraphQlService } from './graphql-service';
 import { graphql } from '../models/generated';
-import type { RecordType } from '../models/generated/enums';
+import type { NoticeKind, NoticeStatus, RecordType } from '../models/generated/enums';
+import type { NoticeInput } from '../models/generated/graphql';
 
 /**
  * Nástroj pro T4 (docs/reputace.md, "Moderace") — přezkum fronty nahlášených záznamů,
- * zamítání cen a pozastavování účtů. Všech pět operací vyžaduje roli moderátora na serveru
- * (`MODERATION_REQUIRES_ROLE`) — appka gating jen ZOBRAZUJE (`Viewer.moderator`), nevynucuje.
+ * zamítání cen, pozastavování účtů a upozornění ke zboží (docs/upozorneni.md). Všechny
+ * operace vyžadují roli moderátora na serveru (`MODERATION_REQUIRES_ROLE`) — appka gating jen
+ * ZOBRAZUJE (`Viewer.moderator`), nevynucuje.
  */
 @Injectable({ providedIn: 'root' })
 export class ModerationService {
@@ -245,5 +247,86 @@ export class ModerationService {
     return this.graphQl
       .execute(document, { id, quarantined })
       .pipe(map((data) => data.setFeedbackQuarantined));
+  }
+
+  /**
+   * Upozornění ke zboží podle stavu (docs/upozorneni.md, „Moderace") — DRAFT je fronta návrhů
+   * od agenta i rozpracovaných vlastních. Na rozdíl od veřejného `productNotices` vrací
+   * i nepotvrzené vazby a poznámku k ověření.
+   */
+  moderationNotices(status: NoticeStatus, first = 20, offset = 0) {
+    const document = graphql(`
+      query ModerationNotices($status: NoticeStatus, $first: Int, $offset: Int) {
+        moderationNotices(status: $status, first: $first, offset: $offset) {
+          totalCount
+          items {
+            ...ModerationNoticeFields
+          }
+        }
+      }
+    `);
+    return this.graphQl
+      .execute(document, { status, first, offset })
+      .pipe(map((data) => data.moderationNotices));
+  }
+
+  /** Výchozí konec platnosti podle druhu — jen předvyplnění editoru, null = bez konce. */
+  noticeDefaultValidUntil(kind: NoticeKind, validFrom: string | null) {
+    const document = graphql(`
+      query NoticeDefaultValidUntil($kind: NoticeKind!, $validFrom: Date) {
+        noticeDefaultValidUntil(kind: $kind, validFrom: $validFrom)
+      }
+    `);
+    return this.graphQl
+      .execute(document, { kind, validFrom })
+      .pipe(map((data) => data.noticeDefaultValidUntil));
+  }
+
+  /** Založí (bez id) nebo upraví upozornění. Vazby se nahradí celé — posílají se všechny. */
+  saveNotice(input: NoticeInput) {
+    const document = graphql(`
+      mutation SaveNotice($input: NoticeInput!) {
+        saveNotice(input: $input) {
+          ...ModerationNoticeFields
+        }
+      }
+    `);
+    return this.graphQl.execute(document, { input }).pipe(map((data) => data.saveNotice));
+  }
+
+  /** Zveřejní návrh; nepotvrzené vazby server při tom zahodí. */
+  publishNotice(id: string) {
+    const document = graphql(`
+      mutation PublishNotice($id: ID!) {
+        publishNotice(id: $id) {
+          ...ModerationNoticeFields
+        }
+      }
+    `);
+    return this.graphQl.execute(document, { id }).pipe(map((data) => data.publishNotice));
+  }
+
+  /** Zamítne návrh — zůstává kvůli deduplikaci návrhů agenta. */
+  rejectNotice(id: string) {
+    const document = graphql(`
+      mutation RejectNotice($id: ID!) {
+        rejectNotice(id: $id) {
+          ...ModerationNoticeFields
+        }
+      }
+    `);
+    return this.graphQl.execute(document, { id }).pipe(map((data) => data.rejectNotice));
+  }
+
+  /** Stáhne zveřejněné upozornění — uživatelům okamžitě zmizí. Důvod je povinný. */
+  withdrawNotice(id: string, reason: string) {
+    const document = graphql(`
+      mutation WithdrawNotice($id: ID!, $reason: String!) {
+        withdrawNotice(id: $id, reason: $reason) {
+          ...ModerationNoticeFields
+        }
+      }
+    `);
+    return this.graphQl.execute(document, { id, reason }).pipe(map((data) => data.withdrawNotice));
   }
 }
