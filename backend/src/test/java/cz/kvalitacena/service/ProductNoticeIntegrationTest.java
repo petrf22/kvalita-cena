@@ -146,6 +146,31 @@ class ProductNoticeIntegrationTest {
   }
 
   @Test
+  void editingPublishedNoticeCannotExpireIt() {
+    Product product = persistProduct("Úprava zveřejněného " + UUID.randomUUID());
+    LocalDate today = LocalDate.now(ProductNoticeService.ZONE);
+    List<LinkInput> links = List.of(new LinkInput(product.getId(), null, null, true));
+    LocalDate from = today.minusDays(30);
+    NoticeView draft = noticeService.save(new NoticeInput(null, NoticeKind.RECALL, NoticeSeverity.HIGH,
+        "Stažení", "Text.", "https://example.org/test", "Test", null, from, null, null, links));
+    noticeService.publish(draft.id(), null);
+
+    // Konec platnosti včera by upozornění tiše schoval, i když moderace ukazuje PUBLISHED.
+    assertThatThrownBy(() -> noticeService.save(new NoticeInput(draft.id(), NoticeKind.RECALL,
+        NoticeSeverity.HIGH, "Stažení", "Opravený text.", "https://example.org/test", "Test", null, from,
+        today.minusDays(1), null, links)))
+        .isInstanceOf(ValidationException.class)
+        .extracting("code").isEqualTo(ErrorCode.NOTICE_VALIDITY_EXPIRED);
+    assertThat(noticeService.activeForProducts(List.of(product.getId())).get(product.getId())).hasSize(1);
+
+    // Už propadlé upozornění jde dál opravit, pokud se konec platnosti nemění.
+    jdbcTemplate.update("UPDATE core.product_notice SET valid_until = ? WHERE id = ?", today.minusDays(1),
+        draft.id());
+    noticeService.save(new NoticeInput(draft.id(), NoticeKind.RECALL, NoticeSeverity.HIGH, "Stažení",
+        "Opravený text.", "https://example.org/test", "Test", null, from, today.minusDays(1), null, links));
+  }
+
+  @Test
   void expiredAndWithdrawnNoticesAreNotPublic() {
     Product product = persistProduct("Prošlé " + UUID.randomUUID());
     LocalDate today = LocalDate.now(ProductNoticeService.ZONE);

@@ -150,6 +150,10 @@ public class ProductNoticeService {
     return toViews(List.of(notice), true).getFirst();
   }
 
+  private boolean isExpired(LocalDate validUntil) {
+    return validUntil != null && validUntil.isBefore(today());
+  }
+
   static boolean isActive(ProductNotice n, LocalDate today) {
     return n.getStatus() == NoticeStatus.PUBLISHED && !n.getValidFrom().isAfter(today)
         && (n.getValidUntil() == null || !n.getValidUntil().isBefore(today));
@@ -205,6 +209,13 @@ public class ProductNoticeService {
     notice.setSourcePublishedAt(input.sourcePublishedAt());
     notice.setValidFrom(input.validFrom() != null ? input.validFrom()
         : notice.getValidFrom() != null ? notice.getValidFrom() : today());
+    // U zveřejněného by konec platnosti v minulosti tiše schoval upozornění uživatelům, zatímco
+    // moderace by dál ukazovala PUBLISHED — stejná past jako u publish(). Na ukončení je
+    // withdrawNotice. Nezměněné datum projde, ať jde opravit text u už propadlého.
+    if (notice.getStatus() == NoticeStatus.PUBLISHED && isExpired(input.validUntil())
+        && !Objects.equals(input.validUntil(), notice.getValidUntil())) {
+      throw new ValidationException(ErrorCode.NOTICE_VALIDITY_EXPIRED);
+    }
     notice.setValidUntil(input.validUntil());
     notice.setModeratorNote(truncate(blankToNull(input.moderatorNote()), MAX_NOTE));
     notice.setUpdatedAt(now);
@@ -229,7 +240,7 @@ public class ProductNoticeService {
     validateContent(notice, true);
     // Zveřejnit už prošlé by skončilo stavem PUBLISHED, který se nikde neukáže — moderátor by
     // viděl úspěch u upozornění, které nikdo neuvidí. Ať posune konec platnosti, nebo ho zamítne.
-    if (notice.getValidUntil() != null && notice.getValidUntil().isBefore(today())) {
+    if (isExpired(notice.getValidUntil())) {
       throw new ValidationException(ErrorCode.NOTICE_VALIDITY_EXPIRED);
     }
     requireConfirmedLink(id);
