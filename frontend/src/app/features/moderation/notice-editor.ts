@@ -176,11 +176,10 @@ export class NoticeEditor implements OnInit {
     this.status() === NoticeStatus.Published
       ? [
           ...this.saveBlockers(),
-          ...publishedSaveProblems(
-            this.form(),
-            toIsoDate(new Date()),
-            this.current()?.validUntil ?? null,
-          ),
+          ...publishedSaveProblems(this.form(), toIsoDate(new Date()), {
+            validFrom: this.current()?.validFrom ?? null,
+            validUntil: this.current()?.validUntil ?? null,
+          }),
         ]
       : this.saveBlockers(),
   );

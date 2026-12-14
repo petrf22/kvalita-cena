@@ -207,8 +207,15 @@ public class ProductNoticeService {
     notice.setSourceUrl(blankToNull(input.sourceUrl()));
     notice.setSourceName(truncate(blankToNull(input.sourceName()), MAX_SOURCE_NAME));
     notice.setSourcePublishedAt(input.sourcePublishedAt());
-    notice.setValidFrom(input.validFrom() != null ? input.validFrom()
-        : notice.getValidFrom() != null ? notice.getValidFrom() : today());
+    LocalDate validFrom = input.validFrom() != null ? input.validFrom()
+        : notice.getValidFrom() != null ? notice.getValidFrom() : today();
+    // Začátek platnosti v budoucnu by zveřejněné upozornění stejně tiše schoval (isActive) —
+    // až do toho dne, a moderace by mezitím ukazovala PUBLISHED. Nezměněné datum projde.
+    if (notice.getStatus() == NoticeStatus.PUBLISHED && validFrom.isAfter(today())
+        && !validFrom.equals(notice.getValidFrom())) {
+      throw new ValidationException(ErrorCode.NOTICE_VALIDITY_NOT_STARTED);
+    }
+    notice.setValidFrom(validFrom);
     // U zveřejněného by konec platnosti v minulosti tiše schoval upozornění uživatelům, zatímco
     // moderace by dál ukazovala PUBLISHED — stejná past jako u publish(). Na ukončení je
     // withdrawNotice. Nezměněné datum projde, ať jde opravit text u už propadlého.

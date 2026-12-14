@@ -265,6 +265,7 @@ describe('kontroly před uložením a zveřejněním', () => {
   });
 
   it('zveřejněné, které propadlo samo, jde opravit; nové datum v minulosti ne', () => {
+    const stored = (validUntil: string | null) => ({ validFrom: '2026-09-01', validUntil });
     const expired = form({
       title: 'T',
       body: 'B',
@@ -273,13 +274,23 @@ describe('kontroly před uložením a zveřejněním', () => {
       validUntil: '2026-12-12',
       links: [link('a', { product: product('1') })],
     });
-    expect(publishedSaveProblems(expired, TODAY, '2026-12-12')).toEqual([]);
-    expect(publishedSaveProblems(expired, TODAY, null)).toEqual([ErrorCode.NoticeValidityExpired]);
-    expect(publishedSaveProblems(expired, TODAY, '2026-12-31')).toEqual([
+    expect(publishedSaveProblems(expired, TODAY, stored('2026-12-12'))).toEqual([]);
+    expect(publishedSaveProblems(expired, TODAY, stored(null))).toEqual([
       ErrorCode.NoticeValidityExpired,
     ]);
+    expect(publishedSaveProblems(expired, TODAY, stored('2026-12-31'))).toEqual([
+      ErrorCode.NoticeValidityExpired,
+    ]);
+    // Začátek platnosti odložený do budoucna by upozornění schoval; uložený projde.
+    const future = { ...expired, validFrom: '2026-12-20', validUntil: null };
+    expect(
+      publishedSaveProblems(future, TODAY, { validFrom: '2026-09-01', validUntil: null }),
+    ).toEqual([ErrorCode.NoticeValidityNotStarted]);
+    expect(
+      publishedSaveProblems(future, TODAY, { validFrom: '2026-12-20', validUntil: null }),
+    ).toEqual([]);
     // Ostatní podmínky zveřejnění platí dál.
-    expect(publishedSaveProblems({ ...expired, title: '' }, TODAY, '2026-12-12')).toEqual([
+    expect(publishedSaveProblems({ ...expired, title: '' }, TODAY, stored('2026-12-12'))).toEqual([
       ErrorCode.NoticeTitleRequired,
     ]);
   });

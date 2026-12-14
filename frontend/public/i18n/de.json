@@ -167,6 +167,7 @@
     "NOTICE_SEVERITY_INVALID": "Nur ein Rückruf darf eine hohe Dringlichkeit haben",
     "NOTICE_VALIDITY_INVALID": "Das Ende der Gültigkeit darf nicht vor ihrem Beginn liegen",
     "NOTICE_VALIDITY_EXPIRED": "Die Gültigkeit des Hinweises ist bereits abgelaufen — verschiebe das Ende der Gültigkeit",
+    "NOTICE_VALIDITY_NOT_STARTED": "Ein veröffentlichter Hinweis kann nicht verschoben werden — der Beginn der Gültigkeit darf nicht in der Zukunft liegen",
     "NOTICE_LOT_TOO_LONG": "Charge oder Mindesthaltbarkeitsdatum dürfen höchstens {{p0}} Zeichen haben",
     "NOTICE_STATE_INVALID": "Diese Aktion ist im aktuellen Zustand des Hinweises nicht möglich",
     "NOTICE_WITHDRAW_REASON_REQUIRED": "Gib den Grund für das Zurückziehen des Hinweises an",

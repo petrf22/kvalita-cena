@@ -167,6 +167,7 @@
     "NOTICE_SEVERITY_INVALID": "Wysoką wagę może mieć tylko wycofanie ze sprzedaży",
     "NOTICE_VALIDITY_INVALID": "Koniec ważności nie może być przed jej początkiem",
     "NOTICE_VALIDITY_EXPIRED": "Ważność ostrzeżenia już minęła — przesuń koniec ważności",
+    "NOTICE_VALIDITY_NOT_STARTED": "Opublikowanego ostrzeżenia nie można odłożyć — początek ważności nie może być w przyszłości",
     "NOTICE_LOT_TOO_LONG": "Partia lub data przydatności może mieć najwyżej {{p0}} znaków",
     "NOTICE_STATE_INVALID": "Ta akcja nie jest możliwa w obecnym stanie ostrzeżenia",
     "NOTICE_WITHDRAW_REASON_REQUIRED": "Podaj powód wycofania ostrzeżenia",
