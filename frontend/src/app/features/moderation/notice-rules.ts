@@ -277,6 +277,23 @@ export function publishProblems(form: NoticeForm, today: string): ErrorCode[] {
   return problems;
 }
 
+/**
+ * Co brání uložit už ZVEŘEJNĚNÉ upozornění — server ho ukládá se stejnými podmínkami jako při
+ * zveřejnění, až na prošlou platnost: tu odmítne jen tehdy, když ji moderátor změnil
+ * (`ProductNoticeService.save`). Upozornění, které propadlo samo, jde tak dál opravit, aniž by
+ * se kvůli překlepu muselo znovu prodloužit; nové datum v minulosti by ho naopak tiše schovalo.
+ */
+export function publishedSaveProblems(
+  form: NoticeForm,
+  today: string,
+  storedValidUntil: string | null,
+): ErrorCode[] {
+  const problems = publishProblems(form, today);
+  return form.validUntil === storedValidUntil
+    ? problems.filter((code) => code !== ErrorCode.NoticeValidityExpired)
+    : problems;
+}
+
 /** Nepotvrzené vazby — při zveřejnění (i uložení zveřejněného) je server zahodí. */
 export function unconfirmedLinkCount(links: readonly NoticeLinkDraft[]): number {
   return links.filter((link) => !link.confirmed).length;

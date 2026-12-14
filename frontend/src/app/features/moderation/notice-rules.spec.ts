@@ -19,6 +19,7 @@ import {
   linkStatusCounts,
   noticeFormFromNotice,
   publishProblems,
+  publishedSaveProblems,
   saveProblems,
   shouldApplyDefaultValidUntil,
   sourceHost,
@@ -261,6 +262,26 @@ describe('kontroly před uložením a zveřejněním', () => {
       ErrorCode.NoticeValidityExpired,
     ]);
     expect(publishProblems({ ...ready, validUntil: TODAY }, TODAY)).toEqual([]);
+  });
+
+  it('zveřejněné, které propadlo samo, jde opravit; nové datum v minulosti ne', () => {
+    const expired = form({
+      title: 'T',
+      body: 'B',
+      sourceUrl: 'https://www.szpi.gov.cz/x',
+      validFrom: '2026-09-01',
+      validUntil: '2026-12-12',
+      links: [link('a', { product: product('1') })],
+    });
+    expect(publishedSaveProblems(expired, TODAY, '2026-12-12')).toEqual([]);
+    expect(publishedSaveProblems(expired, TODAY, null)).toEqual([ErrorCode.NoticeValidityExpired]);
+    expect(publishedSaveProblems(expired, TODAY, '2026-12-31')).toEqual([
+      ErrorCode.NoticeValidityExpired,
+    ]);
+    // Ostatní podmínky zveřejnění platí dál.
+    expect(publishedSaveProblems({ ...expired, title: '' }, TODAY, '2026-12-12')).toEqual([
+      ErrorCode.NoticeTitleRequired,
+    ]);
   });
 
   it('šarže delší než limit blokuje uložení — server ji odmítne, neořízne', () => {
