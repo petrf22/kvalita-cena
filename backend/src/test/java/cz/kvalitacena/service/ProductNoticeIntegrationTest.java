@@ -403,6 +403,19 @@ class ProductNoticeIntegrationTest {
   }
 
   @Test
+  void overlongSourceItemCanBeClosed() {
+    String url = "https://example.org/" + UUID.randomUUID() + "/" + "x".repeat(1200);
+    String hash = "h".repeat(80) + UUID.randomUUID();
+    SourceItem item = new SourceItem("test", url, hash, "Dlouhá adresa");
+    assertThat(agentService.seen(new SeenRequest(List.of(item))).fresh()).hasSize(1);
+
+    // Agent hlásí plnou adresu i hash — server musí najít řádek, který zapsal oříznutý.
+    agentService.processed(new NoticeAgentService.ItemsRequest(List.of(item)));
+    assertThat(agentService.pending(500).items()).noneMatch(i -> url.startsWith(i.url()));
+    assertThat(agentService.seen(new SeenRequest(List.of(item))).fresh()).isEmpty();
+  }
+
+  @Test
   void agentCandidatesMatchEanExactly() {
     Product product = persistProduct("EAN zboží " + UUID.randomUUID());
     String ean = "859" + String.valueOf(System.nanoTime()).substring(0, 10);
