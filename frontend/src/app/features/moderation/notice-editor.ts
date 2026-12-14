@@ -57,6 +57,7 @@ import {
   linkProblems,
   noticeFormFromNotice,
   publishProblems,
+  publishedSaveProblems,
   saveProblems,
   sentimentTagColor,
   shouldApplyDefaultValidUntil,
@@ -168,11 +169,19 @@ export class NoticeEditor implements OnInit {
   );
   /**
    * Co brání uložení. Zveřejněné upozornění server ukládá se stejnými podmínkami jako při
-   * zveřejnění (`validateContent(…, true)`, potvrzená vazba), u návrhu stačí základní kontrola.
+   * zveřejnění (`validateContent(…, true)`, potvrzená vazba) — kromě prošlé platnosti, kterou
+   * moderátor neměnil (`publishedSaveProblems`). U návrhu stačí základní kontrola.
    */
   protected readonly saveIssues = computed(() =>
     this.status() === NoticeStatus.Published
-      ? [...this.saveBlockers(), ...this.publishBlockers()]
+      ? [
+          ...this.saveBlockers(),
+          ...publishedSaveProblems(
+            this.form(),
+            toIsoDate(new Date()),
+            this.current()?.validUntil ?? null,
+          ),
+        ]
       : this.saveBlockers(),
   );
   /** Co ještě chybí ke zveřejnění návrhu — uložit ho jde i bez toho. */
