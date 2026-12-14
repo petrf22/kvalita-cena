@@ -127,14 +127,17 @@ Web, `/moderation`, záložka „Upozornění" (mobil moderaci nemá, stejně ja
 2. Editor: druh, závažnost, titulek (≤ 120 znaků), text (≤ 800 znaků), zdroj (URL, název,
    datum), platnost, vazby — potvrdit / odebrat navržené, přidat zboží přes hledání, šarže,
    řetězec.
-3. **Zveřejnit** — vyžaduje titulek, text, URL zdroje, aspoň jednu potvrzenou vazbu a konec
+3. **Zveřejnit** — vyžaduje titulek, text, URL zdroje, aspoň jednu potvrzenou vazbu, která se veřejně
+   ukáže (na řetězec, nebo na zboží viditelné anonymovi — ne zamítnuté ani skryté), a konec
    platnosti nejdřív dnes (`NOTICE_VALIDITY_EXPIRED` — prošlé by mělo stav `PUBLISHED`, ale
    nikde by se neukázalo).
    **Upravit zveřejněné** — stejné podmínky jako zveřejnění, ale platnost se kontroluje jen
    při změně: nový konec v minulosti (`NOTICE_VALIDITY_EXPIRED`) ani začátek v budoucnu
    (`NOTICE_VALIDITY_NOT_STARTED`) projít nesmí — upozornění by zmizelo a moderace by dál
    ukazovala `PUBLISHED`. Nezměněné datum projde, ať jde opravit i už propadlé upozornění;
-   na ukončení je **Stáhnout**.
+   na ukončení je **Stáhnout**. Stejně tak vazby: nezměněné potvrzené vazby se znovu
+   nekontrolují (zboží mohlo být mezitím zamítnuto nebo skryto), změněné musí obstát jako při
+   zveřejnění.
    **Zamítnout** — návrh zmizí z fronty (`REJECTED`, zůstává kvůli deduplikaci agenta).
    **Stáhnout** — zveřejněné upozornění skryje (`WITHDRAWN`, důvod povinný).
 
