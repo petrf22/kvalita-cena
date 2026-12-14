@@ -280,6 +280,37 @@ class ProductNoticeIntegrationTest {
   }
 
   @Test
+  void duplicateDraftLinksKeepAllLots() {
+    Product lots = persistProduct("Šarže " + UUID.randomUUID());
+    Product whole = persistProduct("Celé " + UUID.randomUUID());
+    Product many = persistProduct("Mnoho šarží " + UUID.randomUUID());
+    String longLot = "L".repeat(ProductNoticeService.MAX_LOT - 5);
+    NoticeAgentService.DraftResponse response = agentService.createDraft(new DraftRequest(NoticeKind.RECALL,
+        NoticeSeverity.HIGH, "Stažení", "Text", "https://example.org/" + UUID.randomUUID(), "Zdroj", null, null,
+        null, List.of(), List.of(
+            new DraftLink(lots.getId(), null, "L123", 0.7, "první"),
+            new DraftLink(lots.getId(), null, "L456", 0.9, "druhá"),
+            new DraftLink(lots.getId(), null, "L123", 0.8, "znovu první"),
+            // Vazba bez šarže = celé zboží, přebije šarže ostatních.
+            new DraftLink(whole.getId(), null, "L1", 0.9, null),
+            new DraftLink(whole.getId(), null, null, 0.9, null),
+            new DraftLink(many.getId(), null, longLot, 0.9, null),
+            new DraftLink(many.getId(), null, "X999", 0.9, null))));
+
+    assertThat(response.links()).isEqualTo(3);
+    assertThat(response.droppedLinks()).isZero();
+    NoticeView draft = noticeService.moderationDetail(response.id());
+    Map<Long, ProductNoticeService.LinkView> byProduct = draft.links().stream()
+        .collect(java.util.stream.Collectors.toMap(ProductNoticeService.LinkView::productId, l -> l));
+    assertThat(byProduct.get(lots.getId()).lotText()).isEqualTo("L123; L456");
+    assertThat(byProduct.get(lots.getId()).confidence()).isEqualByComparingTo("0.90");
+    assertThat(byProduct.get(whole.getId()).lotText()).isNull();
+    // Nevejde se — vazba na celé zboží a šarže v poznámce moderátorovi.
+    assertThat(byProduct.get(many.getId()).lotText()).isNull();
+    assertThat(draft.moderatorNote()).contains("X999").contains(longLot);
+  }
+
+  @Test
   void linksToMergedProductMoveToTargetAndRejectedProductsAreRefused() {
     Product target = persistProduct("Cíl sloučení " + UUID.randomUUID());
     Product merged = persistProduct("Sloučené " + UUID.randomUUID());
@@ -295,8 +326,9 @@ class ProductNoticeIntegrationTest {
             new DraftLink(rejected.getId(), null, null, 0.9, "odmítnuté"))));
 
     // Vazba na sloučené zboží přejde na cíl (a splyne s vazbou na cíl), odmítnuté se zahodí.
+    // Splynutí se za zahozenou vazbu nepočítá.
     assertThat(response.links()).isEqualTo(1);
-    assertThat(response.droppedLinks()).isEqualTo(2);
+    assertThat(response.droppedLinks()).isEqualTo(1);
     assertThat(noticeService.moderationDetail(response.id()).links()).singleElement()
         .extracting(ProductNoticeService.LinkView::productId).isEqualTo(target.getId());
 

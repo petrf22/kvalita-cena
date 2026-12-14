@@ -65,13 +65,19 @@ Jedno upozornění může mířit na víc zboží a řetězců:
   a stažení by se ztratilo.
 
 Na stejné zboží v témže řetězci má upozornění nejvýš jednu vazbu (`uq_product_notice_link`).
+Když jich agent v návrhu pošle víc, server je sloučí, ne zahodí: šarže se spojí (`L123; L456`),
+vazba bez šarže (celé zboží) přebije šarže ostatních, jistota se vezme nejvyšší. Nevejdou-li
+se spojené šarže do limitu, vazba jde na celé zboží (širší varování, ne užší) a šarže dostane
+moderátor do poznámky. Editor moderátora duplicitní vazbu uložit nedovolí.
 Vazba vede vždy na zboží v katalogu (`ACTIVE`/`DRAFT`): sloučené zboží (`MERGED`) se při
 uložení přeloží na cíl sloučení, odmítnuté (`REJECTED`) neprojde — agentovi se zahodí,
 moderátorovi se uložení odmítne. Jen u NOVÉ vazby: už uložená vazba na zboží, které moderátor
 zamítl až potom, při dalším uložení projde, jinak by se kvůli ní neuložila ani oprava překlepu.
 Veřejně se takové zboží neukáže (vazba vrátí `product: null`, stejná viditelnost jako
 `product(id)` — skryté a zamítnuté vidí jen moderátor) a ke zveřejnění se nepočítá: zveřejnit
-jde jen s potvrzenou vazbou na řetězec nebo na `ACTIVE`/`DRAFT` zboží.
+jde jen s potvrzenou vazbou na řetězec nebo na zboží, které vidí anonym (`ACTIVE`/`DRAFT`
+a neskryté). Že vazba zboží má, i když ho čtenář nevidí, říká `ProductNoticeLink.hasProduct` —
+„jen řetězec" je vazba bez zboží, ne vazba s `product: null`.
 
 Sloučení zboží vazby přesune na cíl; má-li upozornění vazbu na zdroj i cíl, zůstane jedna
 a převezme potvrzení zdroje. Šarže: potvrzená + navržená vazba → jen šarže potvrzené (šarži,
