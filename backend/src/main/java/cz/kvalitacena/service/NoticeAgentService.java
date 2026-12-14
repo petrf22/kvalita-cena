@@ -15,6 +15,8 @@ import cz.kvalitacena.db.repo.ProductNoticeLinkRepository;
 import cz.kvalitacena.db.repo.ProductNoticeRepository;
 import cz.kvalitacena.db.repo.ProductRepository;
 import cz.kvalitacena.db.repo.RetailChainRepository;
+import cz.kvalitacena.security.ProductVisibility;
+import cz.kvalitacena.security.ViewerContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -242,7 +244,9 @@ public class NoticeAgentService {
 
   /**
    * Kandidáti z katalogu: EAN přesně (normalizovaný na GTIN-14), jinak podobnost názvu. Řetězce
-   * jdou celé — je jich pár desítek a model je potřebuje znát jménem.
+   * jdou celé — je jich pár desítek a model je potřebuje znát jménem. Jen zboží, které vidí
+   * anonym ({@link ProductVisibility}): agent posílá kandidáty hostovanému modelu, takže skryté
+   * ani zamítnuté zboží z katalogu ven nesmí — ani jako shoda přes EAN s jistotou 1,0.
    */
   @Transactional(readOnly = true)
   public CandidatesResponse candidates(String ean, String query, Integer limit) {
@@ -256,13 +260,22 @@ public class NoticeAgentService {
                 .applyOverlay(productRepository.findWithBrandAndCategoryByIdIn(List.of(code.getProduct().getId())),
                     null)
                 .stream().findFirst().orElse(null);
-            if (product != null) {
+            if (product != null && ProductVisibility.isVisible(product, ViewerContext.ANONYMOUS)) {
               result.put(product.getId(), toCandidate(product, code.getCode(), "EAN", 1.0));
             }
           });
     }
     if (blankToNull(query) != null) {
-      for (LabelCurationService.ProductCandidate c : labelCurationService.searchProducts(query, null, size)) {
+      List<LabelCurationService.ProductCandidate> found = labelCurationService.searchProducts(query, null, size);
+      // Hledání pro kurátora skryté zboží nevynechává (pracuje s ním provozovatel) — tady ano.
+      Set<Long> visible = new HashSet<>();
+      productRepository.findAllById(found.stream().map(LabelCurationService.ProductCandidate::id).toList())
+          .stream().filter(p -> ProductVisibility.isVisible(p, ViewerContext.ANONYMOUS))
+          .forEach(p -> visible.add(p.getId()));
+      for (LabelCurationService.ProductCandidate c : found) {
+        if (!visible.contains(c.id())) {
+          continue;
+        }
         result.putIfAbsent(c.id(), new Candidate(c.id(), c.name(), c.brand(), null, c.netContentValue(),
             c.netContentUom(), "NAME", c.score()));
       }
