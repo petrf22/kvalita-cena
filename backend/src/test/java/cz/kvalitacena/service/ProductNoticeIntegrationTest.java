@@ -375,6 +375,25 @@ class ProductNoticeIntegrationTest {
   }
 
   @Test
+  void agentCandidatesSkipHiddenAndRejectedProducts() {
+    String unique = "Neveřejné kakao " + UUID.randomUUID();
+    Product hidden = persistProduct(unique);
+    Product rejected = persistProduct(unique + " zamítnuté");
+    String ean = "859" + String.valueOf(System.nanoTime()).substring(0, 10);
+    jdbcTemplate.update("INSERT INTO core.product_code (product_id, code, code_type, is_primary) "
+        + "VALUES (?, ?, 'GTIN', true)", hidden.getId(), GtinNormalization.toGtin14(ean));
+    // Napřed viditelné — ať test neprojde jen proto, že hledání nic nenajde.
+    assertThat(agentService.candidates(ean, unique, 5).products()).extracting(NoticeAgentService.Candidate::id)
+        .contains(hidden.getId(), rejected.getId());
+
+    jdbcTemplate.update("UPDATE core.product SET hidden_at = CURRENT_TIMESTAMP WHERE id = ?", hidden.getId());
+    jdbcTemplate.update("UPDATE core.product SET status = 'REJECTED' WHERE id = ?", rejected.getId());
+
+    assertThat(agentService.candidates(ean, unique, 5).products()).extracting(NoticeAgentService.Candidate::id)
+        .doesNotContain(hidden.getId(), rejected.getId());
+  }
+
+  @Test
   void receiptLineShowsOnlyNoticesForItsChainAndPurchaseDate() {
     RetailChain chain = persistChain();
     RetailChain otherChain = persistChain();
