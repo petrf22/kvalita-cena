@@ -56,6 +56,9 @@ public class NoticeAgentService {
   private static final int MAX_SEEN_BATCH = 500;
   /** Agent posílá text ořezaný na feeds.MAX_TEXT (12 000); rezerva pro jistotu. */
   private static final int MAX_ITEM_TEXT = 20_000;
+  /** Délky sloupců ai.notice_source_item.url/content_hash — klíč položky. */
+  private static final int MAX_ITEM_URL = 1000;
+  private static final int MAX_ITEM_HASH = 64;
   private static final int MAX_CANDIDATES = 20;
   private static final int MAX_LINKS = 30;
 
@@ -150,8 +153,8 @@ public class NoticeAgentService {
           """, new MapSqlParameterSource()
           .addValue("maxFailures", properties.getMaxItemFailures())
           .addValue("source", truncate(item.source().trim(), 50))
-          .addValue("url", truncate(item.url().trim(), 1000))
-          .addValue("hash", truncate(item.contentHash().trim(), 64))
+          .addValue("url", itemUrl(item.url()))
+          .addValue("hash", itemHash(item.contentHash()))
           .addValue("title", truncate(blankToNull(item.title()), 500))
           .addValue("text", truncate(blankToNull(item.text()), MAX_ITEM_TEXT))
           .addValue("publishedAt", item.publishedAt()));
@@ -222,9 +225,22 @@ public class NoticeAgentService {
     return items;
   }
 
+  /**
+   * Klíč položky ořezaný stejně, jak ho {@link #seen} zapsal — jinak by položka s delší URL
+   * nebo hashem nešla nikdy uzavřít (processed/failed/triage/návrh by nenašly řádek) a agent
+   * by ji po celé okno pending-max-days zpracovával každý běh znovu, i s návrhy navíc.
+   */
   private static MapSqlParameterSource itemKey(SourceItem item) {
-    return new MapSqlParameterSource().addValue("url", item.url().trim())
-        .addValue("hash", item.contentHash().trim());
+    return new MapSqlParameterSource().addValue("url", itemUrl(item.url()))
+        .addValue("hash", itemHash(item.contentHash()));
+  }
+
+  private static String itemUrl(String url) {
+    return truncate(url.trim(), MAX_ITEM_URL);
+  }
+
+  private static String itemHash(String hash) {
+    return truncate(hash.trim(), MAX_ITEM_HASH);
   }
 
   /** Výsledek třídění modelem k položce — jen k ladění promptu, nic z něj nerozhoduje. */
@@ -238,8 +254,8 @@ public class NoticeAgentService {
         WHERE url = :url AND content_hash = :hash
         """, new MapSqlParameterSource()
         .addValue("result", request.resultJson())
-        .addValue("url", request.url().trim())
-        .addValue("hash", request.contentHash().trim()));
+        .addValue("url", itemUrl(request.url()))
+        .addValue("hash", itemHash(request.contentHash())));
   }
 
   /**
