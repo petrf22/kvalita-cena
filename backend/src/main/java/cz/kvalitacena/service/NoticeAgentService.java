@@ -32,6 +32,7 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -400,27 +401,50 @@ public class NoticeAgentService {
     Set<Long> knownChains = new HashSet<>();
     chainRepository.findAllById(chainIds).forEach(c -> knownChains.add(c.getId()));
 
-    List<ProductNoticeLink> links = new ArrayList<>();
-    Set<String> seen = new HashSet<>();
+    // Víc vazeb na stejné zboží a řetězec (unikátní v DB) se slučuje, ne zahazuje — jinak by
+    // u stažení se šaržemi L123 a L456 moderátor dostal jen L123 a o zbytku by nevěděl.
+    Map<String, MergedLink> merged = new LinkedHashMap<>();
+    int dropped = 0;
     for (DraftLink link : requested) {
       Long productId = link.productId() == null ? null : knownProducts.get(link.productId());
       Long chainId = link.chainId() != null && knownChains.contains(link.chainId()) ? link.chainId() : null;
       boolean productDropped = link.productId() != null && productId == null;
       boolean chainDropped = link.chainId() != null && chainId == null;
-      if ((productId == null && chainId == null) || productDropped || chainDropped || links.size() >= MAX_LINKS
-          || !seen.add(productId + ":" + chainId)) {
+      String key = productId + ":" + chainId;
+      if ((productId == null && chainId == null) || productDropped || chainDropped
+          || (!merged.containsKey(key) && merged.size() >= MAX_LINKS)) {
+        dropped++;
         continue;
+      }
+      merged.computeIfAbsent(key, k -> new MergedLink(productId, chainId)).add(link);
+    }
+    List<String> overflowingLots = new ArrayList<>();
+    List<ProductNoticeLink> links = new ArrayList<>();
+    for (MergedLink m : merged.values()) {
+      String lotText = m.lotText();
+      if (lotText != null && lotText.length() > ProductNoticeService.MAX_LOT) {
+        // Sloučené šarže se do limitu nevejdou — vazba radši na celé zboží (širší varování,
+        // ne užší) a moderátor dostane šarže do poznámky, ať rozsah zúží podle zdroje.
+        overflowingLots.add(lotText);
+        lotText = null;
       }
       links.add(ProductNoticeLink.builder()
           .noticeId(notice.getId())
-          .productId(productId)
-          .chainId(chainId)
-          .lotText(blankToNull(link.lotText()))
+          .productId(m.productId)
+          .chainId(m.chainId)
+          .lotText(lotText)
           .status(NoticeLinkStatus.SUGGESTED)
-          .confidence(link.confidence() == null ? null
-              : BigDecimal.valueOf(Math.clamp(link.confidence(), 0.0, 1.0)).setScale(2, RoundingMode.HALF_UP))
-          .reason(truncate(blankToNull(link.reason()), 500))
+          .confidence(m.confidence == null ? null
+              : BigDecimal.valueOf(Math.clamp(m.confidence, 0.0, 1.0)).setScale(2, RoundingMode.HALF_UP))
+          .reason(truncate(m.reason, 500))
           .build());
+    }
+    if (!overflowingLots.isEmpty()) {
+      String note = "Šarže se po sloučení vazeb nevešly do " + ProductNoticeService.MAX_LOT
+          + " znaků, vazba je na celé zboží — zúž ji podle zdroje: " + String.join(" | ", overflowingLots);
+      String previous = notice.getModeratorNote();
+      notice.setModeratorNote(truncate(previous == null ? note : previous + "\n" + note, 2000));
+      noticeRepository.save(notice);
     }
     linkRepository.saveAll(links);
 
@@ -435,6 +459,42 @@ public class NoticeAgentService {
             """, itemKey(item).addValue("id", notice.getId()));
       }
     }
-    return new DraftResponse(notice.getId(), links.size(), requested.size() - links.size());
+    // Sloučená vazba se nepočítá jako zahozená — její šarže v návrhu zůstaly.
+    return new DraftResponse(notice.getId(), links.size(), dropped);
+  }
+
+  /** Vazby návrhu na stejné zboží a řetězec, sloučené do jedné (šarže, jistota, důvod). */
+  private static final class MergedLink {
+    private final Long productId;
+    private final Long chainId;
+    private final Set<String> lots = new LinkedHashSet<>();
+    private boolean wholeProduct;
+    private Double confidence;
+    private String reason;
+
+    MergedLink(Long productId, Long chainId) {
+      this.productId = productId;
+      this.chainId = chainId;
+    }
+
+    void add(DraftLink link) {
+      String lot = blankToNull(link.lotText());
+      if (lot == null) {
+        wholeProduct = true;
+      } else {
+        lots.add(lot);
+      }
+      if (link.confidence() != null && (confidence == null || link.confidence() > confidence)) {
+        confidence = link.confidence();
+      }
+      if (reason == null) {
+        reason = blankToNull(link.reason());
+      }
+    }
+
+    /** Vazba bez šarže pokrývá celé zboží, takže přebije i šarže z ostatních. */
+    String lotText() {
+      return wholeProduct || lots.isEmpty() ? null : String.join("; ", lots);
+    }
   }
 }
