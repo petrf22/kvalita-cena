@@ -143,6 +143,8 @@ export const productNoticeFieldsFragment = graphql(`
       id
       # Šarže / datum minimální trvanlivosti přesně podle zdroje; null = celé zboží.
       lotText
+      # Vazba na zboží, i když ho čtenář nevidí (product pak null) — „jen řetězec" je bez něj.
+      hasProduct
       # Vazba s řetězcem = týká se jen jeho prodejen.
       chain {
         id

@@ -206,6 +206,12 @@ public class NoticeGraphQlController {
     return result;
   }
 
+  /** Vazba má zboží bez ohledu na to, jestli ho čtenář vidí — viz {@link #linkProduct}. */
+  @SchemaMapping(typeName = "ProductNoticeLink", field = "hasProduct")
+  public boolean linkHasProduct(LinkView link) {
+    return link.productId() != null;
+  }
+
   @SchemaMapping(typeName = "ProductNoticeLink", field = "confidence")
   public Double linkConfidence(LinkView link) {
     return link.confidence() == null ? null : link.confidence().doubleValue();

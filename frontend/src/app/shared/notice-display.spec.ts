@@ -32,13 +32,14 @@ function product(id: string, name = `Zboží ${id}`): NonNullable<ProductNoticeL
 function link(
   id: string,
   productId: string | null,
-  options: { lot?: string | null; chain?: string | null } = {},
+  options: { lot?: string | null; chain?: string | null; hidden?: boolean } = {},
 ): ProductNoticeLink {
   return {
     id,
+    hasProduct: productId !== null,
     lotText: options.lot ?? null,
     chain: options.chain ? { id: `c-${options.chain}`, name: options.chain } : null,
-    product: productId ? product(productId) : null,
+    product: productId && !options.hidden ? product(productId) : null,
   };
 }
 
@@ -211,6 +212,12 @@ describe('noticeProducts / noticeChainOnlyNames', () => {
       ],
     });
     expect(noticeChainOnlyNames(n)).toEqual(['Lidl', 'Penny']);
+  });
+
+  it('does not turn a link to a hidden product into a chain-wide notice', () => {
+    const n = notice({ links: [link('a', 'p1', { chain: 'Lidl', hidden: true })] });
+    expect(noticeChainOnlyNames(n)).toEqual([]);
+    expect(noticeProducts(n)).toEqual([]);
   });
 });
 
