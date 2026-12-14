@@ -18,6 +18,8 @@ import cz.kvalitacena.db.repo.RetailChainRepository;
 import cz.kvalitacena.exception.ErrorCode;
 import cz.kvalitacena.exception.NotFoundException;
 import cz.kvalitacena.exception.ValidationException;
+import cz.kvalitacena.security.ProductVisibility;
+import cz.kvalitacena.security.ViewerContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -228,9 +230,14 @@ public class ProductNoticeService {
     notice.setUpdatedAt(now);
     validateContent(notice, notice.getStatus() == NoticeStatus.PUBLISHED);
     noticeRepository.save(notice);
+    Set<String> confirmedBefore = notice.getId() == null ? Set.of() : confirmedLinkKeys(notice.getId());
     replaceLinks(notice.getId(), input.links() == null ? List.of() : input.links());
     if (notice.getStatus() == NoticeStatus.PUBLISHED) {
-      requireConfirmedLink(notice.getId());
+      // Nezměněné potvrzené vazby se znovu nekontrolují — zboží mohl moderátor mezitím zamítnout
+      // nebo skrýt, a oprava překlepu by pak neprošla. Změněné musí obstát jako při zveřejnění.
+      if (!confirmedBefore.equals(confirmedLinkKeys(notice.getId()))) {
+        requireConfirmedLink(notice.getId());
+      }
       // Zveřejněné nesmí nést nepotvrzenou vazbu — veřejně se čtou jen CONFIRMED, ale ať
       // v datech nezůstává nic, co by vypadalo jako zveřejněné bez souhlasu člověka.
       linkRepository.deleteByNoticeIdAndStatus(notice.getId(), NoticeLinkStatus.SUGGESTED);
@@ -343,19 +350,31 @@ public class ProductNoticeService {
   }
 
   /**
-   * Aspoň jedna potvrzená vazba, která se veřejně ukáže — na řetězec, nebo na zboží, které je
-   * ACTIVE/DRAFT. Vazba na zboží zamítnuté po uložení (replaceLinks ji nechá) se nepočítá,
-   * jinak by šlo zveřejnit upozornění, které se u žádného zboží neobjeví.
+   * Aspoň jedna potvrzená vazba, která se veřejně ukáže — na řetězec, nebo na zboží, které vidí
+   * anonym ({@link ProductVisibility}: ACTIVE/DRAFT a neskryté). Vazba na zboží zamítnuté nebo
+   * skryté po uložení (replaceLinks ji nechá) se nepočítá, jinak by šlo zveřejnit upozornění,
+   * které se u žádného zboží neobjeví a v seznamu by nemělo k čemu patřit.
    */
   private void requireConfirmedLink(Long noticeId) {
     List<ProductNoticeLink> confirmed = linkRepository.findByNoticeIdInOrderByIdAsc(List.of(noticeId)).stream()
         .filter(l -> l.getStatus() == NoticeLinkStatus.CONFIRMED)
         .toList();
-    Map<Long, Long> linkable = linkableProducts(confirmed.stream().map(ProductNoticeLink::getProductId)
-        .filter(Objects::nonNull).collect(Collectors.toSet()));
-    if (confirmed.stream().noneMatch(l -> l.getProductId() == null || linkable.containsKey(l.getProductId()))) {
+    Set<Long> visible = productRepository.findAllById(confirmed.stream().map(ProductNoticeLink::getProductId)
+            .filter(Objects::nonNull).collect(Collectors.toSet())).stream()
+        .filter(p -> ProductVisibility.isVisible(p, ViewerContext.ANONYMOUS))
+        .map(Product::getId)
+        .collect(Collectors.toSet());
+    if (confirmed.stream().noneMatch(l -> l.getProductId() == null || visible.contains(l.getProductId()))) {
       throw new ValidationException(ErrorCode.NOTICE_LINK_REQUIRED);
     }
+  }
+
+  /** Potvrzené vazby upozornění jako porovnatelná množina — zboží, řetězec, šarže. */
+  private Set<String> confirmedLinkKeys(Long noticeId) {
+    return linkRepository.findByNoticeIdInOrderByIdAsc(List.of(noticeId)).stream()
+        .filter(l -> l.getStatus() == NoticeLinkStatus.CONFIRMED)
+        .map(l -> linkKey(l.getProductId(), l.getChainId()) + ":" + l.getLotText())
+        .collect(Collectors.toSet());
   }
 
   private void replaceLinks(Long noticeId, List<LinkInput> links) {

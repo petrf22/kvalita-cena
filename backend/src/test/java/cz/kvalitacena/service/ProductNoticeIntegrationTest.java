@@ -364,6 +364,42 @@ class ProductNoticeIntegrationTest {
     assertThatThrownBy(() -> noticeService.publish(draft.id(), null))
         .isInstanceOf(ValidationException.class)
         .extracting("code").isEqualTo(ErrorCode.NOTICE_LINK_REQUIRED);
+
+    // Skryté zboží se veřejně neukáže stejně jako zamítnuté.
+    Product hidden = persistProduct("Jen skryté " + UUID.randomUUID());
+    NoticeView hiddenDraft = noticeService.save(input(null, NoticeKind.RECALL, NoticeSeverity.HIGH,
+        List.of(new LinkInput(hidden.getId(), null, null, true))));
+    jdbcTemplate.update("UPDATE core.product SET hidden_at = CURRENT_TIMESTAMP WHERE id = ?", hidden.getId());
+    assertThatThrownBy(() -> noticeService.publish(hiddenDraft.id(), null))
+        .isInstanceOf(ValidationException.class)
+        .extracting("code").isEqualTo(ErrorCode.NOTICE_LINK_REQUIRED);
+  }
+
+  @Test
+  void publishedNoticeWithOnlyRejectedProductCanStillBeFixed() {
+    Product only = persistProduct("Jediné zboží " + UUID.randomUUID());
+    Product other = persistProduct("Jiné zboží " + UUID.randomUUID());
+    List<LinkInput> links = List.of(new LinkInput(only.getId(), null, "L123", true));
+    NoticeView notice = noticeService.save(input(null, NoticeKind.RECALL, NoticeSeverity.HIGH, links));
+    noticeService.publish(notice.id(), null);
+    jdbcTemplate.update("UPDATE core.product SET status = 'REJECTED' WHERE id = ?", only.getId());
+
+    // Nezměněné vazby — oprava textu projde.
+    NoticeView fixed = noticeService.save(new NoticeInput(notice.id(), NoticeKind.RECALL, NoticeSeverity.HIGH,
+        "Opravený titulek", "Text upozornění.", "https://example.org/zprava", "Zdroj", null, null, null, null,
+        links));
+    assertThat(fixed.title()).isEqualTo("Opravený titulek");
+
+    // Změněná sada vazeb musí obstát jako při zveřejnění — šarže na zamítnutém zboží ne.
+    assertThatThrownBy(() -> noticeService.save(new NoticeInput(notice.id(), NoticeKind.RECALL,
+        NoticeSeverity.HIGH, "Opravený titulek", "Text upozornění.", "https://example.org/zprava", "Zdroj", null,
+        null, null, null, List.of(new LinkInput(only.getId(), null, "L999", true)))))
+        .isInstanceOf(ValidationException.class)
+        .extracting("code").isEqualTo(ErrorCode.NOTICE_LINK_REQUIRED);
+    // Přidaná vazba na viditelné zboží ano.
+    noticeService.save(new NoticeInput(notice.id(), NoticeKind.RECALL, NoticeSeverity.HIGH, "Opravený titulek",
+        "Text upozornění.", "https://example.org/zprava", "Zdroj", null, null, null, null,
+        List.of(links.getFirst(), new LinkInput(other.getId(), null, null, true))));
   }
 
   @Test
