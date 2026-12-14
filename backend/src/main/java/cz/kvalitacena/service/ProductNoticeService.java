@@ -195,7 +195,7 @@ public class ProductNoticeService {
           .createdAt(now)
           .build();
     } else {
-      notice = find(input.id());
+      notice = findForUpdate(input.id());
       if (notice.getStatus() == NoticeStatus.REJECTED || notice.getStatus() == NoticeStatus.WITHDRAWN) {
         throw new ValidationException(ErrorCode.NOTICE_STATE_INVALID);
       }
@@ -247,7 +247,7 @@ public class ProductNoticeService {
 
   @Transactional
   public NoticeView publish(Long id, Long moderatorUserId) {
-    ProductNotice notice = find(id);
+    ProductNotice notice = findForUpdate(id);
     if (notice.getStatus() != NoticeStatus.DRAFT) {
       throw new ValidationException(ErrorCode.NOTICE_STATE_INVALID);
     }
@@ -270,7 +270,7 @@ public class ProductNoticeService {
 
   @Transactional
   public NoticeView reject(Long id) {
-    ProductNotice notice = find(id);
+    ProductNotice notice = findForUpdate(id);
     if (notice.getStatus() != NoticeStatus.DRAFT) {
       throw new ValidationException(ErrorCode.NOTICE_STATE_INVALID);
     }
@@ -282,7 +282,7 @@ public class ProductNoticeService {
 
   @Transactional
   public NoticeView withdraw(Long id, String reason) {
-    ProductNotice notice = find(id);
+    ProductNotice notice = findForUpdate(id);
     if (notice.getStatus() != NoticeStatus.PUBLISHED) {
       throw new ValidationException(ErrorCode.NOTICE_STATE_INVALID);
     }
@@ -449,6 +449,12 @@ public class ProductNoticeService {
 
   private static String linkKey(Long productId, Long chainId) {
     return productId + ":" + chainId;
+  }
+
+  /** Pro změnu — se zámkem řádku ({@link ProductNoticeRepository#findByIdForUpdate}). */
+  ProductNotice findForUpdate(Long id) {
+    return noticeRepository.findByIdForUpdate(id)
+        .orElseThrow(() -> new NotFoundException(ErrorCode.NOTICE_NOT_FOUND));
   }
 
   ProductNotice find(Long id) {

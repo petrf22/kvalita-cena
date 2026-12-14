@@ -3,7 +3,9 @@ package cz.kvalitacena.db.repo;
 import cz.kvalitacena.db.entity.NoticeOrigin;
 import cz.kvalitacena.db.entity.NoticeStatus;
 import cz.kvalitacena.db.entity.ProductNotice;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -11,6 +13,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface ProductNoticeRepository extends JpaRepository<ProductNotice, Long> {
 
@@ -61,4 +64,13 @@ public interface ProductNoticeRepository extends JpaRepository<ProductNotice, Lo
   @Query(value = "SELECT count(*) FROM (SELECT pg_advisory_xact_lock(hashtextextended('notice-agent-draft', 0))) AS l",
       nativeQuery = true)
   long lockAgentDrafts();
+
+  /**
+   * Upozornění se zámkem řádku do konce transakce — změny stavu (uložení, zveřejnění, zamítnutí,
+   * stažení) se tak řadí za sebe. Bez něj by souběžné uložení načetlo PUBLISHED, stažení by
+   * doběhlo první a UPDATE z uložení (bez verzování) by stažené upozornění znovu zveřejnil.
+   */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("SELECT n FROM ProductNotice n WHERE n.id = :id")
+  Optional<ProductNotice> findByIdForUpdate(@Param("id") Long id);
 }

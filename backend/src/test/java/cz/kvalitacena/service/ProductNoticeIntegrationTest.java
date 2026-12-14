@@ -72,6 +72,9 @@ class ProductNoticeIntegrationTest {
   }
 
   @Autowired
+  private org.springframework.transaction.PlatformTransactionManager transactionManager;
+
+  @Autowired
   private ProductNoticeService noticeService;
   @Autowired
   private NoticeAgentService agentService;
@@ -432,6 +435,42 @@ class ProductNoticeIntegrationTest {
     noticeService.save(new NoticeInput(notice.id(), NoticeKind.RECALL, NoticeSeverity.HIGH, "Opravený titulek",
         "Text upozornění.", "https://example.org/zprava", "Zdroj", null, null, null, null,
         List.of(links.getFirst(), new LinkInput(other.getId(), null, null, true))));
+  }
+
+  @Test
+  void concurrentSaveCannotRepublishWithdrawnNotice() throws Exception {
+    Product product = persistProduct("Souběh " + UUID.randomUUID());
+    List<LinkInput> links = List.of(new LinkInput(product.getId(), null, null, true));
+    NoticeView notice = noticeService.save(input(null, NoticeKind.RECALL, NoticeSeverity.HIGH, links));
+    noticeService.publish(notice.id(), null);
+
+    // Stažení drží zámek řádku; souběžné uložení na něj musí počkat a pak vidět WITHDRAWN.
+    java.util.concurrent.CountDownLatch withdrawn = new java.util.concurrent.CountDownLatch(1);
+    java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+    var txTemplate = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+    var withdraw = java.util.concurrent.CompletableFuture.runAsync(() -> txTemplate.executeWithoutResult(tx -> {
+      noticeService.withdraw(notice.id(), "Chybné stažení");
+      withdrawn.countDown();
+      try {
+        release.await(30, java.util.concurrent.TimeUnit.SECONDS);
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+      }
+    }));
+    assertThat(withdrawn.await(30, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+    var save = java.util.concurrent.CompletableFuture.supplyAsync(() -> noticeService.save(new NoticeInput(
+        notice.id(), NoticeKind.RECALL, NoticeSeverity.HIGH, "Oprava", "Text upozornění.",
+        "https://example.org/zprava", "Zdroj", null, null, null, null, links)));
+    assertThatThrownBy(() -> save.get(500, java.util.concurrent.TimeUnit.MILLISECONDS))
+        .isInstanceOf(java.util.concurrent.TimeoutException.class);
+
+    release.countDown();
+    withdraw.get(30, java.util.concurrent.TimeUnit.SECONDS);
+    assertThatThrownBy(() -> save.get(30, java.util.concurrent.TimeUnit.SECONDS))
+        .cause()
+        .isInstanceOfSatisfying(ValidationException.class,
+            e -> assertThat(e.getCode()).isEqualTo(ErrorCode.NOTICE_STATE_INVALID));
+    assertThat(noticeService.moderationDetail(notice.id()).status()).isEqualTo(NoticeStatus.WITHDRAWN);
   }
 
   @Test
