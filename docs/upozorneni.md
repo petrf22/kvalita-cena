@@ -130,6 +130,11 @@ Web, `/moderation`, záložka „Upozornění" (mobil moderaci nemá, stejně ja
 3. **Zveřejnit** — vyžaduje titulek, text, URL zdroje, aspoň jednu potvrzenou vazbu a konec
    platnosti nejdřív dnes (`NOTICE_VALIDITY_EXPIRED` — prošlé by mělo stav `PUBLISHED`, ale
    nikde by se neukázalo).
+   **Upravit zveřejněné** — stejné podmínky jako zveřejnění, ale platnost se kontroluje jen
+   při změně: nový konec v minulosti (`NOTICE_VALIDITY_EXPIRED`) ani začátek v budoucnu
+   (`NOTICE_VALIDITY_NOT_STARTED`) projít nesmí — upozornění by zmizelo a moderace by dál
+   ukazovala `PUBLISHED`. Nezměněné datum projde, ať jde opravit i už propadlé upozornění;
+   na ukončení je **Stáhnout**.
    **Zamítnout** — návrh zmizí z fronty (`REJECTED`, zůstává kvůli deduplikaci agenta).
    **Stáhnout** — zveřejněné upozornění skryje (`WITHDRAWN`, důvod povinný).
 

@@ -167,6 +167,7 @@
     "NOTICE_SEVERITY_INVALID": "Vysokou závažnost smí mít jen stažení z prodeje",
     "NOTICE_VALIDITY_INVALID": "Konec platnosti nesmí být před jejím začátkem",
     "NOTICE_VALIDITY_EXPIRED": "Platnost upozornění už skončila — posuň konec platnosti",
+    "NOTICE_VALIDITY_NOT_STARTED": "Zveřejněné upozornění nejde odložit — začátek platnosti nesmí být v budoucnu",
     "NOTICE_LOT_TOO_LONG": "Šarže nebo datum trvanlivosti smí mít nejvýš {{p0}} znaků",
     "NOTICE_STATE_INVALID": "V tomhle stavu upozornění tahle akce nejde",
     "NOTICE_WITHDRAW_REASON_REQUIRED": "Napiš důvod stažení upozornění",

@@ -279,19 +279,24 @@ export function publishProblems(form: NoticeForm, today: string): ErrorCode[] {
 
 /**
  * Co brání uložit už ZVEŘEJNĚNÉ upozornění — server ho ukládá se stejnými podmínkami jako při
- * zveřejnění, až na prošlou platnost: tu odmítne jen tehdy, když ji moderátor změnil
- * (`ProductNoticeService.save`). Upozornění, které propadlo samo, jde tak dál opravit, aniž by
+ * zveřejnění, až na platnost: prošlý konec i začátek v budoucnu odmítne jen tehdy, když je
+ * moderátor změnil (`ProductNoticeService.save`). Upozornění, které propadlo samo, jde tak dál opravit, aniž by
  * se kvůli překlepu muselo znovu prodloužit; nové datum v minulosti by ho naopak tiše schovalo.
  */
 export function publishedSaveProblems(
   form: NoticeForm,
   today: string,
-  storedValidUntil: string | null,
+  stored: { validFrom: string | null; validUntil: string | null },
 ): ErrorCode[] {
-  const problems = publishProblems(form, today);
-  return form.validUntil === storedValidUntil
-    ? problems.filter((code) => code !== ErrorCode.NoticeValidityExpired)
-    : problems;
+  const problems =
+    form.validUntil === stored.validUntil
+      ? publishProblems(form, today).filter((code) => code !== ErrorCode.NoticeValidityExpired)
+      : publishProblems(form, today);
+  // Odložený začátek by upozornění do toho dne schoval stejně jako prošlý konec.
+  if (form.validFrom && form.validFrom > today && form.validFrom !== stored.validFrom) {
+    problems.push(ErrorCode.NoticeValidityNotStarted);
+  }
+  return problems;
 }
 
 /** Nepotvrzené vazby — při zveřejnění (i uložení zveřejněného) je server zahodí. */

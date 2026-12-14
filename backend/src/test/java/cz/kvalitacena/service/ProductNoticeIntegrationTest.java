@@ -163,6 +163,13 @@ class ProductNoticeIntegrationTest {
         .extracting("code").isEqualTo(ErrorCode.NOTICE_VALIDITY_EXPIRED);
     assertThat(noticeService.activeForProducts(List.of(product.getId())).get(product.getId())).hasSize(1);
 
+    // Ani začátek platnosti v budoucnu — upozornění by do toho dne zmizelo.
+    assertThatThrownBy(() -> noticeService.save(new NoticeInput(draft.id(), NoticeKind.RECALL,
+        NoticeSeverity.HIGH, "Stažení", "Opravený text.", "https://example.org/test", "Test", null,
+        today.plusDays(10), null, null, links)))
+        .isInstanceOf(ValidationException.class)
+        .extracting("code").isEqualTo(ErrorCode.NOTICE_VALIDITY_NOT_STARTED);
+
     // Už propadlé upozornění jde dál opravit, pokud se konec platnosti nemění.
     jdbcTemplate.update("UPDATE core.product_notice SET valid_until = ? WHERE id = ?", today.minusDays(1),
         draft.id());

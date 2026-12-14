@@ -169,6 +169,7 @@ public enum ErrorCode {
   NOTICE_SEVERITY_INVALID("error.notice.severityInvalid"),
   NOTICE_VALIDITY_INVALID("error.notice.validityInvalid"),
   NOTICE_VALIDITY_EXPIRED("error.notice.validityExpired"),
+  NOTICE_VALIDITY_NOT_STARTED("error.notice.validityNotStarted"),
   NOTICE_LOT_TOO_LONG("error.notice.lotTooLong"),
   NOTICE_STATE_INVALID("error.notice.stateInvalid"),
   NOTICE_WITHDRAW_REASON_REQUIRED("error.notice.withdrawReasonRequired"),

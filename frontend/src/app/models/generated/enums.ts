@@ -113,6 +113,7 @@ export const ErrorCode = {
   NoticeTitleTooLong: 'NOTICE_TITLE_TOO_LONG',
   NoticeValidityExpired: 'NOTICE_VALIDITY_EXPIRED',
   NoticeValidityInvalid: 'NOTICE_VALIDITY_INVALID',
+  NoticeValidityNotStarted: 'NOTICE_VALIDITY_NOT_STARTED',
   NoticeWithdrawReasonRequired: 'NOTICE_WITHDRAW_REASON_REQUIRED',
   ObservationAlreadySubmittedToday: 'OBSERVATION_ALREADY_SUBMITTED_TODAY',
   ObservationDuplicatePriceKind: 'OBSERVATION_DUPLICATE_PRICE_KIND',
