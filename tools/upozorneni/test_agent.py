@@ -70,7 +70,10 @@ class CheckUrlTest(unittest.TestCase):
     def test_rejects_non_http_and_internal(self):
         for url in ("file:///proc/self/environ", "ftp://1.1.1.1/x", "http://127.0.0.1:8080/",
                     "http://10.0.0.1/", "http://192.168.1.1/", "http://169.254.169.254/latest/",
-                    "http://[::1]/", "http://[::ffff:127.0.0.1]/", "http://localhost/", "https:///bez-hostu"):
+                    "http://[::1]/", "http://[::ffff:127.0.0.1]/", "http://localhost/", "https:///bez-hostu",
+                    # CGNAT / sdílený prostor — na Pythonu 3.12 není is_private ani is_reserved.
+                    "http://100.64.0.1/", "http://100.127.255.254/", "http://224.0.0.1/",
+                    "http://[fc00::1]/"):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 feeds.check_url(url)
 

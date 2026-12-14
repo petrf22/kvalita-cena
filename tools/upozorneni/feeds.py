@@ -78,8 +78,10 @@ def check_url(url: str) -> None:
         address = ipaddress.ip_address(info[4][0].split("%", 1)[0])
         if address.version == 6 and address.ipv4_mapped:
             address = address.ipv4_mapped
-        if (address.is_private or address.is_loopback or address.is_link_local or address.is_reserved
-                or address.is_multicast or address.is_unspecified):
+        # Povolený výčet, ne zakázaný: is_global vyloučí i rozsahy, které is_private nezná
+        # (100.64.0.0/10 — CGNAT, sdílený prostor VPS a overlay sítí typu Tailscale).
+        # Multicast zvlášť — některé multicastové rozsahy jsou is_global.
+        if not address.is_global or address.is_multicast:
             raise ValueError(f"Nepovolená adresa {url!r}: {address} není veřejná")
 
 
