@@ -83,7 +83,7 @@ internal val PRODUCT_SUMMARY_FIELDS = """
 internal val NOTICE_FIELDS = """
   id kind sentiment severity lang title body sourceUrl sourceName sourcePublishedAt
   validFrom validUntil publishedAt
-  links { id lotText chain { id name chainType } product { $PRODUCT_SUMMARY_FIELDS } }
+  links { id hasProduct lotText chain { id name chainType } product { $PRODUCT_SUMMARY_FIELDS } }
 """
 
 internal val PRODUCT_FIELDS = """

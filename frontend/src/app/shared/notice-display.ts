@@ -234,11 +234,13 @@ export function noticeProducts(notice: Pick<ProductNotice, 'links'>): NoticeLink
 /**
  * Řetězce z vazeb BEZ zboží (problém prodejen řetězce, ne konkrétního výrobku) — seznam
  * `/notices`. Řetězec u vazby na zboží patří k tomu zboží (`noticeScopesForProduct`).
+ * Rozhoduje `hasProduct`, ne `product == null` — vazba na skryté nebo zamítnuté zboží chodí
+ * s `product: null` a stažení jednoho výrobku by se vydávalo za varování před celým řetězcem.
  */
 export function noticeChainOnlyNames(notice: Pick<ProductNotice, 'links'>): string[] {
   const names = new Set<string>();
   for (const link of notice.links) {
-    if (link.chain && !link.product) names.add(link.chain.name);
+    if (link.chain && !link.hasProduct) names.add(link.chain.name);
   }
   return [...names];
 }

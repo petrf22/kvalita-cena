@@ -216,7 +216,7 @@ fun NoticeCard(
   var expanded by rememberSaveable(notice.id) { mutableStateOf(!collapsible) }
   var bodyOverflows by remember(notice.id) { mutableStateOf(false) }
   val productLinks = if (onProductClick != null) notice.links.filter { it.product != null } else emptyList()
-  val chainLinks = if (onProductClick != null) notice.links.filter { it.product == null && it.chain != null } else emptyList()
+  val chainLinks = if (onProductClick != null) notice.links.filter { !it.hasProduct && it.chain != null } else emptyList()
   val shownProductLinks = if (expanded) productLinks else productLinks.take(COLLAPSED_LINKS)
   val hiddenLinks = productLinks.size - shownProductLinks.size
 

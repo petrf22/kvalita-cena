@@ -625,7 +625,14 @@ lotText je šarže/datum minimální trvanlivosti přesně podle zdroje (null = 
 """
 type ProductNoticeLink {
   id: ID!
+  "null i u vazby na zboží, které čtenář nevidí (skryté, zamítnuté) — jestli vazba zboží má, říká hasProduct."
   product: Product
+  """
+  Vazba je na konkrétní zboží, i když ho čtenář nevidí. „Jen řetězec" je vazba s chain
+  a hasProduct = false — podle product == null se to poznat nedá, jinak by stažení jednoho
+  skrytého výrobku vypadalo jako varování před celým řetězcem.
+  """
+  hasProduct: Boolean!
   chain: RetailChain
   lotText: String
   "Jen v moderátorském pohledu se může objevit SUGGESTED; veřejně vždy CONFIRMED."

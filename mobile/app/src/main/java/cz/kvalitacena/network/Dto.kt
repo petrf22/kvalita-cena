@@ -354,6 +354,12 @@ data class ProductNotice(
 data class ProductNoticeLink(
   val id: String,
   val product: ProductSummary? = null,
+  /**
+   * Vazba je na zboží, i když ho čtenář nevidí ([product] je pak null) — „jen řetězec" se pozná
+   * podle tohohle, ne podle `product == null`. Výchozí true: chybějící pole nesmí udělat
+   * ze stažení jednoho výrobku varování před celým řetězcem.
+   */
+  val hasProduct: Boolean = true,
   val chain: RetailChain? = null,
   val lotText: String? = null,
 )
