@@ -197,7 +197,7 @@ public class NoticeMatchingService {
       // Nález z webu jde do fronty moderátora — stejný denní strop jako návrhy (chyba v agentovi
       // nesmí zaplavit frontu).
       noticeRepository.lockAgentDrafts();
-      long today = noticeRepository.countByOriginAndStatusAndCreatedAtAfter(NoticeOrigin.AGENT, NoticeStatus.DRAFT,
+      long today = noticeRepository.countByOriginAndAutoPublishedFalseAndCreatedAtAfter(NoticeOrigin.AGENT,
           ProductNoticeService.today().atStartOfDay(ProductNoticeService.ZONE).toOffsetDateTime());
       if (today >= properties.getMaxAgentDraftsPerDay()) {
         return error(finding, "DAILY_DRAFT_LIMIT");
