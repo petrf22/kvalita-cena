@@ -98,10 +98,14 @@ services:
     build:
       context: ./tools/upozorneni
     profiles: ['jobs']
+    # Klíče (DEEPSEEK_API_KEY / ANTHROPIC_API_KEY / CLAUDE_CODE_OAUTH_TOKEN), KC_NOTICE_TOKEN
+    # a KC_LLM_PROFILE jsou v souboru mimo repo s právy 600 (tools/upozorneni/README.md).
+    # Spouští ho systemd timer ops/systemd/kvalitacena-notice-agent.timer.
+    env_file:
+      - path: /etc/kvalitacena/notice-agent.env
+        required: false
     environment:
       - KC_API_URL=http://backend:8080
-      - KC_NOTICE_TOKEN=${KC_NOTICE_TOKEN:-}
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
     depends_on:
       - backend
 
