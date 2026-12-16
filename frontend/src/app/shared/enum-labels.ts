@@ -308,6 +308,7 @@ export const ERROR_CODE_KEYS: Record<ErrorCode, string> = {
     'errors.MODERATION_PRODUCT_MERGE_NOTICE_LOT_CONFLICT',
   [ErrorCode.ModerationProductMergeUnitMismatch]: 'errors.MODERATION_PRODUCT_MERGE_UNIT_MISMATCH',
   [ErrorCode.NoticeNotFound]: 'errors.NOTICE_NOT_FOUND',
+  [ErrorCode.NoticeMatchesRequireLogin]: 'errors.NOTICE_MATCHES_REQUIRE_LOGIN',
   [ErrorCode.NoticeTitleRequired]: 'errors.NOTICE_TITLE_REQUIRED',
   [ErrorCode.NoticeTitleTooLong]: 'errors.NOTICE_TITLE_TOO_LONG',
   [ErrorCode.NoticeBodyRequired]: 'errors.NOTICE_BODY_REQUIRED',

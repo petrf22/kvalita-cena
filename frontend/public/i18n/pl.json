@@ -157,6 +157,7 @@
     "MODERATION_PRODUCT_MERGE_NOTICE_LOT_CONFLICT": "Partie przy ostrzeżeniu po połączeniu nie mieszczą się w jednym powiązaniu — najpierw ujednolicić je w ostrzeżeniu.",
     "MODERATION_PRODUCT_MERGE_UNIT_MISMATCH": "Cen produktu źródłowego nie da się przeliczyć na jednostkę produktu docelowego (sztuka, kg, litr lub opakowanie) — połącz w odwrotnym kierunku albo najpierw ujednolić gramaturę.",
     "NOTICE_NOT_FOUND": "Ostrzeżenie nie istnieje",
+    "NOTICE_MATCHES_REQUIRE_LOGIN": "Ostrzeżenia dotyczące Twoich produktów wymagają zalogowania",
     "NOTICE_TITLE_REQUIRED": "Wpisz tytuł ostrzeżenia",
     "NOTICE_TITLE_TOO_LONG": "Tytuł może mieć najwyżej {{p0}} znaków",
     "NOTICE_BODY_REQUIRED": "Wpisz treść ostrzeżenia",

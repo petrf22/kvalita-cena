@@ -839,7 +839,7 @@ export type MyNoticeMatchesQueryVariables = Exact<{
 }>;
 
 
-export type MyNoticeMatchesQuery = { myNoticeMatches: Array<{ notice: { id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourceLang: string | null, country: string, official: boolean, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, hasProduct: boolean, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> };
+export type MyNoticeMatchesQuery = { myNoticeMatches: Array<{ matchedAt: string, notice: { id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourceLang: string | null, country: string, official: boolean, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, hasProduct: boolean, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> };
 
 export type NewNoticeMatchesQueryVariables = Exact<{
   since?: string | null | undefined;
@@ -847,7 +847,7 @@ export type NewNoticeMatchesQueryVariables = Exact<{
 }>;
 
 
-export type NewNoticeMatchesQuery = { myNoticeMatches: Array<{ notice: { id: string, publishedAt: string } }> };
+export type NewNoticeMatchesQuery = { myNoticeMatches: Array<{ matchedAt: string, notice: { id: string } }> };
 
 export type NoticesForProductQueryVariables = Exact<{
   id: string;
@@ -4123,6 +4123,7 @@ export const ProductNoticesDocument = new TypedDocumentString(`
 export const MyNoticeMatchesDocument = new TypedDocumentString(`
     query MyNoticeMatches($categories: [String!]) {
   myNoticeMatches(categories: $categories) {
+    matchedAt
     notice {
       ...ProductNoticeFields
     }
@@ -4182,9 +4183,9 @@ export const MyNoticeMatchesDocument = new TypedDocumentString(`
 export const NewNoticeMatchesDocument = new TypedDocumentString(`
     query NewNoticeMatches($since: DateTime, $categories: [String!]) {
   myNoticeMatches(since: $since, categories: $categories) {
+    matchedAt
     notice {
       id
-      publishedAt
     }
   }
 }

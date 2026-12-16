@@ -11,7 +11,8 @@ import { GraphQlService } from './graphql-service';
  * Moderátorský pohled (všechny stavy, nepotvrzené vazby) je v `ModerationService`.
  *
  * Veřejné dotazy nemají anonymní variantu: upozornění jsou veřejná, prošlý token (CLAUDE.md,
- * „Pasti") odpověď nezmění. Výjimkou je `myNoticeMatches` — anonymovi vrací prázdný seznam.
+ * „Pasti") odpověď nezmění. Výjimkou je `myNoticeMatches` — anonymovi vrací chybu UNAUTHORIZED (ne prázdný seznam), takže
+ * prošlý token zachytí reaktivní obnova a „nic nového" se nespočítá z anonymní odpovědi.
  */
 @Injectable({ providedIn: 'root' })
 export class NoticeService {
@@ -80,6 +81,7 @@ export class NoticeService {
     const document = graphql(`
       query MyNoticeMatches($categories: [String!]) {
         myNoticeMatches(categories: $categories) {
+          matchedAt
           notice {
             ...ProductNoticeFields
           }
@@ -103,14 +105,14 @@ export class NoticeService {
       .pipe(map((data) => data.myNoticeMatches));
   }
 
-  /** Jen id a čas zveřejnění — na odznak s počtem nových upozornění v menu. */
+  /** Jen id a čas shody — na odznak s počtem nových upozornění v menu. */
   newNoticeMatches(since: string | null, categories: readonly string[] | null) {
     const document = graphql(`
       query NewNoticeMatches($since: DateTime, $categories: [String!]) {
         myNoticeMatches(since: $since, categories: $categories) {
+          matchedAt
           notice {
             id
-            publishedAt
           }
         }
       }

@@ -185,7 +185,7 @@ export class NoticesPage {
   protected readonly ownExpanded = signal(false);
   protected readonly ownRows = computed(() => {
     const seenBefore = this.seenBefore() ?? null;
-    return groupOwnMatches(this.ownMatches()).map(({ notice, products }) => {
+    return groupOwnMatches(this.ownMatches()).map(({ notice, products, matchedAt }) => {
       const tone = noticeTone(notice);
       return {
         notice,
@@ -193,7 +193,7 @@ export class NoticesPage {
         high: isHighNotice(notice),
         tagColor: noticeAlertType(tone),
         tagClass: noticeToneClass(tone),
-        isNew: isNewNotice(notice.publishedAt, seenBefore),
+        isNew: isNewNotice(matchedAt, seenBefore),
       };
     });
   });
@@ -279,7 +279,7 @@ export class NoticesPage {
         if (this.seenBefore() === undefined) this.seenBefore.set(this.feed.lastSeenAt());
         this.ownMatches.set(matches);
         this.ownState.set('ready');
-        this.feed.markSeen(matches.map((match) => match.notice.publishedAt));
+        this.feed.markSeen(matches.map((match) => match.matchedAt));
       },
       error: (err: unknown) => {
         if (isNetworkError(err)) {
@@ -294,6 +294,8 @@ export class NoticesPage {
 
   private clearOwn(): void {
     this.ownSubscription?.unsubscribe();
+    // Po odhlášení může přijít jiný účet — „Nové" se mu musí počítat od jeho vlastního času.
+    this.seenBefore.set(undefined);
     this.ownMatches.set([]);
     this.ownState.set('idle');
   }
