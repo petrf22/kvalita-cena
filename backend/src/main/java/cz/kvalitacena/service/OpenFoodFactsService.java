@@ -55,8 +55,17 @@ public class OpenFoodFactsService {
   private OffLookupResult fetchAndStore(String gtin, Optional<OffProduct> stale) {
     String ean = gtin.replaceFirst("^0+(?!$)", "");
     try {
-      Optional<OffRemoteProduct> remote = apiClient.fetch(ean);
-      OffProduct snapshot = remote.map(p -> found(gtin, p)).orElseGet(() -> notFound(gtin));
+      Optional<OpenFoodFactsApiClient.Sourced> remote = apiClient.fetch(ean)
+          .map(p -> new OpenFoodFactsApiClient.Sourced(p, OpenFactsSources.OFF));
+      if (remote.isEmpty()) {
+        // Nepotravinové zboží (nálezy Safety Gate) OFF většinou nezná — zkusí se sesterské databáze.
+        remote = apiClient.fetchSisters(ean);
+      }
+      OffProduct snapshot = remote.map(r -> {
+        OffProduct p = found(gtin, r.product());
+        p.setSourceDb(r.sourceDb());
+        return p;
+      }).orElseGet(() -> notFound(gtin));
       snapshot = repository.save(snapshot);
       return fromCache(snapshot);
     } catch (RestClientException e) {

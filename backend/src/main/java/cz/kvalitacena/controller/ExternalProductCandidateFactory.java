@@ -32,12 +32,13 @@ public class ExternalProductCandidateFactory {
   private final OffImageResolver offImageResolver;
   private final ExternalLinkProperties externalLinkProperties;
   private final Messages messages;
+  private final cz.kvalitacena.service.OpenFactsSources openFactsSources;
 
   public ExternalProductCandidate fromOff(OffProduct off) {
     Category category = off.getMappedCategorySlug() == null ? null
         : categoryRepository.findBySlug(off.getMappedCategorySlug()).orElse(null);
     OffNetContent content = offNetContentConverter.convert(off);
-    String attribution = messages.get("attribution.off");
+    String attribution = openFactsSources.attribution(off.getSourceDb());
     // Název i fotka se vybírají podle jazyka klienta, ne podle "hlavní" varianty z OFF —
     // jinak formulář nabídne německou Magnesii česky mluvícímu uživateli (docs/lokalizace.md).
     ResolvedProductName offName = productNameResolver.effectiveOffName(off);
@@ -51,7 +52,7 @@ public class ExternalProductCandidateFactory {
         content == null ? null : content.uom(),
         images.stream().filter(image -> image.kind() == PhotoKind.ITEM).findFirst().orElse(null),
         images,
-        externalLinkProperties.getOpenFoodFacts().getProductUrlTemplate().replace("{barcode}", ean),
+        openFactsSources.productUrl(off.getSourceDb(), ean),
         attribution);
   }
 

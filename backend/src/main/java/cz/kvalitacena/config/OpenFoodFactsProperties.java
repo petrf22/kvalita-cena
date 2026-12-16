@@ -23,4 +23,19 @@ public class OpenFoodFactsProperties {
   /** Dotažení chybějících jazyků do starších snapshotů — {@code OffSnapshotRefreshService}. */
   private String backfillCron = "-";
   private int backfillBatchSize = 200;
+
+  /**
+   * Sesterské databáze se stejným API v3 a licencí ODbL — zkouší se v tomto pořadí, když EAN
+   * nezná Open Food Facts (nepotravinové zboží z nálezů, docs/upozorneni.md).
+   */
+  private java.util.List<SisterDatabase> sisterDatabases = new java.util.ArrayList<>();
+
+  @Data
+  public static class SisterDatabase {
+    /** obf / opff / opf — hodnota off.product.source_db. */
+    private String id;
+    private String name;
+    private String baseUrl;
+    private String productUrlTemplate;
+  }
 }

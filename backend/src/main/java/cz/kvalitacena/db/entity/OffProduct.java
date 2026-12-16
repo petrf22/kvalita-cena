@@ -113,6 +113,15 @@ public class OffProduct {
   @Column(name = "source_revision")
   private Long sourceRevision;
 
+  /**
+   * Ze které databáze rodiny Open Food Facts snapshot je: off (potraviny), obf (Open Beauty
+   * Facts), opff (Open Pet Food Facts), opf (Open Products Facts) — {@link
+   * cz.kvalitacena.service.OpenFactsSources}. Stejné API i licence, liší se atribuce v UI.
+   */
+  @Builder.Default
+  @Column(name = "source_db", nullable = false, length = 10)
+  private String sourceDb = "off";
+
   @Column(name = "source_updated_at", columnDefinition = "TIMESTAMPTZ")
   private OffsetDateTime sourceUpdatedAt;
 

@@ -101,16 +101,19 @@ class ProductGraphQlControllerLookupByCodeTest {
   }
 
   private ProductGraphQlController controller() {
+    var openFactsSources = new cz.kvalitacena.service.OpenFactsSources(
+        new cz.kvalitacena.config.OpenFoodFactsProperties(), externalLinkProperties, TestMessages.instance());
     ExternalProductCandidateFactory candidateFactory = new ExternalProductCandidateFactory(categoryRepository,
         offNetContentConverter, TestI18n.nameResolver(), TestI18n.imageResolver(), externalLinkProperties,
-        TestMessages.instance());
+        TestMessages.instance(), openFactsSources);
     return new ProductGraphQlController(catalogProperties, candidateFactory, productRepository, priceCurrentRepository,
         productCodeRepository, offProductRepository, storeRepository, categoryRepository, categoryI18nRepository,
         productSearchService,
         reviewService, productCatalogService, offProductCatalogService, openFoodFactsService,
         productOverlayService, TestI18n.nameResolver(),
         productNameRepository, productUserEditRepository, catalogEditService, myPriceService, mediaService,
-        viewerContextResolver, externalLinkProperties, TestMessages.instance(), countryResolver, fxRateService);
+        viewerContextResolver, externalLinkProperties, TestMessages.instance(), openFactsSources, countryResolver,
+        fxRateService);
   }
 
   private void givenAnonymousViewer() {

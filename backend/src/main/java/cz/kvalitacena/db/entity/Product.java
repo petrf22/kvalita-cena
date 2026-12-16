@@ -150,6 +150,10 @@ public class Product implements Persistable<Long> {
   @Transient
   private String offImageFrontSmallUrl;
 
+  /** Databáze rodiny Open Food Facts, ze které je overlay (atribuce) — null bez OFF snapshotu. */
+  @Transient
+  private String offSourceDb;
+
   // Jazyk obalu na vybrané OFF fotce (NULL u starých snapshotů bez selected_images) —
   // klient podle něj označí fotku, která je z jiného jazyka než appka.
   @Transient
