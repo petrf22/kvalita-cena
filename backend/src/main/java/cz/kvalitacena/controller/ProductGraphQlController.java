@@ -30,6 +30,7 @@ import cz.kvalitacena.security.ProductVisibility;
 import cz.kvalitacena.security.ViewerContext;
 import cz.kvalitacena.security.ViewerContextResolver;
 import cz.kvalitacena.service.CatalogEditService;
+import cz.kvalitacena.service.OpenFactsSources;
 import cz.kvalitacena.service.CountryResolver;
 import cz.kvalitacena.service.GtinNormalization;
 import cz.kvalitacena.service.MediaService;
@@ -42,6 +43,7 @@ import cz.kvalitacena.service.ProductCatalogService;
 import cz.kvalitacena.service.Messages;
 import cz.kvalitacena.service.ProductNameResolver;
 import cz.kvalitacena.service.ProductOverlayService;
+import cz.kvalitacena.service.OpenFactsSources;
 import cz.kvalitacena.service.ProductSearchService;
 import cz.kvalitacena.service.ProductReviewService;
 import cz.kvalitacena.service.ResolvedProductName;
@@ -104,6 +106,7 @@ public class ProductGraphQlController {
   private final ViewerContextResolver viewerContextResolver;
   private final ExternalLinkProperties externalLinkProperties;
   private final Messages messages;
+  private final cz.kvalitacena.service.OpenFactsSources openFactsSources;
   private final CountryResolver countryResolver;
   private final FxRateService fxRateService;
 
@@ -191,19 +194,19 @@ public class ProductGraphQlController {
 
   @SchemaMapping(typeName = "Product", field = "catalogAttribution")
   public String catalogAttribution(Product product) {
-    return product.isOffBacked() ? messages.get("attribution.off") : null;
+    return product.isOffBacked() ? openFactsSources.attribution(product.getOffSourceDb()) : null;
   }
 
   @SchemaMapping(typeName = "Product", field = "externalImage")
   public ExternalProductImage externalImage(Product product) {
     return candidateFactory.image(product.getOffImageFrontUrl(), product.getOffImageFrontSmallUrl(),
-        PhotoKind.ITEM, product.getOffImageLang(), messages.get("attribution.off"));
+        PhotoKind.ITEM, product.getOffImageLang(), openFactsSources.attribution(product.getOffSourceDb()));
   }
 
   /** Obal i etiketa ve všech jazycích, které OFF má — pořadí už nastavil OffImageResolver. */
   @SchemaMapping(typeName = "Product", field = "externalImages")
   public List<ExternalProductImage> externalImages(Product product) {
-    String attribution = messages.get("attribution.off");
+    String attribution = openFactsSources.attribution(product.getOffSourceDb());
     return product.getOffImages().stream()
         .map(image -> candidateFactory.image(image.getUrl(), image.getSmallUrl(),
             image.getKind().toPhotoKind(), image.getLang(), attribution))
@@ -484,13 +487,16 @@ public class ProductGraphQlController {
     List<ExternalLink> links = new ArrayList<>();
     String ean = stripLeadingZeros(gtin);
     ExternalLinkProperties.OpenFoodFacts offProperties = externalLinkProperties.getOpenFoodFacts();
+    // Snapshot ze sesterské databáze (Open Beauty/Pet Food/Products Facts) odkazuje tam, kde
+    // zboží skutečně je; bez snapshotu zůstává odkaz do Open Food Facts jako dosud.
+    String sourceDb = off == null ? OpenFactsSources.OFF : off.getSourceDb();
     links.add(new ExternalLink(
         ExternalLinkKind.OPEN_FOOD_FACTS,
-        "Open Food Facts",
-        offProperties.getProductUrlTemplate().replace("{barcode}", ean),
-        messages.get("attribution.off")));
+        openFactsSources.name(sourceDb),
+        openFactsSources.productUrl(sourceDb, ean),
+        openFactsSources.attribution(sourceDb)));
     if (off != null) {
-      String attribution = messages.get("attribution.off");
+      String attribution = openFactsSources.attribution(sourceDb);
       off.getAdditivesTags().stream().limit(MAX_ADDITIVE_LINKS).forEach(tag -> {
         String code = additiveCode(tag);
         if (code == null) return;

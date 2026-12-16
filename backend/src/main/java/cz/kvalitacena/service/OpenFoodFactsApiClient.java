@@ -49,20 +49,36 @@ public class OpenFoodFactsApiClient {
 
   private final OpenFoodFactsProperties properties;
   private final I18nProperties i18nProperties;
-  private volatile RestClient restClient;
+  private final Map<String, RestClient> restClients = new java.util.concurrent.ConcurrentHashMap<>();
 
-  private synchronized RestClient restClient() {
-    if (restClient == null) {
+  private RestClient restClient(String baseUrl) {
+    return restClients.computeIfAbsent(baseUrl, url -> {
       HttpClient httpClient = HttpClient.newBuilder().connectTimeout(properties.getTimeout()).build();
       var requestFactory = new org.springframework.http.client.JdkClientHttpRequestFactory(httpClient);
       requestFactory.setReadTimeout(properties.getTimeout());
-      restClient = RestClient.builder()
-          .baseUrl(properties.getBaseUrl())
+      return RestClient.builder()
+          .baseUrl(url)
           .requestFactory(requestFactory)
           .defaultHeader("User-Agent", properties.getUserAgent())
           .build();
+    });
+  }
+
+  /** Zboží z databáze rodiny Open Food Facts i s tím, ze které je ({@code off.product.source_db}). */
+  public record Sourced(OffRemoteProduct product, String sourceDb) {
+  }
+
+  /**
+   * Sesterské databáze ({@code app.external.open-food-facts.sister-databases}) ve stanoveném
+   * pořadí — volá se, když EAN nezná Open Food Facts (404). Stejné API v3 i licence ODbL.
+   * Výpadek je dočasná nedostupnost (výjimka), ne „nenalezeno".
+   */
+  public Optional<Sourced> fetchSisters(String ean) {
+    for (var sister : properties.getSisterDatabases()) {
+      Optional<OffRemoteProduct> found = fetch(ean, sister.getBaseUrl());
+      if (found.isPresent()) return found.map(p -> new Sourced(p, sister.getId()));
     }
-    return restClient;
+    return Optional.empty();
   }
 
   /**
@@ -78,12 +94,17 @@ public class OpenFoodFactsApiClient {
     return locales == null ? List.of() : locales.stream().map(this::languageOf).distinct().sorted().toList();
   }
 
-  /** Prázdný Optional znamená platné 404; ostatní chyby jsou dočasná nedostupnost. */
+
+  /** Dotaz do Open Food Facts; prázdný Optional znamená platné 404, ostatní chyby jsou dočasná nedostupnost. */
   public Optional<OffRemoteProduct> fetch(String ean) {
+    return fetch(ean, properties.getBaseUrl());
+  }
+
+  private Optional<OffRemoteProduct> fetch(String ean, String baseUrl) {
     List<String> nameLocales = nameLocales();
     String fields = fields(nameLocales);
     try {
-      ApiResponse response = restClient().get()
+      ApiResponse response = restClient(baseUrl).get()
           .uri(uriBuilder -> uriBuilder.path("/api/v3/product/{code}")
               .queryParam("fields", fields).build(ean))
           .retrieve()

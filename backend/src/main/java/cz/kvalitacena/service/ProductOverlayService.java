@@ -132,12 +132,12 @@ public class ProductOverlayService {
   private Product.ProductBuilder applyOff(Product product, OffProduct off, Map<String, Category> categories) {
     Product.ProductBuilder builder = product.toBuilder()
         .offBacked(false).externalBrandName(null).offImageFrontUrl(null).offImageFrontSmallUrl(null)
-        .offImageLang(null).offImages(List.of());
+        .offImageLang(null).offImages(List.of()).offSourceDb(null);
     if (off == null) return builder;
 
     // Fotka obalu v jazyce klienta, ne "hlavní" varianta z OFF — u vícejazyčného zboží by
     // jinak česky mluvící uživatel viděl německý obal (docs/lokalizace.md).
-    builder.offBacked(true).offImages(imageResolver.all(off));
+    builder.offBacked(true).offImages(imageResolver.all(off)).offSourceDb(off.getSourceDb());
     imageResolver.preferred(off, OffImageKind.FRONT).ifPresent(front -> builder
         .offImageFrontUrl(front.getUrl())
         .offImageFrontSmallUrl(front.getSmallUrl() != null ? front.getSmallUrl() : front.getUrl())

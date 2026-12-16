@@ -286,6 +286,21 @@ app:
       enabled: true
       base-url: https://world.openfoodfacts.org
       product-url-template: "https://cz.openfoodfacts.org/product/{barcode}"
+      # Sesterské databáze se stejným API v3 a licencí ODbL — zkouší se, když EAN nezná OFF
+      # (nepotravinové zboží z nálezů agenta, docs/upozorneni.md). Sdílí limit dotazů se skenem.
+      sister-databases:
+        - id: obf
+          name: Open Beauty Facts
+          base-url: https://world.openbeautyfacts.org
+          product-url-template: "https://world.openbeautyfacts.org/product/{barcode}"
+        - id: opff
+          name: Open Pet Food Facts
+          base-url: https://world.openpetfoodfacts.org
+          product-url-template: "https://world.openpetfoodfacts.org/product/{barcode}"
+        - id: opf
+          name: Open Products Facts
+          base-url: https://world.openproductsfacts.org
+          product-url-template: "https://world.openproductsfacts.org/product/{barcode}"
       # {tag} je additives_tags bez jazykového prefixu, malými písmeny (např. "e330"). OFF
       # tenhle veřejný krátký tvar interně přesměrovává na /facets/additives/{tag} (ověřeno
       # živě) — appka jde záměrně na krátký tvar, ne na interní cíl přesměrování, stejně jako

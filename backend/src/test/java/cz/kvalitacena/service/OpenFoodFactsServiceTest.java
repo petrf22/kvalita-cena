@@ -75,6 +75,22 @@ class OpenFoodFactsServiceTest {
   }
 
   @Test
+  void unknownToOffIsLookedUpInSisterDatabase() {
+    when(repository.findById(GTIN)).thenReturn(Optional.empty());
+    when(apiClient.fetch(RAW_EAN)).thenReturn(Optional.empty());
+    when(apiClient.fetchSisters(RAW_EAN)).thenReturn(Optional.of(new OpenFoodFactsApiClient.Sourced(
+        new OffRemoteProduct("de", "Duschgel", Map.of("de", "Duschgel"), List.of("de"), "Marke", null, null,
+            List.of(), null, null, List.of(), List.of(), 3L, OffsetDateTime.now()), "obf")));
+    when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    OffLookupResult result = service(properties()).lookup(RAW_EAN);
+
+    assertThat(result.status()).isEqualTo(OffLookupStatus.FOUND);
+    assertThat(result.product().getSourceDb()).isEqualTo("obf");
+    assertThat(result.product().getBrandName()).isEqualTo("Marke");
+  }
+
+  @Test
   void notFoundIsPersistedAsNegativeCache() {
     when(repository.findById(GTIN)).thenReturn(Optional.empty());
     when(apiClient.fetch(RAW_EAN)).thenReturn(Optional.empty());

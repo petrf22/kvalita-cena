@@ -1,0 +1,17 @@
+# 02-off-source-db.yaml — snapshot z „sesterské" databáze Open Food Facts (Open Beauty Facts,
+# Open Pet Food Facts, Open Products Facts). Stejné API v3 i licence ODbL, takže stejné schéma
+# off a stejná pravidla (nic se nekopíruje do core). Podle EAN se tak dohledá název a kategorie
+# i nepotravinového zboží z nálezů (docs/upozorneni.md). Atribuce v UI uvádí skutečný zdroj.
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-16-02-off-source-db
+      author: Petr F.
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE off.product
+                ADD COLUMN source_db VARCHAR(10) NOT NULL DEFAULT 'off',
+                ADD CONSTRAINT chk_off_product_source_db CHECK (source_db IN ('off', 'obf', 'opff', 'opf'));
+      rollback:
+        - sql:
+            sql: ALTER TABLE off.product DROP CONSTRAINT chk_off_product_source_db, DROP COLUMN source_db;
