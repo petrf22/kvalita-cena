@@ -5,6 +5,7 @@ import lombok.*;
 import org.springframework.data.domain.Persistable;
 
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 
 /**
  * Vazba upozornění na zboží a/nebo řetězec (core.product_notice_link, docs/upozorneni.md,
@@ -52,6 +53,25 @@ public class ProductNoticeLink implements Persistable<Long> {
   @Enumerated(EnumType.STRING)
   @Column(name = "match_method", length = 12)
   private NoticeMatchMethod matchMethod;
+
+  /**
+   * Kdy vazba přešla na CONFIRMED — „Týká se tvého zboží" počítá novost od novějšího z tohoto
+   * okamžiku a zveřejnění nálezu (pozdě potvrzená vazba jinak nikoho neupozorní). Nastavuje se
+   * samo při zápisu ({@link #stampConfirmation}); kdo vazbu znovu vytváří (editor moderátora),
+   * přenese původní hodnotu, ať se znovu uložená vazba netváří jako nová.
+   */
+  @Column(name = "confirmed_at")
+  private OffsetDateTime confirmedAt;
+
+  @PrePersist
+  @PreUpdate
+  void stampConfirmation() {
+    if (status != NoticeLinkStatus.CONFIRMED) {
+      confirmedAt = null;
+    } else if (confirmedAt == null) {
+      confirmedAt = OffsetDateTime.now();
+    }
+  }
 
   @Override
   public boolean isNew() {

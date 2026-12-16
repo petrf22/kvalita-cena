@@ -72,3 +72,4 @@ databaseChangeLog:
   - include: { file: 2026-12-13/02-product-notice-fixes.yaml, relativeToChangelogFile: true }
   - include: { file: 2026-12-16/01-notice-findings.yaml, relativeToChangelogFile: true }
   - include: { file: 2026-12-16/02-off-source-db.yaml, relativeToChangelogFile: true }
+  - include: { file: 2026-12-16/03-notice-link-confirmed-at.yaml, relativeToChangelogFile: true }

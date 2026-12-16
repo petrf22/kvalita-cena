@@ -92,13 +92,17 @@ public class NoticeGraphQlController {
     return noticeService.publicList(kind, sentiment, new ListFilter(countries, categories), first, offset);
   }
 
-  /** Upozornění ke zboží přihlášeného uživatele — anonym dostane prázdný seznam, ne chybu. */
+  /**
+   * Upozornění ke zboží přihlášeného uživatele. Anonym dostane chybu UNAUTHORIZED, ne prázdný
+   * seznam: prošlý access token request mlčky zanonymizuje (CLAUDE.md, „Prošlý access token") a
+   * klient by úspěšné [] vzal jako „nic nového" a posunul čas přečtení přes skutečné nálezy.
+   */
   @QueryMapping
   public List<OwnedMatch> myNoticeMatches(@Argument java.time.OffsetDateTime since,
       @Argument List<String> categories, Authentication authentication) {
     ViewerContext viewer = viewerContextResolver.resolve(authentication);
     if (viewer.userId() == null) {
-      return List.of();
+      throw new UnauthorizedException(ErrorCode.NOTICE_MATCHES_REQUIRE_LOGIN);
     }
     return noticeService.ownedMatches(viewer.userId(), since, categories);
   }

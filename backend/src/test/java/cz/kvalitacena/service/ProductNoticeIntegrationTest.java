@@ -31,6 +31,7 @@ import cz.kvalitacena.service.NoticeAgentService.DraftRequest;
 import cz.kvalitacena.service.NoticeAgentService.SeenRequest;
 import cz.kvalitacena.service.NoticeAgentService.SourceItem;
 import cz.kvalitacena.service.ProductNoticeService.LinkInput;
+import cz.kvalitacena.service.ProductNoticeService.TranslationInput;
 import cz.kvalitacena.service.ProductNoticeService.NoticeInput;
 import cz.kvalitacena.service.ProductNoticeService.NoticeView;
 import org.junit.jupiter.api.Test;
@@ -262,6 +263,19 @@ class ProductNoticeIntegrationTest {
     assertThat(agentService.seen(new SeenRequest(both)).fresh()).isEmpty();
   }
 
+  /** Prvotní načtení historie nesmí strop dávky zaplnit dřív, než přijdou na řadu čerstvé položky. */
+  @Test
+  void pendingReturnsFreshItemsBeforeBackfill() {
+    SourceItem old = new SourceItem("TEST", "https://example.org/b-" + UUID.randomUUID(), "h", "Historie", null,
+        null, null, null, null, true);
+    agentService.seen(new SeenRequest(List.of(old)));
+    SourceItem fresh = new SourceItem("TEST", "https://example.org/f-" + UUID.randomUUID(), "h", "Nové stažení");
+    agentService.seen(new SeenRequest(List.of(fresh)));
+
+    List<String> urls = agentService.pending(500).items().stream().map(SourceItem::url).toList();
+    assertThat(urls.indexOf(fresh.url())).isNotNegative().isLessThan(urls.indexOf(old.url()));
+  }
+
   @Test
   void pendingReturnsOpenItemsWithTextEvenWhenNoLongerInFeed() {
     OffsetDateTime published = OffsetDateTime.parse("2026-12-01T08:00:00Z");
@@ -314,6 +328,47 @@ class ProductNoticeIntegrationTest {
     // Nevejde se — vazba na celé zboží a šarže v poznámce moderátorovi.
     assertThat(byProduct.get(many.getId()).lotText()).isNull();
     assertThat(draft.moderatorNote()).contains("X999").contains(longLot);
+  }
+
+  /** Dva řádky editoru na stejné zboží s různými šaržemi — žádná šarže se tiše neztratí. */
+  @Test
+  void moderatorLinksToSameProductWithDifferentLotsAreJoined() {
+    Product product = persistProduct("Dvě šarže " + UUID.randomUUID());
+    NoticeView notice = noticeService.save(input(null, NoticeKind.RECALL, NoticeSeverity.HIGH, List.of(
+        new LinkInput(product.getId(), null, "L1", true),
+        new LinkInput(product.getId(), null, "L2", true),
+        // Nepotvrzený návrh nesmí potvrzenou vazbu rozšířit ani zúžit.
+        new LinkInput(product.getId(), null, null, false))));
+
+    assertThat(noticeService.moderationDetail(notice.id()).links()).singleElement().satisfies(l -> {
+      assertThat(l.lotText()).isEqualTo("L1; L2");
+      assertThat(l.status()).isEqualTo(NoticeLinkStatus.CONFIRMED);
+    });
+  }
+
+  /** Oprava jednoho překladu nesmí smazat ostatní (dřív hromadný DELETE + merge spravovaných entit). */
+  @Test
+  void editingOneTranslationKeepsTheOthers() {
+    Product product = persistProduct("Překlady " + UUID.randomUUID());
+    List<LinkInput> links = List.of(new LinkInput(product.getId(), null, null, true));
+    NoticeView notice = noticeService.save(withTranslations(null, links, List.of(
+        new TranslationInput("de", "Titel", "Text de."), new TranslationInput("en", "Title", "Text en."))));
+
+    noticeService.save(withTranslations(notice.id(), links, List.of(
+        new TranslationInput("de", "Titel", "Text de."), new TranslationInput("en", "Better title", "Text en."))));
+    NoticeView edited = noticeService.moderationDetail(notice.id());
+    assertThat(edited.translations()).extracting(ProductNoticeService.TranslationView::lang).containsExactly("de", "en");
+    assertThat(edited.translations().get(1).title()).isEqualTo("Better title");
+
+    noticeService.save(withTranslations(notice.id(), links, List.of(new TranslationInput("en", "Better title",
+        "Text en."))));
+    assertThat(noticeService.moderationDetail(notice.id()).translations())
+        .extracting(ProductNoticeService.TranslationView::lang).containsExactly("en");
+  }
+
+  private static NoticeInput withTranslations(Long id, List<LinkInput> links, List<TranslationInput> translations) {
+    return new NoticeInput(id, NoticeKind.RECALL, NoticeSeverity.HIGH, "Titulek", "Text upozornění.",
+        "https://example.org/zprava", "Zdroj", LocalDate.now(), null, null, null, links, translations);
   }
 
   @Test

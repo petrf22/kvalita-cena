@@ -193,7 +193,10 @@ public class NoticeAgentService {
   /**
    * Všechny položky, které agent ještě neuzavřel a nepřekročily strop selhání — bez ohledu na to,
    * jestli jsou ještě v RSS. Odložená položka (strop návrhů, 429, výpadek) by jinak po vypadnutí
-   * z feedu zůstala navždy nevyřízená. Okno app.notice.pending-max-days, nejstarší napřed.
+   * z feedu zůstala navždy nevyřízená. Okno app.notice.pending-max-days. Čerstvé položky jdou
+   * PŘED prvotním načtením historie (backfill nemá časové okno, takže by jinak strop dávky na
+   * dny zaplnil a nové stažení ze zdroje by čekalo, než na něj dojde řada); uvnitř obou skupin
+   * nejstarší napřed.
    */
   @Transactional(readOnly = true)
   public PendingResponse pending(Integer limit) {
@@ -205,7 +208,7 @@ public class NoticeAgentService {
         WHERE processed_at IS NULL AND failures < :maxFailures
           -- Prvotní načtení historie (backfill) doběhne po dávkách za víc dní — okno na něj neplatí.
           AND (backfill OR fetched_at >= CURRENT_TIMESTAMP - make_interval(days => :days))
-        ORDER BY fetched_at, id
+        ORDER BY backfill, fetched_at, id
         LIMIT :limit
         """, new MapSqlParameterSource()
         .addValue("maxFailures", properties.getMaxItemFailures())
@@ -228,7 +231,7 @@ public class NoticeAgentService {
     List<String> roots = jdbc.queryForList(
         "SELECT slug FROM core.category WHERE parent_id IS NULL ORDER BY sort_order, slug", Map.of(), String.class);
     return new AgentConfig(i18nProperties.getSupportedLocales(),
-        properties.getOfficialSources().stream().sorted().toList(), properties.getBackfillSince(), roots,
+        properties.getOfficialSources().keySet().stream().sorted().toList(), properties.getBackfillSince(), roots,
         properties.getMaxAgentDraftsPerDay(), properties.getMaxAgentProductsPerDay());
   }
 

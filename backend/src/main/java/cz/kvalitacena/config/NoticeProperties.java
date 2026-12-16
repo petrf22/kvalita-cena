@@ -5,10 +5,12 @@ import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
+import java.net.URI;
 import java.time.LocalDate;
 import java.util.EnumMap;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -38,17 +40,42 @@ public class NoticeProperties {
    */
   private int pendingMaxDays;
   /**
-   * Id zdrojů agenta (tools/upozorneni/sources.json), které jsou ÚŘEDNÍ — jen jejich nález se
-   * smí zveřejnit a propojit se zbožím automaticky (docs/ai.md, „Upozornění ke zboží").
-   * Rozhoduje server, ne agent: tvrzení agenta „úřední" se nevěří.
+   * Id zdrojů agenta (tools/upozorneni/sources.json), které jsou ÚŘEDNÍ → domény, na kterých
+   * smí ležet URL jejich nálezu. Jen takový nález se smí zveřejnit a propojit se zbožím
+   * automaticky (docs/ai.md, „Upozornění ke zboží"). Rozhoduje server, ne agent: tvrzení agenta
+   * „úřední" se nevěří a id zdroje, které agent pošle, samo nestačí ({@link #isOfficial}).
    */
-  private Set<String> officialSources = new HashSet<>();
+  private Map<String, List<String>> officialSources = new LinkedHashMap<>();
   /** Strop zboží, které agent založí za den — chyba ve zdroji nesmí zaplavit katalog. */
   private int maxAgentProductsPerDay;
   /** Prvotní načtení historie zdrojů od tohoto data (agent ho čte z /config). */
   private LocalDate backfillSince;
   /** Párování nálezu bez EAN se zbožím. */
   private Match match = new Match();
+
+  /**
+   * Nález je úřední, jen když je zdroj mezi úředními A jeho URL leží na některé z domén zdroje
+   * (https, host = doména nebo její subdoména). Token agenta tak nemůže zveřejnit libovolný
+   * text jen tím, že pošle id úředního zdroje.
+   */
+  public boolean isOfficial(String source, String sourceUrl) {
+    List<String> domains = source == null ? null : officialSources.get(source);
+    if (domains == null || domains.isEmpty() || sourceUrl == null) {
+      return false;
+    }
+    String host;
+    try {
+      URI uri = URI.create(sourceUrl.trim());
+      if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null) {
+        return false;
+      }
+      host = uri.getHost().toLowerCase(Locale.ROOT);
+    } catch (IllegalArgumentException e) {
+      return false;
+    }
+    return domains.stream().map(d -> d.trim().toLowerCase(Locale.ROOT))
+        .anyMatch(d -> !d.isEmpty() && (host.equals(d) || host.endsWith("." + d)));
+  }
 
   @Data
   public static class Match {

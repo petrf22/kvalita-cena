@@ -291,13 +291,21 @@ public class ProductCatalogService {
     if (trimmed == null && !offName) {
       throw new ValidationException(ErrorCode.PRODUCT_NAME_REQUIRED);
     }
-    boolean offCategory = off != null && off.getMappedCategorySlug() != null;
+    // Kategorie je ve schématu povinná (Product.category: Category!) — bez ní by sken zboží
+    // i seznam upozornění s vazbou na něj skončil chybou GraphQL. Z OFF jen když namapovaný
+    // slug opravdu je v našem stromu (stejná podmínka jako overlay), jinak nápověda z nálezu
+    // a nakonec záchytná „nezarazeno", stejně jako u zboží z účtenky.
+    boolean offCategory = off != null && off.getMappedCategorySlug() != null
+        && categoryRepository.findBySlug(off.getMappedCategorySlug()).isPresent();
+    Category ownCategory = offCategory ? null : category != null ? category
+        : categoryRepository.findBySlug(ReceiptReviewService.UNCATEGORIZED_SLUG)
+            .orElseThrow(() -> new NotFoundException(ErrorCode.CATEGORY_NOT_FOUND));
     UnitBase unitBase = offContent == null ? UnitBase.COUNT : null;
     Product product = Product.builder()
         .name(trimmed)
         .nameLang(nameLang != null && nameLang.matches("[a-z]{2}") ? nameLang : productNameResolver.requestLanguage())
         .brand(off != null && off.getBrandName() != null ? null : brandResolutionService.resolve(brandName))
-        .category(offCategory ? null : category)
+        .category(ownCategory)
         .unitBase(unitBase)
         .netContentBase(unitBase == null ? null
             : NetContentCalculator.computeNetContentBase(unitBase, null, null, false))

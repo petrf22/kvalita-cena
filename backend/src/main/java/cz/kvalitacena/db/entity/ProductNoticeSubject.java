@@ -38,7 +38,7 @@ public class ProductNoticeSubject implements Persistable<Long> {
   @Column(name = "model", length = 200)
   private String model;
 
-  @Column(name = "lot_text", length = 300)
+  @Column(name = "lot_text", length = 4000)
   private String lotText;
 
   @Override

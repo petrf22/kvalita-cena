@@ -69,16 +69,22 @@ public interface ProductNoticeRepository extends JpaRepository<ProductNotice, Lo
    * Aktivní nálezy s potvrzenou vazbou na zboží, které má přihlášený uživatel — vlastní zápisy
    * cen (dokud jsou na uživatele navázané, docs/soukromi.md) a potvrzené řádky vlastních
    * účtenek. Počítá se na vyžádání, nikam se neukládá. Filtr kategorie jako v přehledu, země
-   * záměrně ne (nález z jiné země se týká stejného EANu).
+   * záměrně ne (nález z jiné země se týká stejného EANu). Novost ({@code since}) i řazení se
+   * počítají od novějšího ze zveřejnění nálezu a potvrzení vazby — vazba potvrzená až po
+   * zveřejnění (moderátor, párování nově založeného zboží) je pro uživatele nová.
    */
-  @Query(value = "SELECT DISTINCT n.* FROM core.product_notice n "
-      + "JOIN core.product_notice_link l ON l.notice_id = n.id AND l.status = 'CONFIRMED' "
-      + "WHERE l.product_id IN (:productIds) AND n.status = 'PUBLISHED' AND n.valid_from <= :today "
+  @Query(value = "SELECT n.* FROM core.product_notice n "
+      + "JOIN (SELECT l.notice_id, MAX(COALESCE(l.confirmed_at, n0.published_at)) AS confirmed_at "
+      + "      FROM core.product_notice_link l JOIN core.product_notice n0 ON n0.id = l.notice_id "
+      + "      WHERE l.status = 'CONFIRMED' AND l.product_id IN (:productIds) GROUP BY l.notice_id) m "
+      + "  ON m.notice_id = n.id "
+      + "WHERE n.status = 'PUBLISHED' AND n.valid_from <= :today "
       + "AND (n.valid_until IS NULL OR n.valid_until >= :today) "
-      + "AND (CAST(:since AS TIMESTAMPTZ) IS NULL OR n.published_at >= CAST(:since AS TIMESTAMPTZ)) "
+      + "AND (CAST(:since AS TIMESTAMPTZ) IS NULL "
+      + "     OR GREATEST(n.published_at, m.confirmed_at) >= CAST(:since AS TIMESTAMPTZ)) "
       + "AND (NOT :categoriesOn OR (:other AND n.category_id IS NULL) "
       + "     OR n.category_id IN (SELECT c.id FROM core.category c WHERE c.slug IN (:categories))) "
-      + "ORDER BY n.published_at DESC, n.id DESC LIMIT :limit", nativeQuery = true)
+      + "ORDER BY GREATEST(n.published_at, m.confirmed_at) DESC, n.id DESC LIMIT :limit", nativeQuery = true)
   List<ProductNotice> findActiveForOwnedProducts(@Param("productIds") Collection<Long> productIds,
       @Param("since") OffsetDateTime since, @Param("categoriesOn") boolean categoriesOn,
       @Param("categories") Collection<String> categories, @Param("other") boolean other,
@@ -113,6 +119,11 @@ public interface ProductNoticeRepository extends JpaRepository<ProductNotice, Lo
   @Query(value = "SELECT count(*) FROM (SELECT pg_advisory_xact_lock(hashtextextended('notice-agent-draft', 0))) AS l",
       nativeQuery = true)
   long lockAgentDrafts();
+
+  /** Transakční advisory zámek pro denní strop zboží od agenta (NoticeMatchingService). Vrací 1. */
+  @Query(value = "SELECT count(*) FROM (SELECT pg_advisory_xact_lock(hashtextextended('notice-agent-product', 0))) AS l",
+      nativeQuery = true)
+  long lockAgentProducts();
 
   /**
    * Upozornění se zámkem řádku do konce transakce — změny stavu (uložení, zveřejnění, zamítnutí,

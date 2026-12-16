@@ -12,7 +12,11 @@ public enum ApiTokenScope {
   LABEL_CURATOR,
   /**
    * Agent upozornění ke zboží (tools/upozorneni/, /api/agent/notices/**, docs/upozorneni.md) —
-   * smí jen zakládat návrhy a číst veřejný katalog, nikdy nic zveřejnit.
+   * zakládá návrhy do fronty moderátora a čte veřejný katalog. Zveřejnit (a založit zboží
+   * s potvrzenou vazbou) smí jen nález z úředního zdroje, jehož URL leží na doméně toho úřadu
+   * ({@code app.notice.official-sources}, NoticeProperties.isOfficial) — samotné id zdroje,
+   * které agent pošle, nestačí. Únik tokenu tak umožní nanejvýš zveřejnit odkaz na skutečnou
+   * stránku úřadu s vlastním shrnutím; proto se token drží mimo repo a dá se odvolat.
    */
   NOTICE_AGENT;
 

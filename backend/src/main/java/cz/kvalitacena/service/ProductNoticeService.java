@@ -209,8 +209,11 @@ public class ProductNoticeService {
         !categories.isEmpty(), slugs.isEmpty() ? List.of("-") : slugs, other);
   }
 
-  /** Nález ke zboží přihlášeného uživatele — „Týká se tvého zboží". */
-  public record OwnedMatch(NoticeView notice, Long productId) {
+  /**
+   * Nález ke zboží přihlášeného uživatele — „Týká se tvého zboží". {@code matchedAt} je novější
+   * ze zveřejnění nálezu a potvrzení vazby na toto zboží: od něj klient počítá, co je nové.
+   */
+  public record OwnedMatch(NoticeView notice, Long productId, OffsetDateTime matchedAt) {
   }
 
   private static final int MAX_OWNED_MATCHES = 50;
@@ -237,10 +240,27 @@ public class ProductNoticeService {
     List<NoticeView> views = toViews(noticeRepository.findActiveForOwnedProducts(owned, since, fp.categoriesOn(),
         fp.categories(), fp.other(), today(), MAX_OWNED_MATCHES), true);
     Set<Long> ownedSet = new HashSet<>(owned);
+    Map<Long, OffsetDateTime> publishedAt = new HashMap<>();
+    views.forEach(v -> publishedAt.put(v.id(), v.publishedAt()));
+    // Okamžik shody pro každou dvojici nález–zboží — u nálezu, který se týká dvou zboží
+    // uživatele, může být jedna vazba stará (už viděná) a druhá čerstvě potvrzená.
+    Map<String, OffsetDateTime> matchedAt = new HashMap<>();
+    linkRepository.findByNoticeIdInOrderByIdAsc(publishedAt.keySet()).stream()
+        .filter(l -> l.getStatus() == NoticeLinkStatus.CONFIRMED && ownedSet.contains(l.getProductId()))
+        .forEach(l -> {
+          OffsetDateTime published = publishedAt.get(l.getNoticeId());
+          OffsetDateTime at = l.getConfirmedAt() == null || l.getConfirmedAt().isBefore(published)
+              ? published : l.getConfirmedAt();
+          matchedAt.merge(l.getNoticeId() + ":" + l.getProductId(), at, (a, b) -> a.isAfter(b) ? a : b);
+        });
     List<OwnedMatch> result = new ArrayList<>();
     for (NoticeView view : views) {
-      view.links().stream().map(LinkView::productId).filter(ownedSet::contains).distinct()
-          .forEach(productId -> result.add(new OwnedMatch(view, productId)));
+      view.links().stream().map(LinkView::productId).filter(ownedSet::contains).distinct().forEach(productId -> {
+        OffsetDateTime at = matchedAt.getOrDefault(view.id() + ":" + productId, view.publishedAt());
+        if (since == null || !at.isBefore(since)) {
+          result.add(new OwnedMatch(view, productId, at));
+        }
+      });
     }
     return result;
   }
@@ -517,31 +537,40 @@ public class ProductNoticeService {
         || chainRepository.findAllById(chainIds).size() != chainIds.size()) {
       throw new ValidationException(ErrorCode.NOTICE_LINK_INVALID);
     }
-    linkRepository.deleteByNoticeId(noticeId);
-    linkRepository.flush();
-    Set<String> seen = new HashSet<>();
-    List<ProductNoticeLink> toSave = new ArrayList<>();
+    // Víc řádků editoru na stejné zboží/řetězec (třeba dvě šarže) se spojí do jedné vazby —
+    // unikátní (notice, product, chain) by druhou jinak tiše zahodil. Stejná pravidla jako
+    // sloučení zboží (ProductMergeService.mergeNoticeLinks): potvrzená + navržená → jen šarže
+    // potvrzené, jedna bez šarže → celé zboží, jinak se šarže spojí.
+    Map<String, LinkInput> merged = new LinkedHashMap<>();
     for (LinkInput link : links) {
       if (link.productId() == null && link.chainId() == null) {
         throw new ValidationException(ErrorCode.NOTICE_LINK_INVALID);
       }
-      String lotText = blankToNull(link.lotText());
+      Long productId = link.productId() == null ? null : linkable.get(link.productId());
+      LinkInput normalized = new LinkInput(productId, link.chainId(), blankToNull(link.lotText()), link.confirmed());
+      merged.merge(linkKey(productId, link.chainId()), normalized, ProductNoticeService::mergeLinkInputs);
+    }
+    linkRepository.deleteByNoticeId(noticeId);
+    linkRepository.flush();
+    List<ProductNoticeLink> toSave = new ArrayList<>();
+    for (Map.Entry<String, LinkInput> entry : merged.entrySet()) {
+      LinkInput link = entry.getValue();
+      String lotText = link.lotText();
       // Oříznout by znamenalo tiše zveřejnit užší rozsah stažení, než moderátor zadal.
       if (lotText != null && lotText.length() > MAX_LOT) {
         throw new ValidationException(ErrorCode.NOTICE_LOT_TOO_LONG, MAX_LOT);
       }
-      Long productId = link.productId() == null ? null : linkable.get(link.productId());
-      String key = linkKey(productId, link.chainId());
-      if (!seen.add(key)) {
-        continue;
-      }
-      ProductNoticeLink old = previous.get(key);
+      ProductNoticeLink old = previous.get(entry.getKey());
       toSave.add(ProductNoticeLink.builder()
           .noticeId(noticeId)
-          .productId(productId)
+          .productId(link.productId())
           .chainId(link.chainId())
           .lotText(lotText)
           .status(link.confirmed() ? NoticeLinkStatus.CONFIRMED : NoticeLinkStatus.SUGGESTED)
+          // Znovu uložená potvrzená vazba si nechá původní okamžik potvrzení — jinak by každá
+          // oprava překlepu hlásila nález uživatelům znovu jako nový.
+          .confirmedAt(link.confirmed() && old != null && old.getStatus() == NoticeLinkStatus.CONFIRMED
+              ? old.getConfirmedAt() : null)
           .confidence(old == null ? null : old.getConfidence())
           .reason(old == null ? null : old.getReason())
           .matchMethod(old == null ? NoticeMatchMethod.MANUAL : old.getMatchMethod())
@@ -567,6 +596,15 @@ public class ProductNoticeService {
       }
     });
     return result;
+  }
+
+  private static LinkInput mergeLinkInputs(LinkInput a, LinkInput b) {
+    if (a.confirmed() != b.confirmed()) {
+      return a.confirmed() ? a : b;
+    }
+    String lot = a.lotText() == null || b.lotText() == null ? null
+        : a.lotText().equals(b.lotText()) ? a.lotText() : a.lotText() + "; " + b.lotText();
+    return new LinkInput(a.productId(), a.chainId(), lot, a.confirmed());
   }
 
   private static String linkKey(Long productId, Long chainId) {
@@ -648,17 +686,19 @@ public class ProductNoticeService {
    * je v product_notice.title/body, jeden zdroj pravdy). Změněný text přestane být strojový.
    */
   private void replaceTranslations(ProductNotice notice, List<TranslationInput> inputs) {
+    // Existující řádky se mění přímo přes spravované entity a maže se jen odebraný jazyk.
+    // Hromadný DELETE by entity v persistence contextu neodpojil a save() se stejným složeným
+    // klíčem by pak udělal merge do už smazaného řádku: nezměněný překlad by se znovu
+    // nevložil, změněný by skončil chybou optimistic locku.
     Map<String, ProductNoticeTranslation> previous = new HashMap<>();
     translationRepository.findByNoticeIdIn(List.of(notice.getId())).forEach(t -> previous.put(t.getLang(), t));
-    translationRepository.deleteByNoticeId(notice.getId());
-    translationRepository.flush();
-    Set<String> seen = new HashSet<>();
+    Map<String, ProductNoticeTranslation> kept = new HashMap<>();
     for (TranslationInput input : inputs) {
       String lang = blankToNull(input.lang());
       String title = trimToEmpty(input.title());
       String body = trimToEmpty(input.body());
       if (lang == null || !i18nProperties.getSupportedLocales().contains(lang) || lang.equals(notice.getLang())
-          || title.isEmpty() || body.isEmpty() || !seen.add(lang)) {
+          || title.isEmpty() || body.isEmpty() || kept.containsKey(lang)) {
         continue;
       }
       if (title.length() > MAX_TITLE) {
@@ -668,11 +708,22 @@ public class ProductNoticeService {
         throw new ValidationException(ErrorCode.NOTICE_BODY_TOO_LONG, MAX_BODY);
       }
       ProductNoticeTranslation old = previous.get(lang);
-      boolean machine = old != null && old.isMachineTranslated() && old.getTitle().equals(title)
-          && old.getBody().equals(body);
-      translationRepository.save(ProductNoticeTranslation.builder().noticeId(notice.getId()).lang(lang)
-          .title(title).body(body).machineTranslated(machine).build());
+      if (old == null) {
+        kept.put(lang, translationRepository.save(ProductNoticeTranslation.builder().noticeId(notice.getId())
+            .lang(lang).title(title).body(body).machineTranslated(false).build()));
+      } else {
+        // Změněný text přestane být strojový; nezměněný si příznak nechá.
+        if (!old.getTitle().equals(title) || !old.getBody().equals(body)) {
+          old.setTitle(title);
+          old.setBody(body);
+          old.setMachineTranslated(false);
+        }
+        kept.put(lang, old);
+      }
     }
+    List<ProductNoticeTranslation> removed = previous.values().stream()
+        .filter(t -> !kept.containsKey(t.getLang())).toList();
+    translationRepository.deleteAll(removed);
   }
 
   static LocalDate today() {

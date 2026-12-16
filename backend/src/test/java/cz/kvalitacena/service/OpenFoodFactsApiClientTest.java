@@ -52,7 +52,7 @@ class OpenFoodFactsApiClientTest {
     properties.setUserAgent("KvalitaACenaTest/1.0 (test@example.com)");
     properties.setTimeout(Duration.ofSeconds(2));
 
-    OffRemoteProduct product = new OpenFoodFactsApiClient(properties, TestI18n.properties()).fetch("8594001234578").orElseThrow();
+    OffRemoteProduct product = new OpenFoodFactsApiClient(properties, TestI18n.properties()).fetchFrom("off", "8594001234578").orElseThrow();
 
     assertThat(userAgent.get()).isEqualTo(properties.getUserAgent());
     assertThat(query.get()).contains("fields=");
@@ -101,7 +101,7 @@ class OpenFoodFactsApiClientTest {
     properties.setTimeout(Duration.ofSeconds(2));
 
     OffRemoteProduct product =
-        new OpenFoodFactsApiClient(properties, TestI18n.properties()).fetch("8586007690441").orElseThrow();
+        new OpenFoodFactsApiClient(properties, TestI18n.properties()).fetchFrom("off", "8586007690441").orElseThrow();
 
     // fields nezná zástupný znak, jazyky se musí vyjmenovat — a to podle supported-locales.
     assertThat(query.get()).contains("product_name_cs").contains("product_name_de")

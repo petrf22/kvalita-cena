@@ -197,7 +197,25 @@ app:
     pending-max-days: 30
     # Nálezy denního agenta (docs/upozorneni.md, „Nálezy z úředních zdrojů a testů").
     # Úřední zdroje = jediné, jejichž nález se zveřejní a propojí automaticky (přesná shoda EAN).
-    official-sources: [SAFETY_GATE, RASFF, LEBENSMITTELWARNUNG, AGES, COI, PRANYR, SZPI, MZD_HYGIENIK, SVS, SOI, SVPS, UOKIK, UOKIK_FIRMY, GIS]
+    # Ke každému domény, na kterých smí ležet URL nálezu (i subdomény) — id zdroje posílá agent
+    # sám, takže bez kontroly URL by token agenta zveřejnil cokoli pod jménem úřadu. Nález
+    # s URL mimo domény jde do fronty moderátora. Klíče v hranatých závorkách, jinak by Spring
+    # z klíče mapy vypustil podtržítko. Domény ověřeny proti odkazům ve feedech 2026-12-16.
+    official-sources:
+      "[SAFETY_GATE]": [ec.europa.eu]
+      "[RASFF]": [ec.europa.eu]
+      "[LEBENSMITTELWARNUNG]": [lebensmittelwarnung.de]
+      "[AGES]": [ages.at]
+      "[COI]": [coi.gov.cz]
+      "[PRANYR]": [potravinynapranyri.cz]
+      "[SZPI]": [szpi.gov.cz]
+      "[MZD_HYGIENIK]": [mzd.gov.cz]
+      "[SVS]": [svs.gov.cz]
+      "[SOI]": [soi.sk]
+      "[SVPS]": [svps.sk]
+      "[UOKIK]": [uokik.gov.pl]
+      "[UOKIK_FIRMY]": [uokik.gov.pl]
+      "[GIS]": [gov.pl]
     max-agent-products-per-day: 300
     backfill-since: 2026-01-01
     match:
