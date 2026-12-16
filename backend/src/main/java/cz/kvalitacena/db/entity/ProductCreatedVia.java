@@ -7,5 +7,11 @@ package cz.kvalitacena.db.entity;
  */
 public enum ProductCreatedVia {
   USER,
-  RECEIPT
+  RECEIPT,
+  /**
+   * Založil denní agent upozornění z úředního nálezu s EAN, který katalog neznal
+   * (docs/upozorneni.md, „Nálezy z úředních zdrojů a testů") — DRAFT, bez autora, ať jde
+   * rozlišit, doplnit nebo sloučit.
+   */
+  AGENT
 }

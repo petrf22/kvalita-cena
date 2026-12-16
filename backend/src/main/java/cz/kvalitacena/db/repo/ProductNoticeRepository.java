@@ -28,21 +28,61 @@ public interface ProductNoticeRepository extends JpaRepository<ProductNotice, Lo
   List<ProductNotice> findActiveForProducts(@Param("productIds") Collection<Long> productIds,
       @Param("today") LocalDate today);
 
-  /** Veřejné v nativním SQL — stejná podmínka jako {@link #ACTIVE}. */
+  /** Veřejné v nativním SQL — stejná podmínka jako {@link #ACTIVE}, plus filtry přehledu. */
   String ACTIVE_SQL = "n.status = 'PUBLISHED' AND n.valid_from <= :today "
       + "AND (n.valid_until IS NULL OR n.valid_until >= :today) "
       + "AND (CAST(:kind AS VARCHAR) IS NULL OR n.kind = :kind) "
-      + "AND (CAST(:sentiment AS VARCHAR) IS NULL OR n.sentiment = :sentiment)";
+      + "AND (CAST(:sentiment AS VARCHAR) IS NULL OR n.sentiment = :sentiment) "
+      // Filtr země zdroje a kořenové kategorie (nastavení uživatele) — vypnutý příznakem, ať
+      // prázdný seznam nevyrobí neplatné IN ().
+      + "AND (NOT :countriesOn OR n.country IN (:countries)) "
+      + "AND (NOT :categoriesOn OR (:other AND n.category_id IS NULL) "
+      + "     OR n.category_id IN (SELECT c.id FROM core.category c WHERE c.slug IN (:categories)))";
 
-  /** Veřejný seznam s volitelným filtrem druhu a sentimentu, nejnovější první. */
+  /** Veřejný seznam s volitelným filtrem druhu, sentimentu, země a kategorie, nejnovější první. */
   @Query(value = "SELECT n.* FROM core.product_notice n WHERE " + ACTIVE_SQL
       + " ORDER BY n.published_at DESC, n.id DESC LIMIT :limit OFFSET :offset", nativeQuery = true)
   List<ProductNotice> findActivePage(@Param("kind") String kind, @Param("sentiment") String sentiment,
-      @Param("today") LocalDate today, @Param("limit") int limit, @Param("offset") int offset);
+      @Param("countriesOn") boolean countriesOn, @Param("countries") Collection<String> countries,
+      @Param("categoriesOn") boolean categoriesOn, @Param("categories") Collection<String> categories,
+      @Param("other") boolean other, @Param("today") LocalDate today, @Param("limit") int limit,
+      @Param("offset") int offset);
 
   @Query(value = "SELECT COUNT(*) FROM core.product_notice n WHERE " + ACTIVE_SQL, nativeQuery = true)
   long countActive(@Param("kind") String kind, @Param("sentiment") String sentiment,
-      @Param("today") LocalDate today);
+      @Param("countriesOn") boolean countriesOn, @Param("countries") Collection<String> countries,
+      @Param("categoriesOn") boolean categoriesOn, @Param("categories") Collection<String> categories,
+      @Param("other") boolean other, @Param("today") LocalDate today);
+
+  /** Fronta navržených vazeb — návrhy i zveřejněné nálezy s nepotvrzenou vazbou. */
+  String WITH_SUGGESTED_SQL = "n.status IN ('DRAFT', 'PUBLISHED') AND EXISTS (SELECT 1 FROM core.product_notice_link l "
+      + "WHERE l.notice_id = n.id AND l.status = 'SUGGESTED')";
+
+  @Query(value = "SELECT n.* FROM core.product_notice n WHERE " + WITH_SUGGESTED_SQL
+      + " ORDER BY n.updated_at DESC, n.id DESC LIMIT :limit OFFSET :offset", nativeQuery = true)
+  List<ProductNotice> findWithSuggestedLinksPage(@Param("limit") int limit, @Param("offset") int offset);
+
+  @Query(value = "SELECT COUNT(*) FROM core.product_notice n WHERE " + WITH_SUGGESTED_SQL, nativeQuery = true)
+  long countWithSuggestedLinks();
+
+  /**
+   * Aktivní nálezy s potvrzenou vazbou na zboží, které má přihlášený uživatel — vlastní zápisy
+   * cen (dokud jsou na uživatele navázané, docs/soukromi.md) a potvrzené řádky vlastních
+   * účtenek. Počítá se na vyžádání, nikam se neukládá. Filtr kategorie jako v přehledu, země
+   * záměrně ne (nález z jiné země se týká stejného EANu).
+   */
+  @Query(value = "SELECT DISTINCT n.* FROM core.product_notice n "
+      + "JOIN core.product_notice_link l ON l.notice_id = n.id AND l.status = 'CONFIRMED' "
+      + "WHERE l.product_id IN (:productIds) AND n.status = 'PUBLISHED' AND n.valid_from <= :today "
+      + "AND (n.valid_until IS NULL OR n.valid_until >= :today) "
+      + "AND (CAST(:since AS TIMESTAMPTZ) IS NULL OR n.published_at >= CAST(:since AS TIMESTAMPTZ)) "
+      + "AND (NOT :categoriesOn OR (:other AND n.category_id IS NULL) "
+      + "     OR n.category_id IN (SELECT c.id FROM core.category c WHERE c.slug IN (:categories))) "
+      + "ORDER BY n.published_at DESC, n.id DESC LIMIT :limit", nativeQuery = true)
+  List<ProductNotice> findActiveForOwnedProducts(@Param("productIds") Collection<Long> productIds,
+      @Param("since") OffsetDateTime since, @Param("categoriesOn") boolean categoriesOn,
+      @Param("categories") Collection<String> categories, @Param("other") boolean other,
+      @Param("today") LocalDate today, @Param("limit") int limit);
 
   /** Fronta moderátora podle stavu, naposledy upravené první. */
   @Query(value = "SELECT * FROM core.product_notice WHERE status = :status "
@@ -55,6 +95,11 @@ public interface ProductNoticeRepository extends JpaRepository<ProductNotice, Lo
   List<ProductNotice> findByCreatedAtAfterOrderByCreatedAtDesc(OffsetDateTime since);
 
   long countByOriginAndCreatedAtAfter(NoticeOrigin origin, OffsetDateTime since);
+
+  long countByOriginAndStatusAndCreatedAtAfter(NoticeOrigin origin, NoticeStatus status, OffsetDateTime since);
+
+  /** Idempotence nálezu — jedna položka zdroje = jeden nález. */
+  Optional<ProductNotice> findBySourceAndSourceKey(String source, String sourceKey);
 
   /**
    * Transakční advisory zámek pro denní strop návrhů agenta ({@code NoticeAgentService

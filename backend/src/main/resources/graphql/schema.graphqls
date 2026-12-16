@@ -320,9 +320,21 @@ type Query {
 
   """
   Veřejný seznam aktivních upozornění ke zboží (docs/upozorneni.md) — zveřejněná a v době
-  platnosti, nejnovější první. Filtr druhu a sentimentu je volitelný.
+  platnosti, nejnovější první. Filtr druhu a sentimentu je volitelný. countries (kód země
+  zdroje, např. CZ, DE, EU) a categories (slug kořenové kategorie, OTHER = bez kategorie) jsou
+  nastavení uživatele z klienta; prázdné nebo chybějící = bez filtru.
   """
-  productNotices(kind: NoticeKind, sentiment: NoticeSentiment, first: Int = 20, offset: Int = 0): ProductNoticeResult!
+  productNotices(kind: NoticeKind, sentiment: NoticeSentiment, countries: [String!], categories: [String!],
+    first: Int = 20, offset: Int = 0): ProductNoticeResult!
+
+  """
+  Aktivní upozornění ke zboží přihlášeného uživatele — zboží z jeho vlastních zápisů cen
+  a potvrzených řádků jeho účtenek (docs/soukromi.md, „Upozornění na vlastní zboží"). Počítá
+  se na vyžádání a nikam se neukládá. since = jen zveřejněná od tohoto okamžiku (klient si
+  pamatuje, co už uživatel viděl). Filtr kategorií jako u productNotices; země se záměrně
+  nefiltruje — nález z jiné země se týká stejného EAN. Anonym dostane prázdný seznam.
+  """
+  myNoticeMatches(since: DateTime, categories: [String!]): [OwnNoticeMatch!]!
 
   "Jedno aktivní upozornění; nezveřejněné nebo mimo platnost vrátí NOTICE_NOT_FOUND."
   productNotice(id: ID!): ProductNotice!
@@ -332,7 +344,9 @@ type Query {
   i rozpracovaných vlastních). Na rozdíl od productNotices vrací i nepotvrzené vazby a poznámku
   k ověření. Jen moderátor.
   """
-  moderationNotices(status: NoticeStatus, first: Int = 20, offset: Int = 0): ModerationNoticeResult!
+  moderationNotices(status: NoticeStatus, first: Int = 20, offset: Int = 0,
+    "true = fronta navržených vazeb: návrhy i zveřejněné nálezy s nepotvrzenou vazbou (status se ignoruje)."
+    withSuggestedLinks: Boolean = false): ModerationNoticeResult!
 
   "Jedno upozornění v libovolném stavu. Jen moderátor."
   moderationNotice(id: ID!): ModerationNotice!
@@ -593,6 +607,40 @@ enum NoticeOrigin {
   MODERATOR
 }
 
+"Jak vznikla vazba nálezu na zboží — automaticky potvrzená smí být jen EAN_EXACT."
+enum NoticeMatchMethod {
+  "Přesná shoda EAN, který výslovně uvádí zdroj."
+  EAN_EXACT
+  "Shoda značky a modelu — jen návrh."
+  BRAND_MODEL
+  "Podobnost názvu (pg_trgm) — jen návrh."
+  FUZZY
+  "Přidal moderátor."
+  MANUAL
+}
+
+"Krátké shrnutí nálezu v jednom jazyce appky (moderátorský pohled)."
+type NoticeTranslation {
+  lang: String!
+  title: String!
+  body: String!
+  "Strojový překlad od agenta — oprava moderátorem ho přepne na false."
+  machineTranslated: Boolean!
+}
+
+input NoticeTranslationInput {
+  lang: String!
+  title: String!
+  body: String!
+}
+
+"Upozornění ke zboží, které má přihlášený uživatel (myNoticeMatches)."
+type OwnNoticeMatch {
+  notice: ProductNotice!
+  "Zboží uživatele, kterého se upozornění týká."
+  product: Product
+}
+
 enum NoticeLinkStatus {
   SUGGESTED
   CONFIRMED
@@ -604,12 +652,26 @@ type ProductNotice {
   kind: NoticeKind!
   sentiment: NoticeSentiment!
   severity: NoticeSeverity!
-  "Jazyk textu upozornění (zatím vždy cs)."
+  """
+  Jazyk vráceného textu — jazyk requestu, pokud v něm shrnutí existuje (překlady do všech
+  jazyků appky), jinak fallback (primární text). Klient podle něj řekne, v jakém jazyce text je.
+  """
   lang: String!
   title: String!
   body: String!
-  "Odkaz na zdroj — povinný u každého zveřejněného upozornění."
+  "Odkaz na zdroj (originální stránka) — povinný u každého zveřejněného upozornění."
   sourceUrl: String!
+  """
+  Jazyk originální stránky zdroje (null = neznámý). Liší-li se od jazyka appky, klient napíše,
+  že si stránku uživatel může přeložit v prohlížeči — server zdroj nepřekládá ani nekopíruje.
+  """
+  sourceLang: String
+  "Země zdroje (ISO 3166-1 alpha-2, EU = celoevropský zdroj)."
+  country: String!
+  "Kořenová kategorie nálezu (filtr uživatele); null = ostatní."
+  category: Category
+  "Úřední zdroj — jen takový nález se zveřejní a propojí automaticky."
+  official: Boolean!
   sourceName: String
   sourcePublishedAt: Date
   validFrom: Date!
@@ -641,6 +703,8 @@ type ProductNoticeLink {
   confidence: Float
   "Zdůvodnění vazby od agenta — veřejně vždy null."
   reason: String
+  "Jak vazba vznikla — veřejně vždy null."
+  matchMethod: NoticeMatchMethod
 }
 
 "Nejzávažnější aktivní upozornění zboží — pro ikonku u fotky v seznamech."
@@ -679,6 +743,14 @@ type ModerationNotice {
   withdrawnAt: DateTime
   withdrawReason: String
   links: [ProductNoticeLink!]!
+  sourceLang: String
+  country: String!
+  category: Category
+  official: Boolean!
+  "Zveřejnil agent bez moderátora (úřední zdroj) — moderátor ho může stáhnout."
+  autoPublished: Boolean!
+  "Překlady shrnutí do jazyků appky (bez primárního jazyka — ten je v title/body)."
+  translations: [NoticeTranslation!]!
 }
 
 type ModerationNoticeResult {
@@ -702,13 +774,15 @@ input NoticeInput {
   validUntil: Date
   moderatorNote: String
   links: [NoticeLinkInput!]!
+  "Překlady shrnutí; bez hodnoty se nemění, prázdný seznam je smaže."
+  translations: [NoticeTranslationInput!]
 }
 
 input NoticeLinkInput {
   productId: ID
   chainId: ID
   lotText: String
-  "false = vazba zůstane jen návrhem a při zveřejnění se zahodí."
+  "false = vazba zůstane jen návrhem (fronta navržených vazeb), veřejně se neukáže."
   confirmed: Boolean!
 }
 

@@ -10,9 +10,13 @@ import cz.kvalitacena.db.entity.NoticeStatus;
 import cz.kvalitacena.db.entity.Product;
 import cz.kvalitacena.db.entity.ProductNotice;
 import cz.kvalitacena.db.entity.ProductNoticeLink;
+import cz.kvalitacena.db.entity.ProductNoticeTranslation;
+import cz.kvalitacena.config.I18nProperties;
 import cz.kvalitacena.db.entity.ProductStatus;
 import cz.kvalitacena.db.repo.ProductNoticeLinkRepository;
 import cz.kvalitacena.db.repo.ProductNoticeRepository;
+import cz.kvalitacena.db.repo.ProductNoticeTranslationRepository;
+import cz.kvalitacena.db.entity.NoticeMatchMethod;
 import cz.kvalitacena.db.repo.ProductRepository;
 import cz.kvalitacena.db.repo.RetailChainRepository;
 import cz.kvalitacena.exception.ErrorCode;
@@ -43,8 +47,9 @@ import java.util.stream.Collectors;
 
 /**
  * Upozornění ke zboží (docs/upozorneni.md) — veřejné čtení a práce moderátora. Zveřejňuje
- * výhradně moderátor; nepotvrzené vazby se při zveřejnění mažou, takže veřejně jsou vidět jen
- * vazby, které potvrdil člověk („AI nerozhoduje", docs/ai.md).
+ * moderátor; jedinou výjimkou je nález z úředního zdroje, který zveřejní a při přesné shodě EAN
+ * propojí {@link NoticeMatchingService} (docs/ai.md, „Upozornění ke zboží"). Veřejně se čtou
+ * jen CONFIRMED vazby; SUGGESTED zůstávají i u zveřejněného jako fronta moderátora.
  */
 @Service
 @RequiredArgsConstructor
@@ -67,17 +72,36 @@ public class ProductNoticeService {
   private final ProductRepository productRepository;
   private final RetailChainRepository chainRepository;
   private final NoticeProperties properties;
+  private final ProductNoticeTranslationRepository translationRepository;
+  private final ProductNameResolver productNameResolver;
+  private final I18nProperties i18nProperties;
+  private final org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate jdbc;
 
   /** Pohled na upozornění — týž record nese GraphQL typ ProductNotice i ModerationNotice. */
   public record NoticeView(Long id, NoticeKind kind, NoticeSentiment sentiment, NoticeSeverity severity,
       NoticeStatus status, NoticeOrigin origin, String lang, String title, String body, String sourceUrl,
       String sourceName, LocalDate sourcePublishedAt, LocalDate validFrom, LocalDate validUntil,
       String moderatorNote, OffsetDateTime createdAt, OffsetDateTime updatedAt, OffsetDateTime publishedAt,
-      OffsetDateTime withdrawnAt, String withdrawReason, List<LinkView> links) {
+      OffsetDateTime withdrawnAt, String withdrawReason, List<LinkView> links, String country, String sourceLang,
+      Long categoryId, boolean official, boolean autoPublished, List<TranslationView> translations) {
+  }
+
+  /**
+   * @param lang jazyk vráceného textu ({@code title}/{@code body} ve {@link NoticeView}) —
+   *             jazyk requestu, pokud v něm text existuje, jinak fallback
+   */
+  public record TranslationView(String lang, String title, String body, boolean machineTranslated) {
   }
 
   public record LinkView(Long id, Long productId, Long chainId, String lotText, NoticeLinkStatus status,
-      BigDecimal confidence, String reason) {
+      BigDecimal confidence, String reason, NoticeMatchMethod matchMethod) {
+  }
+
+  /** Filtr přehledu podle země zdroje a kořenové kategorie (nastavení uživatele, docs/upozorneni.md). */
+  public record ListFilter(List<String> countries, List<String> categories) {
+    public static final ListFilter NONE = new ListFilter(null, null);
+    /** Hodnota filtru kategorií pro nález bez kategorie. */
+    public static final String OTHER = "OTHER";
   }
 
   public record NoticeBadge(NoticeSentiment sentiment, NoticeSeverity severity) {
@@ -89,7 +113,17 @@ public class ProductNoticeService {
   /** Vstup editoru moderátora (GraphQL NoticeInput). */
   public record NoticeInput(Long id, NoticeKind kind, NoticeSeverity severity, String title, String body,
       String sourceUrl, String sourceName, LocalDate sourcePublishedAt, LocalDate validFrom, LocalDate validUntil,
-      String moderatorNote, List<LinkInput> links) {
+      String moderatorNote, List<LinkInput> links, List<TranslationInput> translations) {
+    public NoticeInput(Long id, NoticeKind kind, NoticeSeverity severity, String title, String body,
+        String sourceUrl, String sourceName, LocalDate sourcePublishedAt, LocalDate validFrom, LocalDate validUntil,
+        String moderatorNote, List<LinkInput> links) {
+      this(id, kind, severity, title, body, sourceUrl, sourceName, sourcePublishedAt, validFrom, validUntil,
+          moderatorNote, links, null);
+    }
+  }
+
+  /** Překlad shrnutí od moderátora — {@code null} seznam = překlady se nemění. */
+  public record TranslationInput(String lang, String title, String body) {
   }
 
   public record LinkInput(Long productId, Long chainId, String lotText, boolean confirmed) {
@@ -134,14 +168,81 @@ public class ProductNoticeService {
 
   @Transactional(readOnly = true)
   public NoticePage publicList(NoticeKind kind, NoticeSentiment sentiment, Integer first, Integer offset) {
+    return publicList(kind, sentiment, ListFilter.NONE, first, offset);
+  }
+
+  /**
+   * Veřejný přehled s filtrem země zdroje a kořenové kategorie. Prázdný seznam (nebo null) =
+   * bez filtru; {@link ListFilter#OTHER} v kategoriích = i nálezy bez kategorie.
+   */
+  @Transactional(readOnly = true)
+  public NoticePage publicList(NoticeKind kind, NoticeSentiment sentiment, ListFilter filter, Integer first,
+      Integer offset) {
     int size = Math.clamp(first == null ? 20 : first, 1, MAX_PAGE);
     int from = Math.max(offset == null ? 0 : offset, 0);
     String kindName = kind == null ? null : kind.name();
     String sentimentName = sentiment == null ? null : sentiment.name();
     LocalDate today = today();
-    List<NoticeView> items = toViews(noticeRepository.findActivePage(kindName, sentimentName, today, size, from), true);
-    long total = noticeRepository.countActive(kindName, sentimentName, today);
+    FilterParams fp = filterParams(filter);
+    List<NoticeView> items = toViews(noticeRepository.findActivePage(kindName, sentimentName, fp.countriesOn(),
+        fp.countries(), fp.categoriesOn(), fp.categories(), fp.other(), today, size, from), true);
+    long total = noticeRepository.countActive(kindName, sentimentName, fp.countriesOn(), fp.countries(),
+        fp.categoriesOn(), fp.categories(), fp.other(), today);
     return new NoticePage(items, (int) total, from + items.size() < total);
+  }
+
+  record FilterParams(boolean countriesOn, List<String> countries, boolean categoriesOn, List<String> categories,
+      boolean other) {
+  }
+
+  /** Native SQL neumí prázdné IN () — prázdný filtr se vypne příznakem a dostane zástupnou hodnotu. */
+  static FilterParams filterParams(ListFilter filter) {
+    List<String> countries = filter == null || filter.countries() == null ? List.of()
+        : filter.countries().stream().filter(Objects::nonNull).map(c -> c.trim().toUpperCase(java.util.Locale.ROOT))
+            .filter(c -> !c.isEmpty()).distinct().toList();
+    List<String> categories = filter == null || filter.categories() == null ? List.of()
+        : filter.categories().stream().filter(Objects::nonNull).map(String::trim).filter(c -> !c.isEmpty())
+            .distinct().toList();
+    boolean other = categories.contains(ListFilter.OTHER);
+    List<String> slugs = categories.stream().filter(c -> !c.equals(ListFilter.OTHER)).toList();
+    return new FilterParams(!countries.isEmpty(), countries.isEmpty() ? List.of("-") : countries,
+        !categories.isEmpty(), slugs.isEmpty() ? List.of("-") : slugs, other);
+  }
+
+  /** Nález ke zboží přihlášeného uživatele — „Týká se tvého zboží". */
+  public record OwnedMatch(NoticeView notice, Long productId) {
+  }
+
+  private static final int MAX_OWNED_MATCHES = 50;
+
+  /**
+   * Nálezy, které se týkají zboží přihlášeného uživatele (docs/soukromi.md, „Upozornění na
+   * vlastní zboží"): jeho vlastní zápisy cen, dokud jsou na něj navázané (pseudonymizace po
+   * 180 dnech vazbu ruší), a potvrzené řádky jeho účtenek. Počítá se jen na vyžádání
+   * přihlášeného uživatele a výsledek se nikam neukládá — ani co už viděl (to drží klient
+   * přes {@code since}). Bez ohledu na zemi zdroje, v jazyce requestu.
+   */
+  @Transactional(readOnly = true)
+  public List<OwnedMatch> ownedMatches(Long userId, OffsetDateTime since, List<String> categories) {
+    List<Long> owned = jdbc.queryForList("""
+        SELECT product_id FROM core.price_observation WHERE submitter_id = :uid
+        UNION
+        SELECT l.product_id FROM core.receipt_line l JOIN core.receipt r ON r.id = l.receipt_id
+        WHERE r.owner_user_id = :uid AND l.status = 'MATCHED' AND l.product_id IS NOT NULL
+        """, Map.of("uid", userId), Long.class);
+    if (owned.isEmpty()) {
+      return List.of();
+    }
+    FilterParams fp = filterParams(new ListFilter(null, categories));
+    List<NoticeView> views = toViews(noticeRepository.findActiveForOwnedProducts(owned, since, fp.categoriesOn(),
+        fp.categories(), fp.other(), today(), MAX_OWNED_MATCHES), true);
+    Set<Long> ownedSet = new HashSet<>(owned);
+    List<OwnedMatch> result = new ArrayList<>();
+    for (NoticeView view : views) {
+      view.links().stream().map(LinkView::productId).filter(ownedSet::contains).distinct()
+          .forEach(productId -> result.add(new OwnedMatch(view, productId)));
+    }
+    return result;
   }
 
   /** Jedno veřejné upozornění — mimo platnost nebo nezveřejněné se chová jako neexistující. */
@@ -165,8 +266,23 @@ public class ProductNoticeService {
 
   @Transactional(readOnly = true)
   public NoticePage moderationList(NoticeStatus status, Integer first, Integer offset) {
+    return moderationList(status, false, first, offset);
+  }
+
+  /**
+   * @param withSuggestedLinks fronta navržených vazeb — návrhy i ZVEŘEJNĚNÉ nálezy, které mají
+   *                           nepotvrzenou vazbu (párování nálezu bez EAN, nové zboží), bez
+   *                           ohledu na {@code status}
+   */
+  @Transactional(readOnly = true)
+  public NoticePage moderationList(NoticeStatus status, boolean withSuggestedLinks, Integer first, Integer offset) {
     int size = Math.clamp(first == null ? 20 : first, 1, MAX_PAGE);
     int from = Math.max(offset == null ? 0 : offset, 0);
+    if (withSuggestedLinks) {
+      List<NoticeView> items = toViews(noticeRepository.findWithSuggestedLinksPage(size, from), false);
+      long total = noticeRepository.countWithSuggestedLinks();
+      return new NoticePage(items, (int) total, from + items.size() < total);
+    }
     NoticeStatus effective = status == null ? NoticeStatus.DRAFT : status;
     List<NoticeView> items = toViews(noticeRepository.findByStatusPage(effective.name(), size, from), false);
     long total = noticeRepository.countByStatus(effective);
@@ -232,15 +348,15 @@ public class ProductNoticeService {
     noticeRepository.save(notice);
     Set<String> confirmedBefore = notice.getId() == null ? Set.of() : confirmedLinkKeys(notice.getId());
     replaceLinks(notice.getId(), input.links() == null ? List.of() : input.links());
-    if (notice.getStatus() == NoticeStatus.PUBLISHED) {
-      // Nezměněné potvrzené vazby se znovu nekontrolují — zboží mohl moderátor mezitím zamítnout
-      // nebo skrýt, a oprava překlepu by pak neprošla. Změněné musí obstát jako při zveřejnění.
-      if (!confirmedBefore.equals(confirmedLinkKeys(notice.getId()))) {
-        requireConfirmedLink(notice.getId());
-      }
-      // Zveřejněné nesmí nést nepotvrzenou vazbu — veřejně se čtou jen CONFIRMED, ale ať
-      // v datech nezůstává nic, co by vypadalo jako zveřejněné bez souhlasu člověka.
-      linkRepository.deleteByNoticeIdAndStatus(notice.getId(), NoticeLinkStatus.SUGGESTED);
+    if (input.translations() != null) {
+      replaceTranslations(notice, input.translations());
+    }
+    // Nezměněné potvrzené vazby se znovu nekontrolují — zboží mohl moderátor mezitím zamítnout
+    // nebo skrýt, a oprava překlepu by pak neprošla. Změněné musí obstát jako při zveřejnění.
+    // Nepotvrzené (SUGGESTED) zůstávají i u zveřejněného — jsou to další návrhy do fronty
+    // (párování nového zboží), veřejně se nečtou.
+    if (notice.getStatus() == NoticeStatus.PUBLISHED && !confirmedBefore.equals(confirmedLinkKeys(notice.getId()))) {
+      requireConfirmedLink(notice);
     }
     return moderationDetail(notice.getId());
   }
@@ -257,8 +373,7 @@ public class ProductNoticeService {
     if (isExpired(notice.getValidUntil())) {
       throw new ValidationException(ErrorCode.NOTICE_VALIDITY_EXPIRED);
     }
-    requireConfirmedLink(id);
-    linkRepository.deleteByNoticeIdAndStatus(id, NoticeLinkStatus.SUGGESTED);
+    requireConfirmedLink(notice);
     OffsetDateTime now = OffsetDateTime.now();
     notice.setStatus(NoticeStatus.PUBLISHED);
     notice.setPublishedAt(now);
@@ -355,7 +470,13 @@ public class ProductNoticeService {
    * skryté po uložení (replaceLinks ji nechá) se nepočítá, jinak by šlo zveřejnit upozornění,
    * které se u žádného zboží neobjeví a v seznamu by nemělo k čemu patřit.
    */
-  private void requireConfirmedLink(Long noticeId) {
+  private void requireConfirmedLink(ProductNotice notice) {
+    // Úřední nález smí být zveřejněný i bez vazby — v přehledu „Nová upozornění"; spáruje se,
+    // až zboží se stejným EAN vznikne (docs/upozorneni.md, „Nálezy z úředních zdrojů a testů").
+    if (notice.isOfficial()) {
+      return;
+    }
+    Long noticeId = notice.getId();
     List<ProductNoticeLink> confirmed = linkRepository.findByNoticeIdInOrderByIdAsc(List.of(noticeId)).stream()
         .filter(l -> l.getStatus() == NoticeLinkStatus.CONFIRMED)
         .toList();
@@ -423,6 +544,7 @@ public class ProductNoticeService {
           .status(link.confirmed() ? NoticeLinkStatus.CONFIRMED : NoticeLinkStatus.SUGGESTED)
           .confidence(old == null ? null : old.getConfidence())
           .reason(old == null ? null : old.getReason())
+          .matchMethod(old == null ? NoticeMatchMethod.MANUAL : old.getMatchMethod())
           .build());
     }
     linkRepository.saveAll(toSave);
@@ -474,12 +596,81 @@ public class ProductNoticeService {
         .filter(l -> !publicOnly || l.getStatus() == NoticeLinkStatus.CONFIRMED)
         .forEach(l -> links.computeIfAbsent(l.getNoticeId(), k -> new ArrayList<>())
             .add(new LinkView(l.getId(), l.getProductId(), l.getChainId(), l.getLotText(), l.getStatus(),
-                publicOnly ? null : l.getConfidence(), publicOnly ? null : l.getReason())));
-    return notices.stream().map(n -> new NoticeView(n.getId(), n.getKind(), n.getSentiment(), n.getSeverity(),
-        n.getStatus(), n.getOrigin(), n.getLang(), n.getTitle(), n.getBody(), n.getSourceUrl(), n.getSourceName(),
-        n.getSourcePublishedAt(), n.getValidFrom(), n.getValidUntil(), publicOnly ? null : n.getModeratorNote(),
-        n.getCreatedAt(), n.getUpdatedAt(), n.getPublishedAt(), n.getWithdrawnAt(), n.getWithdrawReason(),
-        links.getOrDefault(n.getId(), List.of()))).toList();
+                publicOnly ? null : l.getConfidence(), publicOnly ? null : l.getReason(),
+                publicOnly ? null : l.getMatchMethod())));
+    Map<Long, List<ProductNoticeTranslation>> translations = new HashMap<>();
+    translationRepository.findByNoticeIdIn(notices.stream().map(ProductNotice::getId).toList())
+        .forEach(t -> translations.computeIfAbsent(t.getNoticeId(), k -> new ArrayList<>()).add(t));
+    String requested = productNameResolver.requestLanguage();
+    return notices.stream().map(n -> {
+      List<ProductNoticeTranslation> own = translations.getOrDefault(n.getId(), List.of());
+      TranslationView text = resolveText(n, own, requested);
+      List<TranslationView> all = publicOnly ? List.of() : own.stream()
+          .sorted(Comparator.comparing(ProductNoticeTranslation::getLang))
+          .map(t -> new TranslationView(t.getLang(), t.getTitle(), t.getBody(), t.isMachineTranslated())).toList();
+      return new NoticeView(n.getId(), n.getKind(), n.getSentiment(), n.getSeverity(),
+          n.getStatus(), n.getOrigin(), text.lang(), text.title(), text.body(), n.getSourceUrl(), n.getSourceName(),
+          n.getSourcePublishedAt(), n.getValidFrom(), n.getValidUntil(), publicOnly ? null : n.getModeratorNote(),
+          n.getCreatedAt(), n.getUpdatedAt(), n.getPublishedAt(), n.getWithdrawnAt(), n.getWithdrawReason(),
+          links.getOrDefault(n.getId(), List.of()), n.getCountry(), n.getSourceLang(), n.getCategoryId(),
+          n.isOfficial(), n.isAutoPublished(), all);
+    }).toList();
+  }
+
+  /**
+   * Text v jazyce requestu (docs/lokalizace.md, stejný princip jako název zboží): překlad
+   * v jazyce requestu → primární text → výchozí jazyk appky → cokoli. Moderátorský pohled
+   * dostane stejný výběr, editor primárního textu ale pracuje s primárním jazykem
+   * ({@code NoticeView.translations} nese všechny).
+   */
+  TranslationView resolveText(ProductNotice n, List<ProductNoticeTranslation> translations, String requested) {
+    TranslationView primary = new TranslationView(n.getLang(), n.getTitle(), n.getBody(), false);
+    if (requested.equals(n.getLang())) {
+      return primary;
+    }
+    Map<String, ProductNoticeTranslation> byLang = new HashMap<>();
+    translations.forEach(t -> byLang.put(t.getLang(), t));
+    ProductNoticeTranslation hit = byLang.get(requested);
+    if (hit == null && n.getTitle().isEmpty()) {
+      hit = byLang.get(i18nProperties.getSupportedLocales().getFirst());
+    }
+    if (hit == null && n.getTitle().isEmpty()) {
+      hit = byLang.values().stream().min(Comparator.comparing(ProductNoticeTranslation::getLang)).orElse(null);
+    }
+    return hit == null ? primary
+        : new TranslationView(hit.getLang(), hit.getTitle(), hit.getBody(), hit.isMachineTranslated());
+  }
+
+  /**
+   * Nahradí překlady shrnutí z editoru. Překlad v primárním jazyce se neukládá (primární text
+   * je v product_notice.title/body, jeden zdroj pravdy). Změněný text přestane být strojový.
+   */
+  private void replaceTranslations(ProductNotice notice, List<TranslationInput> inputs) {
+    Map<String, ProductNoticeTranslation> previous = new HashMap<>();
+    translationRepository.findByNoticeIdIn(List.of(notice.getId())).forEach(t -> previous.put(t.getLang(), t));
+    translationRepository.deleteByNoticeId(notice.getId());
+    translationRepository.flush();
+    Set<String> seen = new HashSet<>();
+    for (TranslationInput input : inputs) {
+      String lang = blankToNull(input.lang());
+      String title = trimToEmpty(input.title());
+      String body = trimToEmpty(input.body());
+      if (lang == null || !i18nProperties.getSupportedLocales().contains(lang) || lang.equals(notice.getLang())
+          || title.isEmpty() || body.isEmpty() || !seen.add(lang)) {
+        continue;
+      }
+      if (title.length() > MAX_TITLE) {
+        throw new ValidationException(ErrorCode.NOTICE_TITLE_TOO_LONG, MAX_TITLE);
+      }
+      if (body.length() > MAX_BODY) {
+        throw new ValidationException(ErrorCode.NOTICE_BODY_TOO_LONG, MAX_BODY);
+      }
+      ProductNoticeTranslation old = previous.get(lang);
+      boolean machine = old != null && old.isMachineTranslated() && old.getTitle().equals(title)
+          && old.getBody().equals(body);
+      translationRepository.save(ProductNoticeTranslation.builder().noticeId(notice.getId()).lang(lang)
+          .title(title).body(body).machineTranslated(machine).build());
+    }
   }
 
   static LocalDate today() {

@@ -48,6 +48,11 @@ public class ProductNoticeLink implements Persistable<Long> {
   @Column(name = "reason", length = 500)
   private String reason;
 
+  /** Jak vazba vznikla — automaticky smí být CONFIRMED jen {@link NoticeMatchMethod#EAN_EXACT}. */
+  @Enumerated(EnumType.STRING)
+  @Column(name = "match_method", length = 12)
+  private NoticeMatchMethod matchMethod;
+
   @Override
   public boolean isNew() {
     return id == null;

@@ -46,6 +46,7 @@ public class OffProductCatalogService {
   private final TrustLevelService trustLevelService;
   private final ProductNameWriter productNameWriter;
   private final ProductNameResolver productNameResolver;
+  private final org.springframework.context.ApplicationEventPublisher events;
 
   @Transactional
   public Product create(CreateProductFromOffInput input, UUID viewerPublicUid) {
@@ -113,7 +114,9 @@ public class OffProductCatalogService {
         // potvrzuje hodnoty z formuláře (nebo je nechává dodávat OFF).
         input.unitBase(), input.netContentValue(), input.netContentUom(), false,
         input.piecesInPack(), false, input.isVariableWeight());
-    return catalogEditService.updateProduct(product.getId(), confirmedValues, viewerPublicUid);
+    Product updated = catalogEditService.updateProduct(product.getId(), confirmedValues, viewerPublicUid);
+    events.publishEvent(new ProductCreatedEvent(product.getId()));
+    return updated;
   }
 
   private String requiredName(String value) {

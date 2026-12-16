@@ -26,6 +26,11 @@ import cz.kvalitacena.service.ProductNoticeService.NoticeBadge;
 import cz.kvalitacena.service.ProductNoticeService.NoticeInput;
 import cz.kvalitacena.service.ProductNoticeService.NoticePage;
 import cz.kvalitacena.service.ProductNoticeService.NoticeView;
+import cz.kvalitacena.service.ProductNoticeService.ListFilter;
+import cz.kvalitacena.service.ProductNoticeService.OwnedMatch;
+import cz.kvalitacena.service.ProductNoticeService.TranslationInput;
+import cz.kvalitacena.db.entity.Category;
+import cz.kvalitacena.db.repo.CategoryRepository;
 import cz.kvalitacena.service.ProductOverlayService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.graphql.data.method.annotation.Argument;
@@ -66,6 +71,7 @@ public class NoticeGraphQlController {
   private final ReceiptRepository receiptRepository;
   private final StoreRepository storeRepository;
   private final NoticeProperties properties;
+  private final CategoryRepository categoryRepository;
 
   /** GraphQL vstup — ID chodí jako String, service bere Long. */
   public record NoticeLinkGqlInput(Long productId, Long chainId, String lotText, boolean confirmed) {
@@ -73,15 +79,72 @@ public class NoticeGraphQlController {
 
   public record NoticeGqlInput(Long id, NoticeKind kind, cz.kvalitacena.db.entity.NoticeSeverity severity,
       String title, String body, String sourceUrl, String sourceName, LocalDate sourcePublishedAt,
-      LocalDate validFrom, LocalDate validUntil, String moderatorNote, List<NoticeLinkGqlInput> links) {
+      LocalDate validFrom, LocalDate validUntil, String moderatorNote, List<NoticeLinkGqlInput> links,
+      List<TranslationInput> translations) {
   }
 
   // --- veřejné
 
   @QueryMapping
   public NoticePage productNotices(@Argument NoticeKind kind, @Argument NoticeSentiment sentiment,
+      @Argument List<String> countries, @Argument List<String> categories,
       @Argument Integer first, @Argument Integer offset) {
-    return noticeService.publicList(kind, sentiment, first, offset);
+    return noticeService.publicList(kind, sentiment, new ListFilter(countries, categories), first, offset);
+  }
+
+  /** Upozornění ke zboží přihlášeného uživatele — anonym dostane prázdný seznam, ne chybu. */
+  @QueryMapping
+  public List<OwnedMatch> myNoticeMatches(@Argument java.time.OffsetDateTime since,
+      @Argument List<String> categories, Authentication authentication) {
+    ViewerContext viewer = viewerContextResolver.resolve(authentication);
+    if (viewer.userId() == null) {
+      return List.of();
+    }
+    return noticeService.ownedMatches(viewer.userId(), since, categories);
+  }
+
+  /** Zboží uživatele u nálezu — s osobní vrstvou katalogu a stejnou viditelností jako product(id). */
+  @BatchMapping(typeName = "OwnNoticeMatch", field = "product")
+  public Map<OwnedMatch, Product> ownMatchProduct(List<OwnedMatch> matches, Authentication authentication) {
+    ViewerContext viewer = viewerContextResolver.resolve(authentication);
+    List<Product> visible = productRepository.findAllById(matches.stream().map(OwnedMatch::productId).distinct()
+            .toList()).stream()
+        .filter(p -> ProductVisibility.isVisible(p, viewer))
+        .toList();
+    Map<Long, Product> byId = productOverlayService.applyOverlay(visible, viewer.userId())
+        .stream().collect(Collectors.toMap(Product::getId, Function.identity()));
+    Map<OwnedMatch, Product> result = new LinkedHashMap<>();
+    matches.forEach(m -> {
+      Product product = byId.get(m.productId());
+      if (product != null) {
+        result.put(m, product);
+      }
+    });
+    return result;
+  }
+
+  @BatchMapping(typeName = "ProductNotice", field = "category")
+  public Map<NoticeView, Category> noticeCategory(List<NoticeView> notices) {
+    return categoriesOf(notices);
+  }
+
+  @BatchMapping(typeName = "ModerationNotice", field = "category")
+  public Map<NoticeView, Category> moderationNoticeCategory(List<NoticeView> notices) {
+    return categoriesOf(notices);
+  }
+
+  private Map<NoticeView, Category> categoriesOf(List<NoticeView> notices) {
+    Map<Long, Category> byId = categoryRepository.findAllById(notices.stream().map(NoticeView::categoryId)
+            .filter(Objects::nonNull).distinct().toList()).stream()
+        .collect(Collectors.toMap(Category::getId, Function.identity()));
+    Map<NoticeView, Category> result = new LinkedHashMap<>();
+    notices.forEach(n -> {
+      Category c = n.categoryId() == null ? null : byId.get(n.categoryId());
+      if (c != null) {
+        result.put(n, c);
+      }
+    });
+    return result;
   }
 
   @QueryMapping
@@ -221,9 +284,9 @@ public class NoticeGraphQlController {
 
   @QueryMapping
   public NoticePage moderationNotices(@Argument NoticeStatus status, @Argument Integer first,
-      @Argument Integer offset, Authentication authentication) {
+      @Argument Integer offset, @Argument Boolean withSuggestedLinks, Authentication authentication) {
     requireModerator(authentication);
-    return noticeService.moderationList(status, first, offset);
+    return noticeService.moderationList(status, Boolean.TRUE.equals(withSuggestedLinks), first, offset);
   }
 
   @QueryMapping
@@ -246,7 +309,7 @@ public class NoticeGraphQlController {
         .map(l -> new LinkInput(l.productId(), l.chainId(), l.lotText(), l.confirmed())).toList();
     return noticeService.save(new NoticeInput(input.id(), input.kind(), input.severity(), input.title(),
         input.body(), input.sourceUrl(), input.sourceName(), input.sourcePublishedAt(), input.validFrom(),
-        input.validUntil(), input.moderatorNote(), links));
+        input.validUntil(), input.moderatorNote(), links, input.translations()));
   }
 
   @MutationMapping

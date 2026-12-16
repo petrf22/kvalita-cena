@@ -209,6 +209,10 @@ public interface ProductRepository extends JpaRepository<Product, Long>, Product
 
   long countByCreatedByUserId(Long userId);
 
+  /** Denní strop zboží od agenta upozornění (app.notice.max-agent-products-per-day). */
+  long countByCreatedViaAndCreatedAtAfter(cz.kvalitacena.db.entity.ProductCreatedVia createdVia,
+      java.time.OffsetDateTime since);
+
   /** Kolik nepotvrzených bezkódových položek má autor otevřených — strop proti zaplevelení
    *  katalogu (docs/reputace.md, "Zboží bez čárového kódu"). */
   long countByCreatedByUserIdAndGenericAndStatus(Long userId, boolean generic, ProductStatus status);

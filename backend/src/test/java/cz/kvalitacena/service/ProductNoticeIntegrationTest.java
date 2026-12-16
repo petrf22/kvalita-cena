@@ -96,7 +96,7 @@ class ProductNoticeIntegrationTest {
   private JdbcTemplate jdbcTemplate;
 
   @Test
-  void draftIsNotPublicUntilPublishedAndSuggestedLinksAreDropped() {
+  void draftIsNotPublicUntilPublishedAndSuggestedLinksStayOnlyForModerator() {
     Product confirmed = persistProduct("Kakao " + UUID.randomUUID());
     Product suggested = persistProduct("Kakao jiné " + UUID.randomUUID());
     NoticeView draft = noticeService.save(input(null, NoticeKind.RECALL, NoticeSeverity.HIGH, List.of(
@@ -111,8 +111,11 @@ class ProductNoticeIntegrationTest {
 
     assertThat(noticeService.activeForProducts(List.of(confirmed.getId(), suggested.getId())))
         .containsOnlyKeys(confirmed.getId());
+    // Navržená vazba po zveřejnění zůstává ve frontě moderátora, veřejně se nečte.
     NoticeView published = noticeService.moderationDetail(draft.id());
     assertThat(published.links()).extracting(ProductNoticeService.LinkView::status)
+        .containsExactly(NoticeLinkStatus.CONFIRMED, NoticeLinkStatus.SUGGESTED);
+    assertThat(noticeService.publicDetail(draft.id()).links()).extracting(ProductNoticeService.LinkView::status)
         .containsExactly(NoticeLinkStatus.CONFIRMED);
     assertThat(published.links().getFirst().lotText()).isEqualTo("šarže L123");
     assertThat(ProductNoticeService.badgeOf(noticeService.activeForProducts(List.of(confirmed.getId()))

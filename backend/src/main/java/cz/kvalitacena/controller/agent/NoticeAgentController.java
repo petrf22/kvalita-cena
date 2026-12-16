@@ -1,6 +1,11 @@
 package cz.kvalitacena.controller.agent;
 
 import cz.kvalitacena.service.NoticeAgentService;
+import cz.kvalitacena.service.NoticeAgentService.AgentConfig;
+import cz.kvalitacena.service.NoticeAgentService.SourceCursor;
+import cz.kvalitacena.service.NoticeMatchingService;
+import cz.kvalitacena.service.NoticeMatchingService.FindingsRequest;
+import cz.kvalitacena.service.NoticeMatchingService.FindingsResponse;
 import cz.kvalitacena.service.NoticeAgentService.CandidatesResponse;
 import cz.kvalitacena.service.NoticeAgentService.DraftRequest;
 import cz.kvalitacena.service.NoticeAgentService.DraftResponse;
@@ -24,8 +29,9 @@ import java.util.List;
 
 /**
  * Agent upozornění ke zboží (tools/upozorneni/, docs/upozorneni.md) — jen strojový token
- * s rozsahem {@code NOTICE_AGENT} (SecurityConfig). Zakládá výhradně návrhy; zveřejnění je
- * práce moderátora v GraphQL ({@code publishNotice}).
+ * s rozsahem {@code NOTICE_AGENT} (SecurityConfig). Nález z ÚŘEDNÍHO zdroje (podle konfigurace
+ * serveru) se zveřejní a při přesné shodě EAN propojí sám ({@code /findings}); vše ostatní je
+ * návrh pro moderátora (docs/upozorneni.md, „Strojové API pro agenta").
  */
 @RestController
 @RequestMapping("/api/agent/notices")
@@ -33,6 +39,30 @@ import java.util.List;
 public class NoticeAgentController {
 
   private final NoticeAgentService agentService;
+  private final NoticeMatchingService matchingService;
+
+  @GetMapping("/config")
+  public AgentConfig config() {
+    return agentService.config();
+  }
+
+  @GetMapping("/cursors")
+  public List<SourceCursor> cursors() {
+    return agentService.cursors();
+  }
+
+  @PostMapping("/cursors")
+  public ResponseEntity<Void> saveCursor(@RequestBody SourceCursor cursor) {
+    agentService.saveCursor(cursor);
+    return ResponseEntity.noContent().build();
+  }
+
+  /** Dávka nálezů — {@code dryRun=true} vše provede a odvolá, vrátí jen, co by se stalo. */
+  @PostMapping("/findings")
+  public FindingsResponse findings(@RequestBody FindingsRequest request,
+      @RequestParam(value = "dryRun", defaultValue = "false") boolean dryRun) {
+    return matchingService.recordFindings(request, dryRun);
+  }
 
   @PostMapping("/items/seen")
   public SeenResponse seen(@RequestBody SeenRequest request) {

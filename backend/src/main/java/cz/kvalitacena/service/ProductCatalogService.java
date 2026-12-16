@@ -27,6 +27,8 @@ import cz.kvalitacena.exception.UnauthorizedException;
 import cz.kvalitacena.exception.ValidationException;
 import cz.kvalitacena.security.CatalogRateLimiter;
 import lombok.RequiredArgsConstructor;
+import cz.kvalitacena.db.entity.OffProduct;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,6 +68,7 @@ public class ProductCatalogService {
   private final ProductNameWriter productNameWriter;
   private final ProductNameResolver productNameResolver;
   private final PublicationThresholds publicationThresholds;
+  private final ApplicationEventPublisher events;
 
   @Transactional
   public Product create(CreateProductInput input, UUID viewerPublicUid) {
@@ -173,6 +176,7 @@ public class ProductCatalogService {
     // nesouhlasit, takže globálně (docs/lokalizace.md).
     productNameWriter.applyOnCreate(product, input.name(), primaryLang, input.names(), user);
 
+    events.publishEvent(new ProductCreatedEvent(product.getId()));
     return product;
   }
 
@@ -259,7 +263,57 @@ public class ProductCatalogService {
           .primary(true)
           .build());
     }
+    events.publishEvent(new ProductCreatedEvent(product.getId()));
     return new ReceiptItem(product, true);
+  }
+
+  /**
+   * Zboží z úředního nálezu s EAN, který katalog nezná (docs/upozorneni.md, „Nálezy z úředních
+   * zdrojů a testů") — {@code created_via = AGENT}, DRAFT, bez autora. Uživatel tak upozornění
+   * uvidí hned při prvním skenu, ne až po založení zboží.
+   *
+   * <p>Zná-li EAN Open Food Facts ({@code off} se stavem FOUND), hodnoty z OFF se do
+   * {@code core.product} NEkopírují (ODbL, CLAUDE.md) — stejně jako
+   * {@code OffProductCatalogService.create} zůstane název, kategorie i gramáž {@code NULL}
+   * a dodá je čtení přes {@code ProductOverlayService}. Název a značka ze zdroje nálezu jsou
+   * vlastní (veřejná fakta úředního zdroje), ty se uložit smí.
+   *
+   * @param name název ze zdroje; {@code null} jen když ho dodá OFF
+   */
+  @Transactional
+  public Product agentProduct(String name, String nameLang, String brandName, String gtin14, Category category,
+      OffProduct off, OffNetContent offContent) {
+    String trimmed = blankToNull(name);
+    if (trimmed != null && trimmed.length() > 200) {
+      trimmed = trimmed.substring(0, 200).trim();
+    }
+    boolean offName = off != null && (off.getProductName() != null || !off.getNames().isEmpty());
+    if (trimmed == null && !offName) {
+      throw new ValidationException(ErrorCode.PRODUCT_NAME_REQUIRED);
+    }
+    boolean offCategory = off != null && off.getMappedCategorySlug() != null;
+    UnitBase unitBase = offContent == null ? UnitBase.COUNT : null;
+    Product product = Product.builder()
+        .name(trimmed)
+        .nameLang(nameLang != null && nameLang.matches("[a-z]{2}") ? nameLang : productNameResolver.requestLanguage())
+        .brand(off != null && off.getBrandName() != null ? null : brandResolutionService.resolve(brandName))
+        .category(offCategory ? null : category)
+        .unitBase(unitBase)
+        .netContentBase(unitBase == null ? null
+            : NetContentCalculator.computeNetContentBase(unitBase, null, null, false))
+        .generic(false)
+        .status(ProductStatus.DRAFT)
+        .createdVia(ProductCreatedVia.AGENT)
+        .build();
+    product = productRepository.saveAndFlush(product);
+    productCodeRepository.save(ProductCode.builder()
+        .product(product)
+        .code(gtin14)
+        .codeType(CodeType.GTIN)
+        .primary(true)
+        .build());
+    events.publishEvent(new ProductCreatedEvent(product.getId()));
+    return product;
   }
 
   /**

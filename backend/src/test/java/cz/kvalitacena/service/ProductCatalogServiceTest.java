@@ -92,7 +92,8 @@ class ProductCatalogServiceTest {
     return new ProductCatalogService(productRepository, storeRepository, brandResolutionService, categoryRepository,
         productCodeRepository, priceObservationRepository, appUserRepository, catalogProperties,
         catalogRateLimiter, duplicateLookupService, trustLevelService, new ProductScopeService(),
-        productNameWriter, TestI18n.nameResolver(), new PublicationThresholds(catalogProperties, receiptProperties));
+        productNameWriter, TestI18n.nameResolver(), new PublicationThresholds(catalogProperties, receiptProperties),
+        event -> { });
   }
 
   private CreateProductInput input(String code) {

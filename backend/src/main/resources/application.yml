@@ -195,6 +195,15 @@ app:
     recent-max-days: 180
     max-item-failures: 3
     pending-max-days: 30
+    # Nálezy denního agenta (docs/upozorneni.md, „Nálezy z úředních zdrojů a testů").
+    # Úřední zdroje = jediné, jejichž nález se zveřejní a propojí automaticky (přesná shoda EAN).
+    official-sources: [SAFETY_GATE, RASFF, LEBENSMITTELWARNUNG, AGES, COI, PRANYR, SZPI, MZD_HYGIENIK, SVS, SOI, SVPS, UOKIK, GIS]
+    max-agent-products-per-day: 300
+    backfill-since: 2026-01-01
+    match:
+      fuzzy-threshold: 0.55
+      max-suggestions: 3
+      fuzzy-lookback-days: 365
   moderation:
     # Kolik různých nahlášení skryje záznam a pošle ho k přezkumu (docs/reputace.md,
     # "Nesouhlas se vyjadřuje k faktu, ne k člověku").

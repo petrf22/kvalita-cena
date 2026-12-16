@@ -5,7 +5,10 @@ import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
 import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Map;
 
 /**
@@ -34,4 +37,26 @@ public class NoticeProperties {
    * položka se zpracuje i po vypadnutí z RSS, ale ne donekonečna.
    */
   private int pendingMaxDays;
+  /**
+   * Id zdrojů agenta (tools/upozorneni/sources.json), které jsou ÚŘEDNÍ — jen jejich nález se
+   * smí zveřejnit a propojit se zbožím automaticky (docs/ai.md, „Upozornění ke zboží").
+   * Rozhoduje server, ne agent: tvrzení agenta „úřední" se nevěří.
+   */
+  private Set<String> officialSources = new HashSet<>();
+  /** Strop zboží, které agent založí za den — chyba ve zdroji nesmí zaplavit katalog. */
+  private int maxAgentProductsPerDay;
+  /** Prvotní načtení historie zdrojů od tohoto data (agent ho čte z /config). */
+  private LocalDate backfillSince;
+  /** Párování nálezu bez EAN se zbožím. */
+  private Match match = new Match();
+
+  @Data
+  public static class Match {
+    /** Práh pg_trgm similarity() pro návrh vazby podle názvu — jen návrh do fronty. */
+    private double fuzzyThreshold;
+    /** Kolik návrhů vazby nejvýš na jedno zboží ze zdroje. */
+    private int maxSuggestions;
+    /** Jak staré nálezy se párují s nově vzniklým zbožím bez EAN. */
+    private int fuzzyLookbackDays;
+  }
 }

@@ -73,7 +73,7 @@ class OffProductCatalogServiceTest {
   private OffProductCatalogService service() {
     return new OffProductCatalogService(productRepository, productCodeRepository, appUserRepository,
         categoryRepository, brandResolutionService, catalogRateLimiter, offService, netContentConverter,
-        catalogEditService, trustLevelService, productNameWriter, TestI18n.nameResolver());
+        catalogEditService, trustLevelService, productNameWriter, TestI18n.nameResolver(), event -> { });
   }
 
   private CreateProductFromOffInput input(String name, Long categoryId, UnitBase unitBase) {
