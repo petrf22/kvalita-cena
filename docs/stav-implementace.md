@@ -768,6 +768,25 @@ cron). Testy `tools/upozorneni/test_agent.py` (bez sítě a bez API).
 - Testy: `notice-display.spec.ts`, `notice-list-filter.spec.ts` (web); mobil ruční checklist.
 - Omezení: mobilní cache výsledku skenu drží stav upozornění do restartu appky.
 
+**Fáze 4 hotová — nálezy denního agenta** (pravidla `docs/upozorneni.md`, „Nálezy z úředních
+zdrojů a testů"):
+
+- Data: migrace `2026-12-16/01-notice-findings.yaml` (`core.product_notice_i18n`,
+  `core.product_notice_subject`, sloupce nálezu na `core.product_notice`, `match_method` na
+  vazbě, `created_via = AGENT`, `ai.notice_source_cursor`), `02-off-source-db.yaml`
+  (`off.product.source_db` — sesterské databáze OFF).
+- `NoticeMatchingService` (A/B/C, ověření EAN, kategorie, zakládání přes
+  `ProductCatalogService.agentProduct`), `ProductCreatedEvent` ze všech míst, kde vzniká zboží,
+  `ProductNoticeService` (překlady podle jazyka requestu, filtr zemí/kategorií,
+  `ownedMatches`, fronta navržených vazeb, úřední nález bez vazby), API `/findings`,
+  `/config`, `/cursors`, GraphQL `myNoticeMatches`, `productNotices(countries, categories)`,
+  `moderationNotices(withSuggestedLinks)`. `OpenFactsSources` + `fetchSisters` (Open
+  Beauty/Pet Food/Products Facts).
+- Agent `tools/upozorneni/` přepsaný: moduly zdrojů (`sources/`), `claude -p` s profily
+  (`profiles/`), validace `schema.py`, systemd timer `ops/systemd/`.
+- Testy: `NoticeFindingsIntegrationTest` (zadání a/b/c + ověření EAN, web do fronty, ODbL,
+  filtry, dry-run, idempotence), `OpenFoodFactsServiceTest`, `tools/upozorneni/test_agent.py`.
+
 ## Neimplementováno
 
 Jemnější viditelnost recenzí `PUBLIC`/`GROUPS`/`PRIVATE` a `ViewerContext` (textové recenze

@@ -18,6 +18,10 @@ uživatelů se neukládají — ukládá se jen to, co je nutné pro fungování
 - `mobile/` — nativní Android (Kotlin + Jetpack Compose), skenování čárových kódů
 - `docs/` — datový model, výpočet reputace, zásady soukromí, rozvojové požadavky
   ([`docs/README.md`](docs/README.md) je rozcestník)
+- `tools/upozorneni/` — denní agent nálezů ke zboží (vadné zboží a vítězové testů z úředních
+  zdrojů víc zemí): instalace na VPS, klíče, přepnutí modelu, zdroje, ruční spuštění a fronta ke
+  schválení v [`tools/upozorneni/README.md`](tools/upozorneni/README.md); budoucí rozvoj
+  (ruční hloubková kontrola katalogu) v [`docs/rozvoj.md`](docs/rozvoj.md)
 - `compose.yaml` — PostgreSQL pro lokální vývoj
 - [`CHANGELOG.md`](CHANGELOG.md) — seznam změn appky, jedna verze společná pro server, web
   i mobil (viz [`docs/vydani.md`](docs/vydani.md), „Verzování a vydání")

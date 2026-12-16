@@ -371,28 +371,37 @@ k tomu worker zapisuje do `ai.receipt_job.extraction.models`. Postup:
 
 ## Upozornění ke zboží
 
-Agent, který jednou denně projde zprávy a úřední zdroje o potravinách a připraví **návrh**
-upozornění ke zboží (stažení z prodeje, nález úřadu, výsledek testu, ocenění) — zdroj pravdy
-pro funkci je `docs/upozorneni.md`. Zásady z tohoto dokumentu platí beze změny: agent zakládá
-jen návrh, zveřejňuje a vazbu na zboží potvrzuje moderátor.
+Denní agent nálezů (`tools/upozorneni/`) — vadné zboží a výsledky testů ze zdrojů víc zemí;
+zdroj pravdy pro funkci je `docs/upozorneni.md`.
 
-**Vědomá výjimka z „Proč lokálně":** agent běží na VPS a volá **hostované Claude API**. VPS
-(2 vCPU / 4 GB RAM) lokální model rozumné kvality neuveze a domácí PC by znamenalo upozornění
-jen tehdy, když je zapnuté — u stažení potraviny z prodeje je zpoždění horší než u účtenky.
-Výjimka je přípustná jen proto, že do API nejde **žádný uživatelský obsah**: vstupem jsou
-veřejné články a veřejný katalog (`docs/soukromi.md`). Kdyby se úloha měla rozšířit o cokoli od
-uživatelů, výjimka neplatí.
+**Co smí rozhodnout automat a co ne.** Model jen extrahuje, shrnuje a překládá; nic
+nezveřejňuje ani nepropojuje. Zveřejnění a vazbu na zboží rozhoduje server **deterministickým
+pravidlem**: úřední zdroj (konfigurace serveru) + EAN, který zdroj výslovně uvádí (kontrolní
+součet a výskyt v syrovém textu/strukturovaných datech zdroje — ne ve výstupu modelu). To je
+vědomý posun od dřívějšího „agent zakládá jen návrh" (rozhodnutí provozovatele 2026-12): úřední
+hlášení s EAN má být vidět hned, ne až po schválení, a chybné přiřazení vylučuje to, že EAN
+ověřuje kód. Shoda podle názvu a vše z webového vyhledávání zůstává návrhem pro moderátora.
 
-Volba modelu (prosinec 2026, ceny za 1M tokenů vstup/výstup):
+**Vědomá výjimka z „Proč lokálně":** agent běží na VPS a volá **hostovaný model**. VPS lokální
+model rozumné kvality neuveze a domácí PC by znamenalo upozornění jen tehdy, když je zapnuté.
+Výjimka je přípustná jen proto, že do modelu nejde **žádný uživatelský obsah ani data z appky**:
+vstupem jsou veřejné položky ze zdrojů (`docs/soukromi.md`). Kdyby se úloha měla rozšířit
+o cokoli od uživatelů, výjimka neplatí.
 
-| Krok | Model | Proč |
+Volba modelu (prosinec 2026, rozhodnutí provozovatele — appka je zdarma, rozhoduje cena/výkon):
+
+| Profil (`KC_LLM_PROFILE`) | Model | Kdy |
 |---|---|---|
-| Třídění článku (relevantní? druh, zboží, šarže) | `claude-haiku-5-5` ($0,10/$0,50), effort `low` | velký objem, jednoduchá extrakce |
-| Návrh textu a vazeb na kandidáty z katalogu | `claude-sonnet-5-5` ($2/$10), effort `medium` | jen u relevantních, kvalita češtiny a opatrnost u vazeb |
+| `deepseek` (výchozí) | `deepseek-flash` přes `https://api.deepseek.com/anthropic` | denně; 19:00 UTC je mimo špičku (všední dny 01–04 a 06–10 UTC) → poloviční cena: $0,15/1M vstup (cache miss), $0,003 cache hit, $0,60 výstup; web search se od 2026-11-18 neúčtuje |
+| `anthropic` | `claude-haiku-5-5` přes Anthropic API | záloha při výpadku DeepSeeku |
+| `subscription` | Claude přes předplatné Pro (`claude setup-token`) | nouzová záloha bez placení API |
 
-Odhad: ~60 článků denně a ~3 návrhy denně ≈ 3 USD měsíčně. Výstup je vždy strukturovaný JSON
-podle schématu, článek je v promptu oddělený jako nedůvěryhodná data a model nemá žádné nástroje.
-Server výstup validuje znovu a zboží, které agentovi nevrátil katalog, zahodí.
+Běhové prostředí je vždy **Claude Code v headless režimu** (`claude -p --output-format json`,
+`--tools ""`, vlastní `--system-prompt`, `--max-turns`); jen hledání výsledků testů má
+`WebSearch` (strop `KC_MAX_SEARCHES`). DeepSeek structured outputs v Anthropic API neumí,
+proto se JSON validuje schématem v kódu (`tools/upozorneni/schema.py`) a nevalidní výstup se
+zahodí. Položky jdou v dávkách (`KC_LLM_BATCH`), spotřeba tokenů a odhad ceny se logují za každý
+běh (řádek `USAGE`).
 
 ## Konfigurace (až přijde čas)
 

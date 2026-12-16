@@ -12,14 +12,21 @@ zdroje, právní zásady a postup moderace — stejné pravidlo jako u prahů v 
 | 1 | datový model, GraphQL, moderace na webu, ruční zakládání, strojové API pro agenta | hotovo |
 | 2 | agent na VPS (`tools/upozorneni/`) — třídění a návrh přes Claude API | hotovo, nasazení podle `tools/upozorneni/README.md` |
 | 3 | zobrazení uživatelům: detail zboží, ikonka u fotky, sken, účtenka, seznam (web i mobil) | hotovo, viz „Zobrazení" |
+| 4 | denní agent nálezů ze zdrojů víc zemí (DeepSeek přes `claude -p`), automatika jen u úředních zdrojů s EAN, překlady, filtr zemí a kategorií, „Týká se tvého zboží" | hotovo, viz „Nálezy z úředních zdrojů a testů" |
 
 ## Zásady
 
-- **AI nerozhoduje** (`docs/ai.md`, „AI nikdy nerozhoduje"). Agent zakládá jen návrh
-  (`status = DRAFT`) a jeho vazby na zboží jsou jen návrh (`SUGGESTED`). Zveřejňuje
-  a propojuje výhradně moderátor; při zveřejnění se nepotvrzené vazby zahodí.
-- **Upozornění se týká zboží nebo řetězce, nikdy uživatele.** Žádné push notifikace —
-  upozornění se ukáže tam, kam se uživatel sám podívá (detail, sken, účtenka, seznam).
+- **Model nerozhoduje, automaticky jen deterministická pravidla** (`docs/ai.md`, „Upozornění
+  ke zboží"). Bez moderátora se zveřejní jen nález z **úředního zdroje** (seznam určuje server,
+  `app.notice.official-sources`, ne agent) a se zbožím se automaticky propojí jen při **přesné
+  shodě EAN, který zdroj výslovně uvádí** — server ho ověří kontrolním součtem a výskytem
+  v textu nebo strukturovaných datech zdroje, ne podle výstupu modelu. Všechno ostatní
+  (nález z webového vyhledávání, shoda podle názvu) je návrh (`DRAFT` / vazba `SUGGESTED`)
+  do fronty moderátora. Moderátor může cokoli stáhnout.
+- **Upozornění se týká zboží nebo řetězce, nikdy uživatele.** Push přes Google ani e-mail
+  nejsou. Kdo má zboží se stejným EAN (vlastní ceny, potvrzené účtenky), dozví se to v appce:
+  na webu odznak a sekce „Týká se tvého zboží", v mobilu lokální notifikace z denní kontroly
+  (`docs/soukromi.md`, „Upozornění na vlastní zboží").
 - **Jen fakta ze zdroje, vlastními slovy, vždy s odkazem na zdroj.** Článek se nekopíruje
   (autorské právo), text upozornění je vlastní (`data_origin` se tu nepoužívá, tabulka je celá
   `OWN`). U negativního upozornění musí být konkrétní zdroj; šarže nebo datum minimální
@@ -109,7 +116,10 @@ vazby). Klient nic nefiltruje ani nepřepočítává:
 - **Detail zboží:** HIGH karta hned pod názvem (na mobilu by ji jinak odsunuly fotky), ostatní
   nad cenami. Karta nese druh, titulek, text, šarži/řetězec vazby k tomuto zboží, „Platí do"
   (jen je-li `valid_until`), odkaz na zdroj (jen http(s)) a datum zveřejnění. Text má `lang`
-  (zatím `cs`); v jiném jazyce appky se u něj uvede, v jakém jazyce je.
+  — server vrací krátké shrnutí v jazyce requestu (`core.product_notice_i18n`), jinak primární
+  text; v jiném jazyce appky se u něj uvede, v jakém jazyce je. Odkaz na zdroj vede vždy na
+  originální stránku; liší-li se její jazyk (`sourceLang`) od jazyka appky, karta řekne, že si
+  ji uživatel může přeložit v prohlížeči. Server zdroj nepřekládá ani nekopíruje.
 - **Sken / hledání podle EANu / zápis ceny:** má-li zboží HIGH, ukáže se upozornění hned nad
   výsledkem, ještě před otevřením detailu. HIGH smí mít jen `RECALL`, proto popisek „Staženo
   z prodeje" stačí odvodit z badge (ten druh nenese).
@@ -125,6 +135,60 @@ vazby). Klient nic nefiltruje ani nepřepočítává:
   mobilní výsledek skenu drží odpověď v paměti procesu (`productLookupByCode`), takže do
   restartu appky může ukázat upozornění, které moderátor mezitím stáhl.
 
+## Nálezy z úředních zdrojů a testů
+
+Denní agent (`tools/upozorneni/`, systemd timer v 19:00 UTC) sbírá hlášení o vadném zboží
+a výsledky testů ze zdrojů ve všech zemích, pro které má appka jazyk. **Klíčem je EAN:**
+problém zjištěný v Německu uvidí každý uživatel se zbožím stejného EAN, v Česku česky.
+
+**Nález** je upozornění (`core.product_notice`) i bez vazby na zboží; vazba nález–zboží je
+dál `core.product_notice_link`. Navíc nese:
+
+- `source` + `source_key` — položka zdroje (číslo alertu Safety Gate, RASFF, URL), jedna položka
+  = jeden nález (idempotence, `uq_product_notice_source_key`);
+- `country` (země zdroje, `EU` = celoevropský), `source_lang` (jazyk originální stránky),
+  `category_id` (kořen stromu kategorií; `NULL` = ostatní), `official`, `auto_published`,
+  `confidence`;
+- krátké shrnutí ve všech jazycích appky (`core.product_notice_i18n`, max 300 znaků, titulek
+  max 120) — primární text zůstává v `title`/`body`/`lang` jako u názvu zboží;
+- zboží, jak ho uvádí zdroj (`core.product_notice_subject`: ověřený GTIN-14, značka, model,
+  název, šarže) — podle něj se nález spáruje i se zbožím, které vznikne až později.
+
+Jedna sdílená služba `NoticeMatchingService`:
+
+| Případ | Pravidlo |
+|---|---|
+| **A** úřední zdroj, ověřený EAN, aspoň název a značka | zboží podle kódu najde, jinak založí (`created_via = AGENT`, `DRAFT`, bez autora); vazba `CONFIRMED` (`match_method = EAN_EXACT`), nález se zveřejní (`auto_published`) |
+| **B** bez EAN (nebo EAN ve zdroji chybí) | návrhy vazeb: přesná značka + model (`BRAND_MODEL`), pak `similarity()` z pg_trgm nad `core.norm_text` s prahem `app.notice.match.fuzzy-threshold` (0,55), nejvýš `max-suggestions` (3) — vždy `SUGGESTED` |
+| úřední nález bez vazby | zveřejní se v přehledu „Nová upozornění" (`/notices`); návrhy vazeb čekají ve frontě |
+| nález z webového vyhledávání (testy) | vždy `DRAFT` do fronty, vazby jen `SUGGESTED`, zboží nikdy nezakládá; denní strop `max-agent-drafts-per-day` |
+| **C** nové zboží (ruční založení, sken nad OFF, zboží z účtenky, agent) | `ProductCreatedEvent` po commitu → podle GTIN najde subjekty nálezů: zveřejněný úřední → `CONFIRMED`, ostatní `SUGGESTED`; zboží bez EAN jen návrh podle podobnosti (nálezy za `fuzzy-lookback-days`). Chyba párování založení zboží neshodí |
+
+**Ověření EAN:** kód projde jen s platnou kontrolní číslicí GS1, mimo omezený oběh
+(`GtinNormalization.isGlobalGtin`) a když se jeho číslice vyskytují v `evidence` — syrovém
+textu a strukturovaných datech položky zdroje, které posílá kód agenta, ne model. Slepené
+čárové kódy Safety Gate rozdělí agent jen tehdy, když každý kus projde kontrolním součtem.
+Výsledek testu z webu nemá text stránky, takže jeho EAN se nikdy neověří (jen návrhy podle názvu).
+
+**Zakládání zboží a ODbL:** zná-li EAN Open Food Facts (nebo sesterská databáze: Open Beauty
+Facts, Open Pet Food Facts, Open Products Facts, `off.product.source_db`), hodnoty z ní se do
+`core.product` nekopírují — název, kategorie i gramáž zůstanou `NULL` a dodá je overlay, stejně
+jako u `createProductFromOff`. Název a značka ze zdroje nálezu jsou vlastní (úřední fakta).
+Denní strop `app.notice.max-agent-products-per-day` (300); co se nevejde, spáruje se při skenu (C).
+
+**Kategorie nálezu** (filtr uživatele), první shoda vyhrává: kategorie propojeného zboží →
+kategorie z OFF snapshotu podle EAN (`OffCategoryMapper`) → mapa kategorií zdroje v agentovi
+(Safety Gate „Toys" → `detske-zbozi`…) → návrh modelu z výčtu kořenů → ostatní.
+
+**Nastavení uživatele** (web i mobil, jen na klientovi): země zdroje (výchozí: země appky + EU)
+a kategorie (výchozí: všechny). Platí pro přehled `/notices`. Pro „Týká se tvého zboží" jen
+kategorie — země se záměrně nefiltruje. Detail zboží, sken a účtenka ukazují vše.
+
+**Fronta ke schválení:** `/moderation` → „Upozornění" → „Navržené vazby"
+(`moderationNotices(withSuggestedLinks: true)`): návrhy i zveřejněné nálezy s nepotvrzenou
+vazbou. Nepotvrzené vazby proto už při zveřejnění nemizí — veřejně se čtou jen `CONFIRMED`.
+V editoru jdou opravit i překlady shrnutí (oprava ruší příznak strojového překladu).
+
 ## Moderace
 
 Web, `/moderation`, záložka „Upozornění" (mobil moderaci nemá, stejně jako zbytek moderace):
@@ -133,7 +197,8 @@ Web, `/moderation`, záložka „Upozornění" (mobil moderaci nemá, stejně ja
 2. Editor: druh, závažnost, titulek (≤ 120 znaků), text (≤ 800 znaků), zdroj (URL, název,
    datum), platnost, vazby — potvrdit / odebrat navržené, přidat zboží přes hledání, šarže,
    řetězec.
-3. **Zveřejnit** — vyžaduje titulek, text, URL zdroje, aspoň jednu potvrzenou vazbu, která se veřejně
+3. **Zveřejnit** — vyžaduje titulek, text, URL zdroje, aspoň jednu potvrzenou vazbu (u úředního
+   nálezu není nutná), která se veřejně
    ukáže (na řetězec, nebo na zboží viditelné anonymovi — ne zamítnuté ani skryté), a konec
    platnosti nejdřív dnes (`NOTICE_VALIDITY_EXPIRED` — prošlé by mělo stav `PUBLISHED`, ale
    nikde by se neukázalo).
@@ -162,7 +227,10 @@ Odpovědi jsou pro nástroj provozovatele, chyby nesou prostou zprávu (vzor
 | `POST /items/triage` | uloží výsledek třídění k položce (k ladění promptu) |
 | `GET /candidates?ean=&q=&limit=` | kandidáti z katalogu: EAN (normalizovaný na GTIN-14) přesně, jinak podobnost názvu; s nimi seznam řetězců |
 | `GET /recent?days=` | upozornění všech stavů za posledních N dní (deduplikace návrhů) |
-| `POST /drafts` | založí `DRAFT` s vazbami `SUGGESTED`; zboží mimo katalog se zahodí, nikdy nepublikuje |
+| `POST /drafts` | založí `DRAFT` s vazbami `SUGGESTED`; zboží mimo katalog se zahodí, nikdy nepublikuje (starší cesta, denní agent používá `/findings`) |
+| `POST /findings?dryRun=` | dávka nálezů (max 200) — `NoticeMatchingService`, každý nález ve vlastní transakci; `dryRun=true` vše provede a odvolá, vrátí, co by se stalo (`PUBLISHED_LINKED`, `PUBLISHED_UNLINKED`, `QUEUED`, `DUPLICATE`, `ERROR`, nové zboží, vazby, zahozené EAN) |
+| `GET /config` | jazyky appky, úřední zdroje, `backfill-since`, kořenové kategorie, stropy |
+| `GET`/`POST /cursors` | kde agent u zdroje skončil (`ai.notice_source_cursor`) — selhaný běh pokračuje odtud |
 
 „Viděno" ≠ „zpracováno": kdyby `seen` položku rovnou uzavřel, výpadek modelu nebo denní strop
 návrhů by stažení z prodeje navždy ztratil. Denní strop (HTTP 429) se proto jako selhání
@@ -177,23 +245,36 @@ jinak by denní běh spuštěný o chvíli dřív než včera dostal rovnou 429.
 sebe transakční advisory zámek (`ProductNoticeRepository.lockAgentDrafts`), souběžné běhy strop
 nepřekročí.
 
-## Zdroje (fáze 2)
+## Zdroje
 
-Seznam je v `tools/upozorneni/sources.json` (URL ověřené 2026-12-13). Primárně úřední — mají
-šarže, data a jsou právně nejbezpečnější:
+Seznam je v `tools/upozorneni/sources.json` (URL, formát a podmínky ověřené 2026-12-16, pole
+`terms`). Moduly bez modelu v `tools/upozorneni/sources/`; strojový formát má přednost,
+HTML jen tam, kde nic jiného není (jedna stránka výpisu denně, detail jen nové položky).
 
-- Potraviny na pranýři (SZPI) — nevyhovující a nebezpečné potraviny,
-- SZPI — aktuality (stažení oznámená prodejci),
-- hlavní hygienik ČR — varování před nebezpečnými potravinami,
-- Státní veterinární správa — tiskové zprávy (s předfiltrem, většina se netýká zboží).
+| Zdroj | Země | Formát | Pozn. |
+|---|---|---|---|
+| EU Safety Gate (RAPEX) | dle notifikující země | týdenní XML reporty | značka, model, čárové kódy, šarže, opatření strukturovaně; CC BY 4.0 |
+| EU RASFF (spotřebitelé) | dle notifikující země | RSS | jen titulek (nebezpečí + potravina), bez EAN |
+| lebensmittelwarnung.de | DE | RSS | EAN a šarže v textu |
+| AGES Produktwarnungen | AT | HTML výpis | RSS ani API není |
+| ČOI rizikové výrobky, SZPI, Potraviny na pranýři, hlavní hygienik, SVS | CZ | RSS | |
+| SOI (obecný feed s předfiltrem), ŠVPS nevyhovujúce výrobky | SK | RSS | |
+| UOKiK (ogłoszenia, powiadomienia przedsiębiorców) | PL | RSS | „kod EAN" v textu |
+| GIS ostrzeżenia publiczne | PL | HTML výpis | RSS není |
+| TN.cz (zpravodajství) | CZ | RSS | neúřední → vždy do fronty |
+| výsledky testů (dTest, Stiftung Warentest, ÖKO-TEST, VKI, Which?, PL organizace) | dle organizace | web search modelu | max `KC_MAX_SEARCHES` (10) za běh, jen veřejné údaje + URL, vždy do fronty |
 
-Doplňkově zpravodajství (TN.cz) s předfiltrem klíčových slov — stažení, která úřady nehlásí
-(dobrovolné stažení řetězcem), a zprávy o testech. **dTest a RASFF RSS nemají** — výsledky
-testů zatím chodí jen přes zpravodajství (z dTestu jen fakt + odkaz, test sám je placený obsah).
+Prvotní načtení historie od `app.notice.backfill-since` (2026-01-01; agent ho může přebít
+`KC_BACKFILL_SINCE`) jde po dávkách: Safety Gate `max_reports` reportů za běh, model nejvýš
+`KC_MAX_ITEMS_PER_RUN` položek, zbytek čeká na serveru (`/items/pending`, backfill nepodléhá
+oknu `pending-max-days`).
 
 ## AI a soukromí
 
-Agent volá hostované Claude API — to je **vědomá výjimka** z `docs/ai.md`, „Proč lokálně",
-a platí jen proto, že do API jdou výhradně **veřejné** články a veřejný katalog (názvy, značky,
-EAN kandidátů). Nic z `auth.*`, žádné ceny, účtenky ani texty uživatelů. Podrobněji
-`docs/ai.md`, „Upozornění ke zboží".
+Agent volá hostovaný model — výchozí **DeepSeek flash** přes Anthropic-kompatibilní API,
+záloha Claude Haiku přes API nebo předplatné Pro, vždy přes Claude Code v headless režimu
+(`claude -p`); přepnutí je jeden řádek `KC_LLM_PROFILE` (`tools/upozorneni/README.md`). To je
+**vědomá výjimka** z `docs/ai.md`, „Proč lokálně", a platí jen proto, že do modelu jdou výhradně
+**veřejné** položky ze zdrojů. Nic z `auth.*`, žádné ceny, účtenky, katalog ani texty uživatelů.
+Párování se zbožím a „Týká se tvého zboží" počítá server, ne model. Podrobněji `docs/ai.md`,
+„Upozornění ke zboží".

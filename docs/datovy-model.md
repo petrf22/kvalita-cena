@@ -731,6 +731,15 @@ Zdroj pravdy `docs/upozorneni.md`. Proč tabulky vypadají takhle:
 - **`sentiment` je uložený**, i když ho určuje `kind` — kvůli filtru veřejného seznamu.
 - **Platnost je datum** (`valid_from`/`valid_until`), ne okamžik — počítá se v časové zóně
   `Europe/Prague`.
+- **Nález existuje i bez zboží** — `core.product_notice_subject` drží zboží tak, jak ho uvádí
+  zdroj (ověřený GTIN-14, značka, model, šarže), takže se nález spáruje i se zbožím, které
+  vznikne až po něm. Je to vlastní tabulka, ne vazba s `product_id NULL`: vazba říká „týká se
+  tohohle zboží v katalogu", subjekt „zdroj jmenuje tohle zboží".
+- **Překlady shrnutí jsou `core.product_notice_i18n`** po vzoru `core.category_i18n`; primární
+  text zůstává na `core.product_notice` (jeden zdroj pravdy pro primární jazyk, jako
+  `core.product.name`).
+- **Zboží od agenta má `created_via = AGENT`** (DRAFT, bez autora) — jde ho rozlišit, doplnit
+  nebo sloučit; hodnoty z OFF se ani tady do `core.product` nekopírují.
 
 ## Co ještě není implementováno
 
