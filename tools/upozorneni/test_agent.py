@@ -222,6 +222,14 @@ class SchemaValidationTest(unittest.TestCase):
         record.update(overrides)
         return record
 
+    def test_lot_list_and_missing_confidence_are_normalized(self):
+        record = self.record()
+        record["sarze"] = ["L1214", " 94350 "]
+        del record["jistota"]
+        self.assertIsNone(schema.validate_item(record, LANGS))
+        self.assertEqual(record["sarze"], "L1214, 94350")
+        self.assertEqual(record["jistota"], 0.0)
+
     def test_valid_record_passes(self):
         self.assertIsNone(schema.validate_item(self.record(), LANGS))
 
@@ -293,6 +301,15 @@ class ClaudeCliTest(unittest.TestCase):
         self.assertEqual(cli.usage.input_tokens, 1000)
         self.assertEqual(cli.usage.output_tokens, 200)
         self.assertGreater(cli.usage.estimated_cost(), 0)
+
+    def test_usage_prefers_model_usage_over_last_turn(self):
+        usage = llm.Usage()
+        usage.add({"num_turns": 2, "usage": {"input_tokens": 10, "output_tokens": 1,
+                                             "server_tool_use": {"web_search_requests": 0}},
+                   "modelUsage": {"deepseek-flash": {"inputTokens": 20876, "cacheReadInputTokens": 12288,
+                                                     "outputTokens": 719, "webSearchRequests": 1}}})
+        self.assertEqual((usage.input_tokens, usage.cache_read_tokens, usage.output_tokens, usage.web_searches),
+                         (20876, 12288, 719, 1))
 
     def test_error_result_raises(self):
         run, _ = self.runner({"type": "result", "subtype": "error_max_turns", "is_error": True}, returncode=1)

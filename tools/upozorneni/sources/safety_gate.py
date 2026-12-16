@@ -15,6 +15,7 @@ a přeloží. Kurzor = datum posledního zpracovaného reportu; prvotní načten
 
 from __future__ import annotations
 
+import html
 import logging
 import re
 import xml.etree.ElementTree as ET
@@ -153,7 +154,8 @@ def fetch_items(source: dict, cursor: str | None, since: date, fetcher, max_repo
 
 
 def _t(element, tag: str) -> str:
-    return (element.findtext(tag) or "").strip()
+    # Texty v XML Safety Gate bývají escapované dvakrát („&amp;amp;") — po parseru zbyde „&amp;".
+    return re.sub(r"\s+", " ", html.unescape(element.findtext(tag) or "")).strip()
 
 
 def _date(value: str | None, fmt: str):

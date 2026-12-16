@@ -49,7 +49,10 @@ def item_schema(languages: list[str]) -> dict:
 # Pole, která model u nevyplněné hodnoty občas vynechá místo prázdné hodnoty. Prázdná hodnota
 # znamená „zdroj neuvádí" — nic se tím nedomýšlí (EAN zůstane prázdný, ne odhadnutý).
 OPTIONAL_DEFAULTS = {"ean": [], "znacka": "", "model": "", "sarze": "", "kategorie": "", "datum": "",
-                     "stazeni_z_trhu": False, "vazne_riziko": False}
+                     "stazeni_z_trhu": False, "vazne_riziko": False,
+                     # Chybějící jistota = nejnižší, ne odhad; o zveřejnění stejně rozhoduje shoda EAN
+                     # (úřední zdroj) nebo moderátor (testy), ne jistota modelu.
+                     "jistota": 0.0}
 
 
 def validate_item(record: dict, languages: list[str]) -> str | None:
@@ -60,6 +63,9 @@ def validate_item(record: dict, languages: list[str]) -> str | None:
     for key, default in OPTIONAL_DEFAULTS.items():
         if record.get(key) is None:
             record[key] = list(default) if isinstance(default, list) else default
+    # Více šarží model občas vrátí jako seznam — je to pořád jen text ze zdroje, nic domyšleného.
+    if isinstance(record.get("sarze"), list):
+        record["sarze"] = ", ".join(str(lot).strip() for lot in record["sarze"] if str(lot).strip())
     if record.get("relevantni") is False:
         return None if isinstance(record.get("id"), str) else "chybí id"
     try:

@@ -9,7 +9,7 @@ Pravidla:
 4. `typ`: `vitez_testu`, `pozitivni_hodnoceni` (dobré hodnocení), nebo `vada` (propadl v testu).
 5. `titulek` a `kratke_shrnuti` ve všech jazycích {languages} (titulek ≤ 100 znaků, shrnutí ≤ 250 znaků, tvrdý limit), věcně: který výrobek, v jakém testu, s jakým výsledkem.
 6. `nazev`, `znacka`, `model` v původním znění. `zeme_zdroje` = země organizace, `jazyk_zdroje` = jazyk stránky, `datum` = datum zveřejnění (RRRR-MM-DD).
-7. `relevantni` = true, `stazeni_z_trhu` = false, `vazne_riziko` = false, `sarze` = "", `kategorie` z {categories} nebo "".
+7. `relevantni` = true, `stazeni_z_trhu` = false, `vazne_riziko` = false, `sarze` = "", `kategorie` z {categories} nebo "", `jistota` = číslo 0–1 (jak jistě stránka výsledek uvádí).
 8. Max {max_results} záznamů. Když nic nového nenajdeš, vrať prázdný seznam.
 
 Odpověz POUZE jedním objektem JSON bez dalšího textu: {{"polozky": [ ... ]}}, každý záznam s `id` ve tvaru "web-1", "web-2", …
