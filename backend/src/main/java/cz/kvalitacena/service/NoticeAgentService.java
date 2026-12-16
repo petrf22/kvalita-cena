@@ -412,7 +412,7 @@ public class NoticeAgentService {
     // o něco dřív než včera by jinak narazil na včerejší návrhy. Zámek do konce transakce řadí
     // souběžné běhy za sebe, ať kontrolu a zápis nepředběhne jiný request.
     noticeRepository.lockAgentDrafts();
-    long today = noticeRepository.countByOriginAndCreatedAtAfter(NoticeOrigin.AGENT,
+    long today = noticeRepository.countByOriginAndAutoPublishedFalseAndCreatedAtAfter(NoticeOrigin.AGENT,
         ProductNoticeService.today().atStartOfDay(ProductNoticeService.ZONE).toOffsetDateTime());
     if (today >= properties.getMaxAgentDraftsPerDay()) {
       throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,

@@ -96,7 +96,11 @@ public interface ProductNoticeRepository extends JpaRepository<ProductNotice, Lo
 
   long countByOriginAndCreatedAtAfter(NoticeOrigin origin, OffsetDateTime since);
 
-  long countByOriginAndStatusAndCreatedAtAfter(NoticeOrigin origin, NoticeStatus status, OffsetDateTime since);
+  /**
+   * Denní strop návrhů do fronty moderátora — automaticky zveřejněné úřední nálezy se
+   * nepočítají (jejich objem určují úřady, ne chyba v agentovi; ty brzdí strop zboží a běhu).
+   */
+  long countByOriginAndAutoPublishedFalseAndCreatedAtAfter(NoticeOrigin origin, OffsetDateTime since);
 
   /** Idempotence nálezu — jedna položka zdroje = jeden nález. */
   Optional<ProductNotice> findBySourceAndSourceKey(String source, String sourceKey);
