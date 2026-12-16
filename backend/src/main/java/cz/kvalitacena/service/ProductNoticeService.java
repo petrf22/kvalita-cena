@@ -604,7 +604,10 @@ public class ProductNoticeService {
     String requested = productNameResolver.requestLanguage();
     return notices.stream().map(n -> {
       List<ProductNoticeTranslation> own = translations.getOrDefault(n.getId(), List.of());
-      TranslationView text = resolveText(n, own, requested);
+      // Moderátor edituje primární text — překlad podle jazyka jeho appky by se uložením
+      // zapsal jako primární (překlady má zvlášť v `translations`).
+      TranslationView text = publicOnly ? resolveText(n, own, requested)
+          : new TranslationView(n.getLang(), n.getTitle(), n.getBody(), false);
       List<TranslationView> all = publicOnly ? List.of() : own.stream()
           .sorted(Comparator.comparing(ProductNoticeTranslation::getLang))
           .map(t -> new TranslationView(t.getLang(), t.getTitle(), t.getBody(), t.isMachineTranslated())).toList();
@@ -619,9 +622,8 @@ public class ProductNoticeService {
 
   /**
    * Text v jazyce requestu (docs/lokalizace.md, stejný princip jako název zboží): překlad
-   * v jazyce requestu → primární text → výchozí jazyk appky → cokoli. Moderátorský pohled
-   * dostane stejný výběr, editor primárního textu ale pracuje s primárním jazykem
-   * ({@code NoticeView.translations} nese všechny).
+   * v jazyce requestu → primární text → výchozí jazyk appky → cokoli. Jen pro veřejný pohled;
+   * moderátorský dostane vždy primární text a překlady zvlášť ({@code NoticeView.translations}).
    */
   TranslationView resolveText(ProductNotice n, List<ProductNoticeTranslation> translations, String requested) {
     TranslationView primary = new TranslationView(n.getLang(), n.getTitle(), n.getBody(), false);

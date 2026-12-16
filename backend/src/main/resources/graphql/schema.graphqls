@@ -555,7 +555,8 @@ type Mutation {
 
   """
   Založí (bez id) nebo upraví upozornění ke zboží. Vazby se nahradí celé — vazba s confirmed
-  false zůstane jen návrhem a při zveřejnění se zahodí (docs/upozorneni.md, „Zásady“).
+  false zůstane návrhem i po zveřejnění, veřejně se čtou jen potvrzené (docs/upozorneni.md,
+  „Moderace“). Titulek a text jsou primární, překlady jdou v `translations`.
   Zveřejněné jde upravit bez stažení (oprava textu), zamítnuté a stažené ne. Jen moderátor.
   """
   saveNotice(input: NoticeInput!): ModerationNotice!
