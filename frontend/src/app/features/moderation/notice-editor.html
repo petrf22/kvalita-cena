@@ -17,6 +17,11 @@
           }}</nz-tag>
         }
         @if (current(); as notice) {
+          @if (notice.autoPublished) {
+            <nz-tag nzColor="blue">{{ t('moderation.notices.autoPublished') }}</nz-tag>
+          } @else if (notice.official) {
+            <nz-tag>{{ t('moderation.notices.official') }}</nz-tag>
+          }
           <span class="editor-meta">
             {{ t('moderation.notices.editor.originLabel') }}
             {{ originKeys[notice.origin] | transloco }} ·
@@ -30,6 +35,30 @@
           </span>
         }
       </div>
+
+      <!-- Odkud nález je — země, jazyk zdroje, kategorie a jazyk textu níž. -->
+      @if (current(); as notice) {
+        <p class="editor-origin">
+          <span>{{
+            t('moderation.notices.editor.countryLabel', { country: countryName(notice.country) })
+          }}</span>
+          @if (notice.sourceLang) {
+            <span>{{
+              t('moderation.notices.editor.sourceLangLabel', {
+                language: langName(notice.sourceLang),
+              })
+            }}</span>
+          }
+          <span>{{
+            t('moderation.notices.editor.categoryLabel', {
+              category: notice.category?.name ?? t('moderation.notices.editor.categoryNone'),
+            })
+          }}</span>
+          <span>{{
+            t('moderation.notices.editor.textLangLabel', { language: langName(notice.lang) })
+          }}</span>
+        </p>
+      }
 
       @if (current(); as notice) {
         @if (notice.status === 'WITHDRAWN') {
@@ -57,6 +86,9 @@
             nzType="info"
             nzShowIcon
             [nzMessage]="t('moderation.notices.editor.publishedEditHint')"
+            [nzDescription]="
+              notice.autoPublished ? t('moderation.notices.editor.autoPublishedHint') : ''
+            "
             class="editor-block"
           />
         }
@@ -180,6 +212,113 @@
           </nz-form-item>
         </section>
 
+        <section class="editor-section" aria-labelledby="notice-editor-translations">
+          <h3 id="notice-editor-translations" class="editor-section-title">
+            {{ t('moderation.notices.editor.translationsSection') }}
+          </h3>
+          <p class="field-hint">{{ t('moderation.notices.editor.translationsHint') }}</p>
+          @if (form().translations.length === 0) {
+            <p class="translations-empty">
+              {{ t('moderation.notices.editor.translationsEmpty') }}
+            </p>
+          } @else {
+            <ul class="translation-list">
+              @for (translation of form().translations; track translation.lang) {
+                <li
+                  class="translation"
+                  [class.translation-problem]="incompleteLangs().includes(translation.lang)"
+                >
+                  <div class="translation-head">
+                    <span class="translation-lang">{{ langName(translation.lang) }}</span>
+                    @if (translation.machineTranslated) {
+                      <nz-tag nzColor="gold">{{
+                        t('moderation.notices.editor.machineTranslated')
+                      }}</nz-tag>
+                    }
+                    @if (!readOnly()) {
+                      <button
+                        nz-button
+                        nzType="text"
+                        nzDanger
+                        type="button"
+                        class="translation-remove"
+                        [disabled]="busy() !== null"
+                        (click)="removeTranslation(translation.lang)"
+                      >
+                        <span nz-icon nzType="delete"></span>
+                        {{ t('moderation.notices.editor.removeTranslation') }}
+                      </button>
+                    }
+                  </div>
+                  <label class="translation-label" [for]="'notice-tr-title-' + translation.lang">{{
+                    t('moderation.notices.editor.titleLabel')
+                  }}</label>
+                  <input
+                    nz-input
+                    [id]="'notice-tr-title-' + translation.lang"
+                    [attr.lang]="translation.lang"
+                    [nzStatus]="translationLength(translation.title) > titleMax ? 'error' : ''"
+                    [disabled]="locked()"
+                    [ngModel]="translation.title"
+                    (ngModelChange)="updateTranslation(translation.lang, { title: $event })"
+                  />
+                  <p
+                    class="field-count"
+                    [class.field-count-over]="translationLength(translation.title) > titleMax"
+                  >
+                    {{ format.number(translationLength(translation.title), 0) }} /
+                    {{ format.number(titleMax, 0) }}
+                  </p>
+                  <label class="translation-label" [for]="'notice-tr-body-' + translation.lang">{{
+                    t('moderation.notices.editor.bodyLabel')
+                  }}</label>
+                  <textarea
+                    nz-input
+                    rows="3"
+                    [id]="'notice-tr-body-' + translation.lang"
+                    [attr.lang]="translation.lang"
+                    [nzStatus]="translationLength(translation.body) > bodyMax ? 'error' : ''"
+                    [disabled]="locked()"
+                    [ngModel]="translation.body"
+                    (ngModelChange)="updateTranslation(translation.lang, { body: $event })"
+                  ></textarea>
+                  <p
+                    class="field-count"
+                    [class.field-count-over]="translationLength(translation.body) > bodyMax"
+                  >
+                    {{ format.number(translationLength(translation.body), 0) }} /
+                    {{ format.number(bodyMax, 0) }}
+                  </p>
+                  @if (incompleteLangs().includes(translation.lang)) {
+                    <p class="field-error">
+                      {{ t('moderation.notices.editor.translationIncomplete') }}
+                    </p>
+                  }
+                </li>
+              }
+            </ul>
+          }
+          @if (!readOnly() && translationLangs().length > 0) {
+            <div class="translation-add">
+              <span class="translation-add-label">{{
+                t('moderation.notices.editor.addTranslation')
+              }}</span>
+              @for (lang of translationLangs(); track lang) {
+                <button
+                  nz-button
+                  nzSize="small"
+                  type="button"
+                  [disabled]="busy() !== null"
+                  (click)="addTranslation(lang)"
+                >
+                  <span nz-icon nzType="plus"></span>
+                  {{ langName(lang) }}
+                </button>
+              }
+            </div>
+          }
+        </section>
+
         <section class="editor-section" aria-labelledby="notice-editor-source">
           <h3 id="notice-editor-source" class="editor-section-title">
             {{ t('moderation.notices.editor.sourceSection') }}
@@ -286,6 +425,9 @@
             {{ t('moderation.notices.editor.linksSection') }}
           </h3>
           <p class="field-hint">{{ t('moderation.notices.editor.linksHint') }}</p>
+          @if (form().official) {
+            <p class="field-hint">{{ t('moderation.notices.editor.linksHintOfficial') }}</p>
+          }
 
           <app-notice-links
             [links]="form().links"
@@ -347,11 +489,18 @@
         }
 
         @if (!readOnly()) {
-          @if (!form().kind || saveIssues().length > 0 || hasDuplicateLinks()) {
+          @if (
+            !form().kind ||
+            saveIssues().length > 0 ||
+            hasDuplicateLinks() ||
+            incompleteLangs().length > 0
+          ) {
             <!-- Červeně jen skutečná chyba ve vyplněném; nevybraný druh nového upozornění je jen pokyn. -->
             <div
               class="footer-issues"
-              [class.footer-issues-blocking]="saveIssues().length > 0 || hasDuplicateLinks()"
+              [class.footer-issues-blocking]="
+                saveIssues().length > 0 || hasDuplicateLinks() || incompleteLangs().length > 0
+              "
             >
               <p class="footer-issues-title">{{ t('moderation.notices.actions.saveBlocked') }}</p>
               <ul>
@@ -363,6 +512,9 @@
                 }
                 @if (hasDuplicateLinks()) {
                   <li>{{ t('moderation.notices.link.duplicate') }}</li>
+                }
+                @if (incompleteLangs().length > 0) {
+                  <li>{{ t('moderation.notices.editor.translationIncomplete') }}</li>
                 }
               </ul>
             </div>
@@ -473,11 +625,13 @@
                 type="button"
                 nz-popconfirm
                 [nzPopconfirmTitle]="
-                  unconfirmed() > 0
-                    ? t('moderation.notices.actions.publishConfirmUnconfirmed', {
-                        count: unconfirmed(),
-                      })
-                    : t('moderation.notices.actions.publishConfirm')
+                  unlinkedOfficial()
+                    ? t('moderation.notices.actions.publishConfirmUnlinked')
+                    : unconfirmed() > 0
+                      ? t('moderation.notices.actions.publishConfirmUnconfirmed', {
+                          count: unconfirmed(),
+                        })
+                      : t('moderation.notices.actions.publishConfirm')
                 "
                 [nzOkText]="t('moderation.notices.actions.publish')"
                 [nzCancelText]="'common.cancel' | transloco"

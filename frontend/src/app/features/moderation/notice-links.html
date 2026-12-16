@@ -40,6 +40,13 @@
                 <span class="link-name">{{ t('moderation.notices.link.chainOnly') }}</span>
               </div>
             }
+            @if (link.matchMethod; as method) {
+              <nz-tag
+                class="link-tag"
+                [attr.title]="t('moderation.notices.link.matchMethodLabel')"
+                >{{ matchMethodKeys[method] | transloco }}</nz-tag
+              >
+            }
             @if (!link.confirmed) {
               <nz-tag nzColor="gold" class="link-tag">
                 {{ t('moderation.notices.link.suggested') }}

@@ -1,6 +1,6 @@
 {
   "title": "Ostrzeżenia dotyczące produktów",
-  "intro": "Wycofania ze sprzedaży, ustalenia urzędów, wyniki testów porównawczych i wyróżnienia jakości. Każde ostrzeżenie opublikował moderator na podstawie podanego źródła i obowiązuje ono tylko przez określony czas.",
+  "intro": "Wycofania ze sprzedaży, ustalenia urzędów, wyniki testów porównawczych i wyróżnienia jakości. Ostrzeżenia z urzędowych źródeł publikują się same, pozostałe publikuje moderator — zawsze z linkiem do źródła i tylko na określony czas.",
   "loading": "Wczytuję ostrzeżenia…",
   "filter": {
     "sentimentLabel": "Rodzaj ostrzeżenia według wydźwięku",
@@ -15,7 +15,7 @@
   "chains": "Dotyczy sklepów {{chains}}",
   "showMore": "Pokaż całość",
   "showLess": "Zwiń",
-  "footnote": "Tekst ostrzeżenia to własne streszczenie moderatora — rozstrzygające jest zawsze podane źródło. Ostrzeżenie dotyczy produktów lub sklepów, nigdy ludzi.",
+  "footnote": "Tekst ostrzeżenia to krótkie streszczenie — rozstrzygające jest zawsze podane źródło. Ostrzeżenie dotyczy produktów lub sklepów, nigdy ludzi.",
   "offlineTitle": "Jesteś offline",
   "offlineText": "Ostrzeżenia wczytają się, gdy tylko połączenie wróci.",
   "offlineStale": "Jesteś offline — lista może nie odpowiadać aktualnemu stanowi.",
@@ -23,12 +23,50 @@
   "retry": "Spróbuj ponownie",
   "empty": {
     "title": "Brak aktywnych ostrzeżeń",
-    "text": "Żaden produkt nie ma teraz opublikowanego ostrzeżenia. Gdy moderator opublikuje wycofanie ze sprzedaży lub wyróżnienie, zobaczysz je tutaj oraz przy produkcie w wyszukiwaniu i na paragonie.",
+    "text": "Żaden produkt nie ma teraz opublikowanego ostrzeżenia. Gdy pojawi się wycofanie ze sprzedaży lub wyróżnienie, zobaczysz je tutaj oraz przy produkcie w wyszukiwaniu i na paragonie.",
     "search": "Szukaj produktów"
   },
   "emptyFiltered": {
     "title": "Dla tego filtra nic nie ma",
     "text": "Dla wybranego rodzaju nie ma teraz aktywnego ostrzeżenia. Wybierz inny rodzaj albo pokaż wszystkie.",
     "reset": "Pokaż wszystkie ostrzeżenia"
+  },
+  "allTitle": "Wszystkie ostrzeżenia",
+  "unlinked": "Tego produktu nie mamy jeszcze w katalogu — sprawdź go w źródle.",
+  "prefs": {
+    "label": "Ustawienia przeglądu",
+    "countriesSummary": "Kraje źródła: {{countries}}",
+    "categoriesSummary": "Kategorie: {{categories}}",
+    "allCountries": "wszystkie",
+    "allCategories": "wszystkie",
+    "allCountriesPlaceholder": "Wszystkie kraje",
+    "allCategoriesPlaceholder": "Wszystkie kategorie",
+    "open": "Zmień",
+    "close": "Gotowe",
+    "countriesLabel": "Kraje źródła",
+    "categoriesLabel": "Kategorie",
+    "other": "Inne",
+    "hint": "Wybór obowiązuje tylko w tej przeglądarce. Domyślnie jest to kraj z ustawień aplikacji i źródła ogólnoeuropejskie; pusty wybór oznacza wszystkie.",
+    "reset": "Przywróć domyślne"
+  },
+  "own": {
+    "title": "Dotyczy twoich produktów",
+    "hint": "Ostrzeżenia dla produktów z twoich wpisanych cen i potwierdzonych paragonów — ze źródeł ze wszystkich krajów, kategorie według ustawień powyżej.",
+    "loading": "Szukam ostrzeżeń dla twoich produktów…",
+    "empty": "Żadne aktywne ostrzeżenie nie dotyczy teraz produktów z twoich cen ani paragonów. Gdy jakieś się pojawi, zobaczysz je tutaj i w menu przy pozycji Ostrzeżenia.",
+    "emptyFiltered": "W wybranych kategoriach żadne aktywne ostrzeżenie nie dotyczy twoich produktów. Kolejne kategorie dodasz w ustawieniach powyżej.",
+    "new": "Nowe",
+    "productsLabel": "Twoje produkty, których dotyczy ostrzeżenie",
+    "productLink": "Całe ostrzeżenie przy produkcie",
+    "showAll": "Pokaż wszystkie ({{count}})",
+    "offline": "Jesteś offline — ostrzeżenia dla twoich produktów wczytają się po połączeniu.",
+    "loadFailed": "Nie udało się wczytać ostrzeżeń dla twoich produktów",
+    "loginHint": "Po zalogowaniu zobaczysz tu ostrzeżenia dla produktów z twoich wpisanych cen i paragonów.",
+    "login": "Zaloguj się"
+  },
+  "emptyPrefs": {
+    "title": "Nic z wybranych krajów i kategorii",
+    "text": "Przegląd pokazuje tylko ostrzeżenia ze źródeł z wybranych krajów i kategorii, a teraz nie ma w nich nic aktywnego. Dodaj w ustawieniach kolejne kraje albo pokaż ostrzeżenia ze wszystkich.",
+    "showAll": "Pokaż ze wszystkich krajów i kategorii"
   }
 }

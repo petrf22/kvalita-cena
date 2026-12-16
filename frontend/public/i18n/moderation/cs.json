@@ -39,10 +39,11 @@
     "renameSuccess": "Zboží bylo přejmenováno na „{{name}}“, původní název zůstal jako alias."
   },
   "notices": {
-    "hint": "Upozornění ke zboží — stažení z prodeje, nálezy úřadů, výsledky testů a ocenění kvality. Agent jen navrhuje; zveřejňuje a se zbožím propojuje vždy moderátor. Text piš vlastními slovy a vždy s odkazem na zdroj.",
+    "hint": "Upozornění ke zboží — stažení z prodeje, nálezy úřadů, výsledky testů a ocenění kvality. Nálezy z úředních zdrojů zveřejňuje agent sám a se zbožím je propojí jen při přesné shodě EAN; ostatní jen navrhuje a zveřejňuje moderátor. Text piš vlastními slovy a vždy s odkazem na zdroj.",
     "statusLabel": "Stav upozornění",
     "filter": {
       "DRAFT": "Návrhy",
+      "SUGGESTED_LINKS": "Navržené vazby",
       "PUBLISHED": "Zveřejněné",
       "REJECTED": "Zamítnuté",
       "WITHDRAWN": "Stažené"
@@ -59,9 +60,13 @@
         "title": "Ve frontě nejsou žádné návrhy",
         "text": "Agent zatím nic nového nenavrhl a rozpracované upozornění tu nemáš. Upozornění ze zdroje (stažení, nález úřadu, test) můžeš založit i ručně."
       },
+      "SUGGESTED_LINKS": {
+        "title": "Žádné navržené vazby",
+        "text": "Sem patří vazby, které agent sám potvrdit nesmí — podle značky a modelu nebo podobného názvu, i u už zveřejněných nálezů. Teď žádná nečeká na potvrzení."
+      },
       "PUBLISHED": {
         "title": "Žádné zveřejněné upozornění",
-        "text": "Upozornění se zveřejňuje z fronty návrhů — teprve pak ho uživatelé uvidí u zboží."
+        "text": "Upozornění se zveřejňuje z fronty návrhů a nález z úředního zdroje zveřejní agent sám — teprve pak ho uživatelé uvidí."
       },
       "REJECTED": {
         "title": "Žádné zamítnuté návrhy",
@@ -82,7 +87,7 @@
     "linksSuggested": "{count, plural, one {# navržená} few {# navržené} other {# navržených}}",
     "updated": "upraveno {{date}}",
     "open": "Otevřít",
-    "donePublished": "Upozornění je zveřejněné — uživatelé ho teď uvidí u navázaného zboží.",
+    "donePublished": "Upozornění je zveřejněné — uživatelé ho teď uvidí v přehledu upozornění a u navázaného zboží.",
     "doneRejected": "Návrh je zamítnutý a zmizel z fronty.",
     "doneWithdrawn": "Upozornění je stažené a uživatelům zmizelo.",
     "editor": {
@@ -93,7 +98,7 @@
       "updatedAt": "upraveno {{date}}",
       "withdrawnAt": "Staženo {{date}}",
       "readOnly": "Zamítnuté a stažené upozornění už nejde upravit.",
-      "publishedEditHint": "Upozornění je zveřejněné — uložená oprava se uživatelům ukáže hned. Nepotvrzené vazby se při uložení zahodí.",
+      "publishedEditHint": "Upozornění je zveřejněné — uložená oprava se uživatelům ukáže hned. Nepotvrzené vazby zůstanou jen návrhem a uživatelé je neuvidí.",
       "noteTitle": "Co ověřit před zveřejněním",
       "contentSection": "Upozornění",
       "kindLabel": "Druh",
@@ -120,11 +125,25 @@
       "validUntilEmpty": "Bez konce",
       "validityHint": "Konec platnosti se předvyplní podle druhu upozornění, dokud ho nezměníš ručně. Prázdné pole znamená bez konce.",
       "linksSection": "Zboží a řetězce",
-      "linksHint": "Raději žádná vazba než špatná. Uživatelé uvidí jen potvrzené vazby — navržené se při zveřejnění zahodí. Šarži nebo datum minimální trvanlivosti opiš přesně podle zdroje, upozornění se pak týká jen jich.",
+      "linksHint": "Raději žádná vazba než špatná. Uživatelé uvidí jen potvrzené vazby — navržené zůstanou ve frontě navržených vazeb. Šarži nebo datum minimální trvanlivosti opiš přesně podle zdroje, upozornění se pak týká jen jich.",
       "linksEmpty": "Zatím žádná vazba. Přidej zboží přes hledání níž, nebo vazbu jen na řetězec.",
       "noteLabel": "Poznámka k ověření",
       "notePlaceholder": "Co je nejisté a co ověřit",
-      "noteHint": "Neveřejná pomůcka moderátora — agent sem píše, čím si nebyl jistý."
+      "noteHint": "Neveřejná pomůcka moderátora — agent sem píše, čím si nebyl jistý.",
+      "autoPublishedHint": "Zveřejnil ho agent sám, protože jde o úřední zdroj. Zkontroluj text, překlady a navržené vazby — když něco nesedí, oprav ho nebo stáhni.",
+      "countryLabel": "Země zdroje: {{country}}",
+      "sourceLangLabel": "Jazyk zdroje: {{language}}",
+      "categoryLabel": "Kategorie: {{category}}",
+      "categoryNone": "bez kategorie",
+      "textLangLabel": "Jazyk textu: {{language}}",
+      "linksHintOfficial": "Úřední nález jde zveřejnit i bez vazby — ukáže se v přehledu upozornění a ke zboží se připojí, až vznikne zboží se stejným EAN.",
+      "translationsSection": "Překlady shrnutí",
+      "translationsHint": "Shrnutí v ostatních jazycích appky. Strojový překlad od agenta zkontroluj — po úpravě se přestane značit jako strojový. Když změníš text výš, uprav i překlady, samy se znovu nepřeloží.",
+      "translationsEmpty": "Zatím žádný překlad — uživatelé v jiném jazyce uvidí text výš s poznámkou, v jakém je jazyce.",
+      "machineTranslated": "Strojový překlad",
+      "removeTranslation": "Odebrat překlad",
+      "addTranslation": "Přidat překlad:",
+      "translationIncomplete": "Překlad musí mít titulek i text — jinak se neuloží. Nepotřebný překlad odeber."
     },
     "link": {
       "openProduct": "Otevřít detail zboží v nové záložce",
@@ -142,7 +161,8 @@
       "duplicate": "Stejné zboží se stejným řetězcem je ve vazbách dvakrát.",
       "confirmed": "Potvrzeno",
       "remove": "Odebrat",
-      "ean": "EAN {{code}}"
+      "ean": "EAN {{code}}",
+      "matchMethodLabel": "Jak vazba vznikla"
     },
     "search": {
       "placeholder": "Přidat zboží — název nebo EAN",
@@ -162,7 +182,7 @@
       "saved": "Uloženo",
       "publish": "Zveřejnit",
       "publishConfirm": "Zveřejnit upozornění? Uživatelé ho hned uvidí u navázaného zboží.",
-      "publishConfirmUnconfirmed": "{count, plural, one {# navržená vazba není potvrzená} few {# navržené vazby nejsou potvrzené} other {# navržených vazeb není potvrzených}} a při zveřejnění se zahodí. Zveřejnit i tak?",
+      "publishConfirmUnconfirmed": "{count, plural, one {# navržená vazba není potvrzená} few {# navržené vazby nejsou potvrzené} other {# navržených vazeb není potvrzených}} — zůstanou jen návrhem a uživatelé je neuvidí. Zveřejnit i tak?",
       "saveBlocked": "Uložit zatím nejde:",
       "publishBlocked": "Ke zveřejnění ještě chybí:",
       "reject": "Zamítnout",
@@ -175,8 +195,11 @@
       "offline": "Bez připojení se nic neuložilo. Změny zůstávají v editoru — zkus to znovu po připojení.",
       "unsavedTitle": "Máš neuložené změny.",
       "discard": "Zahodit změny",
-      "keepEditing": "Pokračovat v úpravách"
-    }
+      "keepEditing": "Pokračovat v úpravách",
+      "publishConfirmUnlinked": "Upozornění nemá žádnou potvrzenou vazbu — ukáže se jen v přehledu upozornění, ne u zboží. Zveřejnit i tak?"
+    },
+    "official": "Úřední zdroj",
+    "autoPublished": "Zveřejnil agent"
   },
   "authorLabel": "Autor:",
   "authorUnknown": "neznámý (anonym nebo po pseudonymizaci)",

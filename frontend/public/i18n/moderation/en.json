@@ -39,10 +39,11 @@
     "renameSuccess": "The item was renamed to “{{name}}”; the old name stays as an alias."
   },
   "notices": {
-    "hint": "Product notices — recalls, authority findings, test results and quality awards. The agent only proposes; publishing and linking to products is always done by a moderator. Write the text in your own words and always link the source.",
+    "hint": "Product notices — recalls, authority findings, test results and quality awards. The agent publishes findings from official sources on its own and links them to products only on an exact EAN match; everything else it only proposes, and a moderator publishes. Write the text in your own words and always link the source.",
     "statusLabel": "Notice status",
     "filter": {
       "DRAFT": "Drafts",
+      "SUGGESTED_LINKS": "Suggested links",
       "PUBLISHED": "Published",
       "REJECTED": "Rejected",
       "WITHDRAWN": "Withdrawn"
@@ -59,9 +60,13 @@
         "title": "No drafts in the queue",
         "text": "The agent has not proposed anything new and you have no notice in progress. You can also create a notice from a source (recall, authority finding, test) manually."
       },
+      "SUGGESTED_LINKS": {
+        "title": "No suggested links",
+        "text": "This is where links go that the agent may not confirm itself — by brand and model or a similar name, including on findings already published. Nothing is waiting for confirmation right now."
+      },
       "PUBLISHED": {
         "title": "No published notices",
-        "text": "Notices are published from the draft queue — only then do users see them on the product."
+        "text": "Notices are published from the draft queue, and the agent publishes findings from official sources itself — only then do users see them."
       },
       "REJECTED": {
         "title": "No rejected drafts",
@@ -82,7 +87,7 @@
     "linksSuggested": "{count, plural, one {# suggested} other {# suggested}}",
     "updated": "updated {{date}}",
     "open": "Open",
-    "donePublished": "The notice is published — users now see it on the linked products.",
+    "donePublished": "The notice is published — users now see it in the notice overview and on the linked products.",
     "doneRejected": "The draft was rejected and left the queue.",
     "doneWithdrawn": "The notice was withdrawn and is no longer shown to users.",
     "editor": {
@@ -93,7 +98,7 @@
       "updatedAt": "updated {{date}}",
       "withdrawnAt": "Withdrawn {{date}}",
       "readOnly": "Rejected and withdrawn notices can no longer be edited.",
-      "publishedEditHint": "This notice is published — a saved correction is shown to users immediately. Unconfirmed links are discarded on save.",
+      "publishedEditHint": "This notice is published — a saved correction is shown to users immediately. Unconfirmed links stay as suggestions and users do not see them.",
       "noteTitle": "What to verify before publishing",
       "contentSection": "Notice",
       "kindLabel": "Type",
@@ -120,11 +125,25 @@
       "validUntilEmpty": "No end",
       "validityHint": "The end of validity is prefilled by notice type until you change it yourself. An empty field means no end.",
       "linksSection": "Products and chains",
-      "linksHint": "Better no link than a wrong one. Users only see confirmed links — suggested ones are discarded on publishing. Copy the batch or best-before date exactly from the source; the notice then applies only to it.",
+      "linksHint": "Better no link than a wrong one. Users only see confirmed links — suggested ones stay in the suggested links queue. Copy the batch or best-before date exactly from the source; the notice then applies only to it.",
       "linksEmpty": "No links yet. Add a product using the search below, or a link to a chain only.",
       "noteLabel": "Verification note",
       "notePlaceholder": "What is uncertain and what to check",
-      "noteHint": "Not public — a moderator aid. The agent writes here what it was unsure about."
+      "noteHint": "Not public — a moderator aid. The agent writes here what it was unsure about.",
+      "autoPublishedHint": "The agent published it on its own because it comes from an official source. Check the text, translations and suggested links — if something is off, correct it or withdraw it.",
+      "countryLabel": "Source country: {{country}}",
+      "sourceLangLabel": "Source language: {{language}}",
+      "categoryLabel": "Category: {{category}}",
+      "categoryNone": "no category",
+      "textLangLabel": "Text language: {{language}}",
+      "linksHintOfficial": "An official finding can be published without a link — it shows up in the notice overview and is attached to a product once a product with the same EAN exists.",
+      "translationsSection": "Summary translations",
+      "translationsHint": "The summary in the other app languages. Check machine translations from the agent — once edited, they are no longer marked as machine translated. If you change the text above, update the translations too; they are not translated again automatically.",
+      "translationsEmpty": "No translation yet — users in another language see the text above with a note saying which language it is in.",
+      "machineTranslated": "Machine translation",
+      "removeTranslation": "Remove translation",
+      "addTranslation": "Add translation:",
+      "translationIncomplete": "A translation needs both a title and a text, otherwise it is not saved. Remove translations you do not need."
     },
     "link": {
       "openProduct": "Open the product detail in a new tab",
@@ -142,7 +161,8 @@
       "duplicate": "The same product with the same chain is linked twice.",
       "confirmed": "Confirmed",
       "remove": "Remove",
-      "ean": "EAN {{code}}"
+      "ean": "EAN {{code}}",
+      "matchMethodLabel": "How the link was created"
     },
     "search": {
       "placeholder": "Add a product — name or EAN",
@@ -162,7 +182,7 @@
       "saved": "Saved",
       "publish": "Publish",
       "publishConfirm": "Publish the notice? Users will see it on the linked products right away.",
-      "publishConfirmUnconfirmed": "{count, plural, one {# suggested link is not confirmed and will be} other {# suggested links are not confirmed and will be}} discarded on publishing. Publish anyway?",
+      "publishConfirmUnconfirmed": "{count, plural, one {# suggested link is not confirmed} other {# suggested links are not confirmed}} — they stay as suggestions and users do not see them. Publish anyway?",
       "saveBlocked": "Cannot save yet:",
       "publishBlocked": "Still missing for publishing:",
       "reject": "Reject",
@@ -175,8 +195,11 @@
       "offline": "Nothing was saved without a connection. Your changes stay in the editor — try again once you are online.",
       "unsavedTitle": "You have unsaved changes.",
       "discard": "Discard changes",
-      "keepEditing": "Keep editing"
-    }
+      "keepEditing": "Keep editing",
+      "publishConfirmUnlinked": "This notice has no confirmed link — it only shows up in the notice overview, not on any product. Publish anyway?"
+    },
+    "official": "Official source",
+    "autoPublished": "Published by the agent"
   },
   "authorLabel": "Author:",
   "authorUnknown": "unknown (anonymous or pseudonymized)",

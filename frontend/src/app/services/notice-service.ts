@@ -10,28 +10,43 @@ import { GraphQlService } from './graphql-service';
  * s jejich vlastními dotazy (`ProductDetailFields.notices`, `ReceiptLineFields.notices`).
  * Moderátorský pohled (všechny stavy, nepotvrzené vazby) je v `ModerationService`.
  *
- * Nic tu nemá anonymní variantu: upozornění jsou veřejná, prošlý token (CLAUDE.md, „Pasti")
- * odpověď nezmění.
+ * Veřejné dotazy nemají anonymní variantu: upozornění jsou veřejná, prošlý token (CLAUDE.md,
+ * „Pasti") odpověď nezmění. Výjimkou je `myNoticeMatches` — anonymovi vrací prázdný seznam.
  */
 @Injectable({ providedIn: 'root' })
 export class NoticeService {
   private readonly graphQl = inject(GraphQlService);
 
-  /** Aktivní upozornění, nejnovější první. Filtr druhu i sentimentu je volitelný. */
+  /**
+   * Aktivní upozornění, nejnovější první. Filtr druhu i sentimentu je volitelný; `countries`
+   * (země zdroje) a `categories` (slugy kořenových kategorií, `OTHER`) jsou nastavení
+   * uživatele z `NoticeFeedService` — `null` = bez filtru.
+   */
   productNotices(
     kind: NoticeKind | null,
     sentiment: NoticeSentiment | null,
     first = 20,
     offset = 0,
+    countries: readonly string[] | null = null,
+    categories: readonly string[] | null = null,
   ) {
     const document = graphql(`
       query ProductNotices(
         $kind: NoticeKind
         $sentiment: NoticeSentiment
+        $countries: [String!]
+        $categories: [String!]
         $first: Int
         $offset: Int
       ) {
-        productNotices(kind: $kind, sentiment: $sentiment, first: $first, offset: $offset) {
+        productNotices(
+          kind: $kind
+          sentiment: $sentiment
+          countries: $countries
+          categories: $categories
+          first: $first
+          offset: $offset
+        ) {
           totalCount
           hasMore
           items {
@@ -41,8 +56,68 @@ export class NoticeService {
       }
     `);
     return this.graphQl
-      .execute(document, { kind, sentiment, first, offset })
+      .execute(document, {
+        kind,
+        sentiment,
+        countries: countries ? [...countries] : null,
+        categories: categories ? [...categories] : null,
+        first,
+        offset,
+      })
       .pipe(map((data) => data.productNotices));
+  }
+
+  /**
+   * Upozornění ke zboží přihlášeného uživatele (z jeho cen a potvrzených řádků účtenek) —
+   * server je počítá na vyžádání a nikam neukládá (docs/soukromi.md). Země zdroje se tu
+   * záměrně nefiltruje: nález z jiné země se týká stejného EANu.
+   *
+   * Anonym dostane prázdný seznam. Prošlý access token by request odbavil jako anonymní
+   * (CLAUDE.md, „Pasti"), proto token vždy obnoví `GraphQlService` přes
+   * `AuthService.validAccessToken` — a volající se ptá jen přihlášeného.
+   */
+  myNoticeMatches(categories: readonly string[] | null) {
+    const document = graphql(`
+      query MyNoticeMatches($categories: [String!]) {
+        myNoticeMatches(categories: $categories) {
+          notice {
+            ...ProductNoticeFields
+          }
+          product {
+            id
+            name
+            photos {
+              id
+              thumbnailUrl
+            }
+            externalImage {
+              thumbnailUrl
+              attribution
+            }
+          }
+        }
+      }
+    `);
+    return this.graphQl
+      .execute(document, { categories: categories ? [...categories] : null })
+      .pipe(map((data) => data.myNoticeMatches));
+  }
+
+  /** Jen id a čas zveřejnění — na odznak s počtem nových upozornění v menu. */
+  newNoticeMatches(since: string | null, categories: readonly string[] | null) {
+    const document = graphql(`
+      query NewNoticeMatches($since: DateTime, $categories: [String!]) {
+        myNoticeMatches(since: $since, categories: $categories) {
+          notice {
+            id
+            publishedAt
+          }
+        }
+      }
+    `);
+    return this.graphQl
+      .execute(document, { since, categories: categories ? [...categories] : null })
+      .pipe(map((data) => data.myNoticeMatches));
   }
 
   /**

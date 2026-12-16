@@ -22,6 +22,7 @@ import type {
   ModerationNoticeFieldsFragment,
   ModerationObservationsQuery,
   MyEditsQuery,
+  MyNoticeMatchesQuery,
   MyObservationsQuery,
   MyProductsQuery,
   MyReceiptsQuery,
@@ -209,6 +210,13 @@ export type ProductNotice = ProductNoticeFieldsFragment;
 export type ProductNoticeLink = ProductNotice['links'][number];
 export type NoticeBadge = NonNullable<ProductSummaryFieldsFragment['noticeBadge']>;
 export type ProductNoticeResult = ProductNoticesQuery['productNotices'];
+
+/**
+ * Upozornění ke zboží přihlášeného uživatele (`myNoticeMatches`) — pár upozornění a zboží
+ * z jeho cen nebo účtenek; `product` je `null`, když zboží mezitím přestalo být vidět.
+ */
+export type OwnNoticeMatch = MyNoticeMatchesQuery['myNoticeMatches'][number];
+export type ModerationNoticeTranslation = ModerationNotice['translations'][number];
 
 /**
  * Účtenky (docs/datovy-model.md, „Účtenky") — soukromé, vidí je jen vlastník. Řádek seznamu

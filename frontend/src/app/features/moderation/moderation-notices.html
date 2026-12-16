@@ -103,7 +103,19 @@
                       severityKeys[row.notice.severity] | transloco
                     }}</nz-tag>
                   }
-                  <span class="notice-origin">{{ originKeys[row.notice.origin] | transloco }}</span>
+                  <!-- Ve frontě navržených vazeb jsou návrhy i zveřejněné nálezy pohromadě. -->
+                  @if (status() === suggestedLinksFilter) {
+                    <nz-tag>{{ statusKeys[row.notice.status] | transloco }}</nz-tag>
+                  }
+                  @if (row.notice.autoPublished) {
+                    <nz-tag nzColor="blue">{{ t('moderation.notices.autoPublished') }}</nz-tag>
+                  } @else if (row.notice.official) {
+                    <nz-tag>{{ t('moderation.notices.official') }}</nz-tag>
+                  }
+                  <span class="notice-origin">
+                    {{ originKeys[row.notice.origin] | transloco }} ·
+                    <abbr [title]="countryTitle(row.country)">{{ row.country }}</abbr>
+                  </span>
                 </div>
                 <button type="button" class="notice-title" (click)="open(row.notice)">
                   @if (row.notice.title) {

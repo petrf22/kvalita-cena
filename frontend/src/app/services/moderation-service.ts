@@ -252,12 +252,28 @@ export class ModerationService {
   /**
    * Upozornění ke zboží podle stavu (docs/upozorneni.md, „Moderace") — DRAFT je fronta návrhů
    * od agenta i rozpracovaných vlastních. Na rozdíl od veřejného `productNotices` vrací
-   * i nepotvrzené vazby a poznámku k ověření.
+   * i nepotvrzené vazby a poznámku k ověření. `withSuggestedLinks` = fronta navržených vazeb
+   * (návrhy i zveřejněné nálezy s nepotvrzenou vazbou) — server pak stav ignoruje.
    */
-  moderationNotices(status: NoticeStatus, first = 20, offset = 0) {
+  moderationNotices(
+    status: NoticeStatus | null,
+    first = 20,
+    offset = 0,
+    withSuggestedLinks = false,
+  ) {
     const document = graphql(`
-      query ModerationNotices($status: NoticeStatus, $first: Int, $offset: Int) {
-        moderationNotices(status: $status, first: $first, offset: $offset) {
+      query ModerationNotices(
+        $status: NoticeStatus
+        $first: Int
+        $offset: Int
+        $withSuggestedLinks: Boolean
+      ) {
+        moderationNotices(
+          status: $status
+          first: $first
+          offset: $offset
+          withSuggestedLinks: $withSuggestedLinks
+        ) {
           totalCount
           items {
             ...ModerationNoticeFields
@@ -266,7 +282,7 @@ export class ModerationService {
       }
     `);
     return this.graphQl
-      .execute(document, { status, first, offset })
+      .execute(document, { status, first, offset, withSuggestedLinks })
       .pipe(map((data) => data.moderationNotices));
   }
 

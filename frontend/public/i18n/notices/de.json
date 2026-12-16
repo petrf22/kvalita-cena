@@ -1,6 +1,6 @@
 {
   "title": "Hinweise zu Produkten",
-  "intro": "Rückrufe, Behördenbefunde, Ergebnisse von Vergleichstests und Qualitätsauszeichnungen. Jeden Hinweis hat ein Moderator anhand der angegebenen Quelle veröffentlicht; er gilt nur für einen festgelegten Zeitraum.",
+  "intro": "Rückrufe, Behördenbefunde, Ergebnisse von Vergleichstests und Qualitätsauszeichnungen. Hinweise aus amtlichen Quellen werden automatisch veröffentlicht, die übrigen von der Moderation — immer mit Link zur Quelle und nur für einen festgelegten Zeitraum.",
   "loading": "Hinweise werden geladen…",
   "filter": {
     "sentimentLabel": "Art des Hinweises nach Tendenz",
@@ -15,7 +15,7 @@
   "chains": "Betrifft Filialen von {{chains}}",
   "showMore": "Alles anzeigen",
   "showLess": "Einklappen",
-  "footnote": "Der Text ist eine eigene Zusammenfassung des Moderators — maßgeblich ist immer die angegebene Quelle. Hinweise betreffen Produkte oder Filialen, nie Personen.",
+  "footnote": "Der Text ist eine kurze Zusammenfassung — maßgeblich ist immer die angegebene Quelle. Hinweise betreffen Produkte oder Filialen, nie Personen.",
   "offlineTitle": "Du bist offline",
   "offlineText": "Die Hinweise werden geladen, sobald die Verbindung wieder da ist.",
   "offlineStale": "Du bist offline — die Liste ist möglicherweise nicht aktuell.",
@@ -23,12 +23,50 @@
   "retry": "Erneut versuchen",
   "empty": {
     "title": "Keine aktiven Hinweise",
-    "text": "Derzeit hat kein Produkt einen veröffentlichten Hinweis. Sobald ein Moderator einen Rückruf oder eine Auszeichnung veröffentlicht, siehst du sie hier und beim Produkt in der Suche und auf Kassenbons.",
+    "text": "Derzeit hat kein Produkt einen veröffentlichten Hinweis. Sobald ein Rückruf oder eine Auszeichnung erscheint, siehst du sie hier und beim Produkt in der Suche und auf Kassenbons.",
     "search": "Produkte suchen"
   },
   "emptyFiltered": {
     "title": "Für diesen Filter gibt es nichts",
     "text": "Zur gewählten Art gibt es gerade keinen aktiven Hinweis. Wähle eine andere Art oder zeige alle an.",
     "reset": "Alle Hinweise anzeigen"
+  },
+  "allTitle": "Alle Hinweise",
+  "unlinked": "Dieses Produkt ist noch nicht in unserem Katalog — prüfe es anhand der Quelle.",
+  "prefs": {
+    "label": "Einstellungen der Übersicht",
+    "countriesSummary": "Länder der Quelle: {{countries}}",
+    "categoriesSummary": "Kategorien: {{categories}}",
+    "allCountries": "alle",
+    "allCategories": "alle",
+    "allCountriesPlaceholder": "Alle Länder",
+    "allCategoriesPlaceholder": "Alle Kategorien",
+    "open": "Ändern",
+    "close": "Fertig",
+    "countriesLabel": "Länder der Quelle",
+    "categoriesLabel": "Kategorien",
+    "other": "Sonstiges",
+    "hint": "Die Auswahl gilt nur in diesem Browser. Standard sind das Land aus den App-Einstellungen und EU-weite Quellen; eine leere Auswahl bedeutet alle.",
+    "reset": "Standard wiederherstellen"
+  },
+  "own": {
+    "title": "Betrifft deine Produkte",
+    "hint": "Hinweise zu Produkten, für die du einen Preis eingetragen hast oder die auf einem bestätigten Kassenbon stehen — aus Quellen aller Länder, Kategorien wie oben eingestellt.",
+    "loading": "Suche Hinweise zu deinen Produkten…",
+    "empty": "Derzeit betrifft kein aktiver Hinweis ein Produkt, das du eingetragen oder auf einem Kassenbon hattest. Sobald einer dazukommt, siehst du ihn hier und im Menü bei Hinweise.",
+    "emptyFiltered": "In den gewählten Kategorien betrifft kein aktiver Hinweis deine Produkte. Weitere Kategorien fügst du oben in den Einstellungen hinzu.",
+    "new": "Neu",
+    "productsLabel": "Deine Produkte, die der Hinweis betrifft",
+    "productLink": "Ganzer Hinweis beim Produkt",
+    "showAll": "Alle anzeigen ({{count}})",
+    "offline": "Du bist offline — Hinweise zu deinen Produkten werden geladen, sobald die Verbindung zurück ist.",
+    "loadFailed": "Hinweise zu deinen Produkten konnten nicht geladen werden",
+    "loginHint": "Nach der Anmeldung siehst du hier Hinweise zu Produkten, für die du einen Preis eingetragen hast oder die auf deinem Kassenbon stehen.",
+    "login": "Anmelden"
+  },
+  "emptyPrefs": {
+    "title": "Nichts aus den gewählten Ländern und Kategorien",
+    "text": "Die Übersicht zeigt nur Hinweise aus Quellen der gewählten Länder und Kategorien, und dort ist gerade nichts aktiv. Füge in den Einstellungen weitere Länder hinzu oder zeige Hinweise aus allen an.",
+    "showAll": "Aus allen Ländern und Kategorien anzeigen"
   }
 }

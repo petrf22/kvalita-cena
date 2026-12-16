@@ -6,6 +6,7 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzLayoutModule } from 'ng-zorro-antd/layout';
 import { NzMenuModule } from 'ng-zorro-antd/menu';
 import { AuthService } from './services/auth-service';
+import { NoticeFeedService } from './services/notice-feed-service';
 import { ReceiptService } from './services/receipt-service';
 import { APP_VERSION } from './version';
 
@@ -41,5 +42,7 @@ export class App {
   protected readonly auth = inject(AuthService);
   /** Odznak u „Účtenky" — kolik účtenek má pro vlastníka novinku (receiptSummary.unseenCount). */
   protected readonly receipts = inject(ReceiptService);
+  /** Odznak u „Upozornění" — nová upozornění ke zboží přihlášeného od posledního otevření. */
+  protected readonly noticeFeed = inject(NoticeFeedService);
   protected readonly appVersion = APP_VERSION;
 }

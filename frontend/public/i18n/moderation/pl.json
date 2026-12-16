@@ -39,10 +39,11 @@
     "renameSuccess": "Zmieniono nazwę na „{{name}}”; poprzednia nazwa pozostała jako alias."
   },
   "notices": {
-    "hint": "Komunikaty o produktach — wycofania z obrotu, ustalenia urzędów, wyniki testów i wyróżnienia jakości. Agent tylko proponuje; publikuje i łączy z produktami zawsze moderator. Tekst pisz własnymi słowami i zawsze z linkiem do źródła.",
+    "hint": "Komunikaty o produktach — wycofania z obrotu, ustalenia urzędów, wyniki testów i wyróżnienia jakości. Ustalenia z urzędowych źródeł agent publikuje sam i łączy z produktami tylko przy dokładnej zgodności EAN; resztę tylko proponuje, a publikuje moderator. Tekst pisz własnymi słowami i zawsze z linkiem do źródła.",
     "statusLabel": "Status komunikatu",
     "filter": {
       "DRAFT": "Projekty",
+      "SUGGESTED_LINKS": "Proponowane powiązania",
       "PUBLISHED": "Opublikowane",
       "REJECTED": "Odrzucone",
       "WITHDRAWN": "Wycofane"
@@ -59,9 +60,13 @@
         "title": "Brak projektów w kolejce",
         "text": "Agent nie zaproponował niczego nowego i nie masz komunikatu w toku. Komunikat ze źródła (wycofanie, ustalenie urzędu, test) możesz też utworzyć ręcznie."
       },
+      "SUGGESTED_LINKS": {
+        "title": "Brak proponowanych powiązań",
+        "text": "Tu trafiają powiązania, których agent nie może sam potwierdzić — według marki i modelu albo podobnej nazwy, także przy już opublikowanych ustaleniach. Teraz żadne nie czeka na potwierdzenie."
+      },
       "PUBLISHED": {
         "title": "Brak opublikowanych komunikatów",
-        "text": "Komunikaty publikuje się z kolejki projektów — dopiero wtedy użytkownicy widzą je przy produkcie."
+        "text": "Komunikaty publikuje się z kolejki projektów, a ustalenia z urzędowych źródeł agent publikuje sam — dopiero wtedy widzą je użytkownicy."
       },
       "REJECTED": {
         "title": "Brak odrzuconych projektów",
@@ -82,7 +87,7 @@
     "linksSuggested": "{count, plural, one {# proponowane} few {# proponowane} many {# proponowanych} other {# proponowanych}}",
     "updated": "zmieniono {{date}}",
     "open": "Otwórz",
-    "donePublished": "Komunikat jest opublikowany — użytkownicy widzą go teraz przy powiązanych produktach.",
+    "donePublished": "Komunikat jest opublikowany — użytkownicy widzą go teraz w przeglądzie ostrzeżeń i przy powiązanych produktach.",
     "doneRejected": "Projekt został odrzucony i zniknął z kolejki.",
     "doneWithdrawn": "Komunikat został wycofany i zniknął użytkownikom.",
     "editor": {
@@ -93,7 +98,7 @@
       "updatedAt": "zmieniono {{date}}",
       "withdrawnAt": "Wycofano {{date}}",
       "readOnly": "Odrzuconych i wycofanych komunikatów nie można już edytować.",
-      "publishedEditHint": "Komunikat jest opublikowany — zapisana poprawka od razu pokaże się użytkownikom. Niepotwierdzone powiązania zostaną przy zapisie odrzucone.",
+      "publishedEditHint": "Komunikat jest opublikowany — zapisana poprawka od razu pokaże się użytkownikom. Niepotwierdzone powiązania zostaną tylko propozycją i użytkownicy ich nie zobaczą.",
       "noteTitle": "Co sprawdzić przed publikacją",
       "contentSection": "Komunikat",
       "kindLabel": "Rodzaj",
@@ -120,11 +125,25 @@
       "validUntilEmpty": "Bez końca",
       "validityHint": "Koniec ważności wypełnia się według rodzaju komunikatu, dopóki go sam nie zmienisz. Puste pole oznacza brak końca.",
       "linksSection": "Produkty i sieci",
-      "linksHint": "Lepiej żadne powiązanie niż złe. Użytkownicy widzą tylko potwierdzone powiązania — proponowane zostaną przy publikacji odrzucone. Partię lub datę minimalnej trwałości przepisz dokładnie ze źródła; komunikat dotyczy wtedy tylko jej.",
+      "linksHint": "Lepiej żadne powiązanie niż złe. Użytkownicy widzą tylko potwierdzone powiązania — proponowane zostają w kolejce proponowanych powiązań. Partię lub datę minimalnej trwałości przepisz dokładnie ze źródła; komunikat dotyczy wtedy tylko jej.",
       "linksEmpty": "Na razie brak powiązań. Dodaj produkt przez wyszukiwanie poniżej albo powiązanie tylko z siecią.",
       "noteLabel": "Notatka do weryfikacji",
       "notePlaceholder": "Co jest niepewne i co sprawdzić",
-      "noteHint": "Niepubliczna pomoc dla moderatora — agent zapisuje tu, czego nie był pewien."
+      "noteHint": "Niepubliczna pomoc dla moderatora — agent zapisuje tu, czego nie był pewien.",
+      "autoPublishedHint": "Opublikował go sam agent, bo pochodzi ze źródła urzędowego. Sprawdź tekst, tłumaczenia i proponowane powiązania — jeśli coś się nie zgadza, popraw go albo wycofaj.",
+      "countryLabel": "Kraj źródła: {{country}}",
+      "sourceLangLabel": "Język źródła: {{language}}",
+      "categoryLabel": "Kategoria: {{category}}",
+      "categoryNone": "bez kategorii",
+      "textLangLabel": "Język tekstu: {{language}}",
+      "linksHintOfficial": "Ustalenie urzędowe można opublikować także bez powiązania — pokaże się w przeglądzie ostrzeżeń i dołączy do produktu, gdy powstanie produkt z tym samym EAN.",
+      "translationsSection": "Tłumaczenia streszczenia",
+      "translationsHint": "Streszczenie w pozostałych językach aplikacji. Sprawdź tłumaczenie maszynowe od agenta — po edycji przestaje być oznaczane jako maszynowe. Gdy zmienisz tekst powyżej, popraw też tłumaczenia; same się ponownie nie przetłumaczą.",
+      "translationsEmpty": "Na razie brak tłumaczenia — użytkownicy w innym języku zobaczą tekst powyżej z informacją, w jakim jest języku.",
+      "machineTranslated": "Tłumaczenie maszynowe",
+      "removeTranslation": "Usuń tłumaczenie",
+      "addTranslation": "Dodaj tłumaczenie:",
+      "translationIncomplete": "Tłumaczenie musi mieć tytuł i treść — inaczej się nie zapisze. Niepotrzebne tłumaczenie usuń."
     },
     "link": {
       "openProduct": "Otwórz szczegóły produktu w nowej karcie",
@@ -142,7 +161,8 @@
       "duplicate": "Ten sam produkt z tą samą siecią jest powiązany dwa razy.",
       "confirmed": "Potwierdzone",
       "remove": "Usuń",
-      "ean": "EAN {{code}}"
+      "ean": "EAN {{code}}",
+      "matchMethodLabel": "Jak powstało powiązanie"
     },
     "search": {
       "placeholder": "Dodaj produkt — nazwa lub EAN",
@@ -162,7 +182,7 @@
       "saved": "Zapisano",
       "publish": "Opublikuj",
       "publishConfirm": "Opublikować komunikat? Użytkownicy od razu zobaczą go przy powiązanych produktach.",
-      "publishConfirmUnconfirmed": "Niepotwierdzone proponowane powiązania: {count, plural, one {#} few {#} many {#} other {#}}. Przy publikacji zostaną odrzucone. Opublikować mimo to?",
+      "publishConfirmUnconfirmed": "Niepotwierdzone proponowane powiązania: {count, plural, one {#} few {#} many {#} other {#}}. Zostaną tylko propozycją i użytkownicy ich nie zobaczą. Opublikować mimo to?",
       "saveBlocked": "Nie można jeszcze zapisać:",
       "publishBlocked": "Do publikacji brakuje jeszcze:",
       "reject": "Odrzuć",
@@ -175,8 +195,11 @@
       "offline": "Bez połączenia nic nie zapisano. Zmiany zostają w edytorze — spróbuj ponownie po połączeniu.",
       "unsavedTitle": "Masz niezapisane zmiany.",
       "discard": "Odrzuć zmiany",
-      "keepEditing": "Edytuj dalej"
-    }
+      "keepEditing": "Edytuj dalej",
+      "publishConfirmUnlinked": "Komunikat nie ma żadnego potwierdzonego powiązania — pokaże się tylko w przeglądzie ostrzeżeń, nie przy produkcie. Opublikować mimo to?"
+    },
+    "official": "Źródło urzędowe",
+    "autoPublished": "Opublikował agent"
   },
   "authorLabel": "Autor:",
   "authorUnknown": "nieznany (anonim lub po pseudonimizacji)",

@@ -1,6 +1,6 @@
 {
   "title": "Product notices",
-  "intro": "Recalls, authority findings, comparative test results and quality awards. Every notice was published by a moderator based on the source given and is valid only for a set period.",
+  "intro": "Recalls, authority findings, comparative test results and quality awards. Notices from official sources are published automatically, the rest by a moderator — always with a link to the source and only for a set period.",
   "loading": "Loading notices…",
   "filter": {
     "sentimentLabel": "Notice type by tone",
@@ -15,7 +15,7 @@
   "chains": "Applies to {{chains}} stores",
   "showMore": "Show all",
   "showLess": "Collapse",
-  "footnote": "The notice text is the moderator's own summary — the source given always takes precedence. Notices are about products or stores, never about people.",
+  "footnote": "The notice text is a short summary — the source given always takes precedence. Notices are about products or stores, never about people.",
   "offlineTitle": "You are offline",
   "offlineText": "Notices will load as soon as the connection is back.",
   "offlineStale": "You are offline — the list may be out of date.",
@@ -23,12 +23,50 @@
   "retry": "Try again",
   "empty": {
     "title": "No active notices",
-    "text": "No product has a published notice right now. Once a moderator publishes a recall or an award, you will see it here and next to the product in search and on receipts.",
+    "text": "No product has a published notice right now. Once a recall or an award appears, you will see it here and next to the product in search and on receipts.",
     "search": "Search products"
   },
   "emptyFiltered": {
     "title": "Nothing for this filter",
     "text": "There is no active notice of the selected type right now. Try another type or show all of them.",
     "reset": "Show all notices"
+  },
+  "allTitle": "All notices",
+  "unlinked": "This product is not in our catalogue yet — check it against the source.",
+  "prefs": {
+    "label": "Notice settings",
+    "countriesSummary": "Source countries: {{countries}}",
+    "categoriesSummary": "Categories: {{categories}}",
+    "allCountries": "all",
+    "allCategories": "all",
+    "allCountriesPlaceholder": "All countries",
+    "allCategoriesPlaceholder": "All categories",
+    "open": "Change",
+    "close": "Done",
+    "countriesLabel": "Source countries",
+    "categoriesLabel": "Categories",
+    "other": "Other",
+    "hint": "Your choice applies only in this browser. The default is the country from the app settings plus EU-wide sources; an empty selection means all.",
+    "reset": "Restore defaults"
+  },
+  "own": {
+    "title": "About your products",
+    "hint": "Notices for products you entered a price for or have on a confirmed receipt — from sources in all countries, categories as set above.",
+    "loading": "Looking for notices about your products…",
+    "empty": "No active notice concerns a product you entered or had on a receipt right now. As soon as one appears, you will see it here and in the menu next to Notices.",
+    "emptyFiltered": "No active notice in the selected categories concerns your products. You can add more categories in the settings above.",
+    "new": "New",
+    "productsLabel": "Your products the notice is about",
+    "productLink": "Full notice on the product page",
+    "showAll": "Show all ({{count}})",
+    "offline": "You are offline — notices about your products will load once you are back online.",
+    "loadFailed": "Could not load notices about your products",
+    "loginHint": "Log in to see notices about products you entered a price for or have on a receipt.",
+    "login": "Log in"
+  },
+  "emptyPrefs": {
+    "title": "Nothing from the selected countries and categories",
+    "text": "The overview only shows notices from sources in the selected countries and categories, and nothing is active there right now. Add more countries in the settings, or show notices from everywhere.",
+    "showAll": "Show all countries and categories"
   }
 }

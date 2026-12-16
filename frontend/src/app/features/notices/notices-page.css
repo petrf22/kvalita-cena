@@ -4,6 +4,43 @@
   color: var(--kc-text-secondary);
 }
 
+.notices-section-title {
+  margin: 0 0 var(--kc-space-1);
+  font-size: var(--kc-font-xl);
+  font-weight: 600;
+}
+
+.notices-section-hint {
+  margin: 0 0 var(--kc-space-3);
+  max-width: 720px;
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+}
+
+/* Upozornění k vlastnímu zboží — oddělená od celého přehledu mezerou mezi bloky. */
+.own {
+  margin-bottom: var(--kc-space-6);
+}
+
+.own-state {
+  display: flex;
+  align-items: center;
+  gap: var(--kc-space-2);
+  color: var(--kc-text-muted);
+}
+
+.own-empty {
+  margin: 0;
+  max-width: 720px;
+  color: var(--kc-text-secondary);
+}
+
+.own-login {
+  margin: 0 0 var(--kc-space-5);
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+}
+
 .notices-toolbar {
   display: flex;
   flex-wrap: wrap;

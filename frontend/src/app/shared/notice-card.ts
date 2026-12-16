@@ -8,29 +8,31 @@ import { INTL_TAGS, LanguageService } from '../services/language-service';
 import { NOTICE_KIND_KEYS } from './enum-labels';
 import {
   isHighNotice,
+  languageName,
   noticeAlertType,
   noticeScopeText,
   noticeScopesForProduct,
-  noticeSourceHref,
-  noticeSourceLabel,
   noticeTone,
   noticeToneClass,
   noticeToneIcon,
   noticeValidityText,
+  primaryLanguage,
 } from './notice-display';
+import { NoticeSource } from './notice-source';
 
 /**
  * Jedno upozornění ke zboží jako karta (docs/upozorneni.md, fáze 3) — detail zboží. Barva podle
  * tónu je předvolba `nz-alert` (HIGH = `error`, jiné negativní `warning`, pozitivní `success`),
  * žádné vlastní barvy (docs/design.md).
  *
- * Obsah drží zásady z docs/upozorneni.md: vždy odkaz na zdroj (v novém okně, bez `opener`
- * a refereru), šarže/DMT a řetězec z vazby na TOTO zboží (`productId`), platnost jen když končí,
- * a poznámka, že upozornění zveřejnil moderátor podle zdroje — appka sama nic netvrdí.
+ * Obsah drží zásady z docs/upozorneni.md: úvodní věta s odkazem na zdroj a zemí zdroje
+ * (`NoticeSource`), šarže/DMT a řetězec z vazby na TOTO zboží (`productId`), platnost jen když
+ * končí, a poznámka, kdo upozornění zveřejnil — moderátor podle zdroje, nebo (úřední zdroj)
+ * appka sama podle úředního zdroje. Appka sama nic netvrdí.
  */
 @Component({
   selector: 'app-notice-card',
-  imports: [NzAlertModule, NzIconModule, TranslocoPipe],
+  imports: [NzAlertModule, NzIconModule, NoticeSource, TranslocoPipe],
   template: `
     <nz-alert
       [class]="toneClass()"
@@ -53,6 +55,7 @@ import {
       @if (high()) {
         <p class="notice-advice">{{ 'notice.highAdvice' | transloco }}</p>
       }
+      <app-notice-source class="notice-source" [notice]="notice()" />
       <!-- textContent, ne interpolace: pre-wrap by ukázal odsazení šablony jako mezery. -->
       <p class="notice-body" [attr.lang]="notice().lang" [textContent]="notice().body"></p>
       @if (foreignLanguage(); as language) {
@@ -64,23 +67,11 @@ import {
       @if (validity(); as validity) {
         <p class="notice-meta">{{ validity.key | transloco: validity.params }}</p>
       }
-      @if (sourceHref(); as href) {
-        <p class="notice-meta">
-          {{ 'notice.sourceLabel' | transloco }}
-          <a
-            [href]="href"
-            target="_blank"
-            rel="noopener noreferrer"
-            [attr.aria-label]="'notice.sourceLinkLabel' | transloco: { source: sourceLabel() }"
-            >{{ sourceLabel() }} <span nz-icon nzType="export" aria-hidden="true"></span
-          ></a>
-          @if (notice().sourcePublishedAt) {
-            ({{ format.date(notice().sourcePublishedAt) }})
-          }
-        </p>
-      }
       <p class="notice-footnote">
-        {{ 'notice.publishedBy' | transloco: { date: format.date(notice().publishedAt) } }}
+        {{
+          (notice().official ? 'notice.publishedOfficial' : 'notice.publishedBy')
+            | transloco: { date: format.date(notice().publishedAt) }
+        }}
       </p>
     </ng-template>
   `,
@@ -101,6 +92,9 @@ import {
     .notice-advice {
       margin: 0 0 var(--kc-space-2);
       font-weight: 600;
+    }
+    .notice-source {
+      margin-bottom: var(--kc-space-2);
     }
     .notice-body {
       margin: 0 0 var(--kc-space-2);
@@ -139,8 +133,6 @@ export class NoticeCard {
   protected readonly icon = computed(() => noticeToneIcon(this.tone()));
   protected readonly high = computed(() => isHighNotice(this.notice()));
   protected readonly kindKey = computed(() => NOTICE_KIND_KEYS[this.notice().kind]);
-  protected readonly sourceHref = computed(() => noticeSourceHref(this.notice()));
-  protected readonly sourceLabel = computed(() => noticeSourceLabel(this.notice()) ?? '');
 
   protected readonly scopes = computed(() => {
     const productId = this.productId();
@@ -153,18 +145,14 @@ export class NoticeCard {
   }
 
   /**
-   * Text upozornění je zatím vždy česky (`lang`) — v jiném jazyce appky se řekne, v jakém je,
-   * stejně jako u názvu zboží z jiného jazyka (docs/lokalizace.md). Název jazyka dodá
-   * `Intl.DisplayNames`, ne vlastní překlady.
+   * Shrnutí přichází v jazyce appky, pokud ho server v tom jazyce má (`lang`); jinak se řekne,
+   * v jakém je, stejně jako u názvu zboží z jiného jazyka (docs/lokalizace.md). Název jazyka
+   * dodá `Intl.DisplayNames`, ne vlastní překlady.
    */
   protected foreignLanguage(): string | null {
-    const lang = this.notice().lang;
+    const lang = primaryLanguage(this.notice().lang);
     const appLang = this.language.lang();
     if (!lang || lang === appLang) return null;
-    try {
-      return new Intl.DisplayNames([INTL_TAGS[appLang]], { type: 'language' }).of(lang) ?? lang;
-    } catch {
-      return lang;
-    }
+    return languageName(lang, INTL_TAGS[appLang]);
   }
 }

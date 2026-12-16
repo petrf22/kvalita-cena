@@ -1,0 +1,87 @@
+<ng-container *transloco="let t; scope: 'notices'">
+  <!--
+    Nastavení přehledu — sbalené do jednoho řádku se souhrnem, ať na úzkém displeji neodsune
+    upozornění pod dva výběry. Volba se ukládá jen v prohlížeči (NoticeFeedService).
+  -->
+  <section class="notices-prefs" [attr.aria-label]="t('notices.prefs.label')">
+    <div class="prefs-summary">
+      <span nz-icon nzType="filter" class="prefs-icon" aria-hidden="true"></span>
+      <p class="prefs-summary-text">
+        <span>{{
+          t('notices.prefs.countriesSummary', {
+            countries: countriesSummary() || t('notices.prefs.allCountries'),
+          })
+        }}</span>
+        <span>{{
+          t('notices.prefs.categoriesSummary', {
+            categories: categoriesSummary() || t('notices.prefs.allCategories'),
+          })
+        }}</span>
+      </p>
+      <button
+        nz-button
+        nzType="link"
+        type="button"
+        class="prefs-toggle"
+        aria-controls="notices-prefs-panel"
+        [attr.aria-expanded]="prefsOpen()"
+        (click)="prefsOpen.set(!prefsOpen())"
+      >
+        {{ prefsOpen() ? t('notices.prefs.close') : t('notices.prefs.open') }}
+      </button>
+    </div>
+    @if (prefsOpen()) {
+      <div class="prefs-panel" id="notices-prefs-panel">
+        <div class="prefs-fields">
+          <div class="prefs-field">
+            <label class="prefs-label" for="notice-prefs-countries">{{
+              t('notices.prefs.countriesLabel')
+            }}</label>
+            <nz-select
+              nzId="notice-prefs-countries"
+              class="prefs-select"
+              nzMode="multiple"
+              nzAllowClear
+              [nzMaxTagCount]="4"
+              [nzPlaceHolder]="t('notices.prefs.allCountriesPlaceholder')"
+              [ngModel]="selectedCountries()"
+              (ngModelChange)="setCountries($event)"
+              name="noticeCountries"
+            >
+              @for (code of countryOptions(); track code) {
+                <nz-option [nzValue]="code" [nzLabel]="countryLabel(code)" />
+              }
+            </nz-select>
+          </div>
+          <div class="prefs-field">
+            <label class="prefs-label" for="notice-prefs-categories">{{
+              t('notices.prefs.categoriesLabel')
+            }}</label>
+            <nz-select
+              nzId="notice-prefs-categories"
+              class="prefs-select"
+              nzMode="multiple"
+              nzAllowClear
+              [nzMaxTagCount]="4"
+              [nzPlaceHolder]="t('notices.prefs.allCategoriesPlaceholder')"
+              [ngModel]="selectedCategories()"
+              (ngModelChange)="setCategories($event)"
+              name="noticeCategories"
+            >
+              @for (option of categoryOptions(); track option.value) {
+                <nz-option [nzValue]="option.value" [nzLabel]="option.label" />
+              }
+              <nz-option [nzValue]="categoryOther" [nzLabel]="t('notices.prefs.other')" />
+            </nz-select>
+          </div>
+        </div>
+        <p class="prefs-hint">{{ t('notices.prefs.hint') }}</p>
+        @if (!prefsDefault()) {
+          <button nz-button type="button" class="prefs-reset" (click)="resetPrefs()">
+            {{ t('notices.prefs.reset') }}
+          </button>
+        }
+      </div>
+    }
+  </section>
+</ng-container>

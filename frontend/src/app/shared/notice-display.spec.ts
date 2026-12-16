@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { ProductNotice, ProductNoticeLink } from '../models/catalog';
 import { NoticeKind, NoticeSentiment, NoticeSeverity } from '../models/generated/enums';
 import {
+  NOTICE_LINK_MARKER,
   badgeFromNotices,
+  foreignSourceLang,
   highNotices,
   isLongNoticeBody,
   isHighNotice,
@@ -17,8 +19,11 @@ import {
   noticeToneIcon,
   noticeToneLabelKey,
   noticeValidityText,
+  primaryLanguage,
   receiptNoticeSummary,
+  regionName,
   strongestTone,
+  textAroundMarker,
 } from './notice-display';
 
 const high = { sentiment: NoticeSentiment.Negative, severity: NoticeSeverity.High };
@@ -54,6 +59,9 @@ function notice(overrides: Partial<ProductNotice> = {}): ProductNotice {
     body: 'Text',
     sourceUrl: 'https://www.szpi.gov.cz/clanek',
     sourceName: null,
+    sourceLang: null,
+    country: 'CZ',
+    official: false,
     sourcePublishedAt: null,
     validFrom: '2026-12-01',
     validUntil: null,
@@ -246,5 +254,34 @@ describe('receiptNoticeSummary', () => {
 
   it('is empty for a receipt without notices', () => {
     expect(receiptNoticeSummary([{ notices: [] }])).toEqual({ lineCount: 0, tone: null });
+  });
+});
+
+describe('source of a notice', () => {
+  it('splits a translated sentence around the link marker', () => {
+    expect(textAroundMarker(`Podrobnosti najdeš na ${NOTICE_LINK_MARKER} (1. 12. 2026).`)).toEqual({
+      before: 'Podrobnosti najdeš na ',
+      after: ' (1. 12. 2026).',
+    });
+    // Rozbitý překlad bez značky — odkaz se aspoň připojí za text.
+    expect(textAroundMarker('Details')).toEqual({ before: 'Details ', after: '' });
+  });
+
+  it('reads the primary language subtag', () => {
+    expect(primaryLanguage('de-AT')).toBe('de');
+    expect(primaryLanguage('PL')).toBe('pl');
+    expect(primaryLanguage(' ')).toBeNull();
+    expect(primaryLanguage(null)).toBeNull();
+  });
+
+  it('offers browser translation only for a source in another language', () => {
+    expect(foreignSourceLang(notice({ sourceLang: 'de' }), 'cs')).toBe('de');
+    expect(foreignSourceLang(notice({ sourceLang: 'cs-CZ' }), 'cs')).toBeNull();
+    expect(foreignSourceLang(notice({ sourceLang: null }), 'cs')).toBeNull();
+  });
+
+  it('leaves the EU name to the translation bundle', () => {
+    expect(regionName('EU', 'cs-CZ')).toBeNull();
+    expect(regionName('de', 'en-GB')).toBe('Germany');
   });
 });

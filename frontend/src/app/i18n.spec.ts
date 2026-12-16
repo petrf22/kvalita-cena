@@ -9,6 +9,8 @@ import {
   GEO_SOURCE_KEYS,
   NET_CONTENT_UOM_KEYS,
   NOTICE_KIND_KEYS,
+  NOTICE_LEAD_KEYS,
+  NOTICE_MATCH_METHOD_KEYS,
   NOTICE_ORIGIN_KEYS,
   NOTICE_SENTIMENT_KEYS,
   NOTICE_SEVERITY_KEYS,
@@ -133,6 +135,8 @@ describe('enum-labels.ts keys exist in every language bundle', () => {
     NOTICE_SEVERITY_KEYS,
     NOTICE_STATUS_KEYS,
     NOTICE_ORIGIN_KEYS,
+    NOTICE_MATCH_METHOD_KEYS,
+    NOTICE_LEAD_KEYS,
   };
 
   for (const [recordName, record] of Object.entries(allKeyRecords)) {

@@ -26,7 +26,8 @@
     "receiptsUnseen": "Kassenbons, {count, plural, one {# mit Neuigkeiten} other {# mit Neuigkeiten}}",
     "settings": "Einstellungen",
     "account": "Konto",
-    "login": "Anmeldung"
+    "login": "Anmeldung",
+    "noticesNew": "Hinweise, {count, plural, one {# neuer zu deinen Produkten} other {# neue zu deinen Produkten}}"
   },
   "footer": {
     "about": "Über die App",
@@ -300,6 +301,12 @@
     "noticeOrigin": {
       "AGENT": "Agent",
       "MODERATOR": "Moderation"
+    },
+    "noticeMatchMethod": {
+      "EAN_EXACT": "Exakte EAN-Übereinstimmung",
+      "BRAND_MODEL": "Marke und Modell",
+      "FUZZY": "Ähnlicher Name",
+      "MANUAL": "Von der Moderation hinzugefügt"
     }
   },
   "receiptItem": {
@@ -320,12 +327,22 @@
       "chain": "Betrifft nur Filialen von {{chain}}"
     },
     "validUntil": "Gültig bis {{date}}",
-    "sourceLabel": "Quelle:",
     "sourceLinkLabel": "Quelle {{source}} (öffnet sich in einem neuen Fenster)",
     "publishedBy": "Von einem Moderator am {{date}} anhand der angegebenen Quelle veröffentlicht.",
     "recallAlert": {
       "title": "Rückruf: {{name}}",
       "detail": "Details zu Produkt und Hinweis"
-    }
+    },
+    "lead": {
+      "warning": "Zu diesem Produkt wurde ein Warnhinweis veröffentlicht.",
+      "test": "Das Produkt hat in einem Test gut abgeschnitten.",
+      "award": "Das Produkt hat eine Qualitätsauszeichnung erhalten."
+    },
+    "details": "Einzelheiten findest du bei {{source}}.",
+    "detailsDated": "Einzelheiten findest du bei {{source}} ({{date}}).",
+    "sourceCountry": "Land der Quelle: {{country}}",
+    "countryEu": "Europäische Union",
+    "sourceLangHint": "Sprache der Quelle: {{language}} — du kannst die Seite im Browser übersetzen.",
+    "publishedOfficial": "Hinweis anhand einer amtlichen Quelle, veröffentlicht am {{date}}."
   }
 }

@@ -31,6 +31,7 @@ import { ModerationNotice } from '../../models/catalog';
 import { ErrorCode, NoticeKind, NoticeSeverity, NoticeStatus } from '../../models/generated/enums';
 import { isNetworkError } from '../../services/connectivity-service';
 import { FormatService } from '../../services/format-service';
+import { AVAILABLE_LANGS, INTL_TAGS, LanguageService } from '../../services/language-service';
 import { ModerationService } from '../../services/moderation-service';
 import {
   ERROR_CODE_KEYS,
@@ -41,6 +42,7 @@ import {
   NOTICE_STATUS_KEYS,
 } from '../../shared/enum-labels';
 import { translateError } from '../../shared/error-message';
+import { languageName, regionName } from '../../shared/notice-display';
 import { fromIsoDate, toIsoDate } from '../../shared/price-rows';
 import {
   NOTICE_BODY_MAX,
@@ -48,13 +50,17 @@ import {
   NOTICE_KIND_SENTIMENT,
   NOTICE_TITLE_MAX,
   NoticeForm,
+  NoticeTranslationDraft,
   allowedSeverities,
   buildNoticeInput,
   emptyNoticeForm,
   formFingerprint,
+  hasConfirmedLink,
+  incompleteTranslations,
   isHttpUrl,
   isReadOnlyStatus,
   linkProblems,
+  missingTranslationLangs,
   noticeFormFromNotice,
   publishProblems,
   publishedSaveProblems,
@@ -73,12 +79,18 @@ type Busy = 'save' | 'publish' | 'reject' | 'withdraw';
 
 /**
  * Editor upozornění ke zboží (docs/upozorneni.md, „Moderace") v modálním okně — druh,
- * závažnost, text, zdroj, platnost, poznámka k ověření a vazby na zboží a řetězce.
+ * závažnost, text a jeho překlady, zdroj, platnost, poznámka k ověření a vazby na zboží
+ * a řetězce.
  *
  * Zásady, které z kódu nejsou vidět:
- * - **Agent jen navrhuje.** Jeho vazby přicházejí nepotvrzené; zveřejní se jen ty, které
- *   moderátor potvrdí, zbytek server při zveřejnění zahodí. Vazba přidaná moderátorem je
- *   potvrzená rovnou — vybral ji člověk.
+ * - **Agent navrhuje, sám rozhoduje jen u úředního zdroje.** Nález z úředního zdroje zveřejní
+ *   sám (`autoPublished`) a propojí ho jen při přesné shodě EANu; ostatní vazby přicházejí
+ *   nepotvrzené. Uživatelé uvidí jen potvrzené — nepotvrzená zůstane návrhem i po zveřejnění
+ *   (fronta navržených vazeb), takže ji jde potvrdit i u zveřejněného upozornění. Vazba
+ *   přidaná moderátorem je potvrzená rovnou — vybral ji člověk.
+ * - **Úřední nález jde zveřejnit i bez vazby** (`official`) — ukáže se v přehledu upozornění.
+ * - **Překlady se posílají jen změněné** (`buildNoticeInput`), ať nezměněný strojový překlad
+ *   zůstane označený jako strojový.
  * - **Raději žádná vazba než špatná** — vazby a hledání zboží z katalogu jsou v `NoticeLinks`.
  * - **Konec platnosti se předvyplňuje** podle druhu (`noticeDefaultValidUntil`), ale jen dokud
  *   ho moderátor ručně nezměnil — viz `shouldApplyDefaultValidUntil`.
@@ -109,6 +121,7 @@ type Busy = 'save' | 'publish' | 'reject' | 'withdraw';
 export class NoticeEditor implements OnInit {
   private readonly moderationService = inject(ModerationService);
   private readonly transloco = inject(TranslocoService);
+  private readonly language = inject(LanguageService);
   protected readonly format = inject(FormatService);
 
   /** Upravované upozornění; `null` = nové (ruční založení moderátorem). */
@@ -139,6 +152,8 @@ export class NoticeEditor implements OnInit {
   protected readonly current = signal<ModerationNotice | null>(null);
   protected readonly form = signal<NoticeForm>(emptyNoticeForm(toIsoDate(new Date())));
   private readonly baseline = signal('');
+  /** Překlady z posledního uložení — posílají se jen změněné (`buildNoticeInput`). */
+  private readonly storedTranslations = signal<NoticeTranslationDraft[] | null>(null);
 
   protected readonly status = computed(() => this.current()?.status ?? NoticeStatus.Draft);
   protected readonly readOnly = computed(() => isReadOnlyStatus(this.current()?.status ?? null));
@@ -153,6 +168,21 @@ export class NoticeEditor implements OnInit {
     publishProblems(this.form(), toIsoDate(new Date())),
   );
   protected readonly unconfirmed = computed(() => unconfirmedLinkCount(this.form().links));
+  /** Úřední nález bez potvrzené vazby — zveřejnit jde, ukáže se ale jen v přehledu. */
+  protected readonly unlinkedOfficial = computed(
+    () => this.form().official && !hasConfirmedLink(this.form().links),
+  );
+  /**
+   * Jazyk titulku a textu výš (`ModerationNotice.lang`); nové upozornění server zakládá
+   * česky. Překlady jsou do ostatních jazyků appky.
+   */
+  protected readonly primaryLang = computed(() => this.current()?.lang ?? 'cs');
+  protected readonly translationLangs = computed(() =>
+    missingTranslationLangs(AVAILABLE_LANGS, this.primaryLang(), this.form().translations),
+  );
+  protected readonly incompleteLangs = computed(() =>
+    incompleteTranslations(this.form().translations),
+  );
   protected readonly sourceLink = computed(() => {
     const url = this.form().sourceUrl.trim();
     return isHttpUrl(url) ? url : null;
@@ -193,7 +223,8 @@ export class NoticeEditor implements OnInit {
       !this.readOnly() &&
       this.form().kind !== null &&
       this.saveIssues().length === 0 &&
-      !this.hasDuplicateLinks(),
+      !this.hasDuplicateLinks() &&
+      this.incompleteLangs().length === 0,
   );
   protected readonly canPublish = computed(
     () => this.canSave() && this.publishBlockers().length === 0,
@@ -285,6 +316,51 @@ export class NoticeEditor implements OnInit {
     const from = this.form().validFrom;
     return from !== null && toIsoDate(date) < from;
   };
+
+  // --- překlady shrnutí
+
+  /** Úprava překladu — server ho po změně textu přestane značit jako strojový, editor taky. */
+  protected updateTranslation(lang: string, changes: Partial<NoticeTranslationDraft>): void {
+    this.patch({
+      translations: this.form().translations.map((translation) =>
+        translation.lang === lang
+          ? { ...translation, ...changes, machineTranslated: false }
+          : translation,
+      ),
+    });
+  }
+
+  protected addTranslation(lang: string): void {
+    this.patch({
+      translations: [
+        ...this.form().translations,
+        { lang, title: '', body: '', machineTranslated: false },
+      ],
+    });
+  }
+
+  protected removeTranslation(lang: string): void {
+    this.patch({
+      translations: this.form().translations.filter((translation) => translation.lang !== lang),
+    });
+  }
+
+  /** Název jazyka v jazyce appky — `Intl.DisplayNames`, vlastní překlady jazyků appka nemá. */
+  protected langName(code: string | null | undefined): string {
+    return code ? languageName(code, INTL_TAGS[this.language.lang()]) : '';
+  }
+
+  /** Název země zdroje; EU má vlastní překlad. */
+  protected countryName(code: string): string {
+    return (
+      regionName(code, INTL_TAGS[this.language.lang()]) ??
+      this.transloco.translate('notice.countryEu')
+    );
+  }
+
+  protected translationLength(value: string): number {
+    return value.trim().length;
+  }
 
   // --- předvyplnění platnosti
 
@@ -402,7 +478,7 @@ export class NoticeEditor implements OnInit {
 
   private save$(): Observable<ModerationNotice> | null {
     if (!this.canSave()) return null;
-    const input = buildNoticeInput(this.form());
+    const input = buildNoticeInput(this.form(), this.storedTranslations());
     return input ? this.moderationService.saveNotice(input) : null;
   }
 
@@ -436,6 +512,7 @@ export class NoticeEditor implements OnInit {
     const form = noticeFormFromNotice(notice);
     this.form.set(form);
     this.baseline.set(formFingerprint(form));
+    this.storedTranslations.set(form.translations);
     this.withdrawOpen.set(false);
   }
 }

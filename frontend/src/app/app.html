@@ -29,9 +29,23 @@
         routerLink="/notices"
         routerLinkActive="ant-menu-item-selected"
         class="app-menu-wide-only"
+        [attr.aria-label]="
+          noticeFeed.newCount() > 0
+            ? ('nav.noticesNew' | transloco: { count: noticeFeed.newCount() })
+            : null
+        "
       >
         <span nz-icon nzType="notification"></span>
         <span class="app-menu-label">{{ 'nav.notices' | transloco }}</span>
+        <!-- Nová upozornění ke zboží přihlášeného (NoticeFeedService) od posledního otevření. -->
+        @if (noticeFeed.newCount() > 0) {
+          <nz-badge
+            nzSize="small"
+            [nzCount]="noticeFeed.newCount()"
+            class="app-menu-badge"
+            aria-hidden="true"
+          />
+        }
       </li>
       <!-- Účtenky jsou soukromé a bez účtu k ničemu — položka jen pro přihlášené. -->
       @if (auth.isLoggedIn()) {

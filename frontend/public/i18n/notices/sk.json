@@ -1,6 +1,6 @@
 {
   "title": "Upozornenia k tovaru",
-  "intro": "Stiahnutie z predaja, zistenia úradov, výsledky porovnávacích testov a ocenenia kvality. Každé upozornenie zverejnil moderátor podľa uvedeného zdroja a platí len po stanovenú dobu.",
+  "intro": "Stiahnutie z predaja, zistenia úradov, výsledky porovnávacích testov a ocenenia kvality. Upozornenia z úradných zdrojov sa zverejňujú samy, ostatné zverejňuje moderátor — vždy s odkazom na zdroj a len na stanovenú dobu.",
   "loading": "Načítavam upozornenia…",
   "filter": {
     "sentimentLabel": "Druh upozornenia podľa vyznenia",
@@ -15,7 +15,7 @@
   "chains": "Týka sa predajní {{chains}}",
   "showMore": "Zobraziť celé",
   "showLess": "Zbaliť",
-  "footnote": "Text upozornenia je vlastné zhrnutie moderátora — rozhodujúci je vždy uvedený zdroj. Upozornenie sa týka tovaru alebo predajní, nikdy ľudí.",
+  "footnote": "Text upozornenia je krátke zhrnutie — rozhodujúci je vždy uvedený zdroj. Upozornenie sa týka tovaru alebo predajní, nikdy ľudí.",
   "offlineTitle": "Si offline",
   "offlineText": "Upozornenia sa načítajú, hneď ako bude pripojenie späť.",
   "offlineStale": "Si offline — zoznam nemusí zodpovedať aktuálnemu stavu.",
@@ -23,12 +23,50 @@
   "retry": "Skúsiť znova",
   "empty": {
     "title": "Žiadne aktívne upozornenie",
-    "text": "Teraz žiadny tovar nemá zverejnené upozornenie. Hneď ako moderátor zverejní stiahnutie z predaja alebo ocenenie, uvidíš ho tu aj pri tovare vo vyhľadávaní a na bločku.",
+    "text": "Teraz žiadny tovar nemá zverejnené upozornenie. Hneď ako sa objaví stiahnutie z predaja alebo ocenenie, uvidíš ho tu aj pri tovare vo vyhľadávaní a na bločku.",
     "search": "Hľadať tovar"
   },
   "emptyFiltered": {
     "title": "Pre tento filter tu nič nie je",
     "text": "S vybraným druhom teraz nie je aktívne žiadne upozornenie. Skús iný druh alebo zobraz všetky.",
     "reset": "Zobraziť všetky upozornenia"
+  },
+  "allTitle": "Všetky upozornenia",
+  "unlinked": "Tovar z upozornenia zatiaľ v katalógu nemáme — over si ho podľa zdroja.",
+  "prefs": {
+    "label": "Nastavenie prehľadu",
+    "countriesSummary": "Krajiny zdroja: {{countries}}",
+    "categoriesSummary": "Kategórie: {{categories}}",
+    "allCountries": "všetky",
+    "allCategories": "všetky",
+    "allCountriesPlaceholder": "Všetky krajiny",
+    "allCategoriesPlaceholder": "Všetky kategórie",
+    "open": "Zmeniť",
+    "close": "Hotovo",
+    "countriesLabel": "Krajiny zdroja",
+    "categoriesLabel": "Kategórie",
+    "other": "Ostatné",
+    "hint": "Voľba platí len v tomto prehliadači. Predvolená je krajina z nastavenia appky a celoeurópske zdroje; prázdny výber znamená všetky.",
+    "reset": "Obnoviť predvolené"
+  },
+  "own": {
+    "title": "Týka sa tvojho tovaru",
+    "hint": "Upozornenia k tovaru z tvojich zapísaných cien a potvrdených bločkov — zo zdrojov zo všetkých krajín, kategórie podľa nastavenia vyššie.",
+    "loading": "Hľadám upozornenia k tvojmu tovaru…",
+    "empty": "Žiadne aktívne upozornenie sa teraz netýka tovaru z tvojich cien ani bločkov. Hneď ako nejaké pribudne, ukáže sa tu a v menu pri položke Upozornenia.",
+    "emptyFiltered": "Vo vybraných kategóriách sa žiadne aktívne upozornenie netýka tvojho tovaru. Ďalšie kategórie pridáš v nastavení vyššie.",
+    "new": "Nové",
+    "productsLabel": "Tvoj tovar, ktorého sa upozornenie týka",
+    "productLink": "Celé upozornenie pri tovare",
+    "showAll": "Zobraziť všetky ({{count}})",
+    "offline": "Si offline — upozornenia k tvojmu tovaru sa načítajú po pripojení.",
+    "loadFailed": "Upozornenia k tvojmu tovaru sa nepodarilo načítať",
+    "loginHint": "Po prihlásení tu uvidíš upozornenia k tovaru z tvojich zapísaných cien a bločkov.",
+    "login": "Prihlásiť sa"
+  },
+  "emptyPrefs": {
+    "title": "Z vybraných krajín a kategórií nič nie je",
+    "text": "Prehľad ukazuje len upozornenia zo zdrojov z vybraných krajín a kategórií a teraz v nich nič aktívne nie je. Pridaj v nastavení ďalšie krajiny alebo zobraz upozornenia zo všetkých.",
+    "showAll": "Zobraziť zo všetkých krajín a kategórií"
   }
 }
