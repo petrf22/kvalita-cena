@@ -60,8 +60,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      # SDK se instaluje kvůli testu schémat strukturovaného výstupu; Claude API ani server se
-      # v testech nevolají (tools/upozorneni/README.md).
+      # jsonschema kvůli validaci výstupu modelu; model (claude -p) ani server se v testech
+      # nevolají (tools/upozorneni/README.md).
       - run: pip install -r tools/upozorneni/requirements.txt
       - run: python3 -m unittest discover -s tools/upozorneni -p 'test_*.py' -v
 

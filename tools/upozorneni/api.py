@@ -1,6 +1,7 @@
 """Klient strojového API agenta upozornění (/api/agent/notices/**, docs/upozorneni.md).
 
-Token `kcw_…` se scope NOTICE_AGENT — agent smí jen číst veřejný katalog a zakládat návrhy.
+Token `kcw_…` se scope NOTICE_AGENT. Nálezy (`/findings`) server sám rozdělí: úřední zdroj se
+zveřejní a při přesné shodě EAN propojí, ostatní jde do fronty moderátora.
 Stejný vzor jako tools/uctenky/api.py, jen standardní knihovna.
 """
 
@@ -80,3 +81,25 @@ class NoticeApi:
 
     def draft(self, payload: dict) -> dict:
         return self._request("POST", "/api/agent/notices/drafts", payload)
+
+    # --- nálezy (docs/upozorneni.md, „Nálezy z úředních zdrojů a testů")
+
+    def config(self) -> dict:
+        """Jazyky appky, úřední zdroje, začátek prvotního načtení, kořenové kategorie."""
+        return self._request("GET", "/api/agent/notices/config") or {}
+
+    def cursors(self) -> dict[str, str]:
+        return {c["source"]: c["cursor"] for c in (self._request("GET", "/api/agent/notices/cursors") or [])}
+
+    def save_cursor(self, source: str, cursor: str) -> None:
+        self._request("POST", "/api/agent/notices/cursors", {"source": source, "cursor": cursor})
+
+    def findings(self, findings: list[dict], dry_run: bool = False, batch: int = 50) -> list[dict]:
+        """Uloží nálezy; dry_run = server vše provede a odvolá, vrátí jen, co by se stalo."""
+        results: list[dict] = []
+        suffix = "?dryRun=true" if dry_run else ""
+        for start in range(0, len(findings), batch):
+            response = self._request("POST", "/api/agent/notices/findings" + suffix,
+                                     {"findings": findings[start:start + batch]})
+            results.extend((response or {}).get("results", []))
+        return results

@@ -1,168 +1,203 @@
-"""Volání Claude API — třídění (Haiku) a návrh upozornění (Sonnet). docs/ai.md, „Upozornění ke zboží".
+"""Volání modelu přes Claude Code v headless režimu (`claude -p`) — docs/ai.md, „Upozornění ke zboží".
 
-Model nemá žádné nástroje: dostane text a vrátí JSON podle schématu (structured outputs).
-Do API jdou jen veřejné články a veřejný katalog — nic od uživatelů appky (docs/soukromi.md).
+Backend (DeepSeek / Claude Haiku přes Anthropic API / předplatné Pro) určuje jen prostředí
+procesu: profil `profiles/<KC_LLM_PROFILE>.env` nastaví `ANTHROPIC_BASE_URL`, model a klíč
+(README.md, „Přepnutí modelu"). Kód se při přepnutí nemění.
+
+Model dostane jen veřejné položky ze zdrojů — nic z appky o uživatelích (docs/soukromi.md).
+Nástroje má vypnuté (`--tools ""`), jedině hledání výsledků testů smí `WebSearch`; text
+položky je v promptu oddělený jako data. Výstup se validuje schématem v kódu (schema.py).
 """
 
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+import logging
+import os
+import re
+import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
-import anthropic
+import schema
 
+log = logging.getLogger("upozorneni.llm")
 
-
-TRIAGE_MODEL = "claude-haiku-5-5"
-DRAFT_MODEL = "claude-sonnet-5-5"
-
-# USD za 1M tokenů (vstup, výstup) — jen pro odhad ceny běhu v logu. Ceny k 2026-12.
-PRICES = {TRIAGE_MODEL: (0.10, 0.50), DRAFT_MODEL: (2.00, 10.00)}
-
-KINDS = ["RECALL", "AUTHORITY_FINDING", "TEST_POSITIVE", "TEST_NEGATIVE", "AWARD"]
-PROMPTS = Path(__file__).resolve().parent / "prompts"
-
-
-def _nullable(kind: str) -> dict:
-    return {"type": [kind, "null"]}
-
-
-TRIAGE_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "relevant": {"type": "boolean"},
-        "kind": {"type": "string", "enum": KINDS + ["NONE"]},
-        "reason": {"type": "string"},
-        "products": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "name": {"type": "string"},
-                    "brand": _nullable("string"),
-                    "ean": _nullable("string"),
-                    "lot": _nullable("string"),
-                    "best_before": _nullable("string"),
-                    "package_size": _nullable("string"),
-                },
-                "required": ["name", "brand", "ean", "lot", "best_before", "package_size"],
-                "additionalProperties": False,
-            },
-        },
-        "chains": {"type": "array", "items": {"type": "string"}},
-        "is_official_source": {"type": "boolean"},
-    },
-    "required": ["relevant", "kind", "reason", "products", "chains", "is_official_source"],
-    "additionalProperties": False,
-}
-
-DRAFT_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "skip": {"type": "boolean"},
-        "skip_reason": _nullable("string"),
-        "duplicate_of": _nullable("integer"),
-        "kind": {"type": "string", "enum": KINDS},
-        "severity": {"type": "string", "enum": ["HIGH", "INFO"]},
-        "title": {"type": "string"},
-        "body": {"type": "string"},
-        "valid_until": _nullable("string"),
-        "links": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "product_id": _nullable("integer"),
-                    "chain_id": _nullable("integer"),
-                    "lot_text": _nullable("string"),
-                    "confidence": {"type": "number"},
-                    "reason": {"type": "string"},
-                },
-                "required": ["product_id", "chain_id", "lot_text", "confidence", "reason"],
-                "additionalProperties": False,
-            },
-        },
-        "unmatched": {"type": "array", "items": {"type": "string"}},
-        "moderator_note": {"type": "string"},
-    },
-    "required": ["skip", "skip_reason", "duplicate_of", "kind", "severity", "title", "body", "valid_until",
-                 "links", "unmatched", "moderator_note"],
-    "additionalProperties": False,
-}
-
-
-class ModelRefused(RuntimeError):
-    """Model (i záložní) odmítl — položka se přeskočí, běh pokračuje."""
+HERE = Path(__file__).resolve().parent
+PROMPTS = HERE / "prompts"
+PROFILES = HERE / "profiles"
+MAX_ITEM_TEXT = 5000
 
 
 @dataclass
 class Usage:
-    tokens: dict = field(default_factory=dict)
+    calls: int = 0
+    failed_calls: int = 0
+    input_tokens: int = 0
+    cache_read_tokens: int = 0
+    output_tokens: int = 0
+    web_searches: int = 0
+    turns: int = 0
+    reported_cost_usd: float = 0.0
 
-    def add(self, model: str, usage) -> None:
-        entry = self.tokens.setdefault(model, [0, 0])
-        entry[0] += (usage.input_tokens or 0) + (getattr(usage, "cache_read_input_tokens", 0) or 0) \
-            + (getattr(usage, "cache_creation_input_tokens", 0) or 0)
-        entry[1] += usage.output_tokens or 0
+    def add(self, result: dict) -> None:
+        usage = result.get("usage") or {}
+        self.calls += 1
+        self.input_tokens += int(usage.get("input_tokens") or 0) + int(usage.get("cache_creation_input_tokens") or 0)
+        self.cache_read_tokens += int(usage.get("cache_read_input_tokens") or 0)
+        self.output_tokens += int(usage.get("output_tokens") or 0)
+        self.web_searches += int((usage.get("server_tool_use") or {}).get("web_search_requests") or 0)
+        self.turns += int(result.get("num_turns") or 0)
+        self.reported_cost_usd += float(result.get("total_cost_usd") or 0)
 
-    def cost_usd(self) -> float:
-        total = 0.0
-        for model, (inp, out) in self.tokens.items():
-            price_in, price_out = PRICES.get(model, (0.0, 0.0))
-            total += inp / 1e6 * price_in + out / 1e6 * price_out
-        return total
+    def estimated_cost(self) -> float:
+        """Odhad podle ceníku z prostředí (KC_PRICE_* v USD za 1M tokenů, výchozí DeepSeek flash
+        mimo špičku). Claude Code počítá `total_cost_usd` podle cen Anthropicu a model DeepSeeku
+        nezná, proto vlastní odhad."""
+        price_in = float(os.environ.get("KC_PRICE_INPUT", "0.15"))
+        price_cache = float(os.environ.get("KC_PRICE_CACHE_READ", "0.003"))
+        price_out = float(os.environ.get("KC_PRICE_OUTPUT", "0.6"))
+        return (self.input_tokens * price_in + self.cache_read_tokens * price_cache
+                + self.output_tokens * price_out) / 1_000_000
 
-    def summary(self) -> str:
-        parts = [f"{m}: {i} vstup / {o} výstup" for m, (i, o) in self.tokens.items()]
-        return "; ".join(parts) + f" — odhad {self.cost_usd():.4f} USD"
-
-
-def _json_text(response) -> dict:
-    if response.stop_reason == "refusal":
-        raise ModelRefused(getattr(response.stop_details, "category", None) or "refusal")
-    if response.stop_reason == "max_tokens":
-        raise RuntimeError("Odpověď modelu se nevešla do max_tokens")
-    text = next(block.text for block in response.content if block.type == "text")
-    return json.loads(text)
+    def summary(self) -> dict:
+        return {"calls": self.calls, "failedCalls": self.failed_calls, "inputTokens": self.input_tokens,
+                "cacheReadTokens": self.cache_read_tokens, "outputTokens": self.output_tokens,
+                "webSearches": self.web_searches, "turns": self.turns,
+                "estimatedCostUsd": round(self.estimated_cost(), 4),
+                "reportedCostUsd": round(self.reported_cost_usd, 4)}
 
 
-class Llm:
-    def __init__(self, client: anthropic.Anthropic | None = None) -> None:
-        self.client = client or anthropic.Anthropic()
+class LlmError(RuntimeError):
+    pass
+
+
+def load_profile(name: str | None, environ: dict | None = None) -> dict:
+    """Prostředí pro `claude -p` podle profilu. `${VAR}` se dosadí z prostředí (klíče jsou jen
+    v env souboru mimo repo, profil je nese jen jako odkaz). Proměnné KC_* (token appky) do
+    procesu modelu nejdou."""
+    base = dict(os.environ if environ is None else environ)
+    env = {k: v for k, v in base.items() if not k.startswith("KC_")}
+    if not name:
+        return env
+    path = PROFILES / f"{name}.env"
+    if not path.is_file():
+        raise LlmError(f"Neznámý profil modelu {name!r} (soubor {path})")
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        value = re.sub(r"\$\{(\w+)\}", lambda m: base.get(m.group(1), ""), value.strip())
+        if key.strip().startswith("KC_"):
+            # Nastavení agenta (ceník pro odhad) — do vlastního prostředí, ne do procesu modelu.
+            os.environ.setdefault(key.strip(), value)
+            continue
+        if value == "":
+            env.pop(key.strip(), None)
+        else:
+            env[key.strip()] = value
+    return env
+
+
+def parse_json_result(text: str) -> dict:
+    """JSON z odpovědi modelu — i když ho obalí do ```json … ``` nebo přidá větu navíc."""
+    text = text.strip()
+    fence = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, re.S)
+    if fence:
+        text = fence.group(1)
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise LlmError("odpověď neobsahuje JSON")
+    try:
+        return json.loads(text[start:end + 1])
+    except json.JSONDecodeError as error:
+        raise LlmError(f"nevalidní JSON: {error}") from error
+
+
+class ClaudeCli:
+    def __init__(self, profile: str | None = None, runner=subprocess.run, timeout: int = 600) -> None:
+        self.env = load_profile(profile if profile is not None else os.environ.get("KC_LLM_PROFILE"))
+        self.command = os.environ.get("KC_CLAUDE_BIN", "claude")
+        self.model = os.environ.get("KC_LLM_MODEL")
+        self.runner = runner
+        self.timeout = timeout
         self.usage = Usage()
-        self.triage_prompt = (PROMPTS / "triage.md").read_text(encoding="utf-8")
-        self.draft_prompt = (PROMPTS / "draft.md").read_text(encoding="utf-8")
 
-    def triage(self, article: str) -> dict:
-        response = self.client.messages.create(
-            model=TRIAGE_MODEL,
-            max_tokens=2000,
-            system=self.triage_prompt,
-            output_config={"effort": "low", "format": {"type": "json_schema", "schema": TRIAGE_SCHEMA}},
-            messages=[{"role": "user", "content": article}],
-        )
-        self.usage.add(TRIAGE_MODEL, response.usage)
-        return _json_text(response)
+    def ask(self, system: str, prompt: str, tools: list[str] | None = None, max_turns: int = 2) -> str:
+        args = [self.command, "-p", "--output-format", "json", "--no-session-persistence", "--strict-mcp-config",
+                "--system-prompt", system, "--max-turns", str(max_turns), "--tools", ",".join(tools or [])]
+        if tools:
+            args += ["--allowedTools", ",".join(tools)]
+        if self.model:
+            args += ["--model", self.model]
+        completed = self.runner(args, input=prompt, capture_output=True, text=True, timeout=self.timeout,
+                                env=self.env, cwd=str(HERE))
+        try:
+            result = json.loads(completed.stdout or "{}")
+        except json.JSONDecodeError:
+            result = {}
+        if result:
+            self.usage.add(result)
+        if completed.returncode != 0 or result.get("is_error") or result.get("subtype") not in (None, "success"):
+            self.usage.failed_calls += 1
+            raise LlmError(f"claude -p selhal (exit {completed.returncode}, {result.get('subtype')}): "
+                           f"{(completed.stderr or result.get('result') or '')[:300]}")
+        return result.get("result") or ""
 
-    def draft(self, article: str, triage: dict, candidates: dict, recent: list[dict], today: str) -> dict:
-        content = "\n\n".join([
-            article,
-            "<trideni>\n" + json.dumps(triage, ensure_ascii=False, indent=1) + "\n</trideni>",
-            "<kandidati>\n" + json.dumps(candidates, ensure_ascii=False, indent=1) + "\n</kandidati>",
-            "<nedavna>\n" + json.dumps(recent, ensure_ascii=False, indent=1) + "\n</nedavna>",
-            f"<dnes>{today}</dnes>",
-        ])
-        # Záložní model při odmítnutí (server-side fallback) — u zpráv o nebezpečných látkách
-        # v potravinách může bezpečnostní klasifikátor zareagovat planě.
-        response = self.client.beta.messages.create(
-            model=DRAFT_MODEL,
-            max_tokens=8000,
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-            system=self.draft_prompt,
-            output_config={"effort": "medium", "format": {"type": "json_schema", "schema": DRAFT_SCHEMA}},
-            messages=[{"role": "user", "content": content}],
-        )
-        self.usage.add(response.model or DRAFT_MODEL, response.usage)
-        return _json_text(response)
+    # --- úlohy
+
+    def extract(self, items: list, languages: list[str], categories: list[str],
+                max_turns: int = 2) -> tuple[dict[str, dict], dict[str, str]]:
+        """Dávka položek → (id → validní záznam, id → chyba). Položka bez validního záznamu se
+        nezpracuje (žádné domýšlení), agent ji nahlásí jako selhání."""
+        blocks = []
+        for index, item in enumerate(items):
+            facts = ""
+            if item.structured:
+                facts = "\n<fakta>" + json.dumps(item.structured, ensure_ascii=False) + "</fakta>"
+            blocks.append(
+                f'<polozka id="i{index}">\nZdroj: {item.source_name}\nZemě zdroje: {item.country or "neuvedeno"}\n'
+                f'Jazyk zdroje: {item.lang or "neuvedeno"}\nURL: {item.url}\nDatum: {item.published_date() or ""}\n'
+                f"Titulek: {item.title}{facts}\n\n{item.text[:MAX_ITEM_TEXT]}\n</polozka>")
+        prompt = (f"<jazyky>{', '.join(languages)}</jazyky>\n<kategorie>{', '.join(categories)}</kategorie>\n"
+                  f"<polozky>\n" + "\n".join(blocks) + "\n</polozky>")
+        system = (PROMPTS / "extract.md").read_text(encoding="utf-8")
+        data = parse_json_result(self.ask(system, prompt, max_turns=max_turns))
+        records = data.get("polozky")
+        if not isinstance(records, list):
+            raise LlmError("odpověď nemá seznam polozky")
+        valid: dict[str, dict] = {}
+        errors: dict[str, str] = {}
+        expected = {f"i{i}" for i in range(len(items))}
+        for record in records:
+            rid = record.get("id") if isinstance(record, dict) else None
+            if rid not in expected:
+                continue
+            problem = schema.validate_item(record, languages)
+            if problem:
+                errors[rid] = problem
+            else:
+                valid[rid] = record
+        for rid in expected - valid.keys() - errors.keys():
+            errors[rid] = "model záznam nevrátil"
+        return valid, errors
+
+    def search_tests(self, organizations: list[str], since: str, languages: list[str], categories: list[str],
+                     max_searches: int, max_results: int = 10) -> tuple[list[dict], list[str]]:
+        """Web search výsledků testů (zadání, „Fáze 2") — jediná úloha s nástrojem."""
+        system = (PROMPTS / "tests.md").read_text(encoding="utf-8").format(
+            max_searches=max_searches, since=since, organizations="; ".join(organizations),
+            languages=", ".join(languages), categories=", ".join(categories), max_results=max_results)
+        text = self.ask(system, f"Hledej nové výsledky testů od {since}.", tools=["WebSearch"],
+                        max_turns=max_searches + 3)
+        data = parse_json_result(text)
+        records = data.get("polozky") if isinstance(data.get("polozky"), list) else []
+        valid, errors = [], []
+        for record in records[:max_results]:
+            problem = schema.validate_item(record, languages)
+            if problem:
+                errors.append(f"{record.get('id') if isinstance(record, dict) else '?'}: {problem}")
+            elif record.get("relevantni") and str(record.get("url_zdroje", "")).startswith("http"):
+                valid.append(record)
+        return valid, errors
