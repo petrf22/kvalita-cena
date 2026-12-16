@@ -47,14 +47,25 @@ class Usage:
             self._add(result)
 
     def _add(self, result: dict) -> None:
-        usage = result.get("usage") or {}
         self.calls += 1
+        self.turns += int(result.get("num_turns") or 0)
+        self.reported_cost_usd += float(result.get("total_cost_usd") or 0)
+        # `modelUsage` je součet za celé volání (všechny tahy); `usage` u víc tahů nese jen
+        # poslední a vyhledávání v něm DeepSeek hlásí jako 0 — proto jen záložně.
+        models = result.get("modelUsage")
+        if isinstance(models, dict) and models:
+            for usage in models.values():
+                usage = usage or {}
+                self.input_tokens += int(usage.get("inputTokens") or 0) + int(usage.get("cacheCreationInputTokens") or 0)
+                self.cache_read_tokens += int(usage.get("cacheReadInputTokens") or 0)
+                self.output_tokens += int(usage.get("outputTokens") or 0)
+                self.web_searches += int(usage.get("webSearchRequests") or 0)
+            return
+        usage = result.get("usage") or {}
         self.input_tokens += int(usage.get("input_tokens") or 0) + int(usage.get("cache_creation_input_tokens") or 0)
         self.cache_read_tokens += int(usage.get("cache_read_input_tokens") or 0)
         self.output_tokens += int(usage.get("output_tokens") or 0)
         self.web_searches += int((usage.get("server_tool_use") or {}).get("web_search_requests") or 0)
-        self.turns += int(result.get("num_turns") or 0)
-        self.reported_cost_usd += float(result.get("total_cost_usd") or 0)
 
     def estimated_cost(self) -> float:
         """Odhad podle ceníku z prostředí (KC_PRICE_* v USD za 1M tokenů, výchozí DeepSeek flash
