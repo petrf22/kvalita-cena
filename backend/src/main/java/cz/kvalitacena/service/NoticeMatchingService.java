@@ -257,9 +257,11 @@ public class NoticeMatchingService {
         .confidence(confidence(finding.confidence()))
         .build());
     List<ProductNoticeTranslation> translations = new ArrayList<>();
-    texts.forEach((lang, text) -> translations.add(ProductNoticeTranslation.builder()
-        .noticeId(notice.getId()).lang(lang).title(text.title()).body(text.body()).machineTranslated(true)
-        .build()));
+    // Primární jazyk je jen v product_notice.title/body (jeden zdroj pravdy, stejně jako editor).
+    texts.entrySet().stream().filter(e -> !e.getKey().equals(primaryLang)).forEach(e -> translations.add(
+        ProductNoticeTranslation.builder()
+        .noticeId(notice.getId()).lang(e.getKey()).title(e.getValue().title()).body(e.getValue().body())
+        .machineTranslated(true).build()));
     translationRepository.saveAll(translations);
     for (VerifiedSubject s : subjects) {
       if (s.gtins().isEmpty()) {

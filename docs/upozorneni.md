@@ -127,7 +127,10 @@ vazby). Klient nic nefiltruje ani nepřepočítává:
   zkontrolovat šarži) a upozornění u řádku. Na webu se skupina řádků s HIGH sama rozbalí, aby
   banner neposílal hledat do sbalené skupiny.
 - **Seznam** `/notices` (web; mobil obrazovka „Upozornění" z úvodu záložky Hledat): filtr druhu
-  a sentimentu, stránkování po 20. Na webu je odkaz v menu jen v širokém rozvržení — šestá
+  a sentimentu, stránkování po 20. Nastavení zemí (výchozí země appky + EU) a kategorií
+  (kořeny katalogu + „Ostatní"; záchytné „Nezařazeno" posílá web spolu s „Ostatní") žije jen
+  na klientovi (web localStorage, mobil SharedPreferences) a na server jde jako parametr
+  dotazu. Nad seznamem je sekce „Týká se tvého zboží" (jen přihlášený, filtr jen kategorií). Na webu je odkaz v menu jen v širokém rozvržení — šestá
   položka spodní lišty by zkrátila popisky ostatních; na úzkém displeji vede na seznam karta
   z úvodu hledání.
 - **Offline:** upozornění se do zařízení záměrně necachují — stažené (`WITHDRAWN`) upozornění
@@ -196,7 +199,9 @@ Web, `/moderation`, záložka „Upozornění" (mobil moderaci nemá, stejně ja
 1. Fronta návrhů (`DRAFT`) od agenta i rozpracované vlastní.
 2. Editor: druh, závažnost, titulek (≤ 120 znaků), text (≤ 800 znaků), zdroj (URL, název,
    datum), platnost, vazby — potvrdit / odebrat navržené, přidat zboží přes hledání, šarže,
-   řetězec.
+   řetězec. Titulek a text jsou vždy **primární** (jazyk `lang`), nezávisle na jazyku appky
+   moderátora; překlady do ostatních jazyků se upravují zvlášť (stejné limity délky, změněný
+   překlad přestane být strojový). Nepotvrzené vazby zveřejněním nezmizí, zůstanou návrhem.
 3. **Zveřejnit** — vyžaduje titulek, text, URL zdroje, aspoň jednu potvrzenou vazbu (u úředního
    nálezu není nutná), která se veřejně
    ukáže (na řetězec, nebo na zboží viditelné anonymovi — ne zamítnuté ani skryté), a konec
