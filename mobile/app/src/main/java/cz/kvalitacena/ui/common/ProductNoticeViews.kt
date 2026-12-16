@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,8 +47,11 @@ import cz.kvalitacena.R
 import cz.kvalitacena.network.NoticeBadge
 import cz.kvalitacena.network.ProductNotice
 import cz.kvalitacena.network.ProductNoticeLink
+import cz.kvalitacena.network.ProductSummary
 import cz.kvalitacena.ui.theme.LocalStatusColors
 import cz.kvalitacena.ui.theme.Spacing
+import java.util.IllformedLocaleException
+import java.util.Locale
 
 // Rozměry komponent, ne rozestupy (docs/design.md, „Škála rozestupů" — výjimka pro rozměry).
 private val NOTICE_CARD_ICON_SIZE = 24.dp
@@ -191,15 +195,20 @@ fun NoticeBadgeLabel(tone: NoticeTone, modifier: Modifier = Modifier) {
 
 /**
  * Karta jednoho upozornění (docs/upozorneni.md) — barva podle tónu ([noticeColors]), ikona,
- * druh, titulek, text, platnost a odkaz na zdroj. Text upozornění je vlastní shrnutí
- * moderátora, ne převzatý článek — proto vždy odkaz na zdroj a poznámka, kdo ho zveřejnil.
+ * druh, titulek, krátké shrnutí, platnost a odkaz na originální zdroj. Shrnutí je vlastní
+ * text (moderátora, u úředního nálezu agenta), ne převzatý článek — proto nad ním věta, že jde
+ * o shrnutí, vždy odkaz na zdroj a u zdroje v jiném jazyce rada, že si stránku jde přeložit
+ * v prohlížeči (appka zdroj nepřekládá ani nekopíruje).
  *
  * - [productId] (detail zboží, sken): šarže a řetězec jen z vazeb na TOHLE zboží — vazby na
  *   jiné zboží tu nic neříkají.
  * - [onProductClick] (seznam upozornění): zboží z vazeb s miniaturou, klepnutím na detail;
  *   vazby jen na řetězec jako text.
+ * - [ownProducts] (sekce „Týká se tvého zboží"): místo všech vazeb jen zboží uživatele, každé
+ *   se šarží/řetězcem své vazby — vazby na cizí zboží by tu jen zdržovaly.
+ * - [isNew]: štítek „Nové" (zveřejněno od posledního zobrazení sekce).
  * - [collapsible]: text zkrácený na pár řádků a nejvýš [COLLAPSED_LINKS] zboží, „Zobrazit vše"
- *   ukáže zbytek i poznámku o moderaci (v seznamu ji jednou říká úvod nad seznamem).
+ *   ukáže zbytek i poznámku, kdo upozornění zveřejnil (v seznamu ji jednou říká úvod nad ním).
  * - [actions]: tlačítka pod kartou (např. „Zobrazit detail zboží" u výsledku skenu).
  */
 @Composable
@@ -209,16 +218,20 @@ fun NoticeCard(
   productId: String? = null,
   onProductClick: ((String) -> Unit)? = null,
   collapsible: Boolean = false,
+  ownProducts: List<ProductSummary> = emptyList(),
+  isNew: Boolean = false,
   actions: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
   val tone = notice.tone
   val colors = noticeColors(tone)
   var expanded by rememberSaveable(notice.id) { mutableStateOf(!collapsible) }
   var bodyOverflows by remember(notice.id) { mutableStateOf(false) }
-  val productLinks = if (onProductClick != null) notice.links.filter { it.product != null } else emptyList()
-  val chainLinks = if (onProductClick != null) notice.links.filter { !it.hasProduct && it.chain != null } else emptyList()
+  val listsLinks = onProductClick != null && ownProducts.isEmpty()
+  val productLinks = if (listsLinks) notice.links.filter { it.product != null } else emptyList()
+  val chainLinks = if (listsLinks) notice.links.filter { !it.hasProduct && it.chain != null } else emptyList()
   val shownProductLinks = if (expanded) productLinks else productLinks.take(COLLAPSED_LINKS)
   val hiddenLinks = productLinks.size - shownProductLinks.size
+  val appLang = LocalConfiguration.current.locales[0].language
 
   Card(
     colors = CardDefaults.cardColors(containerColor = colors.container, contentColor = colors.content),
@@ -229,6 +242,7 @@ fun NoticeCard(
         // Bez popisu — druh hned vedle to řekne textem.
         Icon(painterResource(noticeIconRes(tone)), contentDescription = null, modifier = Modifier.size(NOTICE_CARD_ICON_SIZE))
         Text(noticeKindLabel(notice.kind), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+        if (isNew) NewLabel(colors)
         notice.publishedAt?.let { Text(formatRelativeDate(it), style = MaterialTheme.typography.labelSmall) }
       }
       Text(notice.title, style = MaterialTheme.typography.titleMedium)
@@ -236,6 +250,14 @@ fun NoticeCard(
       if (tone == NoticeTone.ALERT) {
         Text(stringResource(R.string.notice_high_advice), style = MaterialTheme.typography.titleSmall)
       }
+      // Co je text pod tím: shrnutí, ne celé hlášení. Druh (co se stalo) už říká hlavička karty,
+      // tahle věta ho neopakuje — jen řekne, kde jsou podrobnosti.
+      Text(
+        stringResource(
+          if (notice.sentiment == NOTICE_POSITIVE) R.string.notice_summary_lead_positive else R.string.notice_summary_lead_negative,
+        ),
+        style = MaterialTheme.typography.labelMedium,
+      )
       Text(
         notice.body,
         style = MaterialTheme.typography.bodyMedium,
@@ -243,7 +265,20 @@ fun NoticeCard(
         overflow = TextOverflow.Ellipsis,
         onTextLayout = { if (!expanded) bodyOverflows = it.hasVisualOverflow },
       )
+      // Server vrací shrnutí v jazyce appky; chybí-li překlad, vrátí původní text — pak to říct.
+      if (isOtherLanguage(notice.lang, appLang)) {
+        Text(
+          stringResource(R.string.notice_text_language, languageDisplayName(notice.lang.orEmpty())),
+          style = MaterialTheme.typography.bodySmall,
+        )
+      }
       if (productId != null) OwnLinkDetails(notice, productId)
+      if (ownProducts.isNotEmpty() && onProductClick != null) {
+        Text(stringResource(R.string.notice_own_products), style = MaterialTheme.typography.labelMedium)
+        ownProducts.forEach { product ->
+          OwnProductRow(notice, product, onClick = { onProductClick(product.id) })
+        }
+      }
       shownProductLinks.forEach { link ->
         val product = link.product ?: return@forEach
         LinkedProductRow(link, onClick = { onProductClick?.invoke(product.id) })
@@ -258,9 +293,13 @@ fun NoticeCard(
       notice.validUntil?.let {
         Text(stringResource(R.string.notice_valid_until, formatShortDate(it)), style = MaterialTheme.typography.bodySmall)
       }
-      NoticeSource(notice, colors.content)
+      NoticeSource(notice, colors.content, appLang)
       if (expanded) {
-        Text(stringResource(R.string.notice_moderated_note), style = MaterialTheme.typography.bodySmall)
+        // Úřední nález server zveřejní i bez moderátora (docs/upozorneni.md) — netvrdit, kdo ho zveřejnil.
+        Text(
+          stringResource(if (notice.official) R.string.notice_official_note else R.string.notice_moderated_note),
+          style = MaterialTheme.typography.bodySmall,
+        )
       }
       if (collapsible && (expanded || bodyOverflows || hiddenLinks > 0)) {
         TextButton(
@@ -310,10 +349,40 @@ private fun noticeLinkDetail(link: ProductNoticeLink): String? {
   return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
 }
 
+/**
+ * Štítek „Nové" v hlavičce karty — plná barva tónu s kontrastním textem jako odznak u fotky
+ * ([NoticeBadgeIcon]), ať je na barevné kartě vidět v obou režimech.
+ */
+@Composable
+private fun NewLabel(colors: NoticeColors) {
+  Surface(color = colors.accent, contentColor = colors.onAccent, shape = MaterialTheme.shapes.small) {
+    Text(
+      stringResource(R.string.notice_new),
+      style = MaterialTheme.typography.labelSmall,
+      modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+    )
+  }
+}
+
+/**
+ * Zboží uživatele v sekci „Týká se tvého zboží" — jeho název (i s osobní vrstvou katalogu ze
+ * `myNoticeMatches`) a šarže/řetězec vazby na to zboží, klepnutím na detail.
+ */
+@Composable
+private fun OwnProductRow(notice: ProductNotice, product: ProductSummary, onClick: () -> Unit) {
+  val details = notice.linksFor(product.id).mapNotNull { noticeLinkDetail(it) }.distinct()
+  ProductRow(product, details, onClick)
+}
+
 /** Zboží z vazby v seznamu upozornění — miniatura a název, klepnutím na detail zboží. */
 @Composable
 private fun LinkedProductRow(link: ProductNoticeLink, onClick: () -> Unit) {
   val product = link.product ?: return
+  ProductRow(product, listOfNotNull(noticeLinkDetail(link)), onClick)
+}
+
+@Composable
+private fun ProductRow(product: ProductSummary, details: List<String>, onClick: () -> Unit) {
   Row(
     Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClick = onClick).padding(vertical = Spacing.xs),
     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -334,19 +403,26 @@ private fun LinkedProductRow(link: ProductNoticeLink, onClick: () -> Unit) {
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
       )
-      noticeLinkDetail(link)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+      details.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
     }
   }
 }
 
 /**
- * Zdroj upozornění — vždy vidět (docs/upozorneni.md, „Jen fakta ze zdroje… vždy s odkazem").
- * Klepnutí otevře prohlížeč; adresa jiná než http(s) se jen vypíše ([isOpenableSourceUrl]).
+ * Zdroj upozornění — vždy vidět (docs/upozorneni.md, „Jen fakta ze zdroje… vždy s odkazem"),
+ * i se zemí zdroje. Klepnutí otevře originální stránku v prohlížeči; adresa jiná než http(s) se
+ * jen vypíše ([isOpenableSourceUrl]). Je-li stránka v jiném jazyce než appka, řekne to i s radou,
+ * že ji jde přeložit v prohlížeči — appka ani server zdroj nepřekládají.
  */
 @Composable
-private fun NoticeSource(notice: ProductNotice, contentColor: Color) {
+private fun NoticeSource(notice: ProductNotice, contentColor: Color, appLang: String) {
   val context = LocalContext.current
-  val label = noticeSourceLabel(notice)
+  val name = noticeSourceLabel(notice)
+  val label = if (notice.country.isNotBlank()) {
+    stringResource(R.string.notice_source_with_country, name, noticeCountryName(notice.country))
+  } else {
+    name
+  }
   val published = notice.sourcePublishedAt
   val text = if (published != null) {
     stringResource(R.string.notice_source_dated, label, formatShortDate(published))
@@ -365,6 +441,38 @@ private fun NoticeSource(notice: ProductNotice, contentColor: Color) {
   } else {
     Text(text, style = MaterialTheme.typography.bodySmall)
   }
+  if (isOtherLanguage(notice.sourceLang, appLang)) {
+    Text(
+      stringResource(R.string.notice_source_language, languageDisplayName(notice.sourceLang.orEmpty())),
+      style = MaterialTheme.typography.bodySmall,
+    )
+  }
+}
+
+/**
+ * Název země zdroje v jazyce appky. Země, které appka zná (`KNOWN_COUNTRIES`), stejným textem
+ * jako v Nastavení; ostatní přes `Locale.getDisplayCountry`, `EU` vlastním textem (není to
+ * země). Neznámý kód zůstane kódem.
+ */
+@Composable
+fun noticeCountryName(code: String): String {
+  val upper = code.trim().uppercase(Locale.ROOT)
+  if (upper == NOTICE_COUNTRY_EU) return stringResource(R.string.notice_country_eu)
+  if (upper in KNOWN_COUNTRIES) return stringResource(countryNameRes(upper))
+  return displayCountry(upper, LocalConfiguration.current.locales[0])
+}
+
+private fun displayCountry(code: String, locale: Locale): String = try {
+  Locale.Builder().setRegion(code).build().getDisplayCountry(locale).takeIf { it.isNotBlank() } ?: code
+} catch (e: IllformedLocaleException) {
+  code
+}
+
+/** Název jazyka (`de` → „němčina") v jazyce appky; neznámý tag zůstane tagem. */
+@Composable
+fun languageDisplayName(tag: String): String {
+  val locale = LocalConfiguration.current.locales[0]
+  return Locale.forLanguageTag(tag.trim()).getDisplayLanguage(locale).takeIf { it.isNotBlank() } ?: tag
 }
 
 /**

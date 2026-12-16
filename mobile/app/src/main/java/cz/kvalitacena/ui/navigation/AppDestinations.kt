@@ -196,5 +196,6 @@ const val ROUTE_PENDING_PRICES = "pending_prices"
  * a ocenění s filtrem ([cz.kvalitacena.ui.notices.NoticeListScreen]). Vstup z úvodní obrazovky
  * záložky Hledat: seznam je obsah k procházení jako hledání a vidí ho i nepřihlášený, takže
  * nepatří do Účtu; Nastavení je konfigurace appky a spodní lišta má podle zadání čtyři ikony.
+ * Otevírá ji i oznámení o novém upozornění k vlastnímu zboží (notice/NoticeNotifications.kt).
  */
 const val ROUTE_NOTICES = "notices"

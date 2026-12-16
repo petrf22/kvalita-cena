@@ -9,6 +9,7 @@ import cz.kvalitacena.network.DisplayCurrencyInterceptor
 import cz.kvalitacena.network.GraphQlClient
 import cz.kvalitacena.network.MediaClient
 import cz.kvalitacena.network.NetworkMonitor
+import cz.kvalitacena.notice.NoticePrefs
 import cz.kvalitacena.price.PendingPriceStore
 import cz.kvalitacena.price.StoreCache
 import cz.kvalitacena.receipt.PendingReceiptStore
@@ -18,6 +19,7 @@ import cz.kvalitacena.ui.settings.CountryStore
 import cz.kvalitacena.ui.settings.DisplayCurrencyStore
 import cz.kvalitacena.ui.settings.LastStoreStore
 import cz.kvalitacena.ui.settings.NearbyRadiusStore
+import cz.kvalitacena.ui.settings.NoticeFilterStore
 import cz.kvalitacena.ui.settings.PriceEntryVisibilityStore
 import cz.kvalitacena.ui.settings.SearchFilterStore
 import okhttp3.OkHttpClient
@@ -58,6 +60,13 @@ object AppContainer {
   lateinit var networkMonitor: NetworkMonitor
     private set
 
+  /** Upozornění ke zboží — nastavení seznamu (země zdroje, kategorie) a stav denní kontroly. */
+  lateinit var noticeFilterStore: NoticeFilterStore
+    private set
+
+  lateinit var noticePrefs: NoticePrefs
+    private set
+
   /** Účtenky (docs/soukromi.md, „Účtenky") — souhlas, koncept mezi focením a odesláním, fronta. */
   lateinit var receiptPrefs: ReceiptPrefs
     private set
@@ -85,6 +94,8 @@ object AppContainer {
     lastStoreStore = LastStoreStore(context.applicationContext)
     nearbyRadiusStore = NearbyRadiusStore(context.applicationContext)
     networkMonitor = NetworkMonitor(context.applicationContext)
+    noticeFilterStore = NoticeFilterStore(context.applicationContext)
+    noticePrefs = NoticePrefs(context.applicationContext)
     receiptPrefs = ReceiptPrefs(context.applicationContext)
     receiptDraft = ReceiptDraftStore(context.applicationContext.filesDir)
     pendingReceipts = PendingReceiptStore(context.applicationContext.filesDir)

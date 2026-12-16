@@ -343,6 +343,17 @@ data class ProductNotice(
   val validUntil: String? = null,
   val publishedAt: String? = null,
   val links: List<ProductNoticeLink> = emptyList(),
+  /**
+   * Jazyk originální stránky zdroje (null = neznámý). Liší-li se od jazyka appky, karta řekne,
+   * že si stránku uživatel může přeložit v prohlížeči — appka ani server zdroj nepřekládají.
+   */
+  val sourceLang: String? = null,
+  /** Země zdroje (ISO 3166-1 alpha-2, `EU` = celoevropský zdroj) — filtr „Země zdroje". */
+  val country: String = "",
+  /** Kořenová kategorie nálezu (filtr „Kategorie"); null = ostatní. */
+  val category: Category? = null,
+  /** Úřední zdroj — jen takový nález server zveřejní automaticky, ostatní zveřejňuje moderátor. */
+  val official: Boolean = false,
 )
 
 /**
@@ -373,6 +384,18 @@ data class ProductNoticeResult(
   val items: List<ProductNotice> = emptyList(),
   val totalCount: Int = 0,
   val hasMore: Boolean = false,
+)
+
+/**
+ * Upozornění ke zboží přihlášeného uživatele (`myNoticeMatches`) — zboží z jeho vlastních zápisů
+ * cen a potvrzených řádků účtenek, počítané serverem na vyžádání. [product] je zboží uživatele
+ * (s jeho osobní vrstvou katalogu); null, když ho uživatel už nevidí (skryté, zamítnuté). Jedno
+ * upozornění může přijít víckrát — pro každé dotčené zboží zvlášť.
+ */
+@Serializable
+data class OwnNoticeMatch(
+  val notice: ProductNotice,
+  val product: ProductSummary? = null,
 )
 
 @Serializable
@@ -1314,6 +1337,9 @@ data class DeleteReceiptData(val deleteReceipt: Boolean)
 
 @Serializable
 data class ProductNoticesData(val productNotices: ProductNoticeResult)
+
+@Serializable
+data class MyNoticeMatchesData(val myNoticeMatches: List<OwnNoticeMatch> = emptyList())
 
 /**
  * `extensions.code`/`params` je strojový kontrakt chyby (docs/lokalizace.md), stejný jako

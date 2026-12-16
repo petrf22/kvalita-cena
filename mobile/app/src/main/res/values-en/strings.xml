@@ -884,14 +884,14 @@
     <string name="notice_valid_until">Valid until %1$s</string>
     <string name="notice_source">Source: %1$s</string>
     <string name="notice_source_dated">Source: %1$s, %2$s</string>
-    <string name="notice_moderated_note">Published by a moderator based on the source above. The text is a summary — see the source for details.</string>
+    <string name="notice_moderated_note">Published by a moderator based on the source above.</string>
     <string name="notice_show_more">Show all</string>
     <string name="notice_show_less">Show less</string>
     <string name="notice_open_product">Open product details</string>
     <string name="notice_details_in_product">Details on the product page</string>
     <string name="notice_receipt_summary_hint">Based on the purchase date and store on the receipt. See the marked items for details.</string>
     <string name="notices_title">Product notices</string>
-    <string name="notices_intro">Recalls, official inspection findings, test results and awards. A moderator publishes them based on the linked source — the text is a summary, see the source for details.</string>
+    <string name="notices_intro">Recalls, official inspection findings, test results and awards. Findings from official sources are published automatically, others after a moderator has checked them — the text is always a short summary, see the source for details.</string>
     <string name="notices_filter_all">All</string>
     <string name="notices_filter_negative">Warnings</string>
     <string name="notices_filter_positive">Positive</string>
@@ -907,5 +907,50 @@
     <plurals name="notice_receipt_summary">
         <item quantity="one">%d item on this receipt has a notice</item>
         <item quantity="other">%d items on this receipt have a notice</item>
+    </plurals>
+    <!-- Upozornění ke zboží: země zdroje, kategorie, jazyk zdroje, vlastní zboží a oznámení -->
+    <string name="notice_summary_lead_negative">A short summary of the notice — see the source for details.</string>
+    <string name="notice_summary_lead_positive">A short summary of the result — see the source for details.</string>
+    <string name="notice_text_language">For now, the summary is only available in its original language (%1$s).</string>
+    <string name="notice_own_products">Concerns your products:</string>
+    <string name="notice_new">New</string>
+    <string name="notice_official_note">Taken from the official source above.</string>
+    <string name="notice_source_with_country">%1$s (%2$s)</string>
+    <string name="notice_source_language">The source is in another language (%1$s) — you can translate the page in your browser.</string>
+    <string name="notice_country_eu">European Union</string>
+    <string name="notices_all_title">All notices</string>
+    <string name="notices_own_title">Concerns your products</string>
+    <string name="notices_own_hint">Products you recorded a price for or have on a confirmed receipt. The source country does not matter here — findings are matched by EAN.</string>
+    <string name="notices_own_empty">There are no notices for your products right now.</string>
+    <string name="notices_own_empty_filtered">No notices concern your products in the selected categories right now.</string>
+    <string name="notices_own_offline">Notices for your products will load once you have a signal.</string>
+    <string name="notices_own_session_error">Your sign-in could not be verified, so we cannot tell which products are yours. Try again.</string>
+    <string name="notices_own_login_hint">Sign in to also see notices for products you recorded or bought.</string>
+    <string name="notices_own_notifications_offer">Want a notification when a new notice concerns your products? Your phone checks once a day on its own.</string>
+    <string name="notices_own_notifications_enable">Turn on notifications</string>
+    <string name="notices_debug_check_now">Check notices now (debug)</string>
+    <string name="notices_source_title">What to show in the list</string>
+    <string name="notices_source_countries_label">Source countries</string>
+    <string name="notices_source_countries_hint">By default, your country from Settings and EU-wide sources. Notices for your products are shown from any country.</string>
+    <string name="notices_source_countries_all">All countries</string>
+    <string name="notices_source_categories_label">Categories</string>
+    <string name="notices_source_categories_hint">With nothing selected, all categories are shown.</string>
+    <string name="notices_source_categories_all">All categories</string>
+    <string name="notices_source_categories_offline">Categories will load once you have a signal.</string>
+    <string name="notices_category_other">Other</string>
+    <string name="notices_source_reset">Reset to default</string>
+    <string name="notices_source_done">Done</string>
+    <string name="notices_source_countries_summary">Source countries: %1$s</string>
+    <string name="notices_source_categories_summary">Categories: %1$s</string>
+    <string name="notices_source_summary_all">all</string>
+    <string name="notices_source_empty">There are no notices for the selected countries and categories right now.</string>
+    <string name="notices_source_edit">Change selection</string>
+    <string name="notice_notification_channel">Product notices</string>
+    <string name="notice_notification_channel_description">A new notice (such as a recall) for a product you recorded or bought. Checked once a day.</string>
+    <string name="notice_notification_title">New notice for your product</string>
+    <string name="notice_notification_title_alert">A recall concerns your product</string>
+    <plurals name="notice_notification_text">
+        <item quantity="one">%d new notice — tap for details.</item>
+        <item quantity="other">%d new notices — tap for details.</item>
     </plurals>
 </resources>
