@@ -46,10 +46,20 @@ def item_schema(languages: list[str]) -> dict:
     }
 
 
+# Pole, která model u nevyplněné hodnoty občas vynechá místo prázdné hodnoty. Prázdná hodnota
+# znamená „zdroj neuvádí" — nic se tím nedomýšlí (EAN zůstane prázdný, ne odhadnutý).
+OPTIONAL_DEFAULTS = {"ean": [], "znacka": "", "model": "", "sarze": "", "kategorie": "", "datum": "",
+                     "stazeni_z_trhu": False, "vazne_riziko": False}
+
+
 def validate_item(record: dict, languages: list[str]) -> str | None:
-    """Vrátí popis chyby, nebo None. Irelevantní záznam stačí s `id` a `relevantni`."""
+    """Vrátí popis chyby, nebo None. Irelevantní záznam stačí s `id` a `relevantni`.
+    Chybějící volitelná pole doplní prázdnou hodnotou (OPTIONAL_DEFAULTS)."""
     if not isinstance(record, dict):
         return "záznam není objekt"
+    for key, default in OPTIONAL_DEFAULTS.items():
+        if record.get(key) is None:
+            record[key] = list(default) if isinstance(default, list) else default
     if record.get("relevantni") is False:
         return None if isinstance(record.get("id"), str) else "chybí id"
     try:
