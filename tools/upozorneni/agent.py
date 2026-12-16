@@ -147,25 +147,47 @@ def kind_of(record: dict, official: bool) -> tuple[str, str]:
     return "AWARD", "INFO"
 
 
+def _subject(product: dict, lots: bool = True) -> dict:
+    # Šarže celé — přetečení limitu vazby řeší server (vazba na celé zboží a poznámka
+    # moderátorovi). Oříznutý seznam by server vzal za úplný a zveřejnil užší rozsah stažení.
+    return {"name": product.get("nazev") or None, "brand": product.get("znacka") or None,
+            "model": product.get("model") or None, "eans": list(product.get("ean") or []),
+            "lotText": (product.get("sarze") or None) if lots else None}
+
+
+def subjects_of(record: dict) -> list[dict]:
+    """Výrobky položky, každý s vlastními EAN a šaržemi (`vyrobky`). Bez nich jeden výrobek
+    z polí záznamu. EAN ze záznamu, který žádný výrobek neuvádí, se nezahodí, ale nedostane
+    šarži — nevíme, ke které patří, takže vazba bude na celé zboží (širší, ne užší varování)."""
+    products = [p for p in record.get("vyrobky") or []
+                if isinstance(p, dict) and any(p.get(k) for k in ("nazev", "znacka", "model", "ean"))]
+    if not products:
+        return [_subject(record)]
+    subjects = [_subject(p) for p in products]
+    covered = {e for p in products for e in p.get("ean") or []}
+    rest = [e for e in record.get("ean") or [] if e not in covered]
+    if rest:
+        subjects.append(_subject({**record, "ean": rest}, lots=False))
+    return subjects
+
+
 def build_finding(item: RawItem, record: dict, languages: list[str], categories: list[str]) -> dict:
     official = item.official
     kind, severity = kind_of(record, official)
-    subject = {"name": record.get("nazev") or None, "brand": record.get("znacka") or None,
-               "model": record.get("model") or None, "eans": record.get("ean") or [],
-               "lotText": (record.get("sarze") or "")[:300] or None}
+    subjects = subjects_of(record)
     category = record.get("kategorie") if record.get("kategorie") in categories else None
     if item.source == "SAFETY_GATE" and item.structured:
         # Fakta ze strukturovaných polí zdroje mají přednost před modelem.
         facts = safety_gate.facts(item)
         kind, severity = facts["kind"], facts["severity"]
-        subject = facts["subjects"][0]
+        subjects = facts["subjects"]
         category = facts["categorySlug"] or category
     texts = {lang: {"title": record["titulek"][lang], "body": record["kratke_shrnuti"][lang]} for lang in languages}
     return {
         "source": item.source, "sourceKey": item.source_key, "kind": kind, "severity": severity,
         "country": item.country or record.get("zeme_zdroje"), "sourceLang": item.lang or record.get("jazyk_zdroje"),
         "sourceUrl": item.url, "sourceName": item.source_name, "sourcePublishedAt": item.published_date(),
-        "confidence": record.get("jistota"), "categorySlug": category, "texts": texts, "subjects": [subject],
+        "confidence": record.get("jistota"), "categorySlug": category, "texts": texts, "subjects": subjects,
         "evidence": item.evidence(),
         "items": [{"source": item.source, "url": item.url, "contentHash": item.content_hash, "title": item.title}],
     }
@@ -203,6 +225,7 @@ class Summary:
         self.rejected_eans = 0
         self.irrelevant = 0
         self.invalid = 0
+        self.deferred = 0
         self.failed_sources: list[str] = []
         self.items = 0
 
@@ -224,7 +247,8 @@ class Summary:
 
     def report(self, usage: dict, dry_run: bool) -> str:
         lines = [f"=== Souhrn běhu{' (DRY-RUN, nic nezapsáno)' if dry_run else ''} ===",
-                 f"Položek ke zpracování: {self.items}, irelevantních: {self.irrelevant}, nevalidní výstup: {self.invalid}",
+                 f"Položek ke zpracování: {self.items}, irelevantních: {self.irrelevant}, nevalidní výstup: {self.invalid}, "
+                 f"odloženo bez textu: {self.deferred}",
                  "Nálezy podle zemí: " + ", ".join(f"{k} {v}" for k, v in sorted(self.by_country.items())),
                  "Výsledky: " + ", ".join(f"{k} {v}" for k, v in sorted(self.outcomes.items())),
                  f"Nové zboží ({len(self.created)}):"]
@@ -270,6 +294,7 @@ def run(api: NoticeApi, llm, sources: list[dict], dry_run: bool = False, tests: 
     items = select_for_run(items, env_int("KC_MAX_ITEMS_PER_RUN", 200), now)
     summary.items = len(items)
 
+    ready: list[RawItem] = []
     for item in items:
         source = sources_by_id.get(item.source, {})
         if source.get("fetch_detail") and len(item.text) < 3000:
@@ -277,8 +302,18 @@ def run(api: NoticeApi, llm, sources: list[dict], dry_run: bool = False, tests: 
                 detail = feeds.detail_text(item.url, fetcher)
                 if len(detail) > len(item.text):
                     item.text = detail
-            except Exception as error:  # noqa: BLE001 — bez detailu stačí text z RSS
+            except Exception as error:  # noqa: BLE001 — bez detailu stačí text z RSS, pokud nějaký je
                 log.info("Detail %s nejde stáhnout: %s", item.url, error)
+        if not item.text.strip() and not item.structured:
+            # Položka z výpisu HTML (AGES, GIS) má jen titulek, často kus URL. Model by ji
+            # označil za irelevantní nebo z ní udělal úřední nález bez EAN a šarže — obojí ji
+            # trvale uzavře. Nenahlásí se nic: zůstane v /items/pending a detail se zkusí znovu.
+            log.warning("Položka %s %s bez textu (detail nedostupný) — odloženo na další běh",
+                        item.source, item.url)
+            summary.deferred += 1
+            continue
+        ready.append(item)
+    items = ready
 
     findings: list[tuple[dict, RawItem | None]] = []
     batch = max(1, env_int("KC_LLM_BATCH", 8))
@@ -313,16 +348,23 @@ def run(api: NoticeApi, llm, sources: list[dict], dry_run: bool = False, tests: 
                 continue
             findings.append((build_finding(item, record, languages, categories), item))
 
+    web_cursor = None
     if tests and env_int("KC_MAX_SEARCHES", 10) > 0:
-        findings.extend((f, None) for f in web_tests(api, llm, cursors, languages, categories, now, dry_run))
+        web, web_cursor = web_tests(llm, cursors, languages, categories, now)
+        findings.extend((f, None) for f in web)
 
+    web_saved = web_cursor is not None
     if findings:
         try:
             results = api.findings([f for f, _ in findings], dry_run=dry_run)
         except ApiError as error:
             log.error("Server nálezy odmítl: %s", error)
             results = []
+        if len(results) != len(findings):
+            web_saved = False
         for (finding, item), result in zip(findings, results):
+            if item is None and result.get("outcome") == "ERROR":
+                web_saved = False
             if result.get("outcome") == "ERROR":
                 log.error("Nález %s %s odmítnut: %s", finding["source"], finding["sourceKey"], result.get("error"))
                 if item is not None and not dry_run and result.get("error") != "DAILY_DRAFT_LIMIT":
@@ -334,24 +376,30 @@ def run(api: NoticeApi, llm, sources: list[dict], dry_run: bool = False, tests: 
                                                                        "categorySlug", "subjects", "sourceUrl")},
                                   "texts_cs": finding["texts"].get("cs"), "result": result},
                                  ensure_ascii=False))
+    # Kurzor webových testů až po uložení všech výsledků — na rozdíl od RSS nemají položky
+    # v /items/pending, takže selhaný zápis nebo DAILY_DRAFT_LIMIT by je při posunutém kurzoru
+    # ztratil. Další běh je najde znovu (duplicitní nález server vrátí jako DUPLICATE).
+    if web_saved and not dry_run:
+        api.save_cursor(WEB_SOURCE, web_cursor)
+    elif web_cursor is not None and not dry_run:
+        log.warning("Výsledky testů se neuložily všechny — kurzor %s zůstává", WEB_SOURCE)
     return summary
 
 
-def web_tests(api: NoticeApi, llm, cursors: dict, languages: list[str], categories: list[str], now: datetime,
-              dry_run: bool) -> list[dict]:
-    """Fáze 2: nové výsledky testů od posledního běhu (kurzor WEB_TESTS, jinak 30 dní)."""
+def web_tests(llm, cursors: dict, languages: list[str], categories: list[str],
+              now: datetime) -> tuple[list[dict], str | None]:
+    """Fáze 2: nové výsledky testů od posledního běhu (kurzor WEB_TESTS, jinak 30 dní). Vrací
+    nálezy a nový kurzor — uloží ho až run(), když server přijme všechny výsledky."""
     since = cursors.get(WEB_SOURCE) or (now.date() - timedelta(days=30)).isoformat()
     try:
         records, errors = llm.search_tests(TEST_ORGANIZATIONS, since, languages, categories,
                                            max_searches=env_int("KC_MAX_SEARCHES", 10))
     except Exception as error:  # noqa: BLE001 — testy jsou doplněk, úřední nálezy už jsou hotové
         log.error("Hledání výsledků testů selhalo: %s", error)
-        return []
+        return [], None
     for problem in errors:
         log.warning("Nevalidní výsledek testu zahozen: %s", problem)
-    if not dry_run:
-        api.save_cursor(WEB_SOURCE, now.date().isoformat())
-    return [web_finding(r, languages, categories) for r in records]
+    return [web_finding(r, languages, categories) for r in records], now.date().isoformat()
 
 
 def _report(call, item: RawItem) -> None:

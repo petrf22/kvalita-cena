@@ -9,7 +9,7 @@ Bez klíče. Licence: obsah Evropské komise CC BY 4.0 (commission.europa.eu/leg
 vždy odkazuje na alert a text je vlastní shrnutí.
 
 Všechna fakta (značka, model, EAN, šarže, opatření) jsou strukturovaně, model je jen shrne
-a přeloží. Kurzor = datum posledního zpracovaného reportu; prvotní načtení jde po
+a přeloží. Kurzor = datum a číslo posledního zpracovaného reportu; prvotní načtení jde po
 `max_reports` reportech za běh.
 """
 
@@ -123,19 +123,34 @@ def facts(item: RawItem) -> dict:
             "brand": s.get("brand") or None,
             "model": s.get("model") or None,
             "eans": list(s.get("barcodes") or []),
-            "lotText": (s.get("batchNumber") or "")[:300] or None,
+            # Celý text — přetečení limitu vazby řeší server (celé zboží + poznámka moderátorovi).
+            "lotText": s.get("batchNumber") or None,
         }],
     }
 
 
+def _position(report: dict) -> tuple[date, str]:
+    return report["published"], report["reference"]
+
+
+def parse_cursor(cursor: str | None) -> tuple[date, str] | None:
+    """Kurzor „RRRR-MM-DD|reference" → (datum, reference). Starší kurzor jen s datem znamená
+    „celý ten den hotový" (tak se dřív ukládal), proto reference za všemi ostatními."""
+    if not cursor:
+        return None
+    day, _, reference = cursor.partition("|")
+    return date.fromisoformat(day), reference if reference else "\U0010ffff"
+
+
 def fetch_items(source: dict, cursor: str | None, since: date, fetcher, max_reports: int,
                 now: datetime) -> tuple[list[RawItem], str | None]:
-    """Položky z reportů novějších než kurzor (nebo od `since`), nejstarší napřed, nejvýš
-    `max_reports` reportů. Vrací i nový kurzor (datum posledního zpracovaného reportu)."""
-    start = date.fromisoformat(cursor) if cursor else None
+    """Položky z reportů za kurzorem (nebo od `since`), nejstarší napřed, nejvýš `max_reports`
+    reportů. Vrací i nový kurzor: datum A číslo posledního zpracovaného reportu — se samotným
+    datem by běh, který skončí na stropu mezi dvěma reporty se stejným datem, ten druhý přeskočil."""
+    start = parse_cursor(cursor)
     reports = [r for r in parse_list(fetcher(source.get("url") or LIST_URL))
-               if (r["published"] > start if start else r["published"] >= since)]
-    reports.sort(key=lambda r: r["published"])
+               if (_position(r) > start if start else r["published"] >= since)]
+    reports.sort(key=_position)
     selected = reports[:max_reports]
     if len(reports) > len(selected):
         log.info("Safety Gate: %d reportů čeká, v tomto běhu %d (prvotní načtení po dávkách)",
@@ -148,7 +163,7 @@ def fetch_items(source: dict, cursor: str | None, since: date, fetcher, max_repo
         for item in parsed:
             item.backfill = backfill
         items.extend(parsed)
-        new_cursor = report["published"].isoformat()
+        new_cursor = f'{report["published"].isoformat()}|{report["reference"]}'
         log.info("Safety Gate %s (%s): %d alertů", report["reference"], report["published"], len(parsed))
     return items, new_cursor
 

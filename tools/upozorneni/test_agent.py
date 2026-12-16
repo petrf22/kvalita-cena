@@ -324,6 +324,73 @@ class ClaudeCliTest(unittest.TestCase):
         self.assertEqual(args[args.index("--max-turns") + 1], "6")
 
 
+class ReviewFixesTest(unittest.TestCase):
+    """Hraniční scénáře z revize: šarže, víc výrobků v jedné položce, kurzory, položka bez textu."""
+
+    def test_two_reports_on_same_day_are_not_skipped(self):
+        listing = (b'<Safety-Gate>'
+                   b'<weeklyReport><reference>R-A</reference><publicationDate>12/12/2026</publicationDate>'
+                   b'<URL>https://sg.example/a</URL></weeklyReport>'
+                   b'<weeklyReport><reference>R-B</reference><publicationDate>12/12/2026</publicationDate>'
+                   b'<URL>https://sg.example/b</URL></weeklyReport></Safety-Gate>')
+        report = (DATA / "safety_gate_report.xml").read_bytes()
+        fetcher = lambda url: listing if url == SOURCE_SG["url"] else report  # noqa: E731
+        _, first = safety_gate.fetch_items(SOURCE_SG, None, NOW.date().replace(day=1), fetcher, 1, NOW)
+        self.assertEqual(first, "2026-12-12|R-A")
+        items, second = safety_gate.fetch_items(SOURCE_SG, first, NOW.date().replace(day=1), fetcher, 1, NOW)
+        self.assertTrue(items)
+        self.assertEqual(second, "2026-12-12|R-B")
+        done, third = safety_gate.fetch_items(SOURCE_SG, second, NOW.date().replace(day=1), fetcher, 1, NOW)
+        self.assertEqual((done, third), ([], second))
+
+    def test_long_lot_list_is_sent_whole(self):
+        lots = ", ".join(f"LOT{i:05d}" for i in range(60))
+        item = base.RawItem(source="SAFETY_GATE", source_name="SG", official=True, country="EU", lang="en",
+                            url="https://x.example", title="t", text="", published=None, source_key="k",
+                            structured={"batchNumber": lots, "barcodes": [], "measures": []})
+        self.assertEqual(safety_gate.facts(item)["subjects"][0]["lotText"], lots)
+        record = SchemaValidationTest.record(SchemaValidationTest(), sarze=lots)
+        self.assertEqual(agent.subjects_of(record)[0]["lotText"], lots)
+
+    def test_each_product_keeps_its_own_ean_and_lot(self):
+        record = SchemaValidationTest.record(SchemaValidationTest(), ean=["4006381333931", "4006381333948",
+                                                                          "4006381333955"], vyrobky=[
+            {"nazev": "Kakao 100 g", "znacka": "Xyz", "ean": ["4006381333931"], "sarze": "L1"},
+            {"nazev": "Kakao 250 g", "znacka": "Xyz", "ean": ["4006381333948"], "sarze": "L2"}])
+        self.assertIsNone(schema.validate_item(record, LANGS))
+        subjects = agent.subjects_of(record)
+        self.assertEqual([(s["name"], s["eans"], s["lotText"]) for s in subjects], [
+            ("Kakao 100 g", ["4006381333931"], "L1"),
+            ("Kakao 250 g", ["4006381333948"], "L2"),
+            # EAN bez přiřazeného výrobku: šarži neznáme → vazba na celé zboží.
+            ("Kakao", ["4006381333955"], None)])
+
+    def test_web_cursor_stays_when_server_refuses_results(self):
+        class Refusing(FakeApi):
+            def findings(self, findings, dry_run=False):
+                return [{"sourceKey": f["sourceKey"], "outcome": "ERROR", "error": "DAILY_DRAFT_LIMIT"}
+                        for f in findings]
+        api = Refusing(pending=[])
+        agent.run(api, FakeLlm(), [SOURCE_PRANYR], tests=True, fetcher=RunTest().fetcher, now=NOW)
+        self.assertNotIn(agent.WEB_SOURCE, api.saved_cursors)
+
+    def test_html_item_without_text_is_deferred(self):
+        source = {"id": "AGES", "module": "html_list", "name": "AGES", "official": True, "fetch_detail": True,
+                  "url": "https://ages.example/list"}
+        pending = [{"source": "AGES", "url": "https://ages.example/produkt/x", "contentHash": "h", "title": "x",
+                    "text": "", "publishedAt": None, "sourceKey": "https://ages.example/produkt/x",
+                    "country": "AT", "content": None, "backfill": False}]
+
+        def fetcher(url):
+            if url == source["url"]:
+                return b"<html></html>"
+            raise OSError("detail nedostupný")
+        api = FakeApi(pending=pending)
+        summary = agent.run(api, FakeLlm(), [source], tests=False, fetcher=fetcher, now=NOW)
+        self.assertEqual(summary.deferred, 1)
+        self.assertEqual((api.sent_findings, api.processed_items, api.failed_items), ([], [], []))
+
+
 class FakeApi:
     def __init__(self, pending=None):
         self.seen_items, self.processed_items, self.failed_items = [], [], []
