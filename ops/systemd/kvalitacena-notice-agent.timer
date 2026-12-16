@@ -1,0 +1,12 @@
+# Jednou denně v 19:00 UTC — mimo špičku DeepSeeku (všední dny 01–04 a 06–10 UTC, poloviční cena).
+# Persistent=true: když server v 19:00 neběžel, běh se dožene po startu.
+[Unit]
+Description=Kvalita a cena — denní agent nálezů ke zboží (timer)
+
+[Timer]
+OnCalendar=*-*-* 19:00:00 UTC
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

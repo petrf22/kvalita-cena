@@ -38,6 +38,8 @@ out/
 backend/src/main/resources/application-local.yml
 backend/.env
 .env
+# klíče agenta nálezů — patří do /etc/kvalitacena/, ne do repa (tools/upozorneni/README.md)
+notice-agent.env
 
 # --- Frontend (Angular / Node) ---
 frontend/node_modules/
