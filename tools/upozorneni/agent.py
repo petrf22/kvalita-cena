@@ -26,6 +26,7 @@ import logging
 import os
 import sys
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -271,13 +272,20 @@ def run(api: NoticeApi, llm, sources: list[dict], dry_run: bool = False, tests: 
 
     findings: list[tuple[dict, RawItem | None]] = []
     batch = max(1, env_int("KC_LLM_BATCH", 8))
-    for start in range(0, len(items), batch):
-        chunk = items[start:start + batch]
+    chunks = [items[start:start + batch] for start in range(0, len(items), batch)]
+
+    def extract(chunk):
         try:
-            valid, errors = llm.extract(chunk, languages, categories, max_turns=env_int("KC_MAX_TURNS", 2))
+            return llm.extract(chunk, languages, categories, max_turns=env_int("KC_MAX_TURNS", 2))
         except Exception as error:  # noqa: BLE001 — výpadek modelu: položky přijdou znovu další den
             log.error("Model selhal u dávky %d položek: %s", len(chunk), error)
-            valid, errors = {}, {f"i{i}": str(error) for i in range(len(chunk))}
+            return {}, {f"i{i}": str(error) for i in range(len(chunk))}
+
+    # Dávky souběžně (KC_LLM_PARALLEL) — jedno volání generuje shrnutí v pěti jazycích a trvá
+    # desítky sekund; DeepSeek souběžnost neomezuje tak, aby to vadilo.
+    with ThreadPoolExecutor(max_workers=max(1, env_int("KC_LLM_PARALLEL", 3))) as pool:
+        outputs = list(pool.map(extract, chunks))
+    for chunk, (valid, errors) in zip(chunks, outputs):
         for index, item in enumerate(chunk):
             rid = f"i{index}"
             record = valid.get(rid)

@@ -16,6 +16,7 @@ import logging
 import os
 import re
 import subprocess
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -27,6 +28,7 @@ HERE = Path(__file__).resolve().parent
 PROMPTS = HERE / "prompts"
 PROFILES = HERE / "profiles"
 MAX_ITEM_TEXT = 5000
+_USAGE_LOCK = threading.Lock()
 
 
 @dataclass
@@ -41,6 +43,10 @@ class Usage:
     reported_cost_usd: float = 0.0
 
     def add(self, result: dict) -> None:
+        with _USAGE_LOCK:
+            self._add(result)
+
+    def _add(self, result: dict) -> None:
         usage = result.get("usage") or {}
         self.calls += 1
         self.input_tokens += int(usage.get("input_tokens") or 0) + int(usage.get("cache_creation_input_tokens") or 0)
@@ -140,7 +146,8 @@ class ClaudeCli:
         if result:
             self.usage.add(result)
         if completed.returncode != 0 or result.get("is_error") or result.get("subtype") not in (None, "success"):
-            self.usage.failed_calls += 1
+            with _USAGE_LOCK:
+                self.usage.failed_calls += 1
             raise LlmError(f"claude -p selhal (exit {completed.returncode}, {result.get('subtype')}): "
                            f"{(completed.stderr or result.get('result') or '')[:300]}")
         return result.get("result") or ""

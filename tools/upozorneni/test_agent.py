@@ -135,17 +135,17 @@ class RssSourceTest(unittest.TestCase):
 class HtmlListTest(unittest.TestCase):
     def test_listing_links_become_items(self):
         source = {"id": "GIS", "name": "GIS", "url": "https://www.gov.pl/web/gis/ostrzezenia", "official": True,
-                  "link_pattern": "/web/gis/(?:aktualizacja-)?ostrzezeni[^\"#?]+", "country": "PL", "lang": "pl",
+                  "link_pattern": "/web/gis/(?:aktualizacja-ostrzezenia|ostrzezenie)-[^\"#?]+", "country": "PL", "lang": "pl",
                   "max_items": 5}
         markup = ('<a href="/web/gis/ostrzezenia">Ostrzeżenia</a>'
                   '<a href="/web/gis/ostrzezenie-publiczne-salami"><span>Ostrzeżenie publiczne: Listeria w salami</span></a>'
                   '<a href="/web/gis/ostrzezenie-publiczne-salami">Duplicitní odkaz na totéž</a>'
                   '<a href="/web/gis/kontakt">Kontakt</a>')
         items = html_list.parse_listing(markup, source)
-        self.assertEqual([i.url for i in items], ["https://www.gov.pl/web/gis/ostrzezenia",
-                                                  "https://www.gov.pl/web/gis/ostrzezenie-publiczne-salami"])
-        self.assertEqual(items[1].title, "Ostrzeżenie publiczne: Listeria w salami")
-        self.assertEqual(items[1].country, "PL")
+        # Odkaz na samotný výpis ani navigace položkou nejsou.
+        self.assertEqual([i.url for i in items], ["https://www.gov.pl/web/gis/ostrzezenie-publiczne-salami"])
+        self.assertEqual(items[0].title, "Ostrzeżenie publiczne: Listeria w salami")
+        self.assertEqual(items[0].country, "PL")
 
 
 class SafetyGateTest(unittest.TestCase):

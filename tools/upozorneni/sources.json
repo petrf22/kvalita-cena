@@ -44,7 +44,7 @@
      "url": "https://uokik.gov.pl/feed/category/12", "country": "PL", "lang": "pl"},
     {"id": "GIS", "module": "html_list", "name": "GIS — ostrzeżenia publiczne", "official": true,
      "url": "https://www.gov.pl/web/gis/ostrzezenia",
-     "link_pattern": "/web/gis/(?:aktualizacja-)?ostrzezeni[^\"#?]+",
+     "link_pattern": "/web/gis/(?:aktualizacja-ostrzezenia|ostrzezenie)-[^\"#?]+",
      "country": "PL", "lang": "pl", "fetch_detail": true, "max_items": 10,
      "terms": "bez RSS — jedna stránka výpisu denně; text gov.pl CC BY-SA 4.0"},
     {"id": "TN_NOVA", "module": "rss", "name": "TN.cz", "official": false,
