@@ -886,14 +886,14 @@
     <string name="notice_valid_until">Gültig bis %1$s</string>
     <string name="notice_source">Quelle: %1$s</string>
     <string name="notice_source_dated">Quelle: %1$s, %2$s</string>
-    <string name="notice_moderated_note">Von einem Moderator anhand der angegebenen Quelle veröffentlicht. Der Text ist eine Zusammenfassung — Details findest du in der Quelle.</string>
+    <string name="notice_moderated_note">Von einem Moderator anhand der angegebenen Quelle veröffentlicht.</string>
     <string name="notice_show_more">Alles anzeigen</string>
     <string name="notice_show_less">Weniger anzeigen</string>
     <string name="notice_open_product">Produktdetails öffnen</string>
     <string name="notice_details_in_product">Details beim Produkt</string>
     <string name="notice_receipt_summary_hint">Gilt für das Kaufdatum und das Geschäft auf dem Kassenbon. Details findest du bei den markierten Artikeln.</string>
     <string name="notices_title">Produkthinweise</string>
-    <string name="notices_intro">Rückrufe, behördliche Befunde, Testergebnisse und Auszeichnungen. Ein Moderator veröffentlicht sie anhand der angegebenen Quelle — der Text ist eine Zusammenfassung, Details findest du in der Quelle.</string>
+    <string name="notices_intro">Rückrufe, behördliche Befunde, Testergebnisse und Auszeichnungen. Befunde aus amtlichen Quellen werden automatisch veröffentlicht, andere nach Prüfung durch einen Moderator — der Text ist immer eine kurze Zusammenfassung, Details findest du in der Quelle.</string>
     <string name="notices_filter_all">Alle</string>
     <string name="notices_filter_negative">Warnungen</string>
     <string name="notices_filter_positive">Positiv</string>
@@ -909,5 +909,50 @@
     <plurals name="notice_receipt_summary">
         <item quantity="one">%d Artikel auf diesem Kassenbon hat einen Hinweis</item>
         <item quantity="other">%d Artikel auf diesem Kassenbon haben einen Hinweis</item>
+    </plurals>
+    <!-- Upozornění ke zboží: země zdroje, kategorie, jazyk zdroje, vlastní zboží a oznámení -->
+    <string name="notice_summary_lead_negative">Kurze Zusammenfassung des Hinweises — Details findest du in der Quelle.</string>
+    <string name="notice_summary_lead_positive">Kurze Zusammenfassung des Ergebnisses — Details findest du in der Quelle.</string>
+    <string name="notice_text_language">Die Zusammenfassung gibt es vorerst nur in der Originalsprache (%1$s).</string>
+    <string name="notice_own_products">Betrifft deine Produkte:</string>
+    <string name="notice_new">Neu</string>
+    <string name="notice_official_note">Aus der oben angegebenen amtlichen Quelle übernommen.</string>
+    <string name="notice_source_with_country">%1$s (%2$s)</string>
+    <string name="notice_source_language">Die Quelle ist in einer anderen Sprache (%1$s) — du kannst die Seite im Browser übersetzen.</string>
+    <string name="notice_country_eu">Europäische Union</string>
+    <string name="notices_all_title">Alle Hinweise</string>
+    <string name="notices_own_title">Betrifft deine Produkte</string>
+    <string name="notices_own_hint">Produkte, für die du einen Preis erfasst hast oder die auf einem bestätigten Kassenbon stehen. Das Land der Quelle spielt hier keine Rolle — Befunde werden über die EAN zugeordnet.</string>
+    <string name="notices_own_empty">Derzeit betrifft kein Hinweis deine Produkte.</string>
+    <string name="notices_own_empty_filtered">In den gewählten Kategorien betrifft derzeit kein Hinweis deine Produkte.</string>
+    <string name="notices_own_offline">Hinweise zu deinen Produkten werden geladen, sobald du Empfang hast.</string>
+    <string name="notices_own_session_error">Deine Anmeldung konnte nicht bestätigt werden, daher wissen wir nicht, welche Produkte deine sind. Versuche es erneut.</string>
+    <string name="notices_own_login_hint">Melde dich an, um hier auch Hinweise zu Produkten zu sehen, die du erfasst oder gekauft hast.</string>
+    <string name="notices_own_notifications_offer">Möchtest du benachrichtigt werden, wenn ein neuer Hinweis deine Produkte betrifft? Dein Telefon prüft das einmal täglich selbst.</string>
+    <string name="notices_own_notifications_enable">Benachrichtigungen einschalten</string>
+    <string name="notices_debug_check_now">Hinweise jetzt prüfen (Debug)</string>
+    <string name="notices_source_title">Was die Liste anzeigt</string>
+    <string name="notices_source_countries_label">Länder der Quelle</string>
+    <string name="notices_source_countries_hint">Standardmäßig dein Land aus den Einstellungen und EU-weite Quellen. Hinweise zu deinen Produkten werden aus jedem Land angezeigt.</string>
+    <string name="notices_source_countries_all">Alle Länder</string>
+    <string name="notices_source_categories_label">Kategorien</string>
+    <string name="notices_source_categories_hint">Ohne Auswahl werden alle Kategorien angezeigt.</string>
+    <string name="notices_source_categories_all">Alle Kategorien</string>
+    <string name="notices_source_categories_offline">Die Kategorien werden geladen, sobald du Empfang hast.</string>
+    <string name="notices_category_other">Sonstiges</string>
+    <string name="notices_source_reset">Standard wiederherstellen</string>
+    <string name="notices_source_done">Fertig</string>
+    <string name="notices_source_countries_summary">Länder der Quelle: %1$s</string>
+    <string name="notices_source_categories_summary">Kategorien: %1$s</string>
+    <string name="notices_source_summary_all">alle</string>
+    <string name="notices_source_empty">Für die gewählten Länder und Kategorien gibt es derzeit keine Hinweise.</string>
+    <string name="notices_source_edit">Auswahl ändern</string>
+    <string name="notice_notification_channel">Produkthinweise</string>
+    <string name="notice_notification_channel_description">Ein neuer Hinweis (z. B. ein Rückruf) zu einem Produkt, das du erfasst oder gekauft hast. Wird einmal täglich geprüft.</string>
+    <string name="notice_notification_title">Neuer Hinweis zu deinem Produkt</string>
+    <string name="notice_notification_title_alert">Ein Rückruf betrifft dein Produkt</string>
+    <plurals name="notice_notification_text">
+        <item quantity="one">%d neuer Hinweis — tippe für Details.</item>
+        <item quantity="other">%d neue Hinweise — tippe für Details.</item>
     </plurals>
 </resources>

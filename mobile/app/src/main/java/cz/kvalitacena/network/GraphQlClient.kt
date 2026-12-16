@@ -81,9 +81,20 @@ internal val PRODUCT_SUMMARY_FIELDS = """
  * (miniatura a název v seznamu); veřejně jsou vazby vždy jen potvrzené.
  */
 internal val NOTICE_FIELDS = """
-  id kind sentiment severity lang title body sourceUrl sourceName sourcePublishedAt
+  id kind sentiment severity lang title body sourceUrl sourceName sourcePublishedAt sourceLang
+  country official category { id name slug path }
   validFrom validUntil publishedAt
   links { id hasProduct lotText chain { id name chainType } product { $PRODUCT_SUMMARY_FIELDS } }
+"""
+
+/**
+ * Upozornění ke zboží přihlášeného uživatele (`myNoticeMatches`) — zboží uživatele jako
+ * [PRODUCT_SUMMARY_FIELDS] (miniatura a název v sekci „Týká se tvého zboží"). Stojí za
+ * [NOTICE_FIELDS], které vkládá (pořadí inicializace top-level `val`).
+ */
+internal val OWN_NOTICE_MATCH_FIELDS = """
+  notice { $NOTICE_FIELDS }
+  product { $PRODUCT_SUMMARY_FIELDS }
 """
 
 internal val PRODUCT_FIELDS = """
@@ -1106,12 +1117,23 @@ class GraphQlClient(private val authRepository: AuthRepository, private val clie
   /**
    * Aktivní upozornění, nejnovější první. [kind] (NoticeKind) a [sentiment] (NoticeSentiment)
    * jsou volitelný filtr; `null` jde na server jako explicitní null = bez filtru (argumenty
-   * nemají ve schématu výchozí hodnotu, kterou by null přebil).
+   * nemají ve schématu výchozí hodnotu, kterou by null přebil). [countries] (kód země zdroje,
+   * `EU` = celoevropský) a [categories] (slug kořenové kategorie, `OTHER` = bez kategorie) jsou
+   * nastavení uživatele z telefonu (ui/settings/NoticeFilterStore.kt); prázdný seznam = bez filtru.
    */
-  suspend fun productNotices(kind: String?, sentiment: String?, first: Int = 20, offset: Int = 0): ProductNoticeResult {
+  suspend fun productNotices(
+    kind: String?,
+    sentiment: String?,
+    countries: List<String> = emptyList(),
+    categories: List<String> = emptyList(),
+    first: Int = 20,
+    offset: Int = 0,
+  ): ProductNoticeResult {
     val gql = """
-      query(${'$'}kind: NoticeKind, ${'$'}sentiment: NoticeSentiment, ${'$'}first: Int, ${'$'}offset: Int) {
-        productNotices(kind: ${'$'}kind, sentiment: ${'$'}sentiment, first: ${'$'}first, offset: ${'$'}offset) {
+      query(${'$'}kind: NoticeKind, ${'$'}sentiment: NoticeSentiment, ${'$'}countries: [String!],
+          ${'$'}categories: [String!], ${'$'}first: Int, ${'$'}offset: Int) {
+        productNotices(kind: ${'$'}kind, sentiment: ${'$'}sentiment, countries: ${'$'}countries,
+            categories: ${'$'}categories, first: ${'$'}first, offset: ${'$'}offset) {
           totalCount hasMore
           items { $NOTICE_FIELDS }
         }
@@ -1120,10 +1142,33 @@ class GraphQlClient(private val authRepository: AuthRepository, private val clie
     val variables = buildJsonObject {
       put("kind", kind)
       put("sentiment", sentiment)
+      put("countries", json.encodeToJsonElement(countries))
+      put("categories", json.encodeToJsonElement(categories))
       put("first", first)
       put("offset", offset)
     }
     return execute(gql, variables, GraphQlResponse.serializer(ProductNoticesData.serializer())).productNotices
+  }
+
+  /**
+   * Upozornění ke zboží přihlášeného uživatele (docs/soukromi.md, „Upozornění na vlastní
+   * zboží") — server je spočítá na vyžádání a nikam neukládá. [since] (ISO okamžik) = jen
+   * zveřejněná od té doby, null = všechna aktivní; [categories] jako u [productNotices], země se
+   * záměrně nefiltruje (nález z jiné země se týká stejného EAN). Anonym — i ten s prošlým
+   * access tokenem, který server tiše odbaví jako anonyma — dostane prázdný seznam, takže
+   * volající si platný token musí ověřit předem (`AuthRepository.validAccessToken`).
+   */
+  suspend fun myNoticeMatches(since: String?, categories: List<String> = emptyList()): List<OwnNoticeMatch> {
+    val gql = """
+      query(${'$'}since: DateTime, ${'$'}categories: [String!]) {
+        myNoticeMatches(since: ${'$'}since, categories: ${'$'}categories) { $OWN_NOTICE_MATCH_FIELDS }
+      }
+    """
+    val variables = buildJsonObject {
+      put("since", since)
+      put("categories", json.encodeToJsonElement(categories))
+    }
+    return execute(gql, variables, GraphQlResponse.serializer(MyNoticeMatchesData.serializer())).myNoticeMatches
   }
 
   private suspend fun <T> execute(

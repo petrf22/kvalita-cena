@@ -2,12 +2,24 @@ package cz.kvalitacena
 
 import android.app.Application
 import cz.kvalitacena.crash.CrashReporter
+import cz.kvalitacena.notice.NoticeNotifications
+import cz.kvalitacena.notice.NoticeWork
 import cz.kvalitacena.price.PriceWork
 import cz.kvalitacena.receipt.ReceiptNotifications
 import cz.kvalitacena.receipt.ReceiptWork
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 import org.osmdroid.config.Configuration
 
 class KvalitaACenaApplication : Application() {
+  /** Žije s procesem — jen pro sledování přihlášení kvůli plánování práce na pozadí. */
+  private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
   override fun onCreate() {
     super.onCreate()
     AppContainer.init(this)
@@ -20,6 +32,25 @@ class KvalitaACenaApplication : Application() {
     if (AppContainer.receiptPrefs.receiptsUsed) {
       ReceiptNotifications.ensureChannel(this)
       ReceiptWork.schedulePeriodicStatus(this)
+    }
+
+    // Denní kontrola upozornění k vlastnímu zboží (notice/NoticeWork) jen pro přihlášeného —
+    // anonym žádné vlastní zboží nemá. Stav přihlášení se dozví až obnova session (MainActivity,
+    // nebo worker v procesu bez UI), proto se sleduje, ne čte jednou; sleduje se i přihlášení
+    // a odhlášení za běhu. Dokud appka neví (sessionKnown), neplánuje ani neruší nic.
+    appScope.launch {
+      val auth = AppContainer.authRepository
+      combine(auth.sessionKnown, auth.isLoggedIn) { known, loggedIn -> if (known) loggedIn else null }
+        .filterNotNull()
+        .distinctUntilChanged()
+        .collect { loggedIn ->
+          if (loggedIn) {
+            NoticeNotifications.ensureChannel(this@KvalitaACenaApplication)
+            NoticeWork.schedule(this@KvalitaACenaApplication)
+          } else {
+            NoticeWork.cancel(this@KvalitaACenaApplication)
+          }
+        }
     }
 
     // Ceny zapsané bez signálu (price/PendingPriceStore): odeslání plánuje už zápis, tohle je

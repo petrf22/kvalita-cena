@@ -149,9 +149,10 @@ class MainActivity : AppCompatActivity() {
 }
 
 /**
- * Trasa z notifikace o zpracované účtence (receipt/ReceiptNotifications.kt). Na rozdíl od
- * [DebugRouteIntent] platí i ve vydané appce — proto jen seznam nebo detail účtenky
- * ([isAllowedNotificationRoute]): MainActivity je exportovaná a extra může poslat kdokoli.
+ * Trasa z notifikace o zpracované účtence (receipt/ReceiptNotifications.kt) nebo o upozornění
+ * k vlastnímu zboží (notice/NoticeNotifications.kt). Na rozdíl od [DebugRouteIntent] platí
+ * i ve vydané appce — proto jen seznam nebo detail účtenky ([isAllowedNotificationRoute])
+ * a seznam upozornění: MainActivity je exportovaná a extra může poslat kdokoli.
  */
 private object NotificationRouteIntent {
   var pending by mutableStateOf<String?>(null)
@@ -160,7 +161,7 @@ private object NotificationRouteIntent {
   fun accept(intent: Intent?) {
     val route = intent?.getStringExtra(ReceiptNotifications.EXTRA_ROUTE) ?: return
     intent.removeExtra(ReceiptNotifications.EXTRA_ROUTE)
-    if (isAllowedNotificationRoute(route)) pending = route
+    if (isAllowedNotificationRoute(route) || route == ROUTE_NOTICES) pending = route
   }
 
   fun consume(): String? = pending?.also { pending = null }
@@ -228,6 +229,10 @@ private fun AppScaffold() {
   val notificationRoute = NotificationRouteIntent.pending
   LaunchedEffect(notificationRoute) {
     val route = NotificationRouteIntent.consume() ?: return@LaunchedEffect
+    if (route == ROUTE_NOTICES) {
+      navController.navigate(ROUTE_NOTICES) { launchSingleTop = true }
+      return@LaunchedEffect
+    }
     // Seznam jako podklad pod detailem — Zpět z detailu vede na ostatní účtenky, ne ven.
     navController.navigate(ROUTE_RECEIPTS) { launchSingleTop = true }
     if (route != ROUTE_RECEIPTS) navController.navigate(route)
@@ -436,7 +441,10 @@ private fun AppScaffold() {
         )
       }
       composable(ROUTE_NOTICES) {
-        NoticeListScreen(onProductClick = { id -> navController.navigate(productDetailRoute(id)) })
+        NoticeListScreen(
+          onProductClick = { id -> navController.navigate(productDetailRoute(id)) },
+          onOpenAccount = { navController.navigate(TopLevelDestination.ACCOUNT.route) { launchSingleTop = true } },
+        )
       }
       composable(ROUTE_PENDING_PRICES) {
         PendingPricesScreen(

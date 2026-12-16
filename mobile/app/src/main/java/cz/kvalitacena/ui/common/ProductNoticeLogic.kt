@@ -15,6 +15,9 @@ import java.net.URI
 /** Hodnoty `enum NoticeKind` v pořadí filtru seznamu — negativní napřed, jako řadí server. */
 val NOTICE_KINDS = listOf("RECALL", "AUTHORITY_FINDING", "TEST_NEGATIVE", "TEST_POSITIVE", "AWARD")
 
+/** Kód celoevropského zdroje (`ProductNotice.country`, např. Safety Gate) — není to země. */
+const val NOTICE_COUNTRY_EU = "EU"
+
 /** Hodnoty `enum NoticeSentiment`. */
 const val NOTICE_NEGATIVE = "NEGATIVE"
 const val NOTICE_POSITIVE = "POSITIVE"
@@ -93,6 +96,17 @@ fun receiptNoticeSummary(lines: List<ReceiptLine>): ReceiptNoticeSummary? {
  */
 fun isOpenableSourceUrl(url: String): Boolean =
   url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
+
+/**
+ * Je text v jiném jazyce, než má appka? [lang] je BCP 47 tag ze serveru (`cs`, `de`, `pt-BR`),
+ * [appLang] jazyk appky (`cs`). Porovnává se jen jazyk, ne region; neznámý jazyk (null/prázdný)
+ * se nepovažuje za jiný — appka nesmí tvrdit něco, co neví.
+ */
+fun isOtherLanguage(lang: String?, appLang: String): Boolean {
+  val base = lang?.trim()?.substringBefore('-')?.substringBefore('_')?.lowercase()
+  if (base.isNullOrEmpty()) return false
+  return base != appLang.lowercase()
+}
 
 /** Popisek zdroje: název od moderátora, jinak doména z URL (bez `www.`), jinak URL sama. */
 fun noticeSourceLabel(notice: ProductNotice): String {
