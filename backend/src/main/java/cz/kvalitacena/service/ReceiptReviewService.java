@@ -93,6 +93,7 @@ public class ReceiptReviewService {
   private final ReceiptLineChecks lineChecks;
   private final ReceiptProperties receiptProperties;
   private final PlatformTransactionManager transactionManager;
+  private final org.springframework.context.ApplicationEventPublisher events;
 
   /** Záchytná kategorie zboží z účtenky, kterému nikdo kategorii nenavrhl (migrace 2026-11-05). */
   static final String UNCATEGORIZED_SLUG = "nezarazeno";
@@ -481,6 +482,7 @@ public class ReceiptReviewService {
     String gtin14 = GtinNormalization.toGtin14(code.trim());
     if (productCodeRepository.insertGtinIfProductHasNone(product.getId(), gtin14) == 1) {
       log.info("Účtenka: zboží {} dostalo EAN {} z řádku {}", product.getId(), gtin14, line.getId());
+      events.publishEvent(new ProductGtinAddedEvent(product.getId()));
     }
   }
 

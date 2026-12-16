@@ -1278,7 +1278,7 @@ class ReceiptFlowIntegrationTest {
     AppUser owner = persistUser();
     Long receiptId = uploadAndProcess(owner, f, List.of(lineWithCode("PROSLY", ean)));
     ReceiptLine line = lines(receiptId).getFirst();
-    org.mockito.Mockito.when(offApiClient.fetch(ean)).thenReturn(java.util.Optional.empty());
+    org.mockito.Mockito.when(offApiClient.fetchFrom("off", ean)).thenReturn(java.util.Optional.empty());
     offProperties.setEnabled(true);
     try {
       // Stejně jako resolver ReceiptLine.offCandidate: mimo transakci volajícího.

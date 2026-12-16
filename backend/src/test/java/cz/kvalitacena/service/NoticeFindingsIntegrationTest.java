@@ -25,6 +25,7 @@ import cz.kvalitacena.db.repo.AppUserRepository;
 import cz.kvalitacena.db.repo.CategoryRepository;
 import cz.kvalitacena.db.repo.OffProductRepository;
 import cz.kvalitacena.db.repo.ProductCodeRepository;
+import cz.kvalitacena.db.repo.ProductNoticeLinkRepository;
 import cz.kvalitacena.db.repo.ProductRepository;
 import cz.kvalitacena.db.repo.StoreRepository;
 import cz.kvalitacena.service.NoticeMatchingService.Finding;
@@ -102,6 +103,8 @@ class NoticeFindingsIntegrationTest {
   private AppUserRepository appUserRepository;
   @Autowired
   private OffProductRepository offProductRepository;
+  @Autowired
+  private ProductNoticeLinkRepository linkRepository;
   @Autowired
   private JdbcTemplate jdbcTemplate;
 
@@ -206,6 +209,97 @@ class NoticeFindingsIntegrationTest {
     assertThat(result.categorySlug()).isEqualTo("potraviny");
   }
 
+  /** Id úředního zdroje samo nestačí — URL nálezu musí ležet na doméně úřadu. */
+  @Test
+  void officialSourceWithForeignUrlGoesToModeratorQueue() {
+    String ean = randomEan();
+    Finding f = finding("SAFETY_GATE", "DE", NoticeKind.RECALL,
+        new FindingSubject("Auto", "ToyCorp", "Z1", List.of(ean), null), "EAN " + ean, null);
+    Finding foreign = new Finding(f.source(), f.sourceKey(), f.kind(), f.severity(), f.country(), f.sourceLang(),
+        "https://ec.europa.eu.example.org/fake", f.sourceName(), f.sourcePublishedAt(), f.confidence(),
+        f.categorySlug(), f.texts(), f.subjects(), f.evidence(), null, List.of());
+
+    FindingResult result = record(foreign);
+
+    assertThat(result.outcome()).isEqualTo("QUEUED");
+    assertThat(result.createdProducts()).isEmpty();
+    assertThat(noticeService.moderationDetail(result.noticeId()).official()).isFalse();
+  }
+
+  /** Historický nález (prvotní načtení) má platnost od data zdroje, ne od importu. */
+  @Test
+  void historicalFindingKeepsValidityFromSourceDate() {
+    LocalDate january = LocalDate.now().minusYears(1);
+    Finding f = finding("COI", "CZ", NoticeKind.RECALL,
+        new FindingSubject("Hračka " + UUID.randomUUID(), null, null, List.of(), null), "x", null);
+    Finding old = new Finding(f.source(), f.sourceKey(), f.kind(), f.severity(), f.country(), f.sourceLang(),
+        f.sourceUrl(), f.sourceName(), january, f.confidence(), f.categorySlug(), f.texts(), f.subjects(),
+        f.evidence(), null, List.of());
+
+    FindingResult result = record(old);
+
+    assertThat(result.outcome()).isEqualTo("PUBLISHED_EXPIRED");
+    NoticeView notice = noticeService.moderationDetail(result.noticeId());
+    assertThat(notice.validFrom()).isEqualTo(january);
+    assertThat(notice.validUntil()).isBefore(LocalDate.now());
+    assertThat(noticeService.publicList(null, null, null, 500, 0).items()).extracting(NoticeView::id)
+        .doesNotContain(result.noticeId());
+  }
+
+  /** Bez kategorie ze zdroje i z OFF dostane zboží záchytnou kategorii (Product.category je povinná). */
+  @Test
+  void agentProductWithoutAnyCategoryGetsFallbackCategory() {
+    String ean = randomEan();
+    FindingResult result = record(finding("SAFETY_GATE", "DE", NoticeKind.RECALL,
+        new FindingSubject("Ladegerät", "VoltCo", null, List.of(ean), null), "EAN " + ean, null));
+
+    assertThat(jdbcTemplate.queryForObject("""
+        SELECT c.slug FROM core.product p JOIN core.category c ON c.id = p.category_id WHERE p.id = ?
+        """, String.class, result.createdProducts().getFirst().id())).isEqualTo(ReceiptReviewService.UNCATEGORIZED_SLUG);
+  }
+
+  /**
+   * Návrh podle názvu a přesná shoda EAN na stejné zboží: vazba přebírá šarži i původ jen
+   * z přesné shody — šarži z návrhu nikdo nepotvrdil.
+   */
+  @Test
+  void exactMatchWinsOverNameSuggestionForSameProduct() {
+    String ean = randomEan();
+    String model = "M" + ThreadLocalRandom.current().nextInt(100_000, 999_999);
+    Brand brand = brandResolutionService.resolve("Brand " + UUID.randomUUID());
+    Product product = persistProduct("Vysavač " + model, ean);
+    product.setBrand(brand);
+    productRepository.saveAndFlush(product);
+    Finding f = withSubjects(finding("SAFETY_GATE", "DE", NoticeKind.RECALL,
+        new FindingSubject(null, null, null, List.of(), null), "EAN " + ean, null), List.of(
+        new FindingSubject("Vysavač", brand.getName(), model, List.of(), "ODHAD-1"),
+        new FindingSubject("Vysavač", brand.getName(), model, List.of(ean), "LOT-EAN")));
+
+    FindingResult result = record(f);
+
+    assertThat(noticeService.moderationDetail(result.noticeId()).links()).singleElement().satisfies(l -> {
+      assertThat(l.status()).isEqualTo(NoticeLinkStatus.CONFIRMED);
+      assertThat(l.lotText()).isEqualTo("LOT-EAN");
+      assertThat(l.matchMethod()).isEqualTo(NoticeMatchMethod.EAN_EXACT);
+    });
+  }
+
+  /** Šarže přes limit vazby: vazba na celé zboží a poznámka moderátorovi, subjekt drží celý text. */
+  @Test
+  void overlongLotsLinkWholeProductWithModeratorNote() {
+    String ean = randomEan();
+    persistProduct("Sušenky " + UUID.randomUUID(), ean);
+    String lots = String.join(", ", java.util.Collections.nCopies(60, "LOT12345")) + ", POSLEDNI";
+    FindingResult result = record(finding("RASFF", "PL", NoticeKind.RECALL,
+        new FindingSubject("Sušenky", "Firma", null, List.of(ean), lots), "EAN " + ean, null));
+
+    NoticeView notice = noticeService.moderationDetail(result.noticeId());
+    assertThat(notice.links()).singleElement().satisfies(l -> assertThat(l.lotText()).isNull());
+    assertThat(notice.moderatorNote()).contains("POSLEDNI");
+    assertThat(jdbcTemplate.queryForObject("SELECT lot_text FROM core.product_notice_subject WHERE notice_id = ?",
+        String.class, result.noticeId())).isEqualTo(lots);
+  }
+
   // --- B
 
   @Test
@@ -304,6 +398,32 @@ class NoticeFindingsIntegrationTest {
     assertThat(noticeService.ownedMatches(userId, OffsetDateTime.now().plusMinutes(5), null)).isEmpty();
   }
 
+  /** Vazba potvrzená až po zveřejnění (a po poslední kontrole uživatele) je pro něj nová. */
+  @Test
+  void linkConfirmedAfterPublicationIsNewForOwner() {
+    String model = "K" + ThreadLocalRandom.current().nextInt(100_000, 999_999);
+    Brand brand = brandResolutionService.resolve("Brand " + UUID.randomUUID());
+    Product product = persistProduct("Konvice " + model, null);
+    product.setBrand(brand);
+    productRepository.saveAndFlush(product);
+    FindingResult result = record(finding("COI", "CZ", NoticeKind.RECALL,
+        new FindingSubject("Konvice", brand.getName(), model, List.of(), null), "Konvice " + model, null));
+    Long userId = appUserRepository.findByPublicUid(persistUser()).orElseThrow().getId();
+    persistMatchedReceiptLine(userId, product);
+    // Návrh se veřejně neukazuje — uživatel zatím nic nemá.
+    assertThat(noticeService.ownedMatches(userId, null, null)).isEmpty();
+    OffsetDateTime lastCheck = OffsetDateTime.now();
+
+    var link = linkRepository.findByNoticeIdInOrderByIdAsc(List.of(result.noticeId())).getFirst();
+    link.setStatus(NoticeLinkStatus.CONFIRMED);
+    linkRepository.saveAndFlush(link);
+
+    assertThat(noticeService.ownedMatches(userId, lastCheck, null)).singleElement().satisfies(m -> {
+      assertThat(m.notice().id()).isEqualTo(result.noticeId());
+      assertThat(m.matchedAt()).isAfterOrEqualTo(lastCheck);
+    });
+  }
+
   @Test
   void publicListFiltersByCountryAndCategory() {
     FindingResult pl = record(finding("GIS", "PL", NoticeKind.RECALL,
@@ -357,8 +477,20 @@ class NoticeFindingsIntegrationTest {
           "Shrnutí nálezu v jazyce " + lang + "."));
     }
     return new Finding(source, "key-" + UUID.randomUUID(), kind, NoticeSeverity.INFO, country,
-        country.toLowerCase(Locale.ROOT), "https://example.org/" + UUID.randomUUID(), source, LocalDate.now(), 0.9,
-        categorySlug, texts, List.of(subject), evidence, null, List.of());
+        country.toLowerCase(Locale.ROOT), "https://" + SOURCE_HOSTS.getOrDefault(source, "example.org") + "/"
+        + UUID.randomUUID(), source, LocalDate.now(), 0.9, categorySlug, texts, List.of(subject), evidence, null,
+        List.of());
+  }
+
+  /** Host URL nálezu na doméně úředního zdroje (app.notice.official-sources). */
+  private static final Map<String, String> SOURCE_HOSTS = Map.of("SAFETY_GATE", "ec.europa.eu",
+      "RASFF", "webgate.ec.europa.eu", "LEBENSMITTELWARNUNG", "www.lebensmittelwarnung.de", "COI", "coi.gov.cz",
+      "GIS", "www.gov.pl");
+
+  private static Finding withSubjects(Finding f, List<FindingSubject> subjects) {
+    return new Finding(f.source(), f.sourceKey(), f.kind(), f.severity(), f.country(), f.sourceLang(),
+        f.sourceUrl(), f.sourceName(), f.sourcePublishedAt(), f.confidence(), f.categorySlug(), f.texts(), subjects,
+        f.evidence(), f.moderatorNote(), f.items());
   }
 
   /** Náhodný platný GTIN-13 (prefix 859, kontrolní číslice GS1). */

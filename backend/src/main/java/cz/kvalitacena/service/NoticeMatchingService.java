@@ -78,7 +78,8 @@ import static cz.kvalitacena.service.ProductNoticeService.truncate;
  * </ul>
  *
  * <p>Automaticky se rozhoduje jen deterministicky: zdroj je úřední podle konfigurace serveru
- * ({@code app.notice.official-sources}), EAN musí projít kontrolním součtem a doslova se
+ * ({@code app.notice.official-sources} — id zdroje a zároveň URL nálezu na doméně úřadu,
+ * {@link NoticeProperties#isOfficial}), EAN musí projít kontrolním součtem a doslova se
  * vyskytovat v textu nebo strukturovaných datech zdroje — EAN, který si model domyslel, se
  * zahodí. Nález z webového vyhledávání se nikdy nezveřejní ani nezaloží zboží sám
  * (docs/ai.md, „Upozornění ke zboží").
@@ -93,6 +94,11 @@ public class NoticeMatchingService {
   private static final int MAX_FINDINGS = 200;
   private static final int MAX_SUBJECTS = 30;
   private static final int MAX_EVIDENCE = 200_000;
+  /**
+   * Délka core.product_notice_subject.lot_text. Delší text se zkrátí, ale zůstane delší než
+   * limit vazby (MAX_LOT), takže z něj vždy vznikne vazba na celé zboží, nikdy užší.
+   */
+  static final int MAX_SUBJECT_LOT = 4000;
   private static final Pattern DIGIT_RUN = Pattern.compile("\\d(?:[\\d \\u00a0-]*\\d)?");
 
   private final ProductNoticeRepository noticeRepository;
@@ -192,7 +198,11 @@ public class NoticeMatchingService {
       return new FindingResult(sourceKey, existing.get().getId(), "DUPLICATE", existing.get().getStatus(),
           List.of(), List.of(), 0, List.of(), null, null);
     }
-    boolean official = properties.getOfficialSources().contains(source);
+    boolean official = properties.isOfficial(source, finding.sourceUrl());
+    if (!official && properties.getOfficialSources().containsKey(source)) {
+      log.warn("Nález {}/{}: URL {} neleží na doméně úředního zdroje — jde do fronty moderátora",
+          source, sourceKey, finding.sourceUrl());
+    }
     if (!official) {
       // Nález z webu jde do fronty moderátora — stejný denní strop jako návrhy (chyba v agentovi
       // nesmí zaplavit frontu).
@@ -222,13 +232,23 @@ public class NoticeMatchingService {
       }
       subjects.add(new VerifiedSubject(truncate(blankToNull(subject.name()), 300),
           truncate(blankToNull(subject.brand()), 200), truncate(blankToNull(subject.model()), 200),
-          List.copyOf(gtins), blankToNull(subject.lotText())));
+          // Celý text šarží — přetečení limitu vazby řeší saveLinks (celé zboží + poznámka),
+          // zkrácený seznam by se tvářil jako úplný a zveřejnil užší rozsah stažení.
+          List.copyOf(gtins), truncate(blankToNull(subject.lotText()), MAX_SUBJECT_LOT)));
     }
 
     Map<String, FindingText> texts = cleanTexts(finding.texts());
     String primaryLang = primaryLang(texts);
     FindingText primary = texts.get(primaryLang);
-    LocalDate validFrom = ProductNoticeService.today();
+    // Platnost se počítá od data zdroje, ne od importu — jinak by prvotní načtení historie
+    // (backfill od app.notice.backfill-since) vydávalo měsíce staré stažení za čerstvé a na
+    // celou výchozí platnost ho znovu ukázalo. Prošlý historický nález se uloží (párování
+    // nového zboží, moderace), ale veřejně se neukáže.
+    LocalDate today = ProductNoticeService.today();
+    LocalDate validFrom = finding.sourcePublishedAt() != null && finding.sourcePublishedAt().isBefore(today)
+        ? finding.sourcePublishedAt() : today;
+    LocalDate validUntil = noticeService.defaultValidUntil(finding.kind(), validFrom);
+    boolean expired = validUntil != null && validUntil.isBefore(today);
     OffsetDateTime now = OffsetDateTime.now();
     NoticeSeverity severity = finding.kind() == NoticeKind.RECALL && finding.severity() == NoticeSeverity.HIGH
         ? NoticeSeverity.HIGH : NoticeSeverity.INFO;
@@ -246,7 +266,7 @@ public class NoticeMatchingService {
         .sourceName(truncate(blankToNull(finding.sourceName()), 200))
         .sourcePublishedAt(finding.sourcePublishedAt())
         .validFrom(validFrom)
-        .validUntil(noticeService.defaultValidUntil(finding.kind(), validFrom))
+        .validUntil(validUntil)
         .moderatorNote(truncate(blankToNull(finding.moderatorNote()), 2000))
         .createdAt(now)
         .updatedAt(now)
@@ -281,9 +301,15 @@ public class NoticeMatchingService {
     for (VerifiedSubject s : subjects) {
       boolean matchedByEan = false;
       for (String gtin : s.gtins()) {
-        Product product = productByGtin(gtin);
+        Optional<ProductCode> code = productCodeRepository.findFirstByCodeAndCodeType(gtin, CodeType.GTIN);
+        Product product = code.map(this::linkableProduct).orElse(null);
         OffProduct off = null;
-        if (product == null) {
+        if (code.isPresent() && product == null) {
+          // Kód patří zboží, na které vazba nesmí (zamítnuté). Druhé zboží se stejným EAN
+          // vzniknout nemůže (uq_product_code_code_type_chain) — pokus by shodil celý nález
+          // i s ostatními platnými vazbami. Nález se uloží bez této vazby.
+          log.info("Nález {}/{}: EAN {} patří zboží, které nejde propojit — bez vazby", source, sourceKey, gtin);
+        } else if (product == null) {
           off = offSnapshot(gtin);
           if (category == null && off != null) {
             category = rootCategory(off.getMappedCategorySlug());
@@ -327,9 +353,9 @@ public class NoticeMatchingService {
     List<Long> confirmed = links.values().stream().filter(l -> l.status() == NoticeLinkStatus.CONFIRMED)
         .map(LinkDraft::productId).toList();
     int suggested = (int) links.values().stream().filter(l -> l.status() == NoticeLinkStatus.SUGGESTED).count();
-    String outcome = notice.getStatus() == NoticeStatus.PUBLISHED
-        ? (confirmed.isEmpty() ? "PUBLISHED_UNLINKED" : "PUBLISHED_LINKED")
-        : "QUEUED";
+    String outcome = notice.getStatus() != NoticeStatus.PUBLISHED ? "QUEUED"
+        : expired ? "PUBLISHED_EXPIRED"
+        : confirmed.isEmpty() ? "PUBLISHED_UNLINKED" : "PUBLISHED_LINKED";
     return new FindingResult(sourceKey, notice.getId(), outcome, notice.getStatus(), created, confirmed, suggested,
         rejectedEans, category == null ? null : category.getSlug(), null);
   }
@@ -341,10 +367,21 @@ public class NoticeMatchingService {
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public void onProductCreated(ProductCreatedEvent event) {
+    matchAfterCommit(event.productId());
+  }
+
+  /** Existující zboží dostalo první EAN — stejné párování jako u nového zboží. */
+  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  public void onProductGtinAdded(ProductGtinAddedEvent event) {
+    matchAfterCommit(event.productId());
+  }
+
+  private void matchAfterCommit(Long productId) {
     try {
-      matchProduct(event.productId());
+      matchProduct(productId);
     } catch (RuntimeException e) {
-      log.warn("Párování nového zboží {} s nálezy selhalo: {}", event.productId(), e.getMessage(), e);
+      log.warn("Párování zboží {} s nálezy selhalo: {}", productId, e.getMessage(), e);
     }
   }
 
@@ -413,15 +450,23 @@ public class NoticeMatchingService {
   private record VerifiedSubject(String name, String brand, String model, List<String> gtins, String lotText) {
   }
 
-  /** Vazba před zápisem; při víc subjektech na stejné zboží se šarže spojí a vyhraje silnější stav. */
+  /**
+   * Vazba před zápisem; víc subjektů na stejné zboží se spojí. Stejná pravidla jako sloučení
+   * zboží (ProductMergeService.mergeNoticeLinks): při rozdílném stavu vyhraje potvrzená vazba
+   * CELÁ — šarže i původ (metoda, důvod). Šarže z nepotvrzeného návrhu (podobnost názvu) se
+   * nesmí zveřejnit a návrh bez šarže nesmí přesnou shodu rozšířit na celé zboží. Při stejném
+   * stavu: jedna bez šarže → celé zboží, jinak se šarže spojí.
+   */
   record LinkDraft(Long productId, String lotText, NoticeLinkStatus status, NoticeMatchMethod method,
       double confidence, String reason) {
     LinkDraft merge(LinkDraft other) {
+      if (status != other.status) {
+        return status == NoticeLinkStatus.CONFIRMED ? this : other;
+      }
       String lot = lotText == null || other.lotText == null ? null
           : lotText.equals(other.lotText) ? lotText : lotText + "; " + other.lotText;
-      NoticeLinkStatus st = status == NoticeLinkStatus.CONFIRMED || other.status == NoticeLinkStatus.CONFIRMED
-          ? NoticeLinkStatus.CONFIRMED : NoticeLinkStatus.SUGGESTED;
-      return new LinkDraft(productId, lot, st, method, Math.max(confidence, other.confidence), reason);
+      LinkDraft stronger = other.confidence > confidence ? other : this;
+      return new LinkDraft(productId, lot, status, stronger.method, stronger.confidence, stronger.reason);
     }
   }
 
@@ -440,19 +485,29 @@ public class NoticeMatchingService {
     List<String> overflow = new ArrayList<>();
     for (LinkDraft d : drafts) {
       ProductNoticeLink old = existing.get(d.productId());
+      String lot = d.lotText();
+      if (lot != null && lot.length() > ProductNoticeService.MAX_LOT) {
+        lot = null;
+      }
       if (old != null) {
         if (old.getStatus() == NoticeLinkStatus.SUGGESTED && d.status() == NoticeLinkStatus.CONFIRMED
             && d.method() == NoticeMatchMethod.EAN_EXACT) {
+          // Povýšená vazba přebírá šarži i původ z přesné shody — šarže z návrhu podle názvu
+          // nikdo nepotvrdil (LinkDraft.merge).
+          if (lot == null && d.lotText() != null) {
+            overflow.add(d.lotText());
+          }
           old.setStatus(NoticeLinkStatus.CONFIRMED);
           old.setMatchMethod(NoticeMatchMethod.EAN_EXACT);
+          old.setLotText(lot);
+          old.setConfidence(confidence(d.confidence()));
+          old.setReason(truncate(d.reason(), 500));
           linkRepository.save(old);
         }
         continue;
       }
-      String lot = d.lotText();
-      if (lot != null && lot.length() > ProductNoticeService.MAX_LOT) {
-        overflow.add(lot);
-        lot = null;
+      if (lot == null && d.lotText() != null) {
+        overflow.add(d.lotText());
       }
       linkRepository.save(ProductNoticeLink.builder()
           .noticeId(noticeId)
@@ -520,20 +575,20 @@ public class NoticeMatchingService {
     return result;
   }
 
-  private Product productByGtin(String gtin) {
-    return productCodeRepository.findFirstByCodeAndCodeType(gtin, CodeType.GTIN)
-        .map(code -> {
-          Map<Long, Long> linkable = noticeService.linkableProducts(List.of(code.getProduct().getId()));
-          Long id = linkable.get(code.getProduct().getId());
-          return id == null ? null : productRepository.findById(id).orElse(null);
-        })
-        .orElse(null);
+  /** Zboží, na které smí vazba ukazovat (sloučené → cíl), nebo null (zamítnuté). */
+  private Product linkableProduct(ProductCode code) {
+    Map<Long, Long> linkable = noticeService.linkableProducts(List.of(code.getProduct().getId()));
+    Long id = linkable.get(code.getProduct().getId());
+    return id == null ? null : productRepository.findById(id).orElse(null);
   }
 
-  /** Snapshot OFF k EAN (název, značka, kategorie) — dotaz sdílí limit se skenem, výpadek nevadí. */
+  /**
+   * Snapshot OFF k EAN (název, značka, kategorie) — i ze sesterských databází (nepotravinové
+   * zboží); dotazy sdílí limit se skenem, výpadek nevadí.
+   */
   private OffProduct offSnapshot(String gtin) {
     try {
-      OffLookupResult lookup = offService.lookup(gtin);
+      OffLookupResult lookup = offService.lookupWithSisters(gtin);
       return lookup.status() == OffLookupStatus.FOUND ? lookup.product() : null;
     } catch (RuntimeException e) {
       log.info("OFF lookup {} pro nález selhal: {}", gtin, e.getMessage());
@@ -553,6 +608,9 @@ public class NoticeMatchingService {
   private Product createAgentProduct(VerifiedSubject s, String gtin, String sourceLang, OffProduct off,
       Category category) {
     OffsetDateTime dayStart = ProductNoticeService.today().atStartOfDay(ProductNoticeService.ZONE).toOffsetDateTime();
+    // Kontrola stropu a založení pod transakčním zámkem — dva souběžné /findings by jinak
+    // oba načetly počet pod stropem a oba založily zboží.
+    noticeRepository.lockAgentProducts();
     if (productRepository.countByCreatedViaAndCreatedAtAfter(ProductCreatedVia.AGENT, dayStart)
         >= properties.getMaxAgentProductsPerDay()) {
       log.warn("Denní strop zboží od agenta ({}) vyčerpán — EAN {} se spáruje až při skenu",
@@ -594,7 +652,7 @@ public class NoticeMatchingService {
   private void saveSubject(Long noticeId, String gtin, VerifiedSubject s) {
     subjectRepository.save(ProductNoticeSubject.builder()
         .noticeId(noticeId).gtin14(gtin).name(s.name()).brand(s.brand()).model(s.model())
-        .lotText(truncate(s.lotText(), ProductNoticeService.MAX_LOT)).build());
+        .lotText(truncate(s.lotText(), MAX_SUBJECT_LOT)).build());
   }
 
   private void closeItems(Finding finding, Long noticeId) {

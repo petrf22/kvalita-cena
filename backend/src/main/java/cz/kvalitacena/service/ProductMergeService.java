@@ -214,6 +214,11 @@ public class ProductMergeService {
     jdbcTemplate.update("""
         UPDATE core.product_notice_link t
         SET status = CASE WHEN s.status = 'CONFIRMED' THEN 'CONFIRMED' ELSE t.status END,
+            -- Cílová vazba potvrzená až sloučením je pro majitele cílového zboží nová.
+            confirmed_at = CASE
+              WHEN t.status = 'CONFIRMED' THEN t.confirmed_at
+              WHEN s.status = 'CONFIRMED' THEN CURRENT_TIMESTAMP
+            END,
             lot_text = CASE
               WHEN t.status <> s.status
                 THEN CASE WHEN t.status = 'CONFIRMED' THEN t.lot_text ELSE s.lot_text END

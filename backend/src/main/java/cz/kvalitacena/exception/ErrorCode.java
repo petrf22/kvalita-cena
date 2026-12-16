@@ -158,6 +158,7 @@ public enum ErrorCode {
 
   // --- upozornění ke zboží (docs/upozorneni.md)
   NOTICE_NOT_FOUND("error.notice.notFound"),
+  NOTICE_MATCHES_REQUIRE_LOGIN("error.notice.matchesRequireLogin"),
   NOTICE_TITLE_REQUIRED("error.notice.titleRequired"),
   NOTICE_TITLE_TOO_LONG("error.notice.titleTooLong"),
   NOTICE_BODY_REQUIRED("error.notice.bodyRequired"),

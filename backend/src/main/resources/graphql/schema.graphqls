@@ -330,9 +330,11 @@ type Query {
   """
   Aktivní upozornění ke zboží přihlášeného uživatele — zboží z jeho vlastních zápisů cen
   a potvrzených řádků jeho účtenek (docs/soukromi.md, „Upozornění na vlastní zboží"). Počítá
-  se na vyžádání a nikam se neukládá. since = jen zveřejněná od tohoto okamžiku (klient si
-  pamatuje, co už uživatel viděl). Filtr kategorií jako u productNotices; země se záměrně
-  nefiltruje — nález z jiné země se týká stejného EAN. Anonym dostane prázdný seznam.
+  se na vyžádání a nikam se neukládá. since = jen shody (OwnNoticeMatch.matchedAt) od tohoto
+  okamžiku (klient si pamatuje, co už uživatel viděl). Filtr kategorií jako u productNotices;
+  země se záměrně nefiltruje — nález z jiné země se týká stejného EAN. Anonym dostane chybu
+  NOTICE_MATCHES_REQUIRE_LOGIN (UNAUTHORIZED), ne prázdný seznam — prošlý token by jinak vypadal
+  jako „nic nového".
   """
   myNoticeMatches(since: DateTime, categories: [String!]): [OwnNoticeMatch!]!
 
@@ -640,6 +642,12 @@ type OwnNoticeMatch {
   notice: ProductNotice!
   "Zboží uživatele, kterého se upozornění týká."
   product: Product
+  """
+  Kdy se upozornění začalo týkat tohoto zboží — novější ze zveřejnění upozornění a potvrzení
+  vazby na zboží (moderátor ji může potvrdit až po zveřejnění). Od tohoto okamžiku klient
+  počítá, co je pro uživatele nové, ne od notice.publishedAt.
+  """
+  matchedAt: DateTime!
 }
 
 enum NoticeLinkStatus {
@@ -2135,6 +2143,7 @@ enum ErrorCode {
   MODERATION_PRODUCT_MERGE_NOTICE_LOT_CONFLICT
   MODERATION_PRODUCT_MERGE_UNIT_MISMATCH
   NOTICE_NOT_FOUND
+  NOTICE_MATCHES_REQUIRE_LOGIN
   NOTICE_TITLE_REQUIRED
   NOTICE_TITLE_TOO_LONG
   NOTICE_BODY_REQUIRED

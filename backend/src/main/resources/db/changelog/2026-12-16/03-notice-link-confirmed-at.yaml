@@ -1,0 +1,27 @@
+# 03-notice-link-confirmed-at.yaml — kdy byla vazba upozornění na zboží potvrzena.
+#
+# „Týká se tvého zboží" (myNoticeMatches) dřív filtrovalo podle published_at nálezu. Vazba
+# potvrzená až po zveřejnění (moderátor ji potvrdí za pár dní, nebo vznikne párováním nově
+# založeného zboží) by tak uživatele nikdy neupozornila — denní kontrola mezitím posunula
+# `since` za datum zveřejnění. Rozhoduje proto novější z obou okamžiků. NULL u starších
+# potvrzených vazeb = potvrzeno se zveřejněním (dotaz bere COALESCE na published_at).
+#
+# Šarže subjektu nálezu (co uvádí zdroj) se dřív ořezávala na 300 znaků, takže párování
+# nového zboží (NoticeMatchingService.matchProduct) dostalo zkrácený seznam a považovalo ho za
+# úplný. Subjekt teď drží celý text; přetečení limitu VAZBY (300) řeší saveLinks — vazba na
+# celé zboží a poznámka moderátorovi, nikdy užší rozsah.
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-16-03-notice-link-confirmed-at
+      author: Petr F.
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE core.product_notice_link ADD COLUMN confirmed_at TIMESTAMPTZ;
+              ALTER TABLE core.product_notice_subject ALTER COLUMN lot_text TYPE VARCHAR(4000);
+      rollback:
+        - sql:
+            sql: |
+              ALTER TABLE core.product_notice_link DROP COLUMN confirmed_at;
+              ALTER TABLE core.product_notice_subject ALTER COLUMN lot_text TYPE VARCHAR(300)
+                USING left(lot_text, 300);

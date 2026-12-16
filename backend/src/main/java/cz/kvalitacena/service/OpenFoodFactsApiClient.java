@@ -64,21 +64,22 @@ public class OpenFoodFactsApiClient {
     });
   }
 
-  /** Zboží z databáze rodiny Open Food Facts i s tím, ze které je ({@code off.product.source_db}). */
-  public record Sourced(OffRemoteProduct product, String sourceDb) {
+  /**
+   * Id sesterských databází ({@code app.external.open-food-facts.sister-databases}) ve
+   * stanoveném pořadí. Stejné API v3 i licence ODbL.
+   */
+  public List<String> sisterIds() {
+    return properties.getSisterDatabases().stream().map(OpenFoodFactsProperties.SisterDatabase::getId).toList();
   }
 
   /**
-   * Sesterské databáze ({@code app.external.open-food-facts.sister-databases}) ve stanoveném
-   * pořadí — volá se, když EAN nezná Open Food Facts (404). Stejné API v3 i licence ODbL.
-   * Výpadek je dočasná nedostupnost (výjimka), ne „nenalezeno".
+   * Dotaz do jedné databáze rodiny OFF podle {@code off.product.source_db} — {@code "off"}
+   * nebo id sesterské. Neznámé id = Open Food Facts. Prázdný Optional = platné 404.
    */
-  public Optional<Sourced> fetchSisters(String ean) {
-    for (var sister : properties.getSisterDatabases()) {
-      Optional<OffRemoteProduct> found = fetch(ean, sister.getBaseUrl());
-      if (found.isPresent()) return found.map(p -> new Sourced(p, sister.getId()));
-    }
-    return Optional.empty();
+  public Optional<OffRemoteProduct> fetchFrom(String sourceDb, String ean) {
+    String baseUrl = properties.getSisterDatabases().stream().filter(d -> d.getId().equals(sourceDb)).findFirst()
+        .map(OpenFoodFactsProperties.SisterDatabase::getBaseUrl).orElse(properties.getBaseUrl());
+    return fetch(ean, baseUrl);
   }
 
   /**
@@ -95,11 +96,7 @@ public class OpenFoodFactsApiClient {
   }
 
 
-  /** Dotaz do Open Food Facts; prázdný Optional znamená platné 404, ostatní chyby jsou dočasná nedostupnost. */
-  public Optional<OffRemoteProduct> fetch(String ean) {
-    return fetch(ean, properties.getBaseUrl());
-  }
-
+  /** Prázdný Optional znamená platné 404, ostatní chyby jsou dočasná nedostupnost (výjimka). */
   private Optional<OffRemoteProduct> fetch(String ean, String baseUrl) {
     List<String> nameLocales = nameLocales();
     String fields = fields(nameLocales);

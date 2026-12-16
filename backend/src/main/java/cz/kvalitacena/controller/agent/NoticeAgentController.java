@@ -30,7 +30,7 @@ import java.util.List;
 /**
  * Agent upozornění ke zboží (tools/upozorneni/, docs/upozorneni.md) — jen strojový token
  * s rozsahem {@code NOTICE_AGENT} (SecurityConfig). Nález z ÚŘEDNÍHO zdroje (podle konfigurace
- * serveru) se zveřejní a při přesné shodě EAN propojí sám ({@code /findings}); vše ostatní je
+ * serveru: id zdroje a URL na doméně úřadu) se zveřejní a při přesné shodě EAN propojí sám ({@code /findings}); vše ostatní je
  * návrh pro moderátora (docs/upozorneni.md, „Strojové API pro agenta").
  */
 @RestController

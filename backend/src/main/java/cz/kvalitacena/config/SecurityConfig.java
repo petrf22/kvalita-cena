@@ -69,8 +69,10 @@ public class SecurityConfig {
             // Kurátor označení z účtenek (tools/uctenky/curate.py) — stejně jen strojový token,
             // jiný rozsah než worker (ApiTokenScope.LABEL_CURATOR).
             .requestMatchers("/api/curator/**").hasRole("LABEL_CURATOR")
-            // Agent upozornění ke zboží (tools/upozorneni/, docs/upozorneni.md) — jen návrhy,
-            // nikdy nic veřejného (ApiTokenScope.NOTICE_AGENT).
+            // Agent upozornění ke zboží (tools/upozorneni/, docs/upozorneni.md,
+            // ApiTokenScope.NOTICE_AGENT). Nález z úředního zdroje zveřejní sám — jen když URL
+            // nálezu leží na doméně toho úřadu (NoticeProperties.isOfficial); vše ostatní je
+            // návrh do fronty moderátora.
             .requestMatchers("/api/agent/notices/**").hasRole("NOTICE_AGENT")
             .requestMatchers("/actuator/health/**", "/actuator/info/**").permitAll()
             // GraphQL běží na jednom endpointu pro anonymní (T0) i přihlášené uživatele —

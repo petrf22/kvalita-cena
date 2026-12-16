@@ -18,7 +18,15 @@ import java.util.LinkedHashMap;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Perzistentní OFF cache se soft-fail chováním; výpadek nikdy neblokuje ruční založení. */
+/**
+ * Perzistentní OFF cache se soft-fail chováním; výpadek nikdy neblokuje ruční založení.
+ *
+ * <p>Sken a formuláře ({@link #lookup}) se ptají jen Open Food Facts — u snapshotu ze sesterské
+ * databáze při obnově jen té jedné. Sesterské databáze (nepotravinové zboží z nálezů) prochází
+ * jen agent nálezů ({@link #lookupWithSisters}): u kódu, který OFF nezná, by sken jinak čekal
+ * na až tři další dotazy za sebou a výpadek kterékoli z nich by z „nenalezeno" udělal
+ * „nedostupné" bez záznamu v cache.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -52,24 +60,55 @@ public class OpenFoodFactsService {
     }
   }
 
+  /**
+   * Jako {@link #lookup}, ale kód, který Open Food Facts nezná, se zkusí i v sesterských
+   * databázích — jen pro agenta nálezů (nepotravinové zboží ze Safety Gate), ne pro sken. Každý
+   * dotaz se počítá do limitu; vyčerpaný limit nebo výpadek sesterské databáze vrátí výsledek
+   * z OFF („nenalezeno"), nikdy „nedostupné" — agent zboží bez snapshotu založí z údajů zdroje.
+   */
+  public OffLookupResult lookupWithSisters(String rawCode) {
+    OffLookupResult result = lookup(rawCode);
+    if (result.status() != OffLookupStatus.NOT_FOUND || !properties.isEnabled()) return result;
+    String gtin = normalize(rawCode);
+    String ean = gtin.replaceFirst("^0+(?!$)", "");
+    Object lock = locks.computeIfAbsent(gtin, ignored -> new Object());
+    try {
+      synchronized (lock) {
+        for (String sister : apiClient.sisterIds()) {
+          if (!tryAcquire()) return result;
+          try {
+            Optional<OffRemoteProduct> remote = apiClient.fetchFrom(sister, ean);
+            if (remote.isPresent()) {
+              OffProduct snapshot = found(gtin, remote.get());
+              snapshot.setSourceDb(sister);
+              return fromCache(repository.save(snapshot));
+            }
+          } catch (RestClientException e) {
+            log.info("Dotaz do {} pro GTIN {} selhal: {}", sister, gtin, e.getMessage());
+          }
+        }
+        return result;
+      }
+    } finally {
+      locks.remove(gtin, lock);
+    }
+  }
+
   private OffLookupResult fetchAndStore(String gtin, Optional<OffProduct> stale) {
     String ean = gtin.replaceFirst("^0+(?!$)", "");
+    // Snapshot ze sesterské databáze se obnovuje z ní (jeden dotaz), jinak z Open Food Facts.
+    String sourceDb = stale.filter(p -> p.getFetchStatus() == OffFetchStatus.FOUND).map(OffProduct::getSourceDb)
+        .orElse(OpenFactsSources.OFF);
     try {
-      Optional<OpenFoodFactsApiClient.Sourced> remote = apiClient.fetch(ean)
-          .map(p -> new OpenFoodFactsApiClient.Sourced(p, OpenFactsSources.OFF));
-      if (remote.isEmpty()) {
-        // Nepotravinové zboží (nálezy Safety Gate) OFF většinou nezná — zkusí se sesterské databáze.
-        remote = apiClient.fetchSisters(ean);
-      }
-      OffProduct snapshot = remote.map(r -> {
-        OffProduct p = found(gtin, r.product());
-        p.setSourceDb(r.sourceDb());
+      OffProduct snapshot = apiClient.fetchFrom(sourceDb, ean).map(remote -> {
+        OffProduct p = found(gtin, remote);
+        p.setSourceDb(sourceDb);
         return p;
       }).orElseGet(() -> notFound(gtin));
       snapshot = repository.save(snapshot);
       return fromCache(snapshot);
     } catch (RestClientException e) {
-      log.warn("Dotaz do Open Food Facts pro GTIN {} selhal: {}", gtin, e.getMessage());
+      log.warn("Dotaz do Open Food Facts ({}) pro GTIN {} selhal: {}", sourceDb, gtin, e.getMessage());
       return staleOrUnavailable(stale);
     }
   }

@@ -63,6 +63,7 @@ public class ReceiptItemRematchService {
   private final ReceiptProperties receiptProperties;
   private final ProductMergeUnits productMergeUnits;
   private final JdbcTemplate jdbcTemplate;
+  private final org.springframework.context.ApplicationEventPublisher events;
 
   /**
    * @param product  cílové zboží (po sloučení), jinak to, na které se přesunula vlastní data
@@ -148,6 +149,7 @@ public class ReceiptItemRematchService {
     for (String code : codes) {
       if (GtinNormalization.isGlobalGtin(code)
           && productCodeRepository.insertGtinIfProductHasNone(target.getId(), GtinNormalization.toGtin14(code.trim())) == 1) {
+        events.publishEvent(new ProductGtinAddedEvent(target.getId()));
         return;
       }
     }
