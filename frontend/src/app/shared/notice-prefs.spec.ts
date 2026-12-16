@@ -145,10 +145,10 @@ describe('new own notices', () => {
 
   it('counts each new notice once even when it matches more products', () => {
     const matches = [
-      { notice: { id: '1', publishedAt: '2026-12-11T08:00:00Z' } },
-      { notice: { id: '1', publishedAt: '2026-12-11T08:00:00Z' } },
-      { notice: { id: '2', publishedAt: '2026-12-12T08:00:00Z' } },
-      { notice: { id: '3', publishedAt: '2026-12-09T08:00:00Z' } },
+      { notice: { id: '1' }, matchedAt: '2026-12-11T08:00:00Z' },
+      { notice: { id: '1' }, matchedAt: '2026-12-11T08:00:00Z' },
+      { notice: { id: '2' }, matchedAt: '2026-12-12T08:00:00Z' },
+      { notice: { id: '3' }, matchedAt: '2026-12-09T08:00:00Z' },
     ];
     expect(newNoticeCount(matches, seen)).toBe(2);
     expect(newNoticeCount(matches, null)).toBe(3);
@@ -167,14 +167,15 @@ describe('new own notices', () => {
     const a = { id: 'n1' };
     const b = { id: 'n2' };
     const grouped = groupOwnMatches([
-      { notice: a, product: { id: 'p1' } },
-      { notice: b, product: null },
-      { notice: a, product: { id: 'p2' } },
-      { notice: a, product: { id: 'p1' } },
+      { notice: a, product: { id: 'p1' }, matchedAt: '2026-12-01T00:00:00Z' },
+      { notice: b, product: null, matchedAt: '2026-12-02T00:00:00Z' },
+      // Vazba na druhé zboží potvrzená později — řádek je nový podle ní.
+      { notice: a, product: { id: 'p2' }, matchedAt: '2026-12-05T00:00:00Z' },
+      { notice: a, product: { id: 'p1' }, matchedAt: '2026-12-01T00:00:00Z' },
     ]);
     expect(grouped).toEqual([
-      { notice: a, products: [{ id: 'p1' }, { id: 'p2' }] },
-      { notice: b, products: [] },
+      { notice: a, products: [{ id: 'p1' }, { id: 'p2' }], matchedAt: '2026-12-05T00:00:00Z' },
+      { notice: b, products: [], matchedAt: '2026-12-02T00:00:00Z' },
     ]);
   });
 });

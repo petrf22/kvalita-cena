@@ -43,6 +43,12 @@ export class AuthService {
 
   readonly accessToken = this.accessTokenSignal.asReadonly();
   readonly isLoggedIn = computed(() => this.accessTokenSignal() !== null);
+  /**
+   * Veřejné id přihlášeného účtu (claim `sub` access tokenu), `null` pro anonyma. Slouží jen
+   * jako klíč stavu v zařízení (co už účet viděl), nic neověřuje — autorizaci dělá server.
+   * Obnova tokenu hodnotu nemění, takže na ni navázané efekty se kvůli obnově nespouští.
+   */
+  readonly accountUid = computed(() => accountUidOf(this.accessTokenSignal()));
 
   /**
    * Jediný způsob, jak se dostat k access tokenu pro request — vrátí ho, dokud je JEŠTĚ platný,
@@ -197,5 +203,22 @@ export class AuthService {
     return this.http
       .post<void>('/api/me/delete/confirm', { challengeUid, code })
       .pipe(tap(() => this.clearSession()));
+  }
+}
+
+/**
+ * `sub` z access tokenu (JWT) bez ověření podpisu — jen klíč lokálního stavu. Token, který nejde
+ * přečíst, dá prázdný řetězec: přihlášený, ale bez rozlišení účtu (stav se pak nesdílí s nikým
+ * jiným, kdo id má).
+ */
+export function accountUidOf(token: string | null): string | null {
+  if (token === null) return null;
+  try {
+    const payload = token.split('.')[1] ?? '';
+    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
+    const sub = (JSON.parse(json) as { sub?: unknown }).sub;
+    return typeof sub === 'string' ? sub : '';
+  } catch {
+    return '';
   }
 }

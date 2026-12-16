@@ -12,13 +12,27 @@ import { AuthService } from './auth-service';
 import { NoticeService } from './notice-service';
 
 const PREFS_KEY = 'kac.notices.prefs';
-const SEEN_KEY = 'kac.notices.seenAt';
+/** Dřívější klíč sdílený celým prohlížečem — při prvním spuštění se smaže. */
+const LEGACY_SEEN_KEY = 'kac.notices.seenAt';
+
+/** Čas přečtení patří účtu, ne prohlížeči (mobilní protějšek: `NoticePrefs.claimOwner`). */
+function seenKey(accountUid: string): string {
+  return `kac.notices.seenAt.${accountUid}`;
+}
 
 function readStorage(key: string): string | null {
   try {
     return localStorage.getItem(key);
   } catch {
     return null;
+  }
+}
+
+function removeStorage(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Zakázané úložiště — není co mazat.
   }
 }
 
@@ -33,9 +47,12 @@ function writeStorage(key: string, value: string): void {
 /**
  * Nastavení přehledu upozornění a odznak s počtem nových upozornění k vlastnímu zboží
  * (docs/upozorneni.md). Všechno žije jen na klientovi (localStorage): volba zemí a kategorií
- * i čas, kdy uživatel přehled naposledy viděl. Server dostane jen argumenty dotazu.
+ * i čas, kdy uživatel přehled naposledy viděl — ten zvlášť pro každý účet, jinak by po
+ * přihlášení jiného účtu na stejném zařízení platil čas předchozího a jeho dosud neviděná
+ * upozornění by se tvářila jako přečtená. Server dostane jen argumenty dotazu.
  *
- * Odznak počítá upozornění z `myNoticeMatches` zveřejněná po posledním zobrazení `/notices`.
+ * Odznak počítá shody z `myNoticeMatches` novější než poslední zobrazení `/notices`
+ * (`matchedAt` — i vazbu potvrzenou až po zveřejnění upozornění).
  * Web nemá push, takže se ptá při přihlášení, při návratu do záložky a po změně kategorií —
  * stejně jako odznak účtenek (`ReceiptService.refreshSummary`). Země se u vlastního zboží
  * nefiltrují (nález z jiné země se týká stejného EANu), kategorie ano.
@@ -46,7 +63,9 @@ export class NoticeFeedService {
   private readonly noticeService = inject(NoticeService);
 
   private readonly prefsSignal = signal<NoticePrefs>(parseNoticePrefs(readStorage(PREFS_KEY)));
-  private readonly lastSeenSignal = signal<string | null>(readStorage(SEEN_KEY));
+  private readonly lastSeenSignal = signal<string | null>(null);
+  /** Účet, jehož čas přečtení je v `lastSeenSignal` (`null` = nikdo přihlášený). */
+  private seenOwner: string | null = null;
   private readonly newCountSignal = signal(0);
 
   readonly prefs = this.prefsSignal.asReadonly();
@@ -65,12 +84,18 @@ export class NoticeFeedService {
   private refreshSubscription: Subscription | null = null;
 
   constructor() {
+    removeStorage(LEGACY_SEEN_KEY);
     effect(() => {
-      const loggedIn = this.auth.isLoggedIn();
+      const account = this.auth.accountUid();
       // Sleduje se i filtr kategorií — upozornění mimo vybrané kategorie se nepočítají.
       this.categoriesArg();
       untracked(() => {
-        if (loggedIn) {
+        if (account !== this.seenOwner) {
+          this.seenOwner = account;
+          this.refreshSubscription?.unsubscribe();
+          this.lastSeenSignal.set(account === null ? null : readStorage(seenKey(account)));
+        }
+        if (account !== null) {
           this.refreshNewCount();
         } else {
           this.refreshSubscription?.unsubscribe();
@@ -97,19 +122,21 @@ export class NoticeFeedService {
 
   /**
    * Uživatel právě viděl svá upozornění (přehled `/notices` je načetl) — odznak zmizí a čas
-   * se posune. `publishedAts` jsou časy zveřejnění, které viděl (ochrana proti hodinám
-   * zařízení, které se za serverem opožďují — `nextSeenAt`).
+   * se posune. `matchedAts` jsou časy shod, které viděl (ochrana proti hodinám zařízení, které
+   * se za serverem opožďují — `nextSeenAt`).
    */
-  markSeen(publishedAts: readonly string[]): void {
-    const seen = nextSeenAt(this.lastSeenSignal(), new Date(), publishedAts);
+  markSeen(matchedAts: readonly string[]): void {
+    const owner = this.seenOwner;
+    if (owner === null) return;
+    const seen = nextSeenAt(this.lastSeenSignal(), new Date(), matchedAts);
     this.lastSeenSignal.set(seen);
-    writeStorage(SEEN_KEY, seen);
+    writeStorage(seenKey(owner), seen);
     this.newCountSignal.set(0);
   }
 
   /** Obnoví odznak; chyba (offline, odhlášení) se tiše přejde — odznak je jen nápověda. */
   refreshNewCount(): void {
-    if (!this.auth.isLoggedIn()) return;
+    if (this.seenOwner === null) return;
     this.refreshSubscription?.unsubscribe();
     this.refreshSubscription = this.noticeService
       .newNoticeMatches(this.lastSeenSignal(), this.categoriesArg())

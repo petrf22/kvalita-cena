@@ -186,14 +186,16 @@ function timeOf(iso: string | null | undefined): number {
 }
 
 /**
- * Je upozornění nové od posledního zobrazení přehledu? Bez uloženého času je nové všechno —
- * uživatel přehled ještě neviděl. Porovnává se okamžik, ne text (server posílá pásmo).
+ * Je shoda nová od posledního zobrazení přehledu? Rozhoduje `OwnNoticeMatch.matchedAt` —
+ * novější ze zveřejnění upozornění a potvrzení vazby na zboží (moderátor ji může potvrdit
+ * až po zveřejnění), ne `notice.publishedAt`. Bez uloženého času je nové všechno — uživatel
+ * přehled ještě neviděl. Porovnává se okamžik, ne text (server posílá pásmo).
  */
-export function isNewNotice(publishedAt: string, lastSeenAt: string | null): boolean {
+export function isNewNotice(matchedAt: string, lastSeenAt: string | null): boolean {
   const seen = timeOf(lastSeenAt);
   if (Number.isNaN(seen)) return true;
-  const published = timeOf(publishedAt);
-  return !Number.isNaN(published) && published > seen;
+  const matched = timeOf(matchedAt);
+  return !Number.isNaN(matched) && matched > seen;
 }
 
 /**
@@ -201,28 +203,28 @@ export function isNewNotice(publishedAt: string, lastSeenAt: string | null): boo
  * uživatele (`OwnNoticeMatch` je pár upozornění + zboží), počítá se ale jednou.
  */
 export function newNoticeCount(
-  matches: readonly { notice: { id: string; publishedAt: string } }[],
+  matches: readonly { notice: { id: string }; matchedAt: string }[],
   lastSeenAt: string | null,
 ): number {
   const ids = new Set<string>();
   for (const match of matches) {
-    if (isNewNotice(match.notice.publishedAt, lastSeenAt)) ids.add(match.notice.id);
+    if (isNewNotice(match.matchedAt, lastSeenAt)) ids.add(match.notice.id);
   }
   return ids.size;
 }
 
 /**
- * Čas posledního zobrazení po otevření přehledu: teď, nebo nejnovější zveřejnění, které
- * uživatel právě viděl, pokud je pozdější — hodiny zařízení se můžou za serverem opožďovat
+ * Čas posledního zobrazení po otevření přehledu: teď, nebo nejnovější shoda (`matchedAt`),
+ * kterou uživatel právě viděl, pokud je pozdější — hodiny zařízení se můžou za serverem opožďovat
  * a už viděné upozornění by pak naskočilo jako nové. Nikdy se neposouvá zpátky.
  */
 export function nextSeenAt(
   previous: string | null,
   now: Date,
-  publishedAts: readonly string[],
+  matchedAts: readonly string[],
 ): string {
   let latest = now.getTime();
-  for (const value of [previous, ...publishedAts]) {
+  for (const value of [previous, ...matchedAts]) {
     const time = timeOf(value);
     if (!Number.isNaN(time) && time > latest) latest = time;
   }
@@ -234,14 +236,17 @@ export function nextSeenAt(
  * upozornění k víc kusům zboží uživatele je v přehledu jeden řádek.
  */
 export function groupOwnMatches<N extends { id: string }, P extends { id: string }>(
-  matches: readonly { notice: N; product: P | null }[],
-): { notice: N; products: P[] }[] {
-  const groups = new Map<string, { notice: N; products: P[] }>();
+  matches: readonly { notice: N; product: P | null; matchedAt: string }[],
+): { notice: N; products: P[]; matchedAt: string }[] {
+  const groups = new Map<string, { notice: N; products: P[]; matchedAt: string }>();
   for (const match of matches) {
     let group = groups.get(match.notice.id);
     if (!group) {
-      group = { notice: match.notice, products: [] };
+      group = { notice: match.notice, products: [], matchedAt: match.matchedAt };
       groups.set(match.notice.id, group);
+    } else if (timeOf(match.matchedAt) > timeOf(group.matchedAt)) {
+      // Řádek je nový, když je nová kterákoli jeho shoda.
+      group.matchedAt = match.matchedAt;
     }
     const product = match.product;
     if (product && !group.products.some((item) => item.id === product.id)) {

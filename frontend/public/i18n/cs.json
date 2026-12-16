@@ -157,6 +157,7 @@
     "MODERATION_PRODUCT_MERGE_NOTICE_LOT_CONFLICT": "Šarže u upozornění se po spojení nevejdou do jedné vazby — nejdřív je v upozornění sjednoťte.",
     "MODERATION_PRODUCT_MERGE_UNIT_MISMATCH": "Ceny zdrojového zboží nejdou převést na jednotku cílového zboží (kus, kg, litr nebo balení) — sluč opačným směrem nebo nejdřív sjednoť gramáž.",
     "NOTICE_NOT_FOUND": "Upozornění neexistuje",
+    "NOTICE_MATCHES_REQUIRE_LOGIN": "Upozornění na vlastní zboží vyžadují přihlášení",
     "NOTICE_TITLE_REQUIRED": "Vyplň titulek upozornění",
     "NOTICE_TITLE_TOO_LONG": "Titulek smí mít nejvýš {{p0}} znaků",
     "NOTICE_BODY_REQUIRED": "Vyplň text upozornění",

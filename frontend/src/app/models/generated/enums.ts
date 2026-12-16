@@ -104,6 +104,7 @@ export const ErrorCode = {
   NoticeLinkInvalid: 'NOTICE_LINK_INVALID',
   NoticeLinkRequired: 'NOTICE_LINK_REQUIRED',
   NoticeLotTooLong: 'NOTICE_LOT_TOO_LONG',
+  NoticeMatchesRequireLogin: 'NOTICE_MATCHES_REQUIRE_LOGIN',
   NoticeNotFound: 'NOTICE_NOT_FOUND',
   NoticeSeverityInvalid: 'NOTICE_SEVERITY_INVALID',
   NoticeSourceInvalid: 'NOTICE_SOURCE_INVALID',

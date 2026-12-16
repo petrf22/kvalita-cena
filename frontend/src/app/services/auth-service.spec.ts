@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthService } from './auth-service';
+import { AuthService, accountUidOf } from './auth-service';
 import { TokenResponse } from '../models/auth';
 
 /**
@@ -148,3 +148,17 @@ describe('AuthService', () => {
 function firstValue<T>(source: { subscribe: (o: (value: T) => void) => unknown }): Promise<T> {
   return new Promise<T>((resolve) => source.subscribe(resolve));
 }
+
+describe('accountUidOf', () => {
+  const token = (payload: object) =>
+    `h.${btoa(JSON.stringify(payload)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.s`;
+
+  it('reads the subject of the access token', () => {
+    expect(accountUidOf(token({ sub: '4b0c-uid', tv: 1 }))).toBe('4b0c-uid');
+  });
+
+  it('is null for anonymous and empty for an unreadable token', () => {
+    expect(accountUidOf(null)).toBeNull();
+    expect(accountUidOf('not-a-jwt')).toBe('');
+  });
+});

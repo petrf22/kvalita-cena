@@ -157,6 +157,7 @@
     "MODERATION_PRODUCT_MERGE_NOTICE_LOT_CONFLICT": "The batch numbers on a notice do not fit into one link after joining — unify them in the notice first.",
     "MODERATION_PRODUCT_MERGE_UNIT_MISMATCH": "The source product's prices can't be converted to the target product's unit (piece, kg, litre or package) — merge the other way round or align the net content first.",
     "NOTICE_NOT_FOUND": "The notice doesn't exist",
+    "NOTICE_MATCHES_REQUIRE_LOGIN": "Notices about your products require signing in",
     "NOTICE_TITLE_REQUIRED": "Fill in the notice title",
     "NOTICE_TITLE_TOO_LONG": "The title can have at most {{p0}} characters",
     "NOTICE_BODY_REQUIRED": "Fill in the notice text",
