@@ -13,6 +13,21 @@ MAX_TITLE = 120
 MAX_SUMMARY = 300
 
 
+# Jeden výrobek z položky zdroje — vlastní EAN a šarže. Úřad v jednom článku občas stahuje víc
+# různých výrobků s různými šaržemi; společný název a šarže pro všechny kódy by u každého EAN
+# zveřejnily cizí rozsah stažení.
+PRODUCT = {
+    "type": "object",
+    "properties": {
+        "nazev": {"type": "string"},
+        "znacka": {"type": "string"},
+        "model": {"type": "string"},
+        "sarze": {"type": "string"},
+        "ean": {"type": "array", "items": {"type": "string", "pattern": "^[0-9 -]{8,20}$"}},
+    },
+}
+
+
 def item_schema(languages: list[str]) -> dict:
     texts = {
         "type": "object",
@@ -32,6 +47,7 @@ def item_schema(languages: list[str]) -> dict:
             "model": {"type": "string"},
             "sarze": {"type": "string"},
             "ean": {"type": "array", "items": {"type": "string", "pattern": "^[0-9 -]{8,20}$"}},
+            "vyrobky": {"type": "array", "items": PRODUCT},
             "kategorie": {"type": "string"},
             "zeme_zdroje": {"type": "string"},
             "jazyk_zdroje": {"type": "string"},
@@ -48,11 +64,16 @@ def item_schema(languages: list[str]) -> dict:
 
 # Pole, která model u nevyplněné hodnoty občas vynechá místo prázdné hodnoty. Prázdná hodnota
 # znamená „zdroj neuvádí" — nic se tím nedomýšlí (EAN zůstane prázdný, ne odhadnutý).
-OPTIONAL_DEFAULTS = {"ean": [], "znacka": "", "model": "", "sarze": "", "kategorie": "", "datum": "",
+OPTIONAL_DEFAULTS = {"ean": [], "vyrobky": [], "znacka": "", "model": "", "sarze": "", "kategorie": "", "datum": "",
                      "stazeni_z_trhu": False, "vazne_riziko": False,
                      # Chybějící jistota = nejnižší, ne odhad; o zveřejnění stejně rozhoduje shoda EAN
                      # (úřední zdroj) nebo moderátor (testy), ne jistota modelu.
                      "jistota": 0.0}
+
+
+def _join_lots(record: dict) -> None:
+    if isinstance(record.get("sarze"), list):
+        record["sarze"] = ", ".join(str(lot).strip() for lot in record["sarze"] if str(lot).strip())
 
 
 def validate_item(record: dict, languages: list[str]) -> str | None:
@@ -64,8 +85,15 @@ def validate_item(record: dict, languages: list[str]) -> str | None:
         if record.get(key) is None:
             record[key] = list(default) if isinstance(default, list) else default
     # Více šarží model občas vrátí jako seznam — je to pořád jen text ze zdroje, nic domyšleného.
-    if isinstance(record.get("sarze"), list):
-        record["sarze"] = ", ".join(str(lot).strip() for lot in record["sarze"] if str(lot).strip())
+    _join_lots(record)
+    for product in record.get("vyrobky") if isinstance(record.get("vyrobky"), list) else []:
+        if isinstance(product, dict):
+            for key in ("nazev", "znacka", "model", "sarze"):
+                if product.get(key) is None:
+                    product[key] = ""
+            if product.get("ean") is None:
+                product["ean"] = []
+            _join_lots(product)
     if record.get("relevantni") is False:
         return None if isinstance(record.get("id"), str) else "chybí id"
     try:

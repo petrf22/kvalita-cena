@@ -25,15 +25,20 @@ Rozhodnutí kolem této funkce jsou v těchto dokumentech:
 
 1. **Sběr** (`sources/`, bez modelu). Každý zdroj je samostatný modul a chyba jednoho běh
    nezastaví. Safety Gate čte týdenní XML reporty, ostatní zdroje RSS. HTML výpis jen tam,
-   kde nic jiného není (AGES, GIS).
+   kde nic jiného není (AGES, GIS). Položka z výpisu nemá vlastní text: když nejde stáhnout
+   detail, agent ji odloží na další běh (zůstane v `/items/pending`), nepošle modelu jen
+   titulek. Kurzor Safety Gate je datum A číslo reportu — víc reportů se stejným datem se
+   tak při stropu `max_reports` nepřeskočí.
 2. **Co je nové.** Idempotenci (`/items/seen`), odložené položky (`/items/pending`)
    a kurzory zdrojů (`/cursors`) drží server. Agent je bezstavový. Selhaný běh pokračuje
    další den tam, kde přestal.
 3. **Model** (`llm.py`) běží přes Claude Code v headless režimu, `claude -p --output-format
    json`. Nemá nástroje, vlastní prompt je v [`prompts/extract.md`](prompts/extract.md).
    Položky jdou v dávkách po `KC_LLM_BATCH`. Model vrací JSON podle zadání: typ, název,
-   značka, model, EAN, země, jazyk, titulek a shrnutí v každém jazyce (max. 300 znaků),
-   URL, datum a jistotu. Výstup se validuje schématem ([`schema.py`](schema.py)). Nevalidní
+   značka, model, EAN, šarže, země, jazyk, titulek a shrnutí v každém jazyce (max. 300 znaků),
+   URL, datum a jistotu. Stahuje-li položka víc různých výrobků, jsou v `vyrobky` zvlášť,
+   každý jen s vlastními EAN a šaržemi (na server jako víc `subjects`). Šarže jdou celé —
+   co se nevejde do limitu vazby, řeší server vazbou na celé zboží a poznámkou moderátorovi. Výstup se validuje schématem ([`schema.py`](schema.py)). Nevalidní
    výstup se zahodí a položka se zkusí znovu. U Safety Gate se fakta (druh, značka, model,
    EAN, šarže, kategorie) berou ze struktury XML, ne od modelu.
 4. **Nálezy** jdou na `POST /findings`. **EAN ověřuje server**: kód musí mít platnou
@@ -41,8 +46,10 @@ Rozhodnutí kolem této funkce jsou v těchto dokumentech:
    posílá jako důkaz syrová data zdroje, ne výstup modelu.
 5. **Výsledky testů** (zadání, fáze 2): jedno volání modelu s nástrojem `WebSearch`, nejvýš
    `KC_MAX_SEARCHES` hledání ([`prompts/tests.md`](prompts/tests.md)). Hledá se jen od
-   posledního běhu (kurzor `WEB_TESTS`). Ukládají se jen veřejně dostupné údaje a vždy
-   s URL. Výsledky jdou vždy do fronty.
+   posledního běhu (kurzor `WEB_TESTS`). Kurzor se posune, až server přijme všechny
+   výsledky — výsledky z webu nemají položky v `/items/pending`, takže při odmítnutí
+   (`DAILY_DRAFT_LIMIT`, výpadek) se další běh zeptá znovu. Ukládají se jen veřejně
+   dostupné údaje a vždy s URL. Výsledky jdou vždy do fronty.
 6. **Souhrn** se vypíše na konec běhu. Obsahuje nálezy podle zemí, nové zboží, spárované,
    zveřejněné bez vazby, frontu a zahozené EAN. Řádek `USAGE` nese spotřebu tokenů,
    počet hledání a odhad ceny (ceník `KC_PRICE_*` z profilu).
