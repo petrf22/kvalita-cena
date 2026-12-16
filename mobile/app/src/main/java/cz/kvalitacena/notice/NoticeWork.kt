@@ -69,7 +69,8 @@ class NoticeCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
     if (!auth.isLoggedIn.value) return Result.success()
 
     val prefs = AppContainer.noticePrefs
-    prefs.claimOwner(auth.currentUserUid())
+    val owner = auth.currentUserUid()
+    prefs.claimOwner(owner)
     val now = Instant.now()
 
     // Kdo oznámení vypnul, tomu se server nevolá. Kontrola se ale posune, ať po zapnutí
@@ -89,6 +90,9 @@ class NoticeCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
       val categories = AppContainer.noticeFilterStore.categories.sorted()
       val matches = AppContainer.graphQlClient.myNoticeMatches(since.toString(), categories)
       val fresh = noticesToNotify(matches, prefs.knownIds)
+      // Během dotazu se mohl uživatel odhlásit nebo přihlásit jiný účet — výsledek patří
+      // účtu, pro který se ptalo, a cizímu se neoznámí ani nezapíše.
+      if (!auth.isLoggedIn.value || auth.currentUserUid() != owner) return Result.success()
       noticeNotificationContent(fresh)?.let { NoticeNotifications.show(applicationContext, it) }
       prefs.markChecked(now, fresh.map { it.id })
       Result.success()

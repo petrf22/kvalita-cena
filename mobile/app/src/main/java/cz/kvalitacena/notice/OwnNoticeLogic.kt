@@ -24,7 +24,7 @@ internal val FIRST_CHECK_LOOKBACK: Duration = Duration.ofDays(7)
 
 /**
  * Překryv mezi koncem minulé a začátkem další kontroly. `since` počítá telefon podle svých hodin,
- * server porovnává se svým `published_at` — telefon, který jde napřed, by bez překryvu nález
+ * server porovnává se svým okamžikem shody (`matchedAt`) — telefon, který jde napřed, by bez překryvu nález
  * zveřejněný těsně po minulé kontrole minul. Co se překryvem vrátí podruhé, odfiltruje
  * [noticesToNotify] podle už známých id.
  */
@@ -33,8 +33,15 @@ internal val CHECK_OVERLAP: Duration = Duration.ofHours(1)
 /** Kolik id upozornění si zařízení pamatuje (oznámená nebo viděná) — server jich vrací nejvýš 50. */
 const val MAX_KNOWN_NOTICE_IDS = 200
 
-/** Jedno upozornění a všechno zboží uživatele, kterého se týká (server posílá dvojice). */
-data class OwnNoticeGroup(val notice: ProductNotice, val products: List<ProductSummary>)
+/**
+ * Jedno upozornění a všechno zboží uživatele, kterého se týká (server posílá dvojice).
+ * [matchedAt] je nejnovější shoda ze skupiny — karta je nová, když je nová kterákoli její vazba.
+ */
+data class OwnNoticeGroup(
+  val notice: ProductNotice,
+  val products: List<ProductSummary>,
+  val matchedAt: Instant? = null,
+)
 
 /**
  * Seskupí dvojice upozornění–zboží podle upozornění: stažení, které se týká dvou variant, které
@@ -44,7 +51,13 @@ data class OwnNoticeGroup(val notice: ProductNotice, val products: List<ProductS
  */
 fun groupOwnMatches(matches: List<OwnNoticeMatch>): List<OwnNoticeGroup> =
   matches.groupBy { it.notice.id }.values
-    .map { group -> OwnNoticeGroup(group.first().notice, group.mapNotNull { it.product }.distinctBy { it.id }) }
+    .map { group ->
+      OwnNoticeGroup(
+        group.first().notice,
+        group.mapNotNull { it.product }.distinctBy { it.id },
+        group.mapNotNull { matchedInstant(it) }.maxOrNull(),
+      )
+    }
     .sortedBy { it.notice.tone.severityRank }
 
 private val NoticeTone.severityRank: Int
@@ -59,12 +72,22 @@ internal fun publishedInstant(notice: ProductNotice): Instant? =
   notice.publishedAt?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
 
 /**
- * Upozornění zveřejněná od posledního zobrazení sekce — dostanou štítek „Nové". Při prvním
- * zobrazení ([lastSeenAt] null) žádné: označit všechno jako nové by neřeklo nic.
+ * Okamžik shody (`matchedAt`), u staršího serveru bez něj zveřejnění upozornění. Nečitelné
+ * nebo chybějící = null.
  */
-fun newOwnNoticeIds(notices: List<ProductNotice>, lastSeenAt: Instant?): Set<String> {
+internal fun matchedInstant(match: OwnNoticeMatch): Instant? =
+  match.matchedAt?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
+    ?: publishedInstant(match.notice)
+
+/**
+ * Upozornění, jejichž shoda se zbožím uživatele je novější než poslední zobrazení sekce —
+ * dostanou štítek „Nové". Rozhoduje [OwnNoticeGroup.matchedAt], ne zveřejnění: vazba potvrzená
+ * až po zveřejnění je pro uživatele nová. Při prvním zobrazení ([lastSeenAt] null) žádné:
+ * označit všechno jako nové by neřeklo nic.
+ */
+fun newOwnNoticeIds(groups: List<OwnNoticeGroup>, lastSeenAt: Instant?): Set<String> {
   if (lastSeenAt == null) return emptySet()
-  return notices.filter { notice -> publishedInstant(notice)?.isAfter(lastSeenAt) == true }.map { it.id }.toSet()
+  return groups.filter { group -> group.matchedAt?.isAfter(lastSeenAt) == true }.map { it.notice.id }.toSet()
 }
 
 /**

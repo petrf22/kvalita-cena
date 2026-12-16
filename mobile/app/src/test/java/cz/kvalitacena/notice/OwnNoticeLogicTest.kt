@@ -33,8 +33,8 @@ class OwnNoticeLogicTest {
 
   private fun product(id: String) = ProductSummary(id = id, name = "Zboží $id", category = category)
 
-  private fun match(notice: ProductNotice, productId: String?) =
-    OwnNoticeMatch(notice, productId?.let { product(it) })
+  private fun match(notice: ProductNotice, productId: String?, matchedAt: String? = null) =
+    OwnNoticeMatch(notice, productId?.let { product(it) }, matchedAt)
 
   @Test
   fun groupsMatchesOfOneNoticeIntoOneCardWithAllProducts() {
@@ -63,18 +63,30 @@ class OwnNoticeLogicTest {
 
   @Test
   fun newIdsAreOnlyThosePublishedAfterLastSeen() {
-    val notices = listOf(
+    val groups = groupOwnMatches(listOf(
       notice("old", publishedAt = "2026-12-01T10:00:00+01:00"),
       notice("new", publishedAt = "2026-12-15T10:00:00+01:00"),
       notice("broken", publishedAt = "včera"),
       notice("missing", publishedAt = null),
-    )
-    assertEquals(setOf("new"), newOwnNoticeIds(notices, Instant.parse("2026-12-10T00:00:00Z")))
+    ).map { match(it, "10") })
+    assertEquals(setOf("new"), newOwnNoticeIds(groups, Instant.parse("2026-12-10T00:00:00Z")))
+  }
+
+  /** Vazba potvrzená až po zveřejnění (a po poslední návštěvě) je nová, i když zveřejnění ne. */
+  @Test
+  fun linkConfirmedLaterMakesOldNoticeNew() {
+    val old = notice("1", publishedAt = "2026-12-01T10:00:00Z")
+    val groups = groupOwnMatches(listOf(
+      match(old, "10", matchedAt = "2026-12-01T10:00:00Z"),
+      match(old, "11", matchedAt = "2026-12-14T09:00:00+01:00"),
+    ))
+    assertEquals(Instant.parse("2026-12-14T08:00:00Z"), groups.single().matchedAt)
+    assertEquals(setOf("1"), newOwnNoticeIds(groups, Instant.parse("2026-12-10T00:00:00Z")))
   }
 
   @Test
   fun firstViewMarksNothingAsNew() {
-    assertTrue(newOwnNoticeIds(listOf(notice("1")), null).isEmpty())
+    assertTrue(newOwnNoticeIds(groupOwnMatches(listOf(match(notice("1"), "10"))), null).isEmpty())
   }
 
   @Test

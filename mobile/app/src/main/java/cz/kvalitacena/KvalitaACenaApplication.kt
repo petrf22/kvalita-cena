@@ -49,6 +49,9 @@ class KvalitaACenaApplication : Application() {
             NoticeWork.schedule(this@KvalitaACenaApplication)
           } else {
             NoticeWork.cancel(this@KvalitaACenaApplication)
+            // Už zobrazené oznámení u jediné shody nese titulek konkrétního výrobku — po
+            // odhlášení ho nesmí vidět další uživatel zařízení.
+            NoticeNotifications.cancel(this@KvalitaACenaApplication)
           }
         }
     }

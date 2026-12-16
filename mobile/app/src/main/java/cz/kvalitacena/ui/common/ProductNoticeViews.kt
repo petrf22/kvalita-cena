@@ -404,6 +404,11 @@ private fun ProductRow(product: ProductSummary, details: List<String>, onClick: 
         overflow = TextOverflow.Ellipsis,
       )
       details.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+      // Miniatura z Open Food Facts / sesterské databáze potřebuje vlastní atribuci zdroje
+      // a licence (ODbL, docs/datovy-model.md) — odkaz na úřední nález atribucí obrázku není.
+      if (usesExternalImage(product.photos, product.externalImage)) {
+        Text(product.externalImage!!.attribution, style = MaterialTheme.typography.labelSmall)
+      }
     }
   }
 }
