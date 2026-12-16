@@ -138,8 +138,12 @@ mění takto (rozhodnutí provozovatele 2026-12):
   s potvrzenými vazbami se zbožím z vlastních zápisů cen přihlášeného uživatele (jen dokud je
   vazba observace → uživatel živá, po pseudonymizaci za 180 dní zboží z výpočtu vypadne) a z
   potvrzených řádků jeho účtenek. Výsledek se nikam nezapisuje, nevzniká profil „co kdo má".
-- **Co už uživatel viděl, ví jen klient** (`since` z localStorage/DataStore) — server nemá
-  záznam o přečtení.
+- **Co už uživatel viděl, ví jen klient** (`since` z localStorage/SharedPreferences, na webu
+  i v mobilu zvlášť pro každý účet) — server nemá záznam o přečtení. Novost se počítá od
+  okamžiku shody (`OwnNoticeMatch.matchedAt` = novější ze zveřejnění a potvrzení vazby, server
+  ho odvodí z `core.product_notice_link.confirmed_at`), takže i vazba potvrzená až po zveřejnění
+  uživatele upozorní. Anonymní dotaz dostane chybu, ne prázdný seznam — jinak by prošlý token
+  posunul čas přečtení přes skutečné nálezy.
 - **Žádný push přes Google ani e-mail.** Web: odznak a sekce „Týká se tvého zboží". Mobil:
   WorkManager se jednou denně zeptá serveru (jen přihlášený) a ukáže lokální notifikaci —
   stejný vzor jako upozornění o zpracování účtenek; kanál jde v systému vypnout.
@@ -147,7 +151,8 @@ mění takto (rozhodnutí provozovatele 2026-12):
   uživatele, která už server má.
 - **Telefon si pamatuje jen čas poslední kontroly, čas posledního zobrazení a id už
   oznámených upozornění** (SharedPreferences, `mobile/.../notice/NoticePrefs.kt`), vázané na
-  účet — po přihlášení jiného účtu se vynulují. Oznámení na zamčené obrazovce neříká název
+  účet — po přihlášení jiného účtu se vynulují. Po odhlášení zmizí i už zobrazené oznámení.
+  Oznámení na zamčené obrazovce neříká název
   zboží ani titulek (veřejná verze oznámení), aby neprozradilo, co uživatel kupuje.
 
 ## Retence vazby observace → uživatel: 180 dní

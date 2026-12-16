@@ -18,7 +18,8 @@ zdroje, právní zásady a postup moderace — stejné pravidlo jako u prahů v 
 
 - **Model nerozhoduje, automaticky jen deterministická pravidla** (`docs/ai.md`, „Upozornění
   ke zboží"). Bez moderátora se zveřejní jen nález z **úředního zdroje** (seznam určuje server,
-  `app.notice.official-sources`, ne agent) a se zbožím se automaticky propojí jen při **přesné
+  `app.notice.official-sources`, ne agent — a URL nálezu musí ležet na doméně toho úřadu,
+  samotné id zdroje od agenta nestačí; jinak jde nález do fronty) a se zbožím se automaticky propojí jen při **přesné
   shodě EAN, který zdroj výslovně uvádí** — server ho ověří kontrolním součtem a výskytem
   v textu nebo strukturovaných datech zdroje, ne podle výstupu modelu. Všechno ostatní
   (nález z webového vyhledávání, shoda podle názvu) je návrh (`DRAFT` / vazba `SUGGESTED`)
@@ -161,11 +162,11 @@ Jedna sdílená služba `NoticeMatchingService`:
 
 | Případ | Pravidlo |
 |---|---|
-| **A** úřední zdroj, ověřený EAN, aspoň název a značka | zboží podle kódu najde, jinak založí (`created_via = AGENT`, `DRAFT`, bez autora); vazba `CONFIRMED` (`match_method = EAN_EXACT`), nález se zveřejní (`auto_published`) |
+| **A** úřední zdroj, ověřený EAN, aspoň název a značka | zboží podle kódu najde, jinak založí (`created_via = AGENT`, `DRAFT`, bez autora); vazba `CONFIRMED` (`match_method = EAN_EXACT`), nález se zveřejní (`auto_published`). Kód zamítnutého zboží: nález bez této vazby, druhé zboží se nezakládá |
 | **B** bez EAN (nebo EAN ve zdroji chybí) | návrhy vazeb: přesná značka + model (`BRAND_MODEL`), pak `similarity()` z pg_trgm nad `core.norm_text` s prahem `app.notice.match.fuzzy-threshold` (0,55), nejvýš `max-suggestions` (3) — vždy `SUGGESTED` |
 | úřední nález bez vazby | zveřejní se v přehledu „Nová upozornění" (`/notices`); návrhy vazeb čekají ve frontě |
 | nález z webového vyhledávání (testy) | vždy `DRAFT` do fronty, vazby jen `SUGGESTED`, zboží nikdy nezakládá; denní strop `max-agent-drafts-per-day` |
-| **C** nové zboží (ruční založení, sken nad OFF, zboží z účtenky, agent) | `ProductCreatedEvent` po commitu → podle GTIN najde subjekty nálezů: zveřejněný úřední → `CONFIRMED`, ostatní `SUGGESTED`; zboží bez EAN jen návrh podle podobnosti (nálezy za `fuzzy-lookback-days`). Chyba párování založení zboží neshodí |
+| **C** nové zboží (ruční založení, sken nad OFF, zboží z účtenky, agent) nebo první EAN doplněný z účtenky (`ProductGtinAddedEvent`) | `ProductCreatedEvent` po commitu → podle GTIN najde subjekty nálezů: zveřejněný úřední → `CONFIRMED`, ostatní `SUGGESTED`; zboží bez EAN jen návrh podle podobnosti (nálezy za `fuzzy-lookback-days`). Chyba párování založení zboží neshodí |
 
 **Ověření EAN:** kód projde jen s platnou kontrolní číslicí GS1, mimo omezený oběh
 (`GtinNormalization.isGlobalGtin`) a když se jeho číslice vyskytují v `evidence` — syrovém
@@ -173,11 +174,26 @@ textu a strukturovaných datech položky zdroje, které posílá kód agenta, ne
 čárové kódy Safety Gate rozdělí agent jen tehdy, když každý kus projde kontrolním součtem.
 Výsledek testu z webu nemá text stránky, takže jeho EAN se nikdy neověří (jen návrhy podle názvu).
 
+**Víc výrobků v jedné položce zdroje** jde jako víc subjektů, každý jen s vlastními EAN
+a šaržemi. Míří-li dva subjekty na stejné zboží, při rozdílném stavu vyhraje potvrzená vazba
+celá (šarže i původ) — šarži z návrhu podle názvu nikdo nepotvrdil; při stejném stavu jedna
+bez šarže = celé zboží, jinak se šarže spojí (stejně jako sloučení zboží a editor moderátora).
+Šarže se nikde neořezávají: co se nevejde do limitu vazby (300 znaků), dá vazbu na celé zboží
+a poznámku moderátorovi.
+
+**Platnost** se počítá od data zdroje (`source_published_at`), ne od importu — historický
+nález z prvotního načtení tak neožije na dalších 90 dní; prošlý se uloží (párování, moderace),
+ale veřejně se neukáže (výsledek `PUBLISHED_EXPIRED`).
+
 **Zakládání zboží a ODbL:** zná-li EAN Open Food Facts (nebo sesterská databáze: Open Beauty
 Facts, Open Pet Food Facts, Open Products Facts, `off.product.source_db`), hodnoty z ní se do
 `core.product` nekopírují — název, kategorie i gramáž zůstanou `NULL` a dodá je overlay, stejně
 jako u `createProductFromOff`. Název a značka ze zdroje nálezu jsou vlastní (úřední fakta).
-Denní strop `app.notice.max-agent-products-per-day` (300); co se nevejde, spáruje se při skenu (C).
+Kategorii, kterou nedodá overlay ani nález, nahradí záchytná `nezarazeno` (`Product.category`
+je povinná). Sesterské databáze se ptá jen agent (`OpenFoodFactsService.lookupWithSisters`),
+sken uživatele jen Open Food Facts — jinak by u neznámého kódu čekal na další dotazy za sebou.
+Denní strop `app.notice.max-agent-products-per-day` (300, kontrola pod transakčním zámkem);
+co se nevejde, spáruje se při skenu (C).
 
 **Kategorie nálezu** (filtr uživatele), první shoda vyhrává: kategorie propojeného zboží →
 kategorie z OFF snapshotu podle EAN (`OffCategoryMapper`) → mapa kategorií zdroje v agentovi
