@@ -725,12 +725,20 @@ Streamable HTTP na `/mcp`, vedle dnešního `/graphql` v `frontend/Caddyfile`). 
 past: v produkci je introspekce GraphQL vypnutá (`application-prod.yml`), takže klient si schéma
 nevytáhne za běhu a musí vycházet ze `schema.graphqls` v repu.
 
-## Upozornění na dřív koupené zboží v mobilu (NÁPAD)
+## Upozornění na dřív koupené zboží v mobilu (HOTOVO jinak)
 
-Navazuje na upozornění ke zboží (`docs/upozorneni.md`). Když vyjde stažení z prodeje u zboží,
-které uživatel dřív naskenoval nebo měl na účtence, mobil by ho mohl upozornit lokální
-notifikací. **Porovnání musí proběhnout jen v zařízení:** appka si stáhne seznam aktivních
-upozornění (veřejný) a porovná ho s vlastní historií skenů/účtenek uloženou v telefonu —
-serveru se nepošle nic o tom, co kdo koupil. Server sám notifikace podle nákupů neposílá
-(„upozornění se týká zboží, nikdy uživatele").
+Realizováno v 2026-12 jinak, než nápad počítal: místo porovnání jen v zařízení (mobil historii
+skenů neukládá a web by nedostal nic) počítá server na vyžádání `myNoticeMatches` nad vlastními
+cenami a účtenkami uživatele a nic neukládá — `docs/soukromi.md`, „Upozornění na vlastní zboží".
+Mobil se ptá jednou denně (WorkManager) a ukáže lokální notifikaci, web odznak.
 
+## Ruční hloubková kontrola celého katalogu (NÁPAD)
+
+Agent spouštěný ručně na pracovní stanici provozovatele (ne na VPS): projde všechny EAN
+uložené v appce a pro každý vyhledá v databázích a zdrojích o zboží (i zahraničních) informace
+o kvalitě — vady, stažení z trhu, výsledky testů. Nálezy uloží **stejnou sdílenou službou**
+jako denní agent (`POST /api/agent/notices/findings`, `NoticeMatchingService`), takže platí
+stejná pravidla: automaticky jen úřední zdroj s EAN ověřeným proti textu zdroje, ostatní do
+fronty ke schválení. Seznam EAN by agent četl přes nové čtecí API s tokenem `NOTICE_AGENT`
+(katalog je veřejný, nic o uživatelích). Pozor na náklady: tisíce EAN × vyhledávání — dávky
+a strop jako u prvotního načtení denního agenta.

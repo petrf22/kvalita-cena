@@ -484,16 +484,20 @@ Obrázky účtenek leží ve stejné volume jako fotky (`kvalita-a-cena-media-pr
 krátce, což je záměr (`docs/soukromi.md`, „Účtenky"). Upload účtenky je až 40 MB na request
 (`spring.servlet.multipart.max-request-size`); Caddy velikost těla neomezuje.
 
-### Agent upozornění ke zboží (VPS)
+### Agent nálezů ke zboží (VPS)
 
 Volitelné — bez agenta moderátor zakládá upozornění ručně (`docs/upozorneni.md`). Postup
-v `tools/upozorneni/README.md`, „Produkce (VPS)":
+v `tools/upozorneni/README.md`, „Instalace na VPS":
 
 1. Vydat token se scope `NOTICE_AGENT` (INSERT otisku do `auth.api_token`).
-2. Do `.env` na serveru `KC_NOTICE_TOKEN` a `ANTHROPIC_API_KEY` (`.env.example`).
+2. `/etc/kvalitacena/notice-agent.env` s právy 600 (šablona
+   `tools/upozorneni/notice-agent.env.example`): `KC_NOTICE_TOKEN`, `KC_LLM_PROFILE`,
+   `DEEPSEEK_API_KEY` (případně záložní klíče).
 3. `docker compose -f compose.prod.yaml --profile jobs build notice-agent` a suchý běh
-   `docker compose -f compose.prod.yaml run --rm notice-agent --dry-run`.
-4. Cron jednou denně, log mimo `/var/log/`. Návrhy pak chodí na `/moderation` → „Upozornění".
+   `docker compose -f compose.prod.yaml --profile jobs run --rm notice-agent --dry-run`.
+4. systemd timer `ops/systemd/kvalitacena-notice-agent.timer` (19:00 UTC, `Persistent=true`),
+   log v journald (`journalctl -u kvalitacena-notice-agent`). Fronta ke schválení:
+   `/moderation` → „Upozornění".
 
 ### Protokol bety — koho pozvat a co s nálezy
 

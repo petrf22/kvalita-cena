@@ -1,111 +1,184 @@
-# Agent upozornění ke zboží
+# Agent nálezů ke zboží (vadné zboží a vítězové testů)
 
-Jednou denně projde úřední zdroje a zpravodajství o potravinách. Ke každé relevantní zprávě
-připraví **návrh** upozornění: text, odkaz na zdroj a navrženou vazbu na zboží nebo řetězec
-z katalogu. Nic nezveřejňuje. Návrh čeká na moderátora na webu (`/moderation`, záložka
-„Upozornění"). Až tam ho moderátor zkontroluje, potvrdí vazby a zveřejní.
+Jednou denně (systemd timer, 19:00 UTC) projde úřední zdroje víc zemí a výsledky testů.
+Ke každé položce připraví krátké shrnutí ve všech jazycích appky a pošle **nález** na server.
+Server podle pravidel rozhodne, co dál:
+
+- **Úřední zdroj a EAN, který zdroj výslovně uvádí:** zboží najde, nebo založí. Propojí ho
+  a nález hned zveřejní.
+- **Úřední zdroj bez shody EAN:** nález zveřejní v přehledu „Nová upozornění" a k tomu navrhne
+  vazby podle značky a názvu, ty jdou do fronty.
+- **Nález z webového vyhledávání:** vždy jde do fronty moderátora.
+
+**Klíčem je EAN.** Uživatel, který má zboží se stejným EAN, se o nálezu dozví ve svém jazyce
+bez ohledu na zemi zdroje.
 
 Rozhodnutí kolem této funkce jsou v těchto dokumentech:
 
-- [`docs/upozorneni.md`](../../docs/upozorneni.md): druhy, platnost, zásady a API agenta.
-- [`docs/ai.md`](../../docs/ai.md), oddíl „Upozornění ke zboží": proč hostované Claude API
-  a proč tyhle modely.
-- [`docs/soukromi.md`](../../docs/soukromi.md): do API jdou jen veřejné články a katalog.
+- [`docs/upozorneni.md`](../../docs/upozorneni.md): pravidla nálezů, zdroje, API.
+- [`docs/ai.md`](../../docs/ai.md), oddíl „Upozornění ke zboží": proč DeepSeek a co smí
+  rozhodnout automat.
+- [`docs/soukromi.md`](../../docs/soukromi.md): do modelu jdou jen veřejné položky ze zdrojů.
+  Najdeš tam i upozornění na vlastní zboží.
 
 ## Jak běh probíhá
 
-1. **Zdroje** ([`sources.json`](sources.json)): RSS/Atom. Úřední zdroje jsou Potraviny na
-   pranýři, SZPI, hlavní hygienik a SVS, zpravodajství zastupuje TN.cz. U zpravodajství projde
-   dál jen článek s klíčovým slovem (`feeds.PREFILTER`), jinak by model třídil stovky článků
-   o politice. Zdroj mimo provoz běh nezastaví.
-2. **Co je nové.** Server si pamatuje URL a otisk obsahu (`POST /items/seen`), takže agent
-   nemá vlastní stav a článek nezpracuje dvakrát. Položku vrací, dokud ji agent neuzavře
-   (návrh, `POST /items/processed`) — výpadek modelu nebo denní strop návrhů ji tak neztratí;
-   po třech selháních (`POST /items/failed`) ji přestane nabízet. Úřední zdroje se zpracují první.
-3. **Třídění** (`claude-haiku-5-5`, [`prompts/triage.md`](prompts/triage.md)): je zpráva
-   o konkrétním zboží? Jaký je druh, zboží, šarže a řetězec? Výsledek se uloží na server
-   (`ai.notice_source_item.triage_result`) k ladění promptu.
-4. **Kandidáti** (`GET /candidates`): zboží z katalogu podle EAN (přesně), jinak podle značky
-   a názvu, plus seznam řetězců.
-5. **Návrh** (`claude-sonnet-5-5`, [`prompts/draft.md`](prompts/draft.md)): text vlastními
-   slovy, vazby jen na vrácené kandidáty, poznámka moderátorovi, co ověřit. Duplicitu
-   s nedávným upozorněním (`GET /recent`) agent nezakládá znovu.
-6. **`POST /drafts`**: vazbu mimo kandidáty zahodí agent i server. Server navíc drží denní strop
-   návrhů.
+1. **Sběr** (`sources/`, bez modelu). Každý zdroj je samostatný modul a chyba jednoho běh
+   nezastaví. Safety Gate čte týdenní XML reporty, ostatní zdroje RSS. HTML výpis jen tam,
+   kde nic jiného není (AGES, GIS).
+2. **Co je nové.** Idempotenci (`/items/seen`), odložené položky (`/items/pending`)
+   a kurzory zdrojů (`/cursors`) drží server. Agent je bezstavový. Selhaný běh pokračuje
+   další den tam, kde přestal.
+3. **Model** (`llm.py`) běží přes Claude Code v headless režimu, `claude -p --output-format
+   json`. Nemá nástroje, vlastní prompt je v [`prompts/extract.md`](prompts/extract.md).
+   Položky jdou v dávkách po `KC_LLM_BATCH`. Model vrací JSON podle zadání: typ, název,
+   značka, model, EAN, země, jazyk, titulek a shrnutí v každém jazyce (max. 300 znaků),
+   URL, datum a jistotu. Výstup se validuje schématem ([`schema.py`](schema.py)). Nevalidní
+   výstup se zahodí a položka se zkusí znovu. U Safety Gate se fakta (druh, značka, model,
+   EAN, šarže, kategorie) berou ze struktury XML, ne od modelu.
+4. **Nálezy** jdou na `POST /findings`. **EAN ověřuje server**: kód musí mít platnou
+   kontrolní číslici a musí se doslova vyskytovat v textu nebo struktuře položky. Agent
+   posílá jako důkaz syrová data zdroje, ne výstup modelu.
+5. **Výsledky testů** (zadání, fáze 2): jedno volání modelu s nástrojem `WebSearch`, nejvýš
+   `KC_MAX_SEARCHES` hledání ([`prompts/tests.md`](prompts/tests.md)). Hledá se jen od
+   posledního běhu (kurzor `WEB_TESTS`). Ukládají se jen veřejně dostupné údaje a vždy
+   s URL. Výsledky jdou vždy do fronty.
+6. **Souhrn** se vypíše na konec běhu. Obsahuje nálezy podle zemí, nové zboží, spárované,
+   zveřejněné bez vazby, frontu a zahozené EAN. Řádek `USAGE` nese spotřebu tokenů,
+   počet hledání a odhad ceny (ceník `KC_PRICE_*` z profilu).
 
-Výstup modelu je vždy JSON podle schématu (structured outputs, `llm.py`). Článek je
-v promptu oddělený jako data (`<clanek>`) a model nemá žádné nástroje, takže text článku
-nemůže nic spustit ani zapsat. Při odmítnutí bezpečnostním klasifikátorem přejde návrh na
-záložní model (`fallbacks: "default"`). Když odmítne i ten, položka se přeskočí.
+**Prvotní načtení historie** začíná od `app.notice.backfill-since` (2026-01-01, změna jen
+v konfiguraci serveru, nebo `KC_BACKFILL_SINCE`). Načítá se po dávkách: Safety Gate po
+`max_reports` reportech za běh (sources.json), model nejvýš po `KC_MAX_ITEMS_PER_RUN`
+položkách. Zbytek čeká na serveru, takže historie doběhne za několik dní.
 
-Na konci běhu agent vypíše spotřebu tokenů a odhad ceny. Odhad pro ~60 článků a ~3 návrhy
-denně je kolem 3 USD měsíčně.
+## Instalace na VPS
 
-## Lokální spuštění
+1. **Token appky** (scope `NOTICE_AGENT`):
+
+   ```bash
+   TOKEN="kcw_$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+   printf '%s' "$TOKEN" | sha256sum | cut -d' ' -f1   # otisk pro INSERT
+   ```
+
+   ```sql
+   INSERT INTO auth.api_token(name, token_hash, scope)
+   VALUES ('vps-upozorneni', decode('OTISK', 'hex'), 'NOTICE_AGENT');
+   ```
+
+2. **Klíče mimo repo.** Repozitář je veřejný, klíče do gitu nikdy nepatří. Soubor
+   `notice-agent.env` je v `.gitignore`:
+
+   ```bash
+   sudo mkdir -p /etc/kvalitacena
+   sudo install -m 600 -o root -g root tools/upozorneni/notice-agent.env.example /etc/kvalitacena/notice-agent.env
+   sudoedit /etc/kvalitacena/notice-agent.env   # KC_NOTICE_TOKEN, KC_LLM_PROFILE=deepseek, DEEPSEEK_API_KEY
+   ```
+
+   Kontejner soubor čte jako `env_file` (`compose.prod.yaml`, služba `notice-agent`). Docker
+   compose ho načítá pod uživatelem, který příkaz spouští. Když timer běží pod `deploy`,
+   dej souboru vlastníka `deploy` a práva 600. Hlavně ho nedávej do skupiny `docker` ani
+   s právy 644.
+
+3. **Obraz a suchý běh:**
+
+   ```bash
+   docker compose -f compose.prod.yaml --profile jobs build notice-agent
+   docker compose -f compose.prod.yaml --profile jobs run --rm notice-agent --dry-run
+   ```
+
+4. **Timer** (místo cronu). V `.service` uprav `User` a `WorkingDirectory`:
+
+   ```bash
+   sudo cp ops/systemd/kvalitacena-notice-agent.service ops/systemd/kvalitacena-notice-agent.timer /etc/systemd/system/
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now kvalitacena-notice-agent.timer
+   systemctl list-timers kvalitacena-notice-agent.timer
+   journalctl -u kvalitacena-notice-agent --since today        # souhrn běhu a řádek USAGE
+   ```
+
+   Běh je v 19:00 UTC, mimo špičku DeepSeeku (ve všední dny 01–04 a 06–10 UTC), takže stojí
+   polovinu. `Persistent=true` dožene běh, který server prospal.
+
+Po změně promptu, zdroje nebo profilu obraz znovu sestav (`build notice-agent`).
+
+## Přepnutí modelu
+
+Backend modelu se přepíná **jedním řádkem** v `/etc/kvalitacena/notice-agent.env`, kód se
+nemění:
+
+| `KC_LLM_PROFILE` | Backend | Potřebný klíč |
+|---|---|---|
+| `deepseek` (výchozí) | `deepseek-flash` přes `https://api.deepseek.com/anthropic` | `DEEPSEEK_API_KEY` |
+| `anthropic` | Claude Haiku přes Anthropic API | `ANTHROPIC_API_KEY` |
+| `subscription` | předplatné Claude Pro | `CLAUDE_CODE_OAUTH_TOKEN` z `claude setup-token` |
+
+Profily jsou v [`profiles/`](profiles/) a obsahují base URL, model a ceník pro odhad. Klíče
+v nich nejsou, jen odkaz `${VAR}` na env soubor. Proces `claude -p` nedostane token appky:
+proměnné `KC_*` se mu z prostředí odeberou.
+
+## Zdroje
+
+Seznam je v [`sources.json`](sources.json): URL, modul, země, jazyk a podmínky použití
+v poli `terms`, vše ověřené 2026-12-16. Přehled zdrojů je v `docs/upozorneni.md`, oddíl
+„Zdroje". Které zdroje jsou úřední (automatika), rozhoduje **server**
+(`app.notice.official-sources`), ne tenhle soubor.
+
+### Jak přidat zdroj
+
+1. Ověř URL, formát a podmínky použití. Hledej nejdřív API, XML, RSS a otevřená data, HTML
+   až nakonec.
+2. Má RSS nebo Atom? Stačí přidat záznam s `"module": "rss"`, `country`, `lang`, případně
+   `prefilter_pattern`, `key_pattern`, `country_pattern` a `fetch_detail`.
+3. Má jen HTML výpis? Použij `"module": "html_list"` s `link_pattern`. Stahuje se jedna
+   stránka denně a detail jen u nových položek.
+4. Má vlastní strojový formát? Napiš nový modul v `sources/`, vzorem je `safety_gate.py`.
+   Funkce `fetch_items(source, cursor, since, fetcher, param, now)` vrací položky
+   (`RawItem`) a nový kurzor. Modul zaregistruj v `sources/__init__.py` a přidej test nad
+   uloženými daty v `testdata/`.
+5. Je zdroj úřední? Přidej jeho `id` do `app.notice.official-sources` (`application.yml`).
+   Jen tak se jeho nálezy zveřejní a propojí automaticky.
+
+## Ruční spuštění
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r tools/upozorneni/requirements.txt
 export KC_API_URL=http://localhost:8080
-export KC_NOTICE_TOKEN="$(cat ~/.config/kvalitacena-notice-token)"   # viz „Token" níž
-export ANTHROPIC_API_KEY=...                                          # nebo `ant auth login`
-.venv/bin/python tools/upozorneni/agent.py --dry-run                  # nic nezapíše, návrhy vypíše
-.venv/bin/python tools/upozorneni/agent.py --url https://… --source TN_NOVA --dry-run
+export KC_NOTICE_TOKEN="$(cat ~/.config/kvalitacena-notice-token)"
+export KC_LLM_PROFILE=deepseek DEEPSEEK_API_KEY="$(cat ~/.config/deepseek-key)"   # soubory s právy 600
+.venv/bin/python tools/upozorneni/agent.py --dry-run                 # vše zpracuje a vypíše, nic nezapíše
+.venv/bin/python tools/upozorneni/agent.py --dry-run --source SAFETY_GATE --no-tests
+.venv/bin/python tools/upozorneni/agent.py                           # ostrý běh
 ```
 
-`--dry-run` na server nic nezapisuje: ani „viděno", ani třídění, ani návrhy. Kandidáty
-z katalogu ale čte, takže backend musí běžet. `--url` zpracuje jeden článek, i když ho server
-už viděl; vyžaduje `--source`, jinak by návrh nesl cizí zdroj. Hodí se k ladění promptu a k opakování položky, která v běhu selhala víckrát, než
-server dovolí (`app.notice.max-item-failures`) — taková už se sama nevrátí. Najdeš ji v logu
-běhu.
+`--dry-run` na server nic nezapíše: ani „viděno", ani kurzory, ani nálezy. Nálezy se pošlou
+na `/findings?dryRun=true`. Server je celé zpracuje, včetně založení zboží, a pak odvolá
+(rollback). Souhrn tak ukáže, co by se stalo. Model se ale volá, takže dry-run stojí tokeny.
+Na VPS ho spustíš přes `docker compose … run --rm notice-agent --dry-run`.
 
-Agent stahuje jen veřejné `http(s)` adresy (`feeds.check_url`, i po přesměrování) — odkaz
-z cizího feedu na `file://` nebo do interní sítě (`backend`, privátní rozsahy, metadata cloudu)
-se odmítne; u stažení detailu článku pak agent pracuje jen s textem z RSS.
+Testy běží bez sítě a bez modelu (`claude -p` se podvrhne):
+`python3 -m unittest discover -s tools/upozorneni -p 'test_*.py'`.
 
-Testy běží bez sítě a bez API: `python3 -m unittest tools/upozorneni/test_agent.py`. Test
-schémat se přeskočí, pokud není nainstalované SDK.
+## Fronta ke schválení
 
-## Token
+Najdeš ji na webu v `/moderation`, záložka „Upozornění":
 
-Stejný postup jako u workeru účtenek (`tools/uctenky/README.md`, „Token"), jen scope je
-`NOTICE_AGENT`:
-
-```bash
-TOKEN="kcw_$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
-printf '%s' "$TOKEN" | sha256sum | cut -d' ' -f1   # otisk pro INSERT
-```
-
-```sql
-INSERT INTO auth.api_token(name, token_hash, scope)
-VALUES ('vps-upozorneni', decode('OTISK', 'hex'), 'NOTICE_AGENT');
-```
-
-Token smí jen číst katalog a zakládat návrhy (`/api/agent/notices/**`), nic zveřejnit.
-
-## Produkce (VPS)
-
-Agent běží jako krátký kontejner vedle backendu. Služba `notice-agent` je v `compose.prod.yaml`
-v profilu `jobs`, takže ji `up -d` nespouští. Do `.env` na serveru přidej `KC_NOTICE_TOKEN`
-a `ANTHROPIC_API_KEY`. Pak obraz sestav a zkus suchý běh:
-
-```bash
-docker compose -f compose.prod.yaml --profile jobs build notice-agent
-docker compose -f compose.prod.yaml run --rm notice-agent --dry-run
-```
-
-Cron jednou denně, log mimo `/var/log/` (stejné poučení jako u záloh, `ops/README.md`):
-
-```bash
-crontab -e
-# 30 6 * * * cd /home/<user>/kvalita-cena && docker compose -f compose.prod.yaml run --rm notice-agent >> /home/<user>/upozorneni.log 2>&1
-```
-
-Po změně promptu nebo `sources.json` obraz znovu sestav (`build notice-agent`).
+- **Návrhy** (`DRAFT`) jsou nálezy z webového vyhledávání a neúřední zdroje. Zkontroluj text
+  a vazby, pak zvol **Zveřejnit** nebo **Zamítnout**.
+- **Navržené vazby** jsou návrhy i zveřejněné nálezy s nepotvrzenou vazbou. Patří sem
+  párování podle značky a modelu nebo podobnosti názvu a nové zboží spárované s nálezem
+  z neúředního zdroje. Vazbu potvrď, nebo odeber a ulož. Veřejně se ukáže jen potvrzená.
+- **Zveřejnil agent** (`autoPublished`): úřední nález. Je-li chybný, zvol **Stáhnout**
+  (důvod je povinný). Nález okamžitě zmizí.
+- Zboží, které agent založil, má `created_via = AGENT` a stav `DRAFT`. Doplníš ho nebo
+  sloučíš běžnou moderací katalogu.
 
 ## Co zatím chybí
 
-- **dTest** ani **RASFF** nemají RSS. Výsledky testů a oznámení EU zatím chodí jen přes
-  zpravodajství. Přidání zdroje = nový záznam v `sources.json`. Zdroj bez RSS by potřeboval
-  vlastní parser v `feeds.py`.
-- Měření kvality na sadě článků (obdoba `tools/uctenky/regrese.py`): přijde, až se nasbírají
-  návrhy a rozhodnutí moderátora.
+- **RASFF** má v RSS jen titulek (nebezpečí a druh potraviny), bez značky a EAN. Takové
+  nálezy proto skončí jako zveřejněné bez vazby.
+- **AGES a GIS** nemají RSS, čtou se z HTML výpisu. Při změně webu je potřeba upravit
+  `link_pattern`.
+- Slovensko nemá vlastní srovnávací testy (SOS Poprad testy nepublikuje). Za SK hledá dTest.
+- dTest a VKI blokují automatické stahování. Výsledky testů proto chodí jen přes web search
+  modelu.

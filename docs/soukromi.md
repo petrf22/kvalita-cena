@@ -122,12 +122,29 @@ provozovatele appky (lokální PC), takže fotky ani texty uživatelů neopoušt
 třetí straně. Verdikt je navíc vždy jen poradní, nikdy sám nerozhoduje — viz `docs/ai.md`, „AI nikdy
 nerozhoduje".
 
-**Výjimka: agent upozornění ke zboží volá hostované Claude API** (`docs/upozorneni.md`,
-`docs/ai.md`, „Upozornění ke zboží"). Je to slučitelné s pravidlem výš jen proto, že do API
-jdou výhradně veřejné články a veřejný katalog (názvy, značky, EAN kandidátů) — nic od
-uživatelů: žádné ceny, účtenky, fotky, texty ani nic z `auth.*`. Upozornění se navíc týká zboží
-a řetězců, nikdy uživatelů, a uživateli se ukazuje jen tam, kam se sám podívá (žádné push
-notifikace podle toho, co koupil).
+**Výjimka: agent nálezů ke zboží volá hostovaný model** (DeepSeek, záloha Claude —
+`docs/upozorneni.md`, `docs/ai.md`, „Upozornění ke zboží"). Je to slučitelné s pravidlem výš jen
+proto, že do modelu jdou výhradně veřejné položky z úředních zdrojů a veřejné výsledky testů —
+nic z appky: žádný katalog, ceny, účtenky, fotky, texty ani nic z `auth.*`. Proces modelu
+nedostane ani token appky (`KC_*` se mu z prostředí odebírá).
+
+### Upozornění na vlastní zboží
+
+Kdo má zboží, ke kterému vyšel nález (stejný EAN), má se to dozvědět — bez ohledu na zemi
+zdroje a ve svém jazyce. Dřívější pravidlo „žádné upozornění podle toho, co koupil" se proto
+mění takto (rozhodnutí provozovatele 2026-12):
+
+- **Počítá server na vyžádání a nic neukládá.** `myNoticeMatches` spojí aktivní nálezy
+  s potvrzenými vazbami se zbožím z vlastních zápisů cen přihlášeného uživatele (jen dokud je
+  vazba observace → uživatel živá, po pseudonymizaci za 180 dní zboží z výpočtu vypadne) a z
+  potvrzených řádků jeho účtenek. Výsledek se nikam nezapisuje, nevzniká profil „co kdo má".
+- **Co už uživatel viděl, ví jen klient** (`since` z localStorage/DataStore) — server nemá
+  záznam o přečtení.
+- **Žádný push přes Google ani e-mail.** Web: odznak a sekce „Týká se tvého zboží". Mobil:
+  WorkManager se jednou denně zeptá serveru (jen přihlášený) a ukáže lokální notifikaci —
+  stejný vzor jako upozornění o zpracování účtenek; kanál jde v systému vypnout.
+- Model ani agent se k tomu nedostanou — je to čistě dotaz aplikace nad vlastními daty
+  uživatele, která už server má.
 
 ## Retence vazby observace → uživatel: 180 dní
 
