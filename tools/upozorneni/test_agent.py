@@ -432,6 +432,28 @@ class RunTest(unittest.TestCase):
         self.assertEqual(api.sent_findings[0]["items"][0]["contentHash"], "puvodni")
 
 
+class SelectionTest(unittest.TestCase):
+    def item(self, key, backfill, official=True):
+        return base.RawItem(source="X", source_name="X", official=official, country="CZ", lang="cs",
+                            url=f"https://x.example/{key}", title=key, text="", published=NOW, backfill=backfill)
+
+    def test_backfill_gets_a_quarter_of_the_cap(self):
+        items = [self.item(f"f{i}", False) for i in range(10)] + [self.item(f"b{i}", True) for i in range(10)]
+        selected = agent.select_for_run(items, 8, NOW)
+        self.assertEqual(len(selected), 8)
+        self.assertEqual(sum(i.backfill for i in selected), 2)
+
+    def test_unused_cap_goes_to_backfill(self):
+        items = [self.item("f", False)] + [self.item(f"b{i}", True) for i in range(10)]
+        self.assertEqual(sum(i.backfill for i in agent.select_for_run(items, 8, NOW)), 7)
+
+    def test_missing_optional_fields_are_empty_not_invented(self):
+        record = SchemaValidationTest.record(SchemaValidationTest())
+        del record["ean"], record["sarze"]
+        self.assertIsNone(schema.validate_item(record, LANGS))
+        self.assertEqual(record["ean"], [])
+
+
 class KindTest(unittest.TestCase):
     def test_mapping(self):
         self.assertEqual(agent.kind_of({"typ": "vada", "stazeni_z_trhu": True, "vazne_riziko": True}, True),

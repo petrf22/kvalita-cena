@@ -120,6 +120,21 @@ def from_pending(entry: dict, current: dict, sources_by_id: dict) -> RawItem | N
                    backfill=bool(entry.get("backfill")), content_hash=entry["contentHash"])
 
 
+def select_for_run(items: list[RawItem], max_items: int, now: datetime) -> list[RawItem]:
+    """Strop položek za běh: čerstvé a úřední napřed, ale prvotní načtení (backfill) má
+    vyhrazenou aspoň čtvrtinu stropu — jinak by ho běžný denní objem nepustil na řadu."""
+    order = lambda i: (not i.official, i.published or now)  # noqa: E731
+    fresh = sorted((i for i in items if not i.backfill), key=order)
+    backfill = sorted((i for i in items if i.backfill), key=lambda i: i.published or now)
+    if len(fresh) + len(backfill) <= max_items:
+        return fresh + backfill
+    reserved = min(len(backfill), max(max_items // 4, max_items - len(fresh)))
+    selected = fresh[:max_items - reserved] + backfill[:reserved]
+    log.warning("Ke zpracování %d položek (%d z prvotního načtení), v tomto běhu %d — zbytek v dalších dnech",
+                len(items), len(backfill), len(selected))
+    return selected
+
+
 def kind_of(record: dict, official: bool) -> tuple[str, str]:
     """Typ ze schématu zadání → druh a závažnost upozornění (docs/upozorneni.md, „Druhy")."""
     typ = record.get("typ")
@@ -252,12 +267,7 @@ def run(api: NoticeApi, llm, sources: list[dict], dry_run: bool = False, tests: 
         wanted = {s["id"] for s in sources}
         items = [i for i in (from_pending(e, current, sources_by_id) for e in api.pending())
                  if i is not None and i.source in wanted]
-    # Čerstvé a úřední napřed; prvotní načtení (backfill) dostane zbytek stropu běhu.
-    items.sort(key=lambda i: (i.backfill, not i.official, i.published or now))
-    max_items = env_int("KC_MAX_ITEMS_PER_RUN", 200)
-    if len(items) > max_items:
-        log.warning("Ke zpracování %d položek, v tomto běhu %d — zbytek v dalších dnech", len(items), max_items)
-        items = items[:max_items]
+    items = select_for_run(items, env_int("KC_MAX_ITEMS_PER_RUN", 200), now)
     summary.items = len(items)
 
     for item in items:

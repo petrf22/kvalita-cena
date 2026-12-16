@@ -7,7 +7,7 @@ Pravidla:
 2. Každý záznam musí mít `url_zdroje` — konkrétní stránku organizace nebo článek, kde je výsledek uveden.
 3. `ean` jen když ho stránka výslovně uvádí (testy ho uvádějí zřídka) — nikdy ho nedohledávej ani nedomýšlej.
 4. `typ`: `vitez_testu`, `pozitivni_hodnoceni` (dobré hodnocení), nebo `vada` (propadl v testu).
-5. `titulek` a `kratke_shrnuti` ve všech jazycích {languages} (titulek ≤ 100 znaků, shrnutí ≤ 280 znaků), věcně: který výrobek, v jakém testu, s jakým výsledkem.
+5. `titulek` a `kratke_shrnuti` ve všech jazycích {languages} (titulek ≤ 100 znaků, shrnutí ≤ 250 znaků, tvrdý limit), věcně: který výrobek, v jakém testu, s jakým výsledkem.
 6. `nazev`, `znacka`, `model` v původním znění. `zeme_zdroje` = země organizace, `jazyk_zdroje` = jazyk stránky, `datum` = datum zveřejnění (RRRR-MM-DD).
 7. `relevantni` = true, `stazeni_z_trhu` = false, `vazne_riziko` = false, `sarze` = "", `kategorie` z {categories} nebo "".
 8. Max {max_results} záznamů. Když nic nového nenajdeš, vrať prázdný seznam.
