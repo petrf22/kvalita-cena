@@ -145,6 +145,10 @@ mění takto (rozhodnutí provozovatele 2026-12):
   stejný vzor jako upozornění o zpracování účtenek; kanál jde v systému vypnout.
 - Model ani agent se k tomu nedostanou — je to čistě dotaz aplikace nad vlastními daty
   uživatele, která už server má.
+- **Telefon si pamatuje jen čas poslední kontroly, čas posledního zobrazení a id už
+  oznámených upozornění** (SharedPreferences, `mobile/.../notice/NoticePrefs.kt`), vázané na
+  účet — po přihlášení jiného účtu se vynulují. Oznámení na zamčené obrazovce neříká název
+  zboží ani titulek (veřejná verze oznámení), aby neprozradilo, co uživatel kupuje.
 
 ## Retence vazby observace → uživatel: 180 dní
 

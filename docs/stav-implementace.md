@@ -784,6 +784,10 @@ zdrojů a testů"):
   Beauty/Pet Food/Products Facts).
 - Agent `tools/upozorneni/` přepsaný: moduly zdrojů (`sources/`), `claude -p` s profily
   (`profiles/`), validace `schema.py`, systemd timer `ops/systemd/`.
+- Mobil: filtr zemí a kategorií (`ui/notices/NoticeFilterSheet.kt`, `ui/settings/NoticeFilterStore.kt`),
+  sekce „Týká se tvého zboží", `notice/NoticeWork.kt` (`NoticeCheckWorker`, 1× denně, jen
+  přihlášený) a lokální oznámení na kanálu `product_notices`; testy čisté logiky
+  `OwnNoticeLogicTest`, `NoticeFilterLogicTest`, UI ruční checklist.
 - Testy: `NoticeFindingsIntegrationTest` (zadání a/b/c + ověření EAN, web do fronty, ODbL,
   filtry, dry-run, idempotence), `OpenFoodFactsServiceTest`, `tools/upozorneni/test_agent.py`.
 
