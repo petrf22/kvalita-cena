@@ -1,315 +1,380 @@
-"""Agent upozornění ke zboží — jeden běh denně (cron na VPS). docs/upozorneni.md.
+"""Denní agent nálezů ke zboží — vadné zboží a výsledky testů (docs/upozorneni.md, README.md).
 
-Postup: zdroje (RSS) → co server ještě neviděl → třídění (Haiku) → u relevantních kandidáti
-z katalogu → návrh (Sonnet) → POST návrhu. Agent NIC nezveřejňuje — návrh čeká na moderátora
-na webu (/moderation, „Upozornění").
+Postup jednoho běhu (systemd timer, 19:00 UTC — mimo špičku DeepSeeku):
 
-    python3 agent.py                     # běžný denní běh
-    python3 agent.py --dry-run           # nic nezapisuje na server, návrhy jen vypíše
-    python3 agent.py --url URL --source TN_NOVA   # jeden konkrétní článek (i už viděný)
+1. Sběr ze zdrojů (sources/, bez modelu). Každý zdroj zvlášť, chyba jednoho běh nezastaví.
+2. Co server ještě neviděl (`/items/seen`) a co čeká z minulých běhů (`/items/pending`) —
+   agent je bezstavový, idempotenci a kurzory drží server. Prvotní načtení od
+   `backfillSince` (konfigurace serveru, přebije KC_BACKFILL_SINCE) jde po dávkách.
+3. Model (`claude -p`, llm.py) v dávkách: extrakce, krátké shrnutí ve všech jazycích appky.
+   Nevalidní výstup se zahodí, položka se nahlásí jako selhání a zkusí se znovu.
+4. Nálezy na server (`/findings`). Rozhodnutí o zveřejnění, vazbě a založení zboží dělá
+   server podle pravidel (úřední zdroj + EAN ověřený proti textu zdroje).
+5. Výsledky testů přes web search (nejvýš KC_MAX_SEARCHES hledání) — jdou vždy do fronty.
+
+    python3 agent.py                  # denní běh
+    python3 agent.py --dry-run        # vše zpracuje a vypíše, nic nezapíše ani nezveřejní
+    python3 agent.py --source RASFF   # jen vybrané zdroje (lze opakovat)
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import logging
 import os
 import sys
-from datetime import date, datetime, timezone
+from collections import Counter
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import feeds
 from api import ApiError, NoticeApi
+from sources import MODULES, RawItem
+from sources import safety_gate
 
 log = logging.getLogger("upozorneni")
 
 HERE = Path(__file__).resolve().parent
-MAX_ITEMS_PER_RUN = 150
-MAX_DRAFTS_PER_RUN = 10
-MAX_AGE_DAYS = 14
-MAX_PRODUCTS_FOR_LOOKUP = 5
+WEB_SOURCE = "WEB_TESTS"
+
+# Spotřebitelské testovací organizace podle jazyků appky (ověřeno 2026-12-16, README.md).
+TEST_ORGANIZATIONS = [
+    "dTest (CZ, dtest.cz)",
+    "Stiftung Warentest (DE, test.de)",
+    "ÖKO-TEST (DE, oekotest.de)",
+    "VKI / Konsument (AT, konsument.at)",
+    "Which? (UK, which.co.uk)",
+    "Federacja Konsumentów / Fundacja Konsumentów (PL)",
+    "dTest a české/slovenské testy publikované pro SK (SK nemá vlastní testovací organizaci)",
+]
+
+
+def env_int(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, default))
+    except ValueError:
+        return default
 
 
 def load_sources(path: Path = HERE / "sources.json") -> list[dict]:
     return json.loads(path.read_text(encoding="utf-8"))["sources"]
 
 
-def collect(sources: list[dict], now: datetime, fetcher=feeds.fetch) -> list[feeds.Item]:
-    """Položky ze všech zdrojů po předfiltru a filtru stáří. Výpadek jednoho zdroje běh neshodí."""
-    items: list[feeds.Item] = []
+def collect(sources: list[dict], cursors: dict[str, str], since: date, now: datetime,
+            fetcher=feeds.fetch) -> tuple[list[RawItem], dict[str, str], list[str]]:
+    """Položky ze všech zdrojů + nové kurzory + seznam zdrojů, které selhaly."""
+    items: list[RawItem] = []
+    new_cursors: dict[str, str] = {}
+    failed: list[str] = []
     for source in sources:
+        module = MODULES.get(source.get("module", "rss"))
+        if module is None:
+            log.error("Zdroj %s: neznámý modul %s", source["id"], source.get("module"))
+            failed.append(source["id"])
+            continue
+        param = source.get("max_reports", 4) if module is safety_gate else env_int("KC_MAX_AGE_DAYS", 30)
         try:
-            parsed = feeds.parse_feed(fetcher(source["url"]), source)
+            found, cursor = module.fetch_items(source, cursors.get(source["id"]), since, fetcher, param, now)
         except Exception as error:  # noqa: BLE001 — zdroj mimo provoz nesmí zastavit ostatní
-            log.warning("Zdroj %s nejde načíst: %s", source["id"], error)
+            log.error("Zdroj %s selhal: %s", source["id"], error)
+            failed.append(source["id"])
             continue
-        kept = [i for i in parsed if i.url and feeds.is_recent(i, now, MAX_AGE_DAYS)
-                and (not source.get("prefilter") or feeds.passes_prefilter(i))]
-        log.info("Zdroj %s: %d položek, po filtru %d", source["id"], len(parsed), len(kept))
-        items.extend(kept)
-    return items
+        log.info("Zdroj %s: %d položek", source["id"], len(found))
+        items.extend(found)
+        if cursor and cursor != cursors.get(source["id"]):
+            new_cursors[source["id"]] = cursor
+    return items, new_cursors, failed
 
 
-def candidates_for(api: NoticeApi, triage: dict) -> dict:
-    """Kandidáti z katalogu ke zboží z třídění — EAN přesně, jinak značka + název."""
-    products: dict[int, dict] = {}
-    chains: list[dict] = []
-    for product in triage.get("products", [])[:MAX_PRODUCTS_FOR_LOOKUP]:
-        query = " ".join(p for p in (product.get("brand"), product.get("name")) if p)
-        response = api.candidates(ean=product.get("ean"), query=query or None)
-        chains = response.get("chains", chains)
-        for candidate in response.get("products", []):
-            products.setdefault(candidate["id"], candidate)
-    if not chains:
-        chains = api.candidates().get("chains", [])
-    return {"products": list(products.values()), "chains": chains}
-
-
-# ProductNoticeService.MAX_LOT — delší šarži server odmítne (400), neořízne.
-MAX_LOT = 300
-
-
-def draft_payload(item: feeds.Item, draft: dict, candidates: dict) -> dict:
-    """Návrh modelu → tělo POST /drafts. Vazbu mimo vrácené kandidáty zahodí už tady
-    (server ji ověřuje znovu — model smí navrhnout jen zboží, které katalog vrátil)."""
-    product_ids = {c["id"] for c in candidates.get("products", [])}
-    chain_ids = {c["id"] for c in candidates.get("chains", [])}
-    links = []
-    too_long_lots = []
-    for link in draft.get("links", []):
-        product_id, chain_id = link.get("product_id"), link.get("chain_id")
-        if product_id is not None and product_id not in product_ids:
-            continue
-        if chain_id is not None and chain_id not in chain_ids:
-            continue
-        if product_id is None and chain_id is None:
-            continue
-        lot_text = (link.get("lot_text") or "").strip() or None
-        if lot_text is not None and len(lot_text) > MAX_LOT:
-            # Server by celý návrh odmítl (400) a po opakovaném selhání by se stažení ztratilo.
-            # Bez šarže vazba platí na celé zboží — širší rozsah, moderátor ji doplní ze zdroje.
-            too_long_lots.append(len(lot_text))
-            lot_text = None
-        links.append({
-            "productId": product_id, "chainId": chain_id, "lotText": lot_text,
-            "confidence": link.get("confidence"), "reason": link.get("reason"),
-        })
-    note = draft.get("moderator_note") or ""
-    if too_long_lots:
-        note = (note + "\n" if note else "") + (
-            f"Šarže delší než {MAX_LOT} znaků se vynechala (vazeb: {len(too_long_lots)}) — doplň ji ze zdroje.")
-    if draft.get("unmatched"):
-        note = (note + "\n" if note else "") + "Nenalezeno v katalogu: " + "; ".join(draft["unmatched"])
-    return {
-        "kind": draft["kind"],
-        "severity": draft["severity"],
-        "title": draft["title"],
-        "body": draft["body"],
-        "sourceUrl": item.url,
-        "sourceName": item.source_name,
-        "sourcePublishedAt": item.published_date(),
-        "validUntil": _valid_date(draft.get("valid_until")),
-        "moderatorNote": note or None,
-        "items": [{"source": item.source, "url": item.url, "contentHash": item.content_hash, "title": item.title}],
-        "links": links,
-    }
-
-
-def recent_entry(payload: dict, draft_id, now: datetime) -> dict:
-    """Návrh z tohoto běhu ve tvaru GET /recent — další článek o téže události ho musí vidět."""
-    links = payload.get("links", [])
-    return {
-        "id": draft_id, "kind": payload["kind"], "status": "DRAFT", "title": payload["title"],
-        "sourceUrl": payload["sourceUrl"], "createdAt": now.isoformat(),
-        "productIds": [link["productId"] for link in links if link.get("productId") is not None],
-        "chainIds": [link["chainId"] for link in links if link.get("chainId") is not None],
-    }
-
-
-def seen_entry(item: feeds.Item) -> dict:
-    """Položka pro POST /items/seen — i s textem a datem, ať ji jde zpracovat z /items/pending,
-    až z feedu vypadne."""
+def seen_entry(item: RawItem) -> dict:
     return {"source": item.source, "url": item.url, "contentHash": item.content_hash, "title": item.title[:500],
-            "text": item.text, "publishedAt": item.published.isoformat() if item.published else None}
+            "text": item.text, "publishedAt": item.published.isoformat() if item.published else None,
+            "sourceKey": item.source_key, "country": item.country,
+            "content": json.dumps(item.structured, ensure_ascii=False) if item.structured else None,
+            "backfill": item.backfill}
 
 
-def pending_items(pending: list[dict], current: dict, sources: list[dict]) -> list[feeds.Item]:
-    """Nezpracované položky ze serveru → Item. Položka ještě ve feedu se vezme z něj, jinak se
-    složí z uloženého textu s PŮVODNÍM otiskem (processed/failed ji podle něj musí najít)."""
-    sources_by_id = {s["id"]: s for s in sources}
-    items: list[feeds.Item] = []
-    for entry in pending:
-        key = (entry["url"], entry["contentHash"])
-        if key in current:
-            items.append(current[key])
-            continue
-        source = sources_by_id.get(entry.get("source"))
-        if source is None:
-            # Zdroj vyřazený ze sources.json (nebo běh jen s --source) — položka zůstane otevřená.
-            continue
-        items.append(feeds.Item(
-            source=source["id"], source_name=source["name"], official=bool(source.get("official")),
-            url=entry["url"], title=entry.get("title") or "", text=entry.get("text") or "",
-            published=_parse_datetime(entry.get("publishedAt")), content_hash=entry["contentHash"]))
-    return items
-
-
-def _parse_datetime(value: str | None) -> datetime | None:
-    if not value:
+def from_pending(entry: dict, current: dict, sources_by_id: dict) -> RawItem | None:
+    """Nezpracovaná položka ze serveru → RawItem s PŮVODNÍM otiskem (processed/failed ji podle
+    něj najdou). Položka ještě ve feedu se vezme z něj."""
+    key = (entry["url"], entry["contentHash"])
+    if key in current:
+        return current[key]
+    source = sources_by_id.get(entry.get("source"))
+    if source is None:
         return None
+    published = None
+    if entry.get("publishedAt"):
+        try:
+            published = datetime.fromisoformat(entry["publishedAt"].replace("Z", "+00:00"))
+        except ValueError:
+            published = None
+    structured = json.loads(entry["content"]) if entry.get("content") else None
+    return RawItem(source=source["id"], source_name=source["name"], official=bool(source.get("official")),
+                   country=entry.get("country") or source.get("country"), lang=source.get("lang"),
+                   url=entry["url"], title=entry.get("title") or "", text=entry.get("text") or "",
+                   published=published, source_key=entry.get("sourceKey") or entry["url"], structured=structured,
+                   backfill=bool(entry.get("backfill")), content_hash=entry["contentHash"])
+
+
+def kind_of(record: dict, official: bool) -> tuple[str, str]:
+    """Typ ze schématu zadání → druh a závažnost upozornění (docs/upozorneni.md, „Druhy")."""
+    typ = record.get("typ")
+    if not official:
+        return ("TEST_NEGATIVE" if typ == "vada" else "TEST_POSITIVE"), "INFO"
+    if typ == "vada":
+        if record.get("stazeni_z_trhu"):
+            return "RECALL", "HIGH" if record.get("vazne_riziko") else "INFO"
+        return "AUTHORITY_FINDING", "INFO"
+    return "AWARD", "INFO"
+
+
+def build_finding(item: RawItem, record: dict, languages: list[str], categories: list[str]) -> dict:
+    official = item.official
+    kind, severity = kind_of(record, official)
+    subject = {"name": record.get("nazev") or None, "brand": record.get("znacka") or None,
+               "model": record.get("model") or None, "eans": record.get("ean") or [],
+               "lotText": (record.get("sarze") or "")[:300] or None}
+    category = record.get("kategorie") if record.get("kategorie") in categories else None
+    if item.source == "SAFETY_GATE" and item.structured:
+        # Fakta ze strukturovaných polí zdroje mají přednost před modelem.
+        facts = safety_gate.facts(item)
+        kind, severity = facts["kind"], facts["severity"]
+        subject = facts["subjects"][0]
+        category = facts["categorySlug"] or category
+    texts = {lang: {"title": record["titulek"][lang], "body": record["kratke_shrnuti"][lang]} for lang in languages}
+    return {
+        "source": item.source, "sourceKey": item.source_key, "kind": kind, "severity": severity,
+        "country": item.country or record.get("zeme_zdroje"), "sourceLang": item.lang or record.get("jazyk_zdroje"),
+        "sourceUrl": item.url, "sourceName": item.source_name, "sourcePublishedAt": item.published_date(),
+        "confidence": record.get("jistota"), "categorySlug": category, "texts": texts, "subjects": [subject],
+        "evidence": item.evidence(),
+        "items": [{"source": item.source, "url": item.url, "contentHash": item.content_hash, "title": item.title}],
+    }
+
+
+def web_finding(record: dict, languages: list[str], categories: list[str]) -> dict:
+    """Výsledek testu z web search. Bez textu stránky nemá server proti čemu EAN ověřit, takže
+    nález z webu může zboží navrhnout jen podle názvu — a vždy jde do fronty moderátora."""
+    url = record["url_zdroje"]
+    key = hashlib.sha256((url + "\0" + record.get("nazev", "")).encode("utf-8")).hexdigest()[:40]
+    item = RawItem(source=WEB_SOURCE, source_name="Výsledky testů (web)", official=False,
+                   country=record.get("zeme_zdroje") or None, lang=record.get("jazyk_zdroje") or None, url=url,
+                   title=record.get("nazev", ""), text="", published=_date(record.get("datum")), source_key=key)
+    finding = build_finding(item, record, languages, categories)
+    finding["evidence"] = ""
+    finding["items"] = []
+    return finding
+
+
+def _date(value: str | None) -> datetime | None:
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return datetime.fromisoformat(value).replace(tzinfo=timezone.utc) if value else None
     except ValueError:
         return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
-def _valid_date(value: str | None) -> str | None:
-    if not value:
-        return None
-    try:
-        return date.fromisoformat(value).isoformat()
-    except ValueError:
-        return None
+class Summary:
+    def __init__(self) -> None:
+        self.by_country: Counter = Counter()
+        self.outcomes: Counter = Counter()
+        self.created: list[dict] = []
+        self.linked: list[dict] = []
+        self.unlinked: list[str] = []
+        self.queued: list[str] = []
+        self.rejected_eans = 0
+        self.irrelevant = 0
+        self.invalid = 0
+        self.failed_sources: list[str] = []
+        self.items = 0
+
+    def add(self, finding: dict, result: dict) -> None:
+        self.by_country[finding.get("country") or "?"] += 1
+        outcome = result.get("outcome") or "?"
+        self.outcomes[outcome] += 1
+        label = f'{finding["source"]} {finding["sourceKey"]}: {finding["texts"].get("cs", next(iter(finding["texts"].values())))["title"]}'
+        self.created.extend({"gtin": p.get("gtin"), "name": p.get("name"), "finding": label}
+                            for p in result.get("createdProducts") or [])
+        if result.get("confirmedProductIds"):
+            self.linked.append({"finding": label, "products": result["confirmedProductIds"]})
+        if outcome == "PUBLISHED_UNLINKED":
+            self.unlinked.append(label)
+        if outcome == "QUEUED" or (result.get("suggestedLinks") or 0) > 0:
+            self.queued.append(label + (f' ({result["suggestedLinks"]} navržených vazeb)'
+                                        if result.get("suggestedLinks") else ""))
+        self.rejected_eans += len(result.get("rejectedEans") or [])
+
+    def report(self, usage: dict, dry_run: bool) -> str:
+        lines = [f"=== Souhrn běhu{' (DRY-RUN, nic nezapsáno)' if dry_run else ''} ===",
+                 f"Položek ke zpracování: {self.items}, irelevantních: {self.irrelevant}, nevalidní výstup: {self.invalid}",
+                 "Nálezy podle zemí: " + ", ".join(f"{k} {v}" for k, v in sorted(self.by_country.items())),
+                 "Výsledky: " + ", ".join(f"{k} {v}" for k, v in sorted(self.outcomes.items())),
+                 f"Nové zboží ({len(self.created)}):"]
+        lines += [f"  + {c['gtin']} {c['name'] or '(název z Open Food Facts)'} ← {c['finding']}" for c in self.created[:50]]
+        lines.append(f"Spárováno se zbožím ({len(self.linked)}):")
+        lines += [f"  = {item['finding']} → {item['products']}" for item in self.linked[:50]]
+        lines.append(f"Zveřejněno bez vazby na zboží ({len(self.unlinked)}):")
+        lines += [f"  ! {label}" for label in self.unlinked[:50]]
+        lines.append(f"Fronta ke schválení ({len(self.queued)}):")
+        lines += [f"  ? {label}" for label in self.queued[:50]]
+        lines.append(f"Zahozené EAN (zdroj je neuvádí / neplatné): {self.rejected_eans}")
+        if self.failed_sources:
+            lines.append("Zdroje se selháním: " + ", ".join(self.failed_sources))
+        lines.append("Model: " + json.dumps(usage, ensure_ascii=False))
+        return "\n".join(lines)
 
 
-def run(api: NoticeApi, llm, sources: list[dict], dry_run: bool = False, only_url: str | None = None,
-        fetcher=feeds.fetch, now: datetime | None = None) -> dict:
+def run(api: NoticeApi, llm, sources: list[dict], dry_run: bool = False, tests: bool = True,
+        fetcher=feeds.fetch, now: datetime | None = None) -> Summary:
     now = now or datetime.now(timezone.utc)
-    stats = {"items": 0, "relevant": 0, "drafts": 0, "duplicates": 0, "skipped": 0, "errors": 0}
+    summary = Summary()
+    config = api.config()
+    languages = config.get("languages") or ["cs", "sk", "en", "pl", "de"]
+    categories = config.get("rootCategories") or []
+    since_value = os.environ.get("KC_BACKFILL_SINCE") or config.get("backfillSince") or "2026-01-01"
+    since = date.fromisoformat(since_value)
+    cursors = api.cursors()
 
-    if only_url:
-        if len(sources) != 1:
-            raise ValueError("--url potřebuje právě jeden zdroj (--source), jinak by článek dostal cizí zdroj")
-        source = sources[0]
-        text = feeds.detail_text(only_url, fetcher)
-        items = [feeds.Item(source=source["id"], source_name=source["name"], official=bool(source.get("official")),
-                            url=only_url, title="", text=text, published=None)]
-    else:
-        items = collect(sources, now, fetcher)
-        if not dry_run:
-            api.seen([seen_entry(i) for i in items])
-            # Ze serveru, ne z feedu: odložená položka (strop návrhů, 429, chyba) mezitím mohla
-            # z RSS vypadnout nebo zestárnout přes MAX_AGE_DAYS — a pořád čeká na zpracování.
-            items = pending_items(api.pending(), {(i.url, i.content_hash): i for i in items}, sources)
-        # Úřední zdroje napřed — když strop běhu nestačí, ať zbude zpravodajství, ne úřady.
-        items.sort(key=lambda i: not i.official)
-        if len(items) > MAX_ITEMS_PER_RUN:
-            log.warning("Nových položek je %d, zpracuje se jen %d — zbytek přijde v příštím běhu",
-                        len(items), MAX_ITEMS_PER_RUN)
-            items = items[:MAX_ITEMS_PER_RUN]
-
-    # Server položku vrací ze seen, dokud ji agent neuzavře — návrh ji uzavře sám, ostatní konce
-    # (irelevantní, přeskočená, duplicitní) se hlásí tady. Strop návrhů za běh ani denní strop
-    # serveru (429) položku neuzavírá: přijde znovu v dalším běhu.
-    reports = not dry_run and not only_url
-
-    def close(item: feeds.Item) -> None:
-        if reports:
-            api.processed(item.url, item.content_hash)
-
-    def report_failure(item: feeds.Item) -> None:
-        if not reports:
-            return
-        try:
-            api.failed(item.url, item.content_hash)
-        except Exception as error:  # noqa: BLE001 — bez hlášení přijde položka znovu, nic se neztratí
-            log.warning("Selhání %s nejde nahlásit: %s", item.url, error)
-
-    recent = None
+    collected, new_cursors, failed = collect(sources, cursors, since, now, fetcher)
+    summary.failed_sources = failed
     sources_by_id = {s["id"]: s for s in sources}
+    if dry_run:
+        items = collected
+    else:
+        api.seen([seen_entry(i) for i in collected])
+        # Kurzor až po zápisu na server — selhaný běh pokračuje další den odtud.
+        for source_id, cursor in new_cursors.items():
+            api.save_cursor(source_id, cursor)
+        current = {(i.url, i.content_hash): i for i in collected}
+        wanted = {s["id"] for s in sources}
+        items = [i for i in (from_pending(e, current, sources_by_id) for e in api.pending())
+                 if i is not None and i.source in wanted]
+    # Čerstvé a úřední napřed; prvotní načtení (backfill) dostane zbytek stropu běhu.
+    items.sort(key=lambda i: (i.backfill, not i.official, i.published or now))
+    max_items = env_int("KC_MAX_ITEMS_PER_RUN", 200)
+    if len(items) > max_items:
+        log.warning("Ke zpracování %d položek, v tomto běhu %d — zbytek v dalších dnech", len(items), max_items)
+        items = items[:max_items]
+    summary.items = len(items)
+
     for item in items:
-        stats["items"] += 1
+        source = sources_by_id.get(item.source, {})
+        if source.get("fetch_detail") and len(item.text) < 3000:
+            try:
+                detail = feeds.detail_text(item.url, fetcher)
+                if len(detail) > len(item.text):
+                    item.text = detail
+            except Exception as error:  # noqa: BLE001 — bez detailu stačí text z RSS
+                log.info("Detail %s nejde stáhnout: %s", item.url, error)
+
+    findings: list[tuple[dict, RawItem | None]] = []
+    batch = max(1, env_int("KC_LLM_BATCH", 8))
+    for start in range(0, len(items), batch):
+        chunk = items[start:start + batch]
         try:
-            source = sources_by_id.get(item.source, {})
-            if source.get("fetch_detail") and not only_url:
-                try:
-                    detail = feeds.detail_text(item.url, fetcher)
-                    if len(detail) > len(item.text):
-                        item.text = detail
-                except Exception as error:  # noqa: BLE001 — bez detailu stačí text z RSS
-                    log.info("Detail %s nejde stáhnout: %s", item.url, error)
-            article = feeds.article_block(item.title, item.text, item.source_name, item.url, item.published_date())
-            triage = llm.triage(article)
-            if not dry_run and not only_url:
-                api.triage(item.url, item.content_hash, triage)
-            if not triage.get("relevant") or triage.get("kind") == "NONE":
-                close(item)
+            valid, errors = llm.extract(chunk, languages, categories, max_turns=env_int("KC_MAX_TURNS", 2))
+        except Exception as error:  # noqa: BLE001 — výpadek modelu: položky přijdou znovu další den
+            log.error("Model selhal u dávky %d položek: %s", len(chunk), error)
+            valid, errors = {}, {f"i{i}": str(error) for i in range(len(chunk))}
+        for index, item in enumerate(chunk):
+            rid = f"i{index}"
+            record = valid.get(rid)
+            if record is None:
+                summary.invalid += 1
+                log.warning("Nevalidní výstup pro %s %s: %s — zahozeno", item.source, item.source_key,
+                            errors.get(rid))
+                if not dry_run:
+                    _report(api.failed, item)
                 continue
-            stats["relevant"] += 1
-            if stats["drafts"] >= MAX_DRAFTS_PER_RUN:
-                log.warning("Strop %d návrhů za běh — %s přijde v příštím běhu", MAX_DRAFTS_PER_RUN, item.url)
+            if not record.get("relevantni"):
+                summary.irrelevant += 1
+                if not dry_run:
+                    _report(api.processed, item)
                 continue
-            if recent is None:
-                recent = api.recent(60)
-            candidates = candidates_for(api, triage)
-            draft = llm.draft(article, triage, candidates, recent, now.date().isoformat())
-            if draft.get("skip"):
-                stats["skipped"] += 1
-                log.info("Přeskočeno %s: %s", item.url, draft.get("skip_reason"))
-                close(item)
-                continue
-            if draft.get("duplicate_of"):
-                stats["duplicates"] += 1
-                log.info("Duplicita %s k upozornění %s", item.url, draft["duplicate_of"])
-                close(item)
-                continue
-            payload = draft_payload(item, draft, candidates)
-            draft_id = None
-            if dry_run:
-                print(json.dumps(payload, ensure_ascii=False, indent=2))
-            else:
-                response = api.draft(payload)
-                draft_id = response.get("id")
-                log.info("Návrh %s (%d vazeb, %d zahozeno): %s", draft_id, response.get("links", 0),
-                         response.get("droppedLinks", 0), payload["title"])
-            # Úřady vydávají totéž stažení týž den — druhý článek musí vidět i návrh z tohoto běhu.
-            recent.insert(0, recent_entry(payload, draft_id, now))
-            stats["drafts"] += 1
+            findings.append((build_finding(item, record, languages, categories), item))
+
+    if tests and env_int("KC_MAX_SEARCHES", 10) > 0:
+        findings.extend((f, None) for f in web_tests(api, llm, cursors, languages, categories, now, dry_run))
+
+    if findings:
+        try:
+            results = api.findings([f for f, _ in findings], dry_run=dry_run)
         except ApiError as error:
-            stats["errors"] += 1
-            log.error("Server odmítl %s: %s", item.url, error)
-            if error.status == 429:
-                log.warning("Denní strop návrhů — %d položek přijde v dalším běhu",
-                            len(items) - stats["items"] + 1)
-                break
-            report_failure(item)
-        except Exception as error:  # noqa: BLE001 — jedna položka nesmí shodit celý běh
-            stats["errors"] += 1
-            log.error("Položka %s selhala: %s", item.url, error)
-            report_failure(item)
-    return stats
+            log.error("Server nálezy odmítl: %s", error)
+            results = []
+        for (finding, item), result in zip(findings, results):
+            if result.get("outcome") == "ERROR":
+                log.error("Nález %s %s odmítnut: %s", finding["source"], finding["sourceKey"], result.get("error"))
+                if item is not None and not dry_run and result.get("error") != "DAILY_DRAFT_LIMIT":
+                    _report(api.failed, item)
+                continue
+            summary.add(finding, result)
+            if dry_run:
+                print(json.dumps({"finding": {k: finding[k] for k in ("source", "sourceKey", "kind", "country",
+                                                                       "categorySlug", "subjects", "sourceUrl")},
+                                  "texts_cs": finding["texts"].get("cs"), "result": result},
+                                 ensure_ascii=False))
+    return summary
+
+
+def web_tests(api: NoticeApi, llm, cursors: dict, languages: list[str], categories: list[str], now: datetime,
+              dry_run: bool) -> list[dict]:
+    """Fáze 2: nové výsledky testů od posledního běhu (kurzor WEB_TESTS, jinak 30 dní)."""
+    since = cursors.get(WEB_SOURCE) or (now.date() - timedelta(days=30)).isoformat()
+    try:
+        records, errors = llm.search_tests(TEST_ORGANIZATIONS, since, languages, categories,
+                                           max_searches=env_int("KC_MAX_SEARCHES", 10))
+    except Exception as error:  # noqa: BLE001 — testy jsou doplněk, úřední nálezy už jsou hotové
+        log.error("Hledání výsledků testů selhalo: %s", error)
+        return []
+    for problem in errors:
+        log.warning("Nevalidní výsledek testu zahozen: %s", problem)
+    if not dry_run:
+        api.save_cursor(WEB_SOURCE, now.date().isoformat())
+    return [web_finding(r, languages, categories) for r in records]
+
+
+def _report(call, item: RawItem) -> None:
+    try:
+        call(item.url, item.content_hash)
+    except Exception as error:  # noqa: BLE001 — bez hlášení přijde položka znovu, nic se neztratí
+        log.warning("Stav položky %s nejde nahlásit: %s", item.url, error)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--dry-run", action="store_true", help="nic nezapisovat na server, návrhy vypsat")
-    parser.add_argument("--url", help="zpracovat jen tenhle článek (i už viděný)")
-    parser.add_argument("--source", help="id zdroje ze sources.json (s --url: odkud článek je)")
+    parser.add_argument("--dry-run", action="store_true", help="vše zpracovat a vypsat, nic nezapsat ani nezveřejnit")
+    parser.add_argument("--source", action="append", help="jen tento zdroj ze sources.json (lze opakovat)")
+    parser.add_argument("--no-tests", action="store_true", help="bez hledání výsledků testů na webu")
     args = parser.parse_args(argv)
-    if args.url and not args.source:
-        parser.error("--url vyžaduje --source (odkud článek je — jinak by dostal cizí zdroj)")
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
-    base_url = os.environ.get("KC_API_URL", "http://localhost:8080")
     token = os.environ.get("KC_NOTICE_TOKEN")
     if not token:
         print("Chybí KC_NOTICE_TOKEN (token se scope NOTICE_AGENT, README.md)", file=sys.stderr)
         return 2
     sources = load_sources()
     if args.source:
-        sources = [s for s in sources if s["id"] == args.source]
+        sources = [s for s in sources if s["id"] in set(args.source)]
         if not sources:
             print(f"Neznámý zdroj {args.source}", file=sys.stderr)
             return 2
 
-    from llm import Llm  # noqa: PLC0415 — import až tady, ať testy parserů nepotřebují SDK
+    from llm import ClaudeCli  # noqa: PLC0415 — testy parserů CLI nepotřebují
 
-    llm = Llm()
-    stats = run(NoticeApi(base_url, token), llm, sources, dry_run=args.dry_run, only_url=args.url)
-    log.info("Hotovo: %s; %s", stats, llm.usage.summary())
-    return 1 if stats["errors"] and not stats["drafts"] and stats["errors"] == stats["items"] else 0
+    llm = ClaudeCli()
+    api = NoticeApi(os.environ.get("KC_API_URL", "http://localhost:8080"), token)
+    summary = run(api, llm, sources, dry_run=args.dry_run, tests=not args.no_tests and not args.source)
+    usage = llm.usage.summary()
+    print(summary.report(usage, args.dry_run))
+    # Jeden řádek pro journald / grep — spotřeba tokenů za běh.
+    log.info("USAGE %s", json.dumps(usage))
+    total = summary.items
+    if total and summary.invalid == total:
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

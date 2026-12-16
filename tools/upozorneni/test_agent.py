@@ -1,4 +1,4 @@
-"""Testy agenta upozornění bez sítě a bez Claude API.
+"""Testy agenta nálezů bez sítě a bez modelu (claude -p se podvrhne).
 
     python3 -m unittest tools/upozorneni/test_agent.py
 """
@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import sys
 import unittest
 from datetime import datetime, timezone
@@ -17,12 +18,18 @@ sys.path.insert(0, str(HERE))
 
 import agent  # noqa: E402
 import feeds  # noqa: E402
+import llm  # noqa: E402
+import schema  # noqa: E402
+from sources import base, html_list, rss, safety_gate  # noqa: E402
 
 DATA = HERE / "testdata"
-SOURCE_TN = {"id": "TN_NOVA", "name": "TN.cz", "url": "https://tn.example/rss", "official": False,
-             "prefilter": True, "fetch_detail": True}
-SOURCE_PRANYR = {"id": "PRANYR", "name": "Potraviny na pranýři", "url": "https://pranyr.example/rss",
-                 "official": True, "prefilter": False, "fetch_detail": False}
+SOURCE_TN = {"id": "TN_NOVA", "module": "rss", "name": "TN.cz", "url": "https://tn.example/rss",
+             "official": False, "prefilter": True, "fetch_detail": False, "country": "CZ", "lang": "cs"}
+SOURCE_PRANYR = {"id": "PRANYR", "module": "rss", "name": "Potraviny na pranýři", "url": "https://pranyr.example/rss",
+                 "official": True, "prefilter": False, "fetch_detail": False, "country": "CZ", "lang": "cs"}
+SOURCE_SG = {"id": "SAFETY_GATE", "module": "safety_gate", "name": "EU Safety Gate", "official": True,
+             "url": "https://sg.example/list", "max_reports": 1}
+LANGS = ["cs", "sk", "en", "pl", "de"]
 NOW = datetime(2026, 12, 13, 12, 0, tzinfo=timezone.utc)
 
 
@@ -84,242 +91,354 @@ class CheckUrlTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             feeds.fetch("file:///etc/passwd")
 
-
-class FilterTest(unittest.TestCase):
+class RssSourceTest(unittest.TestCase):
     def test_prefilter_keeps_recall_and_drops_politics(self):
         items = feeds.parse_feed((DATA / "tn_atom.xml").read_bytes(), SOURCE_TN)
         self.assertTrue(feeds.passes_prefilter(items[0]))
         self.assertFalse(feeds.passes_prefilter(items[1]))
 
-    def test_collect_applies_prefilter_and_age(self):
+    def test_rss_module_applies_prefilter_age_and_country(self):
         fetcher = {SOURCE_TN["url"]: (DATA / "tn_atom.xml").read_bytes()}.__getitem__
-        items = agent.collect([SOURCE_TN], NOW, fetcher)
+        items, _ = rss.fetch_items(SOURCE_TN, None, NOW.date().replace(month=1, day=1), fetcher, 30, NOW)
         self.assertEqual([i.url for i in items], ["https://tn.example/clanek/1-retezec-stahuje-kakao"])
+        self.assertEqual(items[0].country, "CZ")
+        self.assertEqual(items[0].lang, "cs")
+        self.assertFalse(items[0].official)
+
+    def test_rasff_key_and_notifying_country(self):
+        source = {"id": "RASFF", "name": "RASFF", "url": "https://r.example/rss", "official": True,
+                  "country": "EU", "lang": "en", "key_pattern": "^(\\\\d{4}\\\\.\\\\d+)",
+                  "country_pattern": "Notified by (.+?) on"}
+        source["key_pattern"] = r"^(\d{4}\.\d+)"
+        items, _ = rss.fetch_items(source, None, NOW.date().replace(month=1, day=1),
+                                   lambda url: (DATA / "rasff.xml").read_bytes(), 30, NOW)
+        self.assertEqual(items[0].source_key, "2026.11131")
+        self.assertEqual(items[0].country, "CH")
+        self.assertEqual(items[1].country, "DE")
+
+    def test_items_older_than_backfill_start_are_skipped(self):
+        items, _ = rss.fetch_items(SOURCE_TN, None, NOW.date(), lambda url: (DATA / "tn_atom.xml").read_bytes(),
+                                   30, NOW)
+        self.assertEqual(items, [])
 
     def test_broken_source_does_not_stop_others(self):
         def fetcher(url):
             if url == SOURCE_TN["url"]:
                 raise OSError("timeout")
             return (DATA / "pranyr.xml").read_bytes()
-        items = agent.collect([SOURCE_TN, SOURCE_PRANYR], NOW.replace(year=2026), fetcher)
-        self.assertTrue(all(i.source == "PRANYR" for i in items))
+        items, _, failed = agent.collect([SOURCE_TN, SOURCE_PRANYR], {}, NOW.date().replace(month=1, day=1),
+                                         NOW, fetcher)
+        self.assertEqual(failed, ["TN_NOVA"])
+        self.assertTrue(items and all(i.source == "PRANYR" for i in items))
 
 
-class DraftPayloadTest(unittest.TestCase):
-    ITEM = feeds.Item(source="TN_NOVA", source_name="TN.cz", official=False, url="https://tn.example/1",
-                      title="Kakao", text="text", published=NOW)
-    CANDIDATES = {"products": [{"id": 10}], "chains": [{"id": 3, "name": "Lidl"}]}
+class HtmlListTest(unittest.TestCase):
+    def test_listing_links_become_items(self):
+        source = {"id": "GIS", "name": "GIS", "url": "https://www.gov.pl/web/gis/ostrzezenia", "official": True,
+                  "link_pattern": "/web/gis/(?:aktualizacja-)?ostrzezeni[^\"#?]+", "country": "PL", "lang": "pl",
+                  "max_items": 5}
+        markup = ('<a href="/web/gis/ostrzezenia">Ostrzeżenia</a>'
+                  '<a href="/web/gis/ostrzezenie-publiczne-salami"><span>Ostrzeżenie publiczne: Listeria w salami</span></a>'
+                  '<a href="/web/gis/ostrzezenie-publiczne-salami">Duplicitní odkaz na totéž</a>'
+                  '<a href="/web/gis/kontakt">Kontakt</a>')
+        items = html_list.parse_listing(markup, source)
+        self.assertEqual([i.url for i in items], ["https://www.gov.pl/web/gis/ostrzezenia",
+                                                  "https://www.gov.pl/web/gis/ostrzezenie-publiczne-salami"])
+        self.assertEqual(items[1].title, "Ostrzeżenie publiczne: Listeria w salami")
+        self.assertEqual(items[1].country, "PL")
 
-    def draft(self, **overrides):
-        base = {"skip": False, "skip_reason": None, "duplicate_of": None, "kind": "RECALL", "severity": "HIGH",
-                "title": "Stažení kakaa", "body": "Text", "valid_until": "2027-02-01", "unmatched": ["Kakao Abc"],
-                "moderator_note": "Ověřit gramáž.",
-                "links": [
-                    {"product_id": 10, "chain_id": 3, "lot_text": "L1", "confidence": 0.9, "reason": "EAN"},
-                    {"product_id": 99, "chain_id": None, "lot_text": None, "confidence": 0.99, "reason": "vymyšlené"},
-                    {"product_id": None, "chain_id": 77, "lot_text": None, "confidence": 0.5, "reason": "neznámý"},
-                    {"product_id": None, "chain_id": None, "lot_text": None, "confidence": 0.5, "reason": "prázdné"},
-                ]}
-        base.update(overrides)
-        return base
 
-    def test_links_outside_candidates_are_dropped(self):
-        payload = agent.draft_payload(self.ITEM, self.draft(), self.CANDIDATES)
-        self.assertEqual(payload["links"], [{"productId": 10, "chainId": 3, "lotText": "L1", "confidence": 0.9,
-                                             "reason": "EAN"}])
+class SafetyGateTest(unittest.TestCase):
+    def fetcher(self, url):
+        if url == SOURCE_SG["url"]:
+            return (DATA / "safety_gate_list.xml").read_bytes()
+        return (DATA / "safety_gate_report.xml").read_bytes()
 
-    def test_too_long_lot_is_dropped_with_note(self):
-        long_lot = "L" * (agent.MAX_LOT + 1)
-        draft = self.draft(links=[
-            {"product_id": 10, "chain_id": None, "lot_text": long_lot, "confidence": 0.9, "reason": "EAN"}])
-        payload = agent.draft_payload(self.ITEM, draft, self.CANDIDATES)
-        self.assertIsNone(payload["links"][0]["lotText"])
-        self.assertIn("delší než 300 znaků", payload["moderatorNote"])
+    def test_list_is_parsed_with_dates(self):
+        reports = safety_gate.parse_list((DATA / "safety_gate_list.xml").read_bytes())
+        self.assertEqual(reports[0]["reference"], "Report-2026-49")
+        self.assertEqual(reports[0]["published"].isoformat(), "2026-12-11")
+        self.assertIn("weeklyReport/detail/xml/10000335", reports[0]["url"])
 
-    def test_source_and_unmatched_go_to_payload(self):
-        payload = agent.draft_payload(self.ITEM, self.draft(), self.CANDIDATES)
-        self.assertEqual(payload["sourceUrl"], "https://tn.example/1")
-        self.assertEqual(payload["sourcePublishedAt"], NOW.date().isoformat())
-        self.assertIn("Nenalezeno v katalogu: Kakao Abc", payload["moderatorNote"])
-        self.assertEqual(payload["items"][0]["contentHash"], self.ITEM.content_hash)
+    def test_alerts_have_structured_fields_and_split_barcodes(self):
+        items = safety_gate.parse_report((DATA / "safety_gate_report.xml").read_bytes(), SOURCE_SG)
+        by_key = {i.source_key: i for i in items}
+        charger = by_key["SR/03572/26"]
+        self.assertEqual(charger.structured["barcodes"], ["7079317191322"])
+        self.assertEqual(charger.country, "FR")
+        self.assertTrue(charger.url.startswith("https://ec.europa.eu/safety-gate-alerts/screen/webReport/alertDetail/"))
+        self.assertEqual(charger.lang, "en")
+        chemical = by_key["SR/03586/26"]
+        # Čtyři UPC-A kódy slepené bez oddělovače.
+        self.assertEqual(chemical.structured["barcodes"],
+                         ["697581983084", "697581984456", "697581984661", "697581996572"])
+        # Server ověřuje EAN proti důkazu — rozdělené kódy v něm musí být.
+        self.assertIn("697581984456", chemical.evidence())
 
-    def test_invalid_valid_until_is_dropped(self):
-        payload = agent.draft_payload(self.ITEM, self.draft(valid_until="po spotřebě"), self.CANDIDATES)
-        self.assertIsNone(payload["validUntil"])
+    def test_facts_come_from_structure_not_model(self):
+        items = {i.source_key: i for i in
+                 safety_gate.parse_report((DATA / "safety_gate_report.xml").read_bytes(), SOURCE_SG)}
+        recall = safety_gate.facts(items["SR/03643/26"])
+        self.assertEqual((recall["kind"], recall["severity"]), ("RECALL", "HIGH"))
+        # Stažení od distributora a pak i od spotřebitelů — rozhoduje nejpřísnější opatření.
+        charger = safety_gate.facts(items["SR/03572/26"])
+        self.assertEqual((charger["kind"], charger["severity"]), ("RECALL", "HIGH"))
+        self.assertEqual(charger["categorySlug"], "domacnost")
+        self.assertEqual(charger["subjects"][0]["eans"], ["7079317191322"])
+        destruction = safety_gate.facts(items["SR/03586/26"])
+        self.assertEqual((destruction["kind"], destruction["severity"]), ("AUTHORITY_FINDING", "INFO"))
+
+    def test_cursor_limits_reports_and_marks_backfill(self):
+        items, cursor = safety_gate.fetch_items(SOURCE_SG, None, NOW.date().replace(month=1, day=1), self.fetcher,
+                                                1, NOW)
+        self.assertIsNotNone(cursor)
+        self.assertLess(cursor, "2026-12-11")
+        # Nejstarší report od začátku backfillu napřed, jen jeden za běh.
+        self.assertTrue(items)
+        self.assertTrue(all(i.backfill for i in items))
+        again, cursor2 = safety_gate.fetch_items(SOURCE_SG, "2026-12-11", NOW.date(), self.fetcher, 1, NOW)
+        self.assertEqual((again, cursor2), ([], "2026-12-11"))
+
+
+class BarcodeTest(unittest.TestCase):
+    def test_split_only_when_every_chunk_is_valid(self):
+        self.assertEqual(base.split_barcodes("4006381333931"), ["4006381333931"])
+        self.assertEqual(base.split_barcodes("4006381333931, 5901234123457"), ["4006381333931", "5901234123457"])
+        self.assertEqual(base.split_barcodes("40063813339315901234123457"), ["4006381333931", "5901234123457"])
+        # Neplatný kód nebo nejednoznačné slepení → nic (EAN se nedomýšlí).
+        self.assertEqual(base.split_barcodes("4006381333932"), [])
+        self.assertEqual(base.split_barcodes("1234567890123456"), [])
+        self.assertEqual(base.split_barcodes(""), [])
+
+
+class SchemaValidationTest(unittest.TestCase):
+    def record(self, **overrides):
+        record = {"id": "i0", "relevantni": True, "typ": "vada", "stazeni_z_trhu": True, "vazne_riziko": True,
+                  "nazev": "Kakao", "znacka": "Xyz", "model": "", "sarze": "L1", "ean": ["4006381333931"],
+                  "kategorie": "potraviny", "zeme_zdroje": "CZ", "jazyk_zdroje": "cs",
+                  "titulek": {lang: f"Stažení {lang}" for lang in LANGS},
+                  "kratke_shrnuti": {lang: f"Shrnutí {lang}" for lang in LANGS},
+                  "url_zdroje": "https://x.example/a", "datum": "2026-12-10", "jistota": 0.9}
+        record.update(overrides)
+        return record
+
+    def test_valid_record_passes(self):
+        self.assertIsNone(schema.validate_item(self.record(), LANGS))
+
+    def test_missing_language_is_rejected(self):
+        texts = {lang: "x" for lang in LANGS if lang != "pl"}
+        self.assertIn("kratke_shrnuti", schema.validate_item(self.record(kratke_shrnuti=texts), LANGS))
+
+    def test_too_long_summary_and_bad_ean_are_rejected(self):
+        long = {lang: "x" * 301 for lang in LANGS}
+        self.assertIsNotNone(schema.validate_item(self.record(kratke_shrnuti=long), LANGS))
+        self.assertIsNotNone(schema.validate_item(self.record(ean=["EAN neuveden"]), LANGS))
+        self.assertIsNotNone(schema.validate_item(self.record(jistota=1.5), LANGS))
+
+    def test_irrelevant_needs_only_id(self):
+        self.assertIsNone(schema.validate_item({"id": "i3", "relevantni": False}, LANGS))
+
+
+class ProfileTest(unittest.TestCase):
+    def test_deepseek_profile_uses_key_from_environment_and_drops_app_token(self):
+        env = llm.load_profile("deepseek", {"DEEPSEEK_API_KEY": "sk-test", "ANTHROPIC_API_KEY": "anth",
+                                            "KC_NOTICE_TOKEN": "kcw_secret", "PATH": "/bin"})
+        self.assertEqual(env["ANTHROPIC_BASE_URL"], "https://api.deepseek.com/anthropic")
+        self.assertEqual(env["ANTHROPIC_AUTH_TOKEN"], "sk-test")
+        self.assertEqual(env["ANTHROPIC_MODEL"], "deepseek-flash")
+        self.assertNotIn("ANTHROPIC_API_KEY", env)
+        self.assertNotIn("KC_NOTICE_TOKEN", env)
+
+    def test_switch_to_anthropic_is_only_a_profile_name(self):
+        env = llm.load_profile("anthropic", {"DEEPSEEK_API_KEY": "sk-test", "ANTHROPIC_API_KEY": "anth"})
+        self.assertNotIn("ANTHROPIC_BASE_URL", env)
+        self.assertEqual(env["ANTHROPIC_API_KEY"], "anth")
+        self.assertTrue(env["ANTHROPIC_MODEL"].startswith("claude-haiku"))
+
+    def test_unknown_profile_fails(self):
+        with self.assertRaises(llm.LlmError):
+            llm.load_profile("neexistuje", {})
+
+
+class ClaudeCliTest(unittest.TestCase):
+    def runner(self, payload, returncode=0):
+        calls = []
+
+        def run(args, **kwargs):
+            calls.append((args, kwargs))
+            import subprocess
+            return subprocess.CompletedProcess(args, returncode, stdout=json.dumps(payload), stderr="")
+        return run, calls
+
+    def item(self):
+        return base.RawItem(source="PRANYR", source_name="Pranýř", official=True, country="CZ", lang="cs",
+                            url="https://x.example/1", title="Kakao", text="Kakao Xyz, EAN 4006381333931",
+                            published=NOW)
+
+    def test_extract_validates_and_counts_usage(self):
+        good = SchemaValidationTest.record(SchemaValidationTest())
+        bad = {**good, "id": "i1", "titulek": {"cs": "jen česky"}}
+        payload = {"type": "result", "subtype": "success", "is_error": False, "num_turns": 1,
+                   "result": "```json\n" + json.dumps({"polozky": [good, bad]}) + "\n```",
+                   "usage": {"input_tokens": 1000, "cache_read_input_tokens": 500, "output_tokens": 200}}
+        run, calls = self.runner(payload)
+        cli = llm.ClaudeCli(profile="", runner=run)
+        valid, errors = cli.extract([self.item(), self.item()], LANGS, ["potraviny"])
+        self.assertEqual(list(valid), ["i0"])
+        self.assertIn("i1", errors)
+        args = calls[0][0]
+        self.assertEqual(args[args.index("--tools") + 1], "")
+        self.assertIn("--max-turns", args)
+        self.assertIn("<polozky>", calls[0][1]["input"])
+        self.assertEqual(cli.usage.input_tokens, 1000)
+        self.assertEqual(cli.usage.output_tokens, 200)
+        self.assertGreater(cli.usage.estimated_cost(), 0)
+
+    def test_error_result_raises(self):
+        run, _ = self.runner({"type": "result", "subtype": "error_max_turns", "is_error": True}, returncode=1)
+        with self.assertRaises(llm.LlmError):
+            llm.ClaudeCli(profile="", runner=run).ask("s", "p")
+
+    def test_only_test_search_gets_web_search(self):
+        run, calls = self.runner({"type": "result", "subtype": "success", "result": '{"polozky": []}'})
+        llm.ClaudeCli(profile="", runner=run).search_tests(["dTest"], "2026-12-01", LANGS, [], max_searches=3)
+        args = calls[0][0]
+        self.assertEqual(args[args.index("--tools") + 1], "WebSearch")
+        self.assertEqual(args[args.index("--max-turns") + 1], "6")
 
 
 class FakeApi:
-    def __init__(self):
-        self.drafts, self.triaged, self.seen_calls = [], [], 0
-        self.processed_urls, self.failed_urls = [], []
-        self.draft_error = None
-        self.stored, self.closed = {}, set()
+    def __init__(self, pending=None):
+        self.seen_items, self.processed_items, self.failed_items = [], [], []
+        self.saved_cursors, self.sent_findings, self.dry_runs = {}, [], []
+        self.pending_items = pending
+
+    def config(self):
+        return {"languages": LANGS, "backfillSince": "2026-01-01", "rootCategories": ["potraviny", "domacnost"]}
+
+    def cursors(self):
+        return {}
+
+    def save_cursor(self, source, cursor):
+        self.saved_cursors[source] = cursor
 
     def seen(self, items):
-        self.seen_calls += 1
-        for i in items:
-            key = (i["url"], i["contentHash"])
-            if key not in self.closed:
-                self.stored.setdefault(key, i)
-        return [{"url": i["url"], "contentHash": i["contentHash"]} for i in items
-                if (i["url"], i["contentHash"]) not in self.closed]
+        self.seen_items.extend(items)
+        return items
 
     def pending(self, limit=500):
-        return [item for key, item in self.stored.items() if key not in self.closed][:limit]
-
-    def triage(self, url, content_hash, result):
-        self.triaged.append(url)
+        if self.pending_items is not None:
+            return self.pending_items
+        return [{"source": i["source"], "url": i["url"], "contentHash": i["contentHash"], "title": i["title"],
+                 "text": i["text"], "publishedAt": i["publishedAt"], "sourceKey": i["sourceKey"],
+                 "country": i["country"], "content": i["content"], "backfill": i["backfill"]}
+                for i in self.seen_items]
 
     def processed(self, url, content_hash):
-        self.processed_urls.append(url)
-        self.closed.add((url, content_hash))
+        self.processed_items.append(url)
 
     def failed(self, url, content_hash):
-        self.failed_urls.append(url)
+        self.failed_items.append(url)
 
-    def candidates(self, ean=None, query=None, limit=8):
-        return {"products": [{"id": 10, "name": "Kakao Xyz", "brand": "Xyz"}], "chains": [{"id": 3, "name": "Lidl"}]}
-
-    def recent(self, days=60):
-        return []
-
-    def draft(self, payload):
-        if self.draft_error:
-            raise self.draft_error
-        self.drafts.append(payload)
-        return {"id": len(self.drafts), "links": len(payload["links"]), "droppedLinks": 0}
+    def findings(self, findings, dry_run=False):
+        self.sent_findings.extend(findings)
+        self.dry_runs.append(dry_run)
+        return [{"sourceKey": f["sourceKey"], "outcome": "PUBLISHED_LINKED", "createdProducts": [],
+                 "confirmedProductIds": [1], "suggestedLinks": 0, "rejectedEans": []} for f in findings]
 
 
 class FakeLlm:
-    def __init__(self, relevant_urls, duplicate=False):
-        self.relevant_urls = relevant_urls
-        self.duplicate = duplicate
-        self.draft_calls = 0
-        self.recent_seen = []
+    """Vrátí validní záznam pro každou položku; titulek „irelevantní" → relevantni = false."""
 
-    def triage(self, article):
-        relevant = any(url in article for url in self.relevant_urls)
-        return {"relevant": relevant, "kind": "RECALL" if relevant else "NONE", "reason": "test",
-                "products": [{"name": "Kakao", "brand": "Xyz", "ean": None, "lot": "L1", "best_before": None,
-                              "package_size": "100 g"}] if relevant else [],
-                "chains": [], "is_official_source": False}
+    def __init__(self, fail=False):
+        self.fail = fail
+        self.usage = llm.Usage()
+        self.searches = 0
 
-    def draft(self, article, triage, candidates, recent, today):
-        self.draft_calls += 1
-        self.recent_seen.append(list(recent))
-        return {"skip": False, "skip_reason": None, "duplicate_of": 5 if self.duplicate else None,
-                "kind": "RECALL", "severity": "HIGH", "title": "Stažení kakaa", "body": "Text",
-                "valid_until": None, "unmatched": [], "moderator_note": "",
-                "links": [{"product_id": 10, "chain_id": None, "lot_text": "L1", "confidence": 0.8, "reason": "x"}]}
+    def extract(self, items, languages, categories, max_turns=2):
+        if self.fail:
+            raise llm.LlmError("výpadek")
+        valid = {}
+        for index, item in enumerate(items):
+            record = SchemaValidationTest.record(SchemaValidationTest(), id=f"i{index}", url_zdroje=item.url,
+                                                 ean=["4006381333931"])
+            if "politik" in item.title.lower():
+                record = {"id": f"i{index}", "relevantni": False}
+            valid[f"i{index}"] = record
+        return valid, {}
+
+    def search_tests(self, organizations, since, languages, categories, max_searches):
+        self.searches += 1
+        record = SchemaValidationTest.record(SchemaValidationTest(), id="web-1", typ="vitez_testu",
+                                             url_zdroje="https://test.example/kakao", ean=["4006381333931"])
+        return [record], []
 
 
 class RunTest(unittest.TestCase):
     def fetcher(self, url):
-        if url == SOURCE_TN["url"]:
-            return (DATA / "tn_atom.xml").read_bytes()
-        return (DATA / "detail.html").read_bytes()
+        return {SOURCE_PRANYR["url"]: (DATA / "pranyr.xml").read_bytes(),
+                SOURCE_SG["url"]: (DATA / "safety_gate_list.xml").read_bytes()}.get(
+            url, (DATA / "safety_gate_report.xml").read_bytes())
 
-    def test_relevant_item_becomes_draft(self):
+    def test_official_items_become_findings_and_cursor_is_saved(self):
         api = FakeApi()
-        llm = FakeLlm(["1-retezec-stahuje-kakao"])
-        stats = agent.run(api, llm, [SOURCE_TN], fetcher=self.fetcher, now=NOW)
-        self.assertEqual(stats["drafts"], 1)
-        self.assertEqual(api.drafts[0]["links"][0]["productId"], 10)
-        self.assertEqual(api.triaged, ["https://tn.example/clanek/1-retezec-stahuje-kakao"])
-        # Návrh položku uzavírá na serveru sám, irelevantní uzavírá agent.
-        self.assertNotIn("https://tn.example/clanek/1-retezec-stahuje-kakao", api.processed_urls)
-        self.assertEqual(len(api.processed_urls), len(api.triaged) - 1)
-
-    def test_daily_cap_leaves_item_open_for_next_run(self):
-        api = FakeApi()
-        api.draft_error = agent.ApiError(429, "strop")
-        stats = agent.run(api, FakeLlm(["1-retezec"]), [SOURCE_TN], fetcher=self.fetcher, now=NOW)
-        self.assertEqual(stats["errors"], 1)
-        self.assertEqual((api.processed_urls, api.failed_urls), ([], []))
-
-    def test_deferred_item_is_processed_after_it_leaves_the_feed(self):
-        api = FakeApi()
-        api.draft_error = agent.ApiError(429, "strop")
-        agent.run(api, FakeLlm(["1-retezec"]), [SOURCE_TN], fetcher=self.fetcher, now=NOW)
-        self.assertEqual(api.drafts, [])
-
-        # Další den: článek už v RSS není (prázdný feed), návrh ale vznikne z uložené položky.
-        api.draft_error = None
-        empty = b'<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"></feed>'
-        later = datetime(2026, 12, 30, 12, 0, tzinfo=timezone.utc)
-        stats = agent.run(api, FakeLlm(["1-retezec"]), [SOURCE_TN], now=later,
-                          fetcher=lambda url: empty if url == SOURCE_TN["url"] else self.fetcher(url))
-        self.assertEqual(stats["drafts"], 1)
-        [payload] = api.drafts
-        self.assertEqual(payload["sourceUrl"], "https://tn.example/clanek/1-retezec-stahuje-kakao")
-        stored = api.stored[(payload["sourceUrl"], payload["items"][0]["contentHash"])]
-        self.assertEqual(payload["items"][0]["contentHash"], stored["contentHash"])
-        self.assertEqual(payload["sourcePublishedAt"], "2026-12-12")
-
-    def test_failed_item_is_reported(self):
-        api = FakeApi()
-        api.draft_error = agent.ApiError(500, "chyba")
-        agent.run(api, FakeLlm(["1-retezec"]), [SOURCE_TN], fetcher=self.fetcher, now=NOW)
-        self.assertEqual(api.failed_urls, ["https://tn.example/clanek/1-retezec-stahuje-kakao"])
-        self.assertNotIn("https://tn.example/clanek/1-retezec-stahuje-kakao", api.processed_urls)
-
-    def test_duplicate_is_not_posted(self):
-        api = FakeApi()
-        stats = agent.run(api, FakeLlm(["1-retezec"], duplicate=True), [SOURCE_TN], fetcher=self.fetcher, now=NOW)
-        self.assertEqual(stats["duplicates"], 1)
-        self.assertEqual(api.drafts, [])
-        self.assertIn("https://tn.example/clanek/1-retezec-stahuje-kakao", api.processed_urls)
-
-    def test_draft_from_this_run_is_visible_for_deduplication(self):
-        api = FakeApi()
-        llm = FakeLlm(["id=202456", "id=202455"])
-        agent.run(api, llm, [SOURCE_PRANYR], fetcher=lambda url: (DATA / "pranyr.xml").read_bytes(), now=NOW)
-        self.assertEqual(len(llm.recent_seen), 2)
-        self.assertEqual(llm.recent_seen[0], [])
-        [previous] = llm.recent_seen[1]
-        self.assertEqual((previous["id"], previous["status"], previous["productIds"]), (1, "DRAFT", [10]))
-        self.assertEqual(previous["sourceUrl"], api.drafts[0]["sourceUrl"])
-
-    def test_single_url_needs_exactly_one_source(self):
-        with self.assertRaises(ValueError):
-            agent.run(FakeApi(), FakeLlm([]), [SOURCE_PRANYR, SOURCE_TN], only_url="https://tn.example/x",
-                      fetcher=self.fetcher, now=NOW)
-
-    def test_url_without_source_is_rejected(self):
-        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
-            agent.main(["--url", "https://tn.example/x"])
-        self.assertEqual(raised.exception.code, 2)
+        summary = agent.run(api, FakeLlm(), [SOURCE_PRANYR, SOURCE_SG], tests=False, fetcher=self.fetcher, now=NOW)
+        self.assertTrue(api.seen_items)
+        self.assertIn("SAFETY_GATE", api.saved_cursors)
+        sg = [f for f in api.sent_findings if f["source"] == "SAFETY_GATE"]
+        self.assertTrue(sg)
+        # Safety Gate: fakta ze struktury (ne model), shrnutí ve všech jazycích, důkaz pro EAN.
+        charger = next(f for f in sg if f["sourceKey"] == "SR/03572/26")
+        self.assertEqual(charger["subjects"][0]["eans"], ["7079317191322"])
+        self.assertEqual(charger["kind"], "RECALL")
+        self.assertEqual(set(charger["texts"]), set(LANGS))
+        self.assertIn("7079317191322", charger["evidence"])
+        self.assertEqual(charger["country"], "FR")
+        self.assertEqual(api.dry_runs, [False])
+        self.assertEqual(summary.outcomes["PUBLISHED_LINKED"], len(api.sent_findings))
 
     def test_dry_run_writes_nothing(self):
         api = FakeApi()
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            stats = agent.run(api, FakeLlm(["1-retezec"]), [SOURCE_TN], dry_run=True, fetcher=self.fetcher, now=NOW)
-        self.assertIn("Stažení kakaa", out.getvalue())
-        self.assertEqual(stats["drafts"], 1)
-        self.assertEqual((api.drafts, api.triaged, api.seen_calls), ([], [], 0))
+        with contextlib.redirect_stdout(io.StringIO()):
+            agent.run(api, FakeLlm(), [SOURCE_PRANYR], dry_run=True, tests=True, fetcher=self.fetcher, now=NOW)
+        self.assertEqual((api.seen_items, api.saved_cursors, api.processed_items, api.failed_items), ([], {}, [], []))
+        self.assertEqual(set(api.dry_runs), {True})
+
+    def test_model_outage_reports_failures_and_sends_nothing(self):
+        api = FakeApi()
+        summary = agent.run(api, FakeLlm(fail=True), [SOURCE_PRANYR], tests=False, fetcher=self.fetcher, now=NOW)
+        self.assertEqual(api.sent_findings, [])
+        self.assertEqual(len(api.failed_items), summary.items)
+        self.assertEqual(summary.invalid, summary.items)
+
+    def test_web_tests_go_without_evidence(self):
+        api = FakeApi(pending=[])
+        fake = FakeLlm()
+        agent.run(api, fake, [SOURCE_PRANYR], tests=True, fetcher=self.fetcher, now=NOW)
+        web = [f for f in api.sent_findings if f["source"] == agent.WEB_SOURCE]
+        self.assertEqual(len(web), 1)
+        self.assertEqual(web[0]["kind"], "TEST_POSITIVE")
+        # Bez textu stránky nemá server proti čemu EAN ověřit — nic se nezaloží ani nespáruje přes EAN.
+        self.assertEqual(web[0]["evidence"], "")
+        self.assertEqual(api.saved_cursors[agent.WEB_SOURCE], NOW.date().isoformat())
+
+    def test_pending_item_keeps_original_hash(self):
+        pending = [{"source": "PRANYR", "url": "https://pranyr.example/stare", "contentHash": "puvodni",
+                    "title": "Staré hlášení", "text": "Text", "publishedAt": "2026-12-01T10:00:00Z",
+                    "sourceKey": "https://pranyr.example/stare", "country": "CZ", "content": None,
+                    "backfill": False}]
+        api = FakeApi(pending=pending)
+        agent.run(api, FakeLlm(), [SOURCE_PRANYR], tests=False, fetcher=self.fetcher, now=NOW)
+        self.assertEqual(api.sent_findings[0]["items"][0]["contentHash"], "puvodni")
 
 
-class SchemaTest(unittest.TestCase):
-    """Structured outputs vyžadují, aby každá vlastnost byla v required a additionalProperties false."""
-
-    def assert_strict(self, schema, path="root"):
-        if schema.get("type") == "object":
-            self.assertEqual(set(schema["required"]), set(schema["properties"]), path)
-            self.assertIs(schema["additionalProperties"], False, path)
-            for name, child in schema["properties"].items():
-                self.assert_strict(child, f"{path}.{name}")
-        if schema.get("type") == "array":
-            self.assert_strict(schema["items"], f"{path}[]")
-
-    def test_schemas_are_strict(self):
-        try:
-            import llm
-        except ImportError:
-            self.skipTest("anthropic SDK není nainstalované (requirements.txt)")
-        self.assert_strict(llm.TRIAGE_SCHEMA)
-        self.assert_strict(llm.DRAFT_SCHEMA)
-        self.assertEqual(llm.DRAFT_SCHEMA["properties"]["kind"]["enum"], llm.KINDS)
+class KindTest(unittest.TestCase):
+    def test_mapping(self):
+        self.assertEqual(agent.kind_of({"typ": "vada", "stazeni_z_trhu": True, "vazne_riziko": True}, True),
+                         ("RECALL", "HIGH"))
+        self.assertEqual(agent.kind_of({"typ": "vada", "stazeni_z_trhu": False}, True), ("AUTHORITY_FINDING", "INFO"))
+        self.assertEqual(agent.kind_of({"typ": "vada"}, False), ("TEST_NEGATIVE", "INFO"))
+        self.assertEqual(agent.kind_of({"typ": "vitez_testu"}, False), ("TEST_POSITIVE", "INFO"))
 
 
 if __name__ == "__main__":

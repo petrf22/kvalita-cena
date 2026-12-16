@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Syntetická data ve tvaru RSS RASFF Window (backend/public/consumer/rss/all/), ne skutečné notifikace. -->
+<rss version="2.0">
+  <channel>
+    <title>Single market countries RASFF notifications</title>
+    <link>https://webgate.ec.europa.eu/rasff-window/screen/list?consumer=all</link>
+    <pubDate>Wed, 16 Dec 2026 20:29:51 GMT</pubDate>
+    <item>
+      <title>2026.11131 - Chlorpyrifos in Toor Dal / Split Pigeon Peas</title>
+      <link>https://webgate.ec.europa.eu/rasff-window/screen/notification/892323</link>
+      <description>Notified by Switzerland on 14/12/2026</description>
+      <pubDate>Mon, 14 Dec 2026 09:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>2026.11129 - Listeria monocytogenes in smoked salmon</title>
+      <link>https://webgate.ec.europa.eu/rasff-window/screen/notification/892300</link>
+      <description>Notified by Germany on 13/12/2026</description>
+      <pubDate>Sun, 13 Dec 2026 09:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

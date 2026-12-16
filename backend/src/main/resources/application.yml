@@ -197,7 +197,7 @@ app:
     pending-max-days: 30
     # Nálezy denního agenta (docs/upozorneni.md, „Nálezy z úředních zdrojů a testů").
     # Úřední zdroje = jediné, jejichž nález se zveřejní a propojí automaticky (přesná shoda EAN).
-    official-sources: [SAFETY_GATE, RASFF, LEBENSMITTELWARNUNG, AGES, COI, PRANYR, SZPI, MZD_HYGIENIK, SVS, SOI, SVPS, UOKIK, GIS]
+    official-sources: [SAFETY_GATE, RASFF, LEBENSMITTELWARNUNG, AGES, COI, PRANYR, SZPI, MZD_HYGIENIK, SVS, SOI, SVPS, UOKIK, UOKIK_FIRMY, GIS]
     max-agent-products-per-day: 300
     backfill-since: 2026-01-01
     match:

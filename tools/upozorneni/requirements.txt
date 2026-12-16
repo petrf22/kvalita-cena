@@ -1,3 +1,3 @@
-# Anthropic Python SDK (MIT). Jen agent upozornění — worker účtenek (tools/uctenky/) dál vystačí
-# se standardní knihovnou.
-anthropic==2.20.0
+# Validace výstupu modelu podle schématu (MIT). Model se volá přes CLI Claude Code
+# (`claude -p`), Python SDK už agent nepotřebuje.
+jsonschema==4.25.1
