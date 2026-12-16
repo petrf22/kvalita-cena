@@ -1,6 +1,7 @@
 import type {
   ModerationNotice,
   ModerationNoticeLink,
+  ModerationNoticeTranslation,
   ProductSummary,
   RetailChain,
 } from '../../models/catalog';
@@ -12,6 +13,7 @@ import {
   NoticeSeverity,
   NoticeStatus,
   type NetContentUom,
+  type NoticeMatchMethod,
 } from '../../models/generated/enums';
 import type { NoticeInput } from '../../models/generated/graphql';
 import {
@@ -37,13 +39,33 @@ export const NOTICE_LOT_MAX = 300;
 // Sentiment podle druhu a nabídka druhů po skupinách — sdílené s veřejným seznamem `/notices`.
 export { NOTICE_KIND_GROUPS, NOTICE_KIND_SENTIMENT };
 
-/** Pořadí přepínače stavu ve frontě — výchozí jsou návrhy (to, co čeká na moderátora). */
-export const NOTICE_STATUS_FILTERS: readonly NoticeStatus[] = [
+/**
+ * Fronta navržených vazeb (`moderationNotices(withSuggestedLinks: true)`) — návrhy i už
+ * ZVEŘEJNĚNÉ nálezy, které mají nepotvrzenou vazbu (párování bez EANu, nově vzniklé zboží).
+ * Není to stav upozornění, proto vlastní hodnota vedle stavů.
+ */
+export const SUGGESTED_LINKS_FILTER = 'SUGGESTED_LINKS';
+
+export type NoticeQueueFilter = NoticeStatus | typeof SUGGESTED_LINKS_FILTER;
+
+/** Pořadí přepínače ve frontě — výchozí jsou návrhy (to, co čeká na moderátora). */
+export const NOTICE_STATUS_FILTERS: readonly NoticeQueueFilter[] = [
   NoticeStatus.Draft,
+  SUGGESTED_LINKS_FILTER,
   NoticeStatus.Published,
   NoticeStatus.Rejected,
   NoticeStatus.Withdrawn,
 ];
+
+/** Argumenty `moderationNotices` pro volbu ve frontě — u navržených vazeb server stav ignoruje. */
+export function noticeQueueQuery(filter: NoticeQueueFilter): {
+  status: NoticeStatus | null;
+  withSuggestedLinks: boolean;
+} {
+  return filter === SUGGESTED_LINKS_FILTER
+    ? { status: null, withSuggestedLinks: true }
+    : { status: filter, withSuggestedLinks: false };
+}
 
 /** Barva štítku druhu (předvolba `nz-tag`, docs/design.md) — podle sentimentu, ne druhu. */
 export function sentimentTagColor(sentiment: NoticeSentiment): string {
@@ -71,6 +93,20 @@ export interface NoticeLinkDraft {
    *  zboží + řetězec, takže změna řetězce u navržené vazby je zahodí. */
   confidence: number | null;
   reason: string | null;
+  /** Jak vazba vznikla — jen ke čtení; nová vazba z editoru je `null` (server ji uloží jako MANUAL). */
+  matchMethod: NoticeMatchMethod | null;
+}
+
+/**
+ * Překlad shrnutí do dalšího jazyka appky. Primární jazyk (`ModerationNotice.lang`) se upravuje
+ * v titulku a textu výš, mezi překlady nepatří — server by ho stejně neuložil.
+ */
+export interface NoticeTranslationDraft {
+  lang: string;
+  title: string;
+  body: string;
+  /** Strojový překlad od agenta — server ho po změně textu přepne na ruční. */
+  machineTranslated: boolean;
 }
 
 /** Stav formuláře editoru. Data jsou ISO dny (`YYYY-MM-DD`), jak je nese skalár `Date`. */
@@ -87,6 +123,9 @@ export interface NoticeForm {
   validUntil: string | null;
   moderatorNote: string;
   links: NoticeLinkDraft[];
+  /** Úřední zdroj — jen ke čtení; smí být zveřejněný i bez vazby na zboží. */
+  official: boolean;
+  translations: NoticeTranslationDraft[];
 }
 
 /** Ruční založení moderátorem — druh se vybírá vědomě, výchozí žádný není. */
@@ -104,6 +143,8 @@ export function emptyNoticeForm(today: string): NoticeForm {
     validUntil: null,
     moderatorNote: '',
     links: [],
+    official: false,
+    translations: [],
   };
 }
 
@@ -116,7 +157,23 @@ export function linkDraftFromNotice(link: ModerationNoticeLink): NoticeLinkDraft
     confirmed: link.status === NoticeLinkStatus.Confirmed,
     confidence: link.confidence ?? null,
     reason: link.reason ?? null,
+    matchMethod: link.matchMethod ?? null,
   };
+}
+
+/** Překlady bez primárního jazyka, seřazené podle jazyka (pořadí z editoru se nemění). */
+export function translationDraftsFromNotice(
+  notice: Pick<ModerationNotice, 'lang'> & { translations: readonly ModerationNoticeTranslation[] },
+): NoticeTranslationDraft[] {
+  return notice.translations
+    .filter((translation) => translation.lang !== notice.lang)
+    .map((translation) => ({
+      lang: translation.lang,
+      title: translation.title,
+      body: translation.body,
+      machineTranslated: translation.machineTranslated,
+    }))
+    .sort((a, b) => a.lang.localeCompare(b.lang));
 }
 
 export function noticeFormFromNotice(notice: ModerationNotice): NoticeForm {
@@ -133,6 +190,8 @@ export function noticeFormFromNotice(notice: ModerationNotice): NoticeForm {
     validUntil: notice.validUntil ?? null,
     moderatorNote: notice.moderatorNote ?? '',
     links: notice.links.map(linkDraftFromNotice),
+    official: notice.official,
+    translations: translationDraftsFromNotice(notice),
   };
 }
 
@@ -157,13 +216,36 @@ function blankToNull(value: string): string | null {
   return trimmed ? trimmed : null;
 }
 
+/** Otisk překladů — jen to, co server ukládá (jazyk, titulek, text), bez příznaku strojového. */
+export function translationsFingerprint(translations: readonly NoticeTranslationDraft[]): string {
+  return JSON.stringify(
+    translations.map((translation) => [
+      translation.lang,
+      translation.title.trim(),
+      translation.body.trim(),
+    ]),
+  );
+}
+
 /**
  * `NoticeInput` pro `saveNotice` — vazby se posílají VŠECHNY, server je nahradí celé
- * (`replaceLinks`), a nepotvrzená vazba zůstane jen návrhem. Bez druhu `null` (druh je
- * v kontraktu povinný a editor ho nevolí za moderátora).
+ * (`replaceLinks`), a nepotvrzená vazba zůstane jen návrhem (i u zveřejněného upozornění —
+ * fronta navržených vazeb). Bez druhu `null` (druh je v kontraktu povinný a editor ho nevolí
+ * za moderátora).
+ *
+ * Překlady se posílají jen tehdy, když je moderátor změnil (`stored` = překlady z posledního
+ * uložení, `null` u nového upozornění): bez hodnoty je server nechá, jak jsou, a nezměněný
+ * strojový překlad tak zůstane označený jako strojový.
  */
-export function buildNoticeInput(form: NoticeForm): NoticeInput | null {
+export function buildNoticeInput(
+  form: NoticeForm,
+  stored: readonly NoticeTranslationDraft[] | null = null,
+): NoticeInput | null {
   if (!form.kind) return null;
+  const translationsChanged =
+    stored === null
+      ? form.translations.length > 0
+      : translationsFingerprint(form.translations) !== translationsFingerprint(stored);
   return {
     id: form.id,
     kind: form.kind,
@@ -184,6 +266,15 @@ export function buildNoticeInput(form: NoticeForm): NoticeInput | null {
       lotText: blankToNull(link.lotText),
       confirmed: link.confirmed,
     })),
+    ...(translationsChanged
+      ? {
+          translations: form.translations.map((translation) => ({
+            lang: translation.lang,
+            title: translation.title.trim(),
+            body: translation.body.trim(),
+          })),
+        }
+      : {}),
   };
 }
 
@@ -260,7 +351,40 @@ export function saveProblems(form: NoticeForm): ErrorCode[] {
   }
   const { incomplete } = linkProblems(form.links);
   if (incomplete.size > 0) problems.push(ErrorCode.NoticeLinkInvalid);
+  // Překlad má stejné limity jako primární text (`ProductNoticeService.replaceTranslations`).
+  if (
+    !problems.includes(ErrorCode.NoticeTitleTooLong) &&
+    form.translations.some((translation) => translation.title.trim().length > NOTICE_TITLE_MAX)
+  ) {
+    problems.push(ErrorCode.NoticeTitleTooLong);
+  }
+  if (
+    !problems.includes(ErrorCode.NoticeBodyTooLong) &&
+    form.translations.some((translation) => translation.body.trim().length > NOTICE_BODY_MAX)
+  ) {
+    problems.push(ErrorCode.NoticeBodyTooLong);
+  }
   return problems;
+}
+
+/**
+ * Překlady bez titulku nebo textu — server je tiše vynechá (a tím smaže), proto je editor
+ * před uložením ukáže jako chybu. Úplně prázdný překlad se má odebrat, ne nechat.
+ */
+export function incompleteTranslations(translations: readonly NoticeTranslationDraft[]): string[] {
+  return translations
+    .filter((translation) => !translation.title.trim() || !translation.body.trim())
+    .map((translation) => translation.lang);
+}
+
+/** Jazyky appky, do kterých ještě překlad není — nabídka „Přidat překlad". */
+export function missingTranslationLangs(
+  allLangs: readonly string[],
+  primaryLang: string,
+  translations: readonly NoticeTranslationDraft[],
+): string[] {
+  const present = new Set([primaryLang, ...translations.map((translation) => translation.lang)]);
+  return allLangs.filter((lang) => !present.has(lang));
 }
 
 /**
@@ -273,8 +397,16 @@ export function publishProblems(form: NoticeForm, today: string): ErrorCode[] {
   if (!form.title.trim()) problems.push(ErrorCode.NoticeTitleRequired);
   if (!form.body.trim()) problems.push(ErrorCode.NoticeBodyRequired);
   if (!form.sourceUrl.trim()) problems.push(ErrorCode.NoticeSourceRequired);
-  if (!form.links.some((link) => link.confirmed)) problems.push(ErrorCode.NoticeLinkRequired);
+  // Úřední nález smí být zveřejněný i bez vazby — ukáže se v přehledu upozornění a ke zboží
+  // se připojí, až vznikne zboží se stejným EANem (`ProductNoticeService.requireConfirmedLink`).
+  if (!form.official && !hasConfirmedLink(form.links)) {
+    problems.push(ErrorCode.NoticeLinkRequired);
+  }
   return problems;
+}
+
+export function hasConfirmedLink(links: readonly NoticeLinkDraft[]): boolean {
+  return links.some((link) => link.confirmed);
 }
 
 /**
@@ -299,7 +431,10 @@ export function publishedSaveProblems(
   return problems;
 }
 
-/** Nepotvrzené vazby — při zveřejnění (i uložení zveřejněného) je server zahodí. */
+/**
+ * Nepotvrzené vazby — zůstanou jen návrhem i po zveřejnění (fronta navržených vazeb),
+ * uživatelé je neuvidí.
+ */
 export function unconfirmedLinkCount(links: readonly NoticeLinkDraft[]): number {
   return links.filter((link) => !link.confirmed).length;
 }
@@ -330,6 +465,7 @@ export function formFingerprint(form: NoticeForm): string {
       lotText: link.lotText.trim(),
       confirmed: link.confirmed,
     })),
+    translations: translationsFingerprint(form.translations),
   });
 }
 

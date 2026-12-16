@@ -19,18 +19,24 @@ import { ModerationNotice } from '../../models/catalog';
 import { NoticeSeverity, NoticeStatus } from '../../models/generated/enums';
 import { ConnectivityService, isNetworkError } from '../../services/connectivity-service';
 import { FormatService } from '../../services/format-service';
+import { INTL_TAGS, LanguageService } from '../../services/language-service';
 import { ModerationService } from '../../services/moderation-service';
 import {
   NOTICE_KIND_KEYS,
   NOTICE_ORIGIN_KEYS,
   NOTICE_SEVERITY_KEYS,
+  NOTICE_STATUS_KEYS,
 } from '../../shared/enum-labels';
 import { translateError } from '../../shared/error-message';
+import { regionName } from '../../shared/notice-display';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from './moderation-paging';
 import { NoticeEditor, NoticeEditorDone } from './notice-editor';
 import {
   NOTICE_STATUS_FILTERS,
+  type NoticeQueueFilter,
+  SUGGESTED_LINKS_FILTER,
   linkStatusCounts,
+  noticeQueueQuery,
   sentimentTagColor,
   sourceHost,
 } from './notice-rules';
@@ -47,8 +53,12 @@ const DONE_MESSAGE_KEYS: Record<NoticeEditorDone, string> = {
 /**
  * Záložka „Upozornění" v moderaci (docs/upozorneni.md, „Moderace") — fronta upozornění ke
  * zboží podle stavu a vstup do editoru. Výchozí je fronta návrhů (`DRAFT`): návrhy od agenta
- * i rozpracovaná vlastní upozornění. Zveřejňuje a propojuje se zbožím vždy moderátor, agent
- * jen navrhuje (docs/ai.md, „AI nikdy nerozhoduje").
+ * i rozpracovaná vlastní upozornění. „Navržené vazby" je fronta vazeb, které agent sám
+ * potvrdit nesmí — i u už zveřejněných nálezů.
+ *
+ * Agent sám zveřejní jen nález z úředního zdroje a se zbožím ho propojí jen při přesné shodě
+ * EANu (`autoPublished`, `matchMethod = EAN_EXACT`); všechno ostatní jen navrhuje a rozhoduje
+ * moderátor (docs/ai.md).
  */
 @Component({
   selector: 'app-moderation-notices',
@@ -79,11 +89,15 @@ export class ModerationNotices {
   protected readonly kindKeys = NOTICE_KIND_KEYS;
   protected readonly severityKeys = NOTICE_SEVERITY_KEYS;
   protected readonly originKeys = NOTICE_ORIGIN_KEYS;
+  protected readonly statusKeys = NOTICE_STATUS_KEYS;
+  protected readonly suggestedLinksFilter = SUGGESTED_LINKS_FILTER;
   protected readonly tagColor = sentimentTagColor;
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
   protected readonly high = NoticeSeverity.High;
 
-  protected readonly status = signal<NoticeStatus>(NoticeStatus.Draft);
+  private readonly language = inject(LanguageService);
+
+  protected readonly status = signal<NoticeQueueFilter>(NoticeStatus.Draft);
   protected readonly items = signal<ModerationNotice[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly pageIndex = signal(1);
@@ -101,6 +115,8 @@ export class ModerationNotices {
       notice,
       links: linkStatusCounts(notice.links),
       source: notice.sourceName ?? sourceHost(notice.sourceUrl),
+      // Země zdroje kódem — v řádku fronty stačí, celý název je v editoru.
+      country: notice.country,
     })),
   );
 
@@ -122,8 +138,9 @@ export class ModerationNotices {
     const offset = (this.pageIndex() - 1) * pageSize;
     // Novější dotaz (jiný stav, stránka) ruší starší, ať pozdě doběhlá odpověď nepřepíše frontu.
     this.loadSubscription?.unsubscribe();
+    const query = noticeQueueQuery(this.status());
     this.loadSubscription = this.moderationService
-      .moderationNotices(this.status(), pageSize, offset)
+      .moderationNotices(query.status, pageSize, offset, query.withSuggestedLinks)
       .subscribe({
         next: (page) => {
           // Stránka za koncem (zveřejnění a zamítnutí návrhy z fronty ubírají) — na poslední.
@@ -149,7 +166,7 @@ export class ModerationNotices {
       });
   }
 
-  protected selectStatus(status: NoticeStatus): void {
+  protected selectStatus(status: NoticeQueueFilter): void {
     this.status.set(status);
     this.pageIndex.set(1);
     this.doneMessage.set(null);
@@ -184,6 +201,14 @@ export class ModerationNotices {
   /** Uložení nechá editor otevřený — fronta se jen potichu obnoví (titulek, počty vazeb). */
   protected onEditorSaved(): void {
     this.load(true);
+  }
+
+  /** Název země zdroje pro nápovědu u kódu — EU má vlastní překlad. */
+  protected countryTitle(code: string): string {
+    return (
+      regionName(code, INTL_TAGS[this.language.lang()]) ??
+      this.transloco.translate('notice.countryEu')
+    );
   }
 
   protected onEditorDone(action: NoticeEditorDone): void {

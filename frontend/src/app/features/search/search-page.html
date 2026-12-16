@@ -133,9 +133,20 @@
     <p class="search-hint">{{ t('search.hint') }}</p>
     <!-- Na úzkém displeji v liště menu místo není — přehled upozornění je odsud (app.css). -->
     <p class="search-hint">
-      <a routerLink="/notices">
+      <a
+        routerLink="/notices"
+        [attr.aria-label]="
+          noticeFeed.newCount() > 0
+            ? ('nav.noticesNew' | transloco: { count: noticeFeed.newCount() })
+            : null
+        "
+      >
         <span nz-icon nzType="notification"></span>
         {{ t('search.noticesLink') }}
+        <!-- Stejný odznak jako u položky menu, která se na úzkém displeji nevejde. -->
+        @if (noticeFeed.newCount() > 0) {
+          <nz-badge nzSize="small" [nzCount]="noticeFeed.newCount()" aria-hidden="true" />
+        }
       </a>
     </p>
   }

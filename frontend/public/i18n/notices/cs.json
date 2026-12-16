@@ -1,6 +1,6 @@
 {
   "title": "Upozornění ke zboží",
-  "intro": "Stažení z prodeje, nálezy úřadů, výsledky srovnávacích testů a ocenění kvality. Každé upozornění zveřejnil moderátor podle uvedeného zdroje a platí jen po stanovenou dobu.",
+  "intro": "Stažení z prodeje, nálezy úřadů, výsledky srovnávacích testů a ocenění kvality. Upozornění z úředních zdrojů se zveřejňují samy, ostatní zveřejňuje moderátor — vždy s odkazem na zdroj a jen po stanovenou dobu.",
   "loading": "Načítám upozornění…",
   "filter": {
     "sentimentLabel": "Druh upozornění podle vyznění",
@@ -15,7 +15,7 @@
   "chains": "Týká se prodejen {{chains}}",
   "showMore": "Zobrazit celé",
   "showLess": "Sbalit",
-  "footnote": "Text upozornění je vlastní shrnutí moderátora — rozhodující je vždy uvedený zdroj. Upozornění se týká zboží nebo prodejen, nikdy lidí.",
+  "footnote": "Text upozornění je krátké shrnutí — rozhodující je vždy uvedený zdroj. Upozornění se týká zboží nebo prodejen, nikdy lidí.",
   "offlineTitle": "Jsi offline",
   "offlineText": "Upozornění se načtou, jakmile bude připojení zpátky.",
   "offlineStale": "Jsi offline — seznam nemusí odpovídat aktuálnímu stavu.",
@@ -23,12 +23,50 @@
   "retry": "Zkusit znovu",
   "empty": {
     "title": "Žádné aktivní upozornění",
-    "text": "Teď žádné zboží nemá zveřejněné upozornění. Jakmile moderátor zveřejní stažení z prodeje nebo ocenění, uvidíš ho tady i u zboží v hledání a na účtence.",
+    "text": "Teď žádné zboží nemá zveřejněné upozornění. Jakmile se objeví stažení z prodeje nebo ocenění, uvidíš ho tady i u zboží v hledání a na účtence.",
     "search": "Hledat zboží"
   },
   "emptyFiltered": {
     "title": "Pro tenhle filtr nic není",
     "text": "S vybraným druhem teď není aktivní žádné upozornění. Zkus jiný druh, nebo zobraz všechna.",
     "reset": "Zobrazit všechna upozornění"
+  },
+  "allTitle": "Všechna upozornění",
+  "unlinked": "Zboží z upozornění zatím v katalogu nemáme — ověř si ho podle zdroje.",
+  "prefs": {
+    "label": "Nastavení přehledu",
+    "countriesSummary": "Země zdroje: {{countries}}",
+    "categoriesSummary": "Kategorie: {{categories}}",
+    "allCountries": "všechny",
+    "allCategories": "všechny",
+    "allCountriesPlaceholder": "Všechny země",
+    "allCategoriesPlaceholder": "Všechny kategorie",
+    "open": "Změnit",
+    "close": "Hotovo",
+    "countriesLabel": "Země zdroje",
+    "categoriesLabel": "Kategorie",
+    "other": "Ostatní",
+    "hint": "Volba platí jen v tomto prohlížeči. Výchozí je země z nastavení appky a celoevropské zdroje; prázdný výběr znamená všechny.",
+    "reset": "Obnovit výchozí"
+  },
+  "own": {
+    "title": "Týká se tvého zboží",
+    "hint": "Upozornění ke zboží z tvých zapsaných cen a potvrzených účtenek — ze zdrojů ze všech zemí, kategorie podle nastavení výš.",
+    "loading": "Hledám upozornění k tvému zboží…",
+    "empty": "Žádné aktivní upozornění se teď netýká zboží z tvých cen ani účtenek. Jakmile nějaké přibude, ukáže se tady a v menu u položky Upozornění.",
+    "emptyFiltered": "Ve vybraných kategoriích se žádné aktivní upozornění netýká tvého zboží. Další kategorie přidáš v nastavení výš.",
+    "new": "Nové",
+    "productsLabel": "Tvoje zboží, kterého se upozornění týká",
+    "productLink": "Celé upozornění u zboží",
+    "showAll": "Zobrazit všechna ({{count}})",
+    "offline": "Jsi offline — upozornění k tvému zboží se načtou po připojení.",
+    "loadFailed": "Upozornění k tvému zboží se nepodařilo načíst",
+    "loginHint": "Po přihlášení tu uvidíš upozornění ke zboží z tvých zapsaných cen a účtenek.",
+    "login": "Přihlásit se"
+  },
+  "emptyPrefs": {
+    "title": "Z vybraných zemí a kategorií nic není",
+    "text": "Přehled ukazuje jen upozornění ze zdrojů z vybraných zemí a kategorií a teď v nich nic aktivního není. Přidej v nastavení další země, nebo zobraz upozornění ze všech.",
+    "showAll": "Zobrazit ze všech zemí a kategorií"
   }
 }

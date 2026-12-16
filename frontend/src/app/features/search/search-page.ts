@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Subscription, forkJoin } from 'rxjs';
 import { TranslocoDirective, TranslocoPipe, provideTranslocoScope } from '@jsverse/transloco';
 import type { NzTreeNode } from 'ng-zorro-antd/core/tree';
+import { NzBadgeModule } from 'ng-zorro-antd/badge';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzEmptyModule } from 'ng-zorro-antd/empty';
 import { NzIconModule } from 'ng-zorro-antd/icon';
@@ -24,6 +25,7 @@ import {
 import type { CategoriesQuery } from '../../models/generated/graphql';
 import { CountryService } from '../../services/country-service';
 import { INTL_TAGS, LanguageService } from '../../services/language-service';
+import { NoticeFeedService } from '../../services/notice-feed-service';
 import { NoticeService } from '../../services/notice-service';
 import { ProductService } from '../../services/product-service';
 import { buildCategoryTree, categoryBreadcrumb } from '../../shared/category-tree';
@@ -70,6 +72,7 @@ const SORT_ORDER = ['REPORT_COUNT', 'PRICE_ASC', 'QUALITY', 'LAST_REPORTED', 'NA
     FormsModule,
     RouterLink,
     NzInputModule,
+    NzBadgeModule,
     NzButtonModule,
     NzTableModule,
     NzIconModule,
@@ -97,6 +100,8 @@ export class SearchPage {
   private readonly router = inject(Router);
   private readonly language = inject(LanguageService);
   protected readonly countryService = inject(CountryService);
+  /** Odznak nových upozornění ke zboží u odkazu na přehled (na úzkém displeji místo menu). */
+  protected readonly noticeFeed = inject(NoticeFeedService);
   protected readonly storeLabel = storeLabel;
   protected readonly isReceiptItem = isReceiptItem;
 

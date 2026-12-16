@@ -10,7 +10,12 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { TranslocoDirective, TranslocoService, provideTranslocoScope } from '@jsverse/transloco';
+import {
+  TranslocoDirective,
+  TranslocoPipe,
+  TranslocoService,
+  provideTranslocoScope,
+} from '@jsverse/transloco';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
@@ -25,7 +30,7 @@ import { FormatService } from '../../services/format-service';
 import { ProductService } from '../../services/product-service';
 import { StoreService } from '../../services/store-service';
 import { classifyCodeQuery } from '../../shared/code-query';
-import { NET_CONTENT_UOM_KEYS } from '../../shared/enum-labels';
+import { NET_CONTENT_UOM_KEYS, NOTICE_MATCH_METHOD_KEYS } from '../../shared/enum-labels';
 import { translateError } from '../../shared/error-message';
 import { ProductThumb } from '../../shared/product-thumb';
 import { ReceiptItemTag, isReceiptItem } from '../../shared/receipt-item-tag';
@@ -55,7 +60,9 @@ type SearchState = 'idle' | 'loading' | 'ready' | 'error' | 'offline';
  * **Raději žádná vazba než špatná**: zboží se přidává jen z katalogu — podle názvu
  * (`productSuggestions`, stejně jako cíl sloučení v moderaci) nebo podle EANu ze zdroje
  * (`productLookupByCode`); EAN, který katalog nezná, se k založení nenabízí. Vazba přidaná
- * moderátorem je potvrzená rovnou (vybral ji člověk), návrhy agenta přicházejí nepotvrzené.
+ * moderátorem je potvrzená rovnou (vybral ji člověk), návrhy agenta přicházejí nepotvrzené —
+ * sám potvrdit smí agent jen přesnou shodu EANu z úředního zdroje (`matchMethod`). Nepotvrzená
+ * vazba zůstane návrhem i u zveřejněného upozornění; uživatelé ji neuvidí.
  *
  * Stav vazeb drží editor (`linksChange` vrací celý nový seznam), tady žije jen hledání.
  */
@@ -65,6 +72,7 @@ type SearchState = 'idle' | 'loading' | 'ready' | 'error' | 'offline';
     FormsModule,
     RouterLink,
     TranslocoDirective,
+    TranslocoPipe,
     NzButtonModule,
     NzIconModule,
     NzInputModule,
@@ -95,6 +103,7 @@ export class NoticeLinks implements OnInit {
   readonly linksChange = output<NoticeLinkDraft[]>();
 
   protected readonly isReceiptItem = isReceiptItem;
+  protected readonly matchMethodKeys = NOTICE_MATCH_METHOD_KEYS;
   protected readonly lotMax = NOTICE_LOT_MAX;
   protected readonly locked = computed(() => this.readOnly() || this.disabled());
   protected readonly linkIssues = computed(() => linkProblems(this.links()));
@@ -191,6 +200,7 @@ export class NoticeLinks implements OnInit {
       confirmed: true,
       confidence: null,
       reason: null,
+      matchMethod: null,
       ...values,
     };
   }

@@ -39,10 +39,11 @@
     "renameSuccess": "Der Artikel wurde in „{{name}}“ umbenannt; der alte Name bleibt als Alias."
   },
   "notices": {
-    "hint": "Hinweise zu Produkten — Rückrufe, behördliche Befunde, Testergebnisse und Qualitätsauszeichnungen. Der Agent macht nur Vorschläge; veröffentlicht und mit Produkten verknüpft wird immer durch die Moderation. Schreibe den Text in eigenen Worten und immer mit Link zur Quelle.",
+    "hint": "Hinweise zu Produkten — Rückrufe, behördliche Befunde, Testergebnisse und Qualitätsauszeichnungen. Befunde aus amtlichen Quellen veröffentlicht der Agent selbst und verknüpft sie nur bei exakter EAN-Übereinstimmung mit Produkten; alles andere schlägt er nur vor, veröffentlicht wird durch die Moderation. Schreibe den Text in eigenen Worten und immer mit Link zur Quelle.",
     "statusLabel": "Status des Hinweises",
     "filter": {
       "DRAFT": "Entwürfe",
+      "SUGGESTED_LINKS": "Vorgeschlagene Verknüpfungen",
       "PUBLISHED": "Veröffentlicht",
       "REJECTED": "Abgelehnt",
       "WITHDRAWN": "Zurückgezogen"
@@ -59,9 +60,13 @@
         "title": "Keine Entwürfe in der Warteschlange",
         "text": "Der Agent hat nichts Neues vorgeschlagen und du hast keinen Hinweis in Arbeit. Einen Hinweis aus einer Quelle (Rückruf, Behördenbefund, Test) kannst du auch selbst anlegen."
       },
+      "SUGGESTED_LINKS": {
+        "title": "Keine vorgeschlagenen Verknüpfungen",
+        "text": "Hierher gehören Verknüpfungen, die der Agent nicht selbst bestätigen darf — nach Marke und Modell oder ähnlichem Namen, auch bei bereits veröffentlichten Befunden. Derzeit wartet keine auf Bestätigung."
+      },
       "PUBLISHED": {
         "title": "Keine veröffentlichten Hinweise",
-        "text": "Hinweise werden aus der Entwurfsliste veröffentlicht — erst dann sehen Nutzer sie beim Produkt."
+        "text": "Hinweise werden aus der Entwurfsliste veröffentlicht, Befunde aus amtlichen Quellen veröffentlicht der Agent selbst — erst dann sehen Nutzer sie."
       },
       "REJECTED": {
         "title": "Keine abgelehnten Entwürfe",
@@ -82,7 +87,7 @@
     "linksSuggested": "{count, plural, one {# vorgeschlagen} other {# vorgeschlagen}}",
     "updated": "geändert {{date}}",
     "open": "Öffnen",
-    "donePublished": "Der Hinweis ist veröffentlicht — Nutzer sehen ihn jetzt bei den verknüpften Produkten.",
+    "donePublished": "Der Hinweis ist veröffentlicht — Nutzer sehen ihn jetzt in der Hinweisübersicht und bei den verknüpften Produkten.",
     "doneRejected": "Der Entwurf wurde abgelehnt und ist aus der Warteschlange verschwunden.",
     "doneWithdrawn": "Der Hinweis wurde zurückgezogen und ist für Nutzer nicht mehr sichtbar.",
     "editor": {
@@ -93,7 +98,7 @@
       "updatedAt": "geändert {{date}}",
       "withdrawnAt": "Zurückgezogen {{date}}",
       "readOnly": "Abgelehnte und zurückgezogene Hinweise lassen sich nicht mehr bearbeiten.",
-      "publishedEditHint": "Der Hinweis ist veröffentlicht — eine gespeicherte Korrektur sehen Nutzer sofort. Unbestätigte Verknüpfungen werden beim Speichern verworfen.",
+      "publishedEditHint": "Der Hinweis ist veröffentlicht — eine gespeicherte Korrektur sehen Nutzer sofort. Unbestätigte Verknüpfungen bleiben Vorschläge und sind für Nutzer nicht sichtbar.",
       "noteTitle": "Vor dem Veröffentlichen prüfen",
       "contentSection": "Hinweis",
       "kindLabel": "Art",
@@ -120,11 +125,25 @@
       "validUntilEmpty": "Ohne Ende",
       "validityHint": "Das Ende der Gültigkeit wird je nach Art vorausgefüllt, bis du es selbst änderst. Ein leeres Feld bedeutet ohne Ende.",
       "linksSection": "Produkte und Ketten",
-      "linksHint": "Lieber keine Verknüpfung als eine falsche. Nutzer sehen nur bestätigte Verknüpfungen — vorgeschlagene werden beim Veröffentlichen verworfen. Charge oder Mindesthaltbarkeitsdatum genau wie in der Quelle übernehmen; der Hinweis gilt dann nur dafür.",
+      "linksHint": "Lieber keine Verknüpfung als eine falsche. Nutzer sehen nur bestätigte Verknüpfungen — vorgeschlagene bleiben in der Liste der vorgeschlagenen Verknüpfungen. Charge oder Mindesthaltbarkeitsdatum genau wie in der Quelle übernehmen; der Hinweis gilt dann nur dafür.",
       "linksEmpty": "Noch keine Verknüpfung. Füge unten über die Suche ein Produkt hinzu oder eine Verknüpfung nur zu einer Kette.",
       "noteLabel": "Prüfnotiz",
       "notePlaceholder": "Was unsicher ist und was zu prüfen ist",
-      "noteHint": "Nicht öffentlich — Hilfe für die Moderation. Der Agent notiert hier, worin er unsicher war."
+      "noteHint": "Nicht öffentlich — Hilfe für die Moderation. Der Agent notiert hier, worin er unsicher war.",
+      "autoPublishedHint": "Der Agent hat ihn selbst veröffentlicht, weil er aus einer amtlichen Quelle stammt. Prüfe Text, Übersetzungen und vorgeschlagene Verknüpfungen — wenn etwas nicht stimmt, korrigiere ihn oder ziehe ihn zurück.",
+      "countryLabel": "Land der Quelle: {{country}}",
+      "sourceLangLabel": "Sprache der Quelle: {{language}}",
+      "categoryLabel": "Kategorie: {{category}}",
+      "categoryNone": "ohne Kategorie",
+      "textLangLabel": "Sprache des Textes: {{language}}",
+      "linksHintOfficial": "Ein amtlicher Befund kann auch ohne Verknüpfung veröffentlicht werden — er erscheint in der Hinweisübersicht und wird mit einem Produkt verknüpft, sobald es ein Produkt mit derselben EAN gibt.",
+      "translationsSection": "Übersetzungen der Zusammenfassung",
+      "translationsHint": "Die Zusammenfassung in den anderen Sprachen der App. Prüfe maschinelle Übersetzungen des Agenten — nach einer Änderung gelten sie nicht mehr als maschinell. Wenn du den Text oben änderst, passe auch die Übersetzungen an; sie werden nicht erneut automatisch übersetzt.",
+      "translationsEmpty": "Noch keine Übersetzung — Nutzer in einer anderen Sprache sehen den Text oben mit dem Hinweis, in welcher Sprache er ist.",
+      "machineTranslated": "Maschinelle Übersetzung",
+      "removeTranslation": "Übersetzung entfernen",
+      "addTranslation": "Übersetzung hinzufügen:",
+      "translationIncomplete": "Eine Übersetzung braucht Titel und Text, sonst wird sie nicht gespeichert. Entferne nicht benötigte Übersetzungen."
     },
     "link": {
       "openProduct": "Produktdetail in neuem Tab öffnen",
@@ -142,7 +161,8 @@
       "duplicate": "Dasselbe Produkt mit derselben Kette ist doppelt verknüpft.",
       "confirmed": "Bestätigt",
       "remove": "Entfernen",
-      "ean": "EAN {{code}}"
+      "ean": "EAN {{code}}",
+      "matchMethodLabel": "Wie die Verknüpfung entstanden ist"
     },
     "search": {
       "placeholder": "Produkt hinzufügen — Name oder EAN",
@@ -162,7 +182,7 @@
       "saved": "Gespeichert",
       "publish": "Veröffentlichen",
       "publishConfirm": "Hinweis veröffentlichen? Nutzer sehen ihn sofort bei den verknüpften Produkten.",
-      "publishConfirmUnconfirmed": "Nicht bestätigte vorgeschlagene Verknüpfungen: {count, plural, one {#} other {#}}. Sie werden beim Veröffentlichen verworfen. Trotzdem veröffentlichen?",
+      "publishConfirmUnconfirmed": "Nicht bestätigte vorgeschlagene Verknüpfungen: {count, plural, one {#} other {#}}. Sie bleiben Vorschläge und sind für Nutzer nicht sichtbar. Trotzdem veröffentlichen?",
       "saveBlocked": "Speichern geht noch nicht:",
       "publishBlocked": "Zum Veröffentlichen fehlt noch:",
       "reject": "Ablehnen",
@@ -175,8 +195,11 @@
       "offline": "Ohne Verbindung wurde nichts gespeichert. Deine Änderungen bleiben im Editor — versuche es mit Verbindung erneut.",
       "unsavedTitle": "Du hast ungespeicherte Änderungen.",
       "discard": "Änderungen verwerfen",
-      "keepEditing": "Weiter bearbeiten"
-    }
+      "keepEditing": "Weiter bearbeiten",
+      "publishConfirmUnlinked": "Der Hinweis hat keine bestätigte Verknüpfung — er erscheint nur in der Hinweisübersicht, nicht bei einem Produkt. Trotzdem veröffentlichen?"
+    },
+    "official": "Amtliche Quelle",
+    "autoPublished": "Vom Agenten veröffentlicht"
   },
   "authorLabel": "Autor:",
   "authorUnknown": "unbekannt (anonym oder pseudonymisiert)",

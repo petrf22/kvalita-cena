@@ -269,3 +269,63 @@ export function receiptNoticeSummary(
     tone: strongestTone(withNotices.flatMap((line) => line.notices.map(noticeTone))),
   };
 }
+
+/**
+ * Zástupný znak odkazu ve větě „Podrobnosti najdeš na {{source}}." — celá věta zůstává
+ * v překladu (docs/lokalizace.md: do parametru jen data, nikdy kus věty), šablona ji podle
+ * značky rozdělí a doprostřed vloží odkaz. Znaky ze soukromé oblasti Unicode v překladu
+ * ani v názvu zdroje nebývají.
+ */
+export const NOTICE_LINK_MARKER = '';
+
+/** Text před a za značkou odkazu; bez značky (rozbitý překlad) celý text před odkazem. */
+export function textAroundMarker(
+  text: string,
+  marker = NOTICE_LINK_MARKER,
+): { before: string; after: string } {
+  const index = text.indexOf(marker);
+  if (index < 0) return { before: `${text} `, after: '' };
+  return { before: text.slice(0, index), after: text.slice(index + marker.length) };
+}
+
+/** Primární podznačka jazyka (`de-AT` → `de`), malými písmeny; prázdná = neznámý jazyk. */
+export function primaryLanguage(tag: string | null | undefined): string | null {
+  const primary = tag?.trim().split(/[-_]/)[0]?.toLowerCase();
+  return primary ? primary : null;
+}
+
+/**
+ * Jazyk originální stránky zdroje, pokud se liší od jazyka appky — pak karta řekne, že si
+ * stránku může uživatel přeložit v prohlížeči. Server zdroj nepřekládá ani nekopíruje
+ * (autorské právo), odkaz vede vždy na originál.
+ */
+export function foreignSourceLang(
+  notice: Pick<ProductNotice, 'sourceLang'>,
+  appLang: string,
+): string | null {
+  const source = primaryLanguage(notice.sourceLang);
+  return source && source !== primaryLanguage(appLang) ? source : null;
+}
+
+/** Název jazyka v jazyce appky přes `Intl.DisplayNames` — vlastní překlady jazyků appka nemá. */
+export function languageName(code: string, intlTag: string): string {
+  try {
+    return new Intl.DisplayNames([intlTag], { type: 'language' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/**
+ * Název země v jazyce appky přes `Intl.DisplayNames`. `EU` (celoevropský zdroj) vrací `null`
+ * — ten má vlastní překlad (`notice.countryEu`), název z `Intl` se mezi prohlížeči liší.
+ */
+export function regionName(code: string, intlTag: string): string | null {
+  const upper = code.trim().toUpperCase();
+  if (upper === 'EU') return null;
+  try {
+    return new Intl.DisplayNames([intlTag], { type: 'region' }).of(upper) ?? upper;
+  } catch {
+    return upper;
+  }
+}

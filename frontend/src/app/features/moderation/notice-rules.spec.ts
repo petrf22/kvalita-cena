@@ -13,11 +13,14 @@ import {
   emptyNoticeForm,
   formFingerprint,
   hasUnscopedProductLink,
+  incompleteTranslations,
   isHttpUrl,
   isReadOnlyStatus,
   linkProblems,
   linkStatusCounts,
+  missingTranslationLangs,
   noticeFormFromNotice,
+  noticeQueueQuery,
   publishProblems,
   publishedSaveProblems,
   saveProblems,
@@ -45,6 +48,7 @@ function link(key: string, values: Partial<NoticeLinkDraft> = {}): NoticeLinkDra
     confirmed: true,
     confidence: null,
     reason: null,
+    matchMethod: null,
     ...values,
   };
 }
@@ -127,6 +131,30 @@ describe('sestavení NoticeInput', () => {
   it('nové upozornění jde bez id — server ho založí', () => {
     expect(buildNoticeInput(form())?.id).toBeNull();
   });
+
+  it('překlady pošle jen změněné — nezměněný strojový překlad má zůstat strojový', () => {
+    const de = { lang: 'de', title: 'Rückruf', body: 'Schimmel.', machineTranslated: true };
+    const saved = form({ id: '42', translations: [de] });
+    expect(buildNoticeInput(saved, [de])).not.toHaveProperty('translations');
+    // Jen okrajové mezery — server text ořízne, změna to není.
+    expect(
+      buildNoticeInput({ ...saved, translations: [{ ...de, title: ' Rückruf ' }] }, [de]),
+    ).not.toHaveProperty('translations');
+    expect(
+      buildNoticeInput({ ...saved, translations: [{ ...de, body: ' Schimmel im Keks. ' }] }, [de])
+        ?.translations,
+    ).toEqual([{ lang: 'de', title: 'Rückruf', body: 'Schimmel im Keks.' }]);
+    // Odebraný poslední překlad = prázdný seznam, server překlady smaže.
+    expect(buildNoticeInput({ ...saved, translations: [] }, [de])?.translations).toEqual([]);
+  });
+
+  it('nové upozornění pošle překlady, jen když nějaké má', () => {
+    expect(buildNoticeInput(form())).not.toHaveProperty('translations');
+    const en = { lang: 'en', title: 'Recall', body: 'Mould.', machineTranslated: false };
+    expect(buildNoticeInput(form({ translations: [en] }))?.translations).toEqual([
+      { lang: 'en', title: 'Recall', body: 'Mould.' },
+    ]);
+  });
 });
 
 describe('převzetí upozornění ze serveru', () => {
@@ -142,6 +170,14 @@ describe('převzetí upozornění ze serveru', () => {
     sourceUrl: null,
     sourceName: null,
     sourcePublishedAt: null,
+    lang: 'cs',
+    official: true,
+    translations: [
+      { lang: 'sk', title: 'Titulok', body: 'Text SK', machineTranslated: true },
+      // Agent ukládá i primární jazyk — mezi překlady v editoru nepatří.
+      { lang: 'cs', title: 'Titulek', body: 'Text', machineTranslated: true },
+      { lang: 'de', title: 'Titel', body: 'Text DE', machineTranslated: false },
+    ],
     validFrom: '2026-12-10',
     validUntil: null,
     moderatorNote: 'Ověřit šarži',
@@ -156,6 +192,7 @@ describe('převzetí upozornění ze serveru', () => {
         status: 'SUGGESTED',
         confidence: 0.82,
         reason: 'Shoda EAN',
+        matchMethod: 'BRAND_MODEL',
         lotText: null,
         chain: null,
         product: { id: '1', name: 'Sušenky' },
@@ -181,15 +218,29 @@ describe('převzetí upozornění ze serveru', () => {
       reason: 'Shoda EAN',
       lotText: '',
     });
+    expect(result.links[0].matchMethod).toBe('BRAND_MODEL');
     expect(result.links[1]).toMatchObject({ confirmed: true, lotText: 'L1', product: null });
+    expect(result.links[1].matchMethod).toBeNull();
     expect(result.sourceUrl).toBe('');
     expect(result.moderatorNote).toBe('Ověřit šarži');
+    expect(result.official).toBe(true);
+  });
+
+  it('překlady bez primárního jazyka, seřazené podle jazyka', () => {
+    expect(noticeFormFromNotice(notice).translations).toEqual([
+      { lang: 'de', title: 'Titel', body: 'Text DE', machineTranslated: false },
+      { lang: 'sk', title: 'Titulok', body: 'Text SK', machineTranslated: true },
+    ]);
   });
 
   it('nezměněný formulář má stejný otisk jako načtený', () => {
     const loaded = noticeFormFromNotice(notice);
     expect(formFingerprint({ ...loaded, links: [...loaded.links] })).toBe(formFingerprint(loaded));
     expect(formFingerprint({ ...loaded, title: 'Jiný' })).not.toBe(formFingerprint(loaded));
+    const [first, ...rest] = loaded.translations;
+    expect(
+      formFingerprint({ ...loaded, translations: [{ ...first, body: 'Jinak' }, ...rest] }),
+    ).not.toBe(formFingerprint(loaded));
   });
 });
 
@@ -247,6 +298,24 @@ describe('kontroly před uložením a zveřejněním', () => {
     expect(publishProblems(ready, TODAY)).toEqual([ErrorCode.NoticeLinkRequired]);
     expect(
       publishProblems({ ...ready, links: [link('a', { product: product('1') })] }, TODAY),
+    ).toEqual([]);
+  });
+
+  it('úřední nález jde zveřejnit i bez potvrzené vazby', () => {
+    const official = form({
+      title: 'T',
+      body: 'B',
+      sourceUrl: 'https://ec.europa.eu/safety-gate/x',
+      official: true,
+      links: [link('a', { product: product('1'), confirmed: false })],
+    });
+    expect(publishProblems(official, TODAY)).toEqual([]);
+    expect(publishProblems({ ...official, links: [] }, TODAY)).toEqual([]);
+    expect(
+      publishedSaveProblems({ ...official, links: [] }, TODAY, {
+        validFrom: official.validFrom,
+        validUntil: null,
+      }),
     ).toEqual([]);
   });
 
@@ -320,6 +389,43 @@ describe('kontroly před uložením a zveřejněním', () => {
     ]);
   });
 
+  it('překlad má stejné limity délky jako primární text', () => {
+    const translation = (title: string, body: string) =>
+      form({ translations: [{ lang: 'de', title, body, machineTranslated: false }] });
+    expect(saveProblems(translation('T', 'B'))).toEqual([]);
+    expect(saveProblems(translation('x'.repeat(NOTICE_TITLE_MAX + 1), 'B'))).toEqual([
+      ErrorCode.NoticeTitleTooLong,
+    ]);
+    expect(saveProblems(translation('T', 'y'.repeat(NOTICE_BODY_MAX + 1)))).toEqual([
+      ErrorCode.NoticeBodyTooLong,
+    ]);
+    // Stejný kód se nehlásí dvakrát, když je dlouhý primární text i překlad.
+    expect(
+      saveProblems({
+        ...translation('x'.repeat(NOTICE_TITLE_MAX + 1), 'B'),
+        title: 'x'.repeat(NOTICE_TITLE_MAX + 1),
+      }),
+    ).toEqual([ErrorCode.NoticeTitleTooLong]);
+  });
+
+  it('překlad bez titulku nebo textu je neúplný — server by ho tiše smazal', () => {
+    expect(
+      incompleteTranslations([
+        { lang: 'de', title: 'T', body: 'B', machineTranslated: false },
+        { lang: 'en', title: ' ', body: 'B', machineTranslated: false },
+        { lang: 'pl', title: 'T', body: '', machineTranslated: true },
+      ]),
+    ).toEqual(['en', 'pl']);
+  });
+
+  it('nabídka nového překladu vynechá primární jazyk a hotové překlady', () => {
+    expect(
+      missingTranslationLangs(['cs', 'sk', 'en', 'pl', 'de'], 'cs', [
+        { lang: 'de', title: 'T', body: 'B', machineTranslated: false },
+      ]),
+    ).toEqual(['sk', 'en', 'pl']);
+  });
+
   it('délka se počítá bez okrajových mezer, stejně jako na serveru', () => {
     expect(saveProblems(form({ title: ` ${'x'.repeat(NOTICE_TITLE_MAX)} ` }))).toEqual([]);
   });
@@ -329,6 +435,19 @@ describe('kontroly před uložením a zveřejněním', () => {
     expect(isReadOnlyStatus('WITHDRAWN')).toBe(true);
     expect(isReadOnlyStatus('DRAFT')).toBe(false);
     expect(isReadOnlyStatus('PUBLISHED')).toBe(false);
+  });
+});
+
+describe('fronta moderace', () => {
+  it('navržené vazby nejsou stav — server dostane příznak, ne stav', () => {
+    expect(noticeQueueQuery('SUGGESTED_LINKS')).toEqual({
+      status: null,
+      withSuggestedLinks: true,
+    });
+    expect(noticeQueueQuery('PUBLISHED')).toEqual({
+      status: 'PUBLISHED',
+      withSuggestedLinks: false,
+    });
   });
 });
 

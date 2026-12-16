@@ -26,7 +26,8 @@
     "receiptsUnseen": "Paragony, {count, plural, one {# z nowościami} few {# z nowościami} many {# z nowościami} other {# z nowościami}}",
     "settings": "Ustawienia",
     "account": "Konto",
-    "login": "Logowanie"
+    "login": "Logowanie",
+    "noticesNew": "Ostrzeżenia, {count, plural, one {# nowe dla twoich produktów} few {# nowe dla twoich produktów} many {# nowych dla twoich produktów} other {# nowych dla twoich produktów}}"
   },
   "footer": {
     "about": "O aplikacji",
@@ -300,6 +301,12 @@
     "noticeOrigin": {
       "AGENT": "Agent",
       "MODERATOR": "Moderator"
+    },
+    "noticeMatchMethod": {
+      "EAN_EXACT": "Dokładna zgodność EAN",
+      "BRAND_MODEL": "Marka i model",
+      "FUZZY": "Podobna nazwa",
+      "MANUAL": "Dodane przez moderatora"
     }
   },
   "receiptItem": {
@@ -320,12 +327,22 @@
       "chain": "Dotyczy tylko sklepów {{chain}}"
     },
     "validUntil": "Ważne do {{date}}",
-    "sourceLabel": "Źródło:",
     "sourceLinkLabel": "Źródło {{source}} (otworzy się w nowym oknie)",
     "publishedBy": "Ostrzeżenie opublikował moderator {{date}} na podstawie podanego źródła.",
     "recallAlert": {
       "title": "Wycofane ze sprzedaży: {{name}}",
       "detail": "Szczegóły produktu i ostrzeżenia"
-    }
+    },
+    "lead": {
+      "warning": "Dla tego produktu wydano ostrzeżenie.",
+      "test": "Produkt dobrze wypadł w teście.",
+      "award": "Produkt otrzymał wyróżnienie jakości."
+    },
+    "details": "Szczegóły znajdziesz na stronie {{source}}.",
+    "detailsDated": "Szczegóły znajdziesz na stronie {{source}} ({{date}}).",
+    "sourceCountry": "Kraj źródła: {{country}}",
+    "countryEu": "Unia Europejska",
+    "sourceLangHint": "Język źródła: {{language}} — stronę możesz przetłumaczyć w przeglądarce.",
+    "publishedOfficial": "Ostrzeżenie na podstawie urzędowego źródła, opublikowane {{date}}."
   }
 }

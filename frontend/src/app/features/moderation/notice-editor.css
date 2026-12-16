@@ -15,6 +15,16 @@
   color: var(--kc-text-muted);
 }
 
+/* Odkud nález je — země, jazyk zdroje, kategorie, jazyk textu. */
+.editor-origin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--kc-space-3);
+  margin: 0 0 var(--kc-space-4);
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+}
+
 .editor-block {
   display: block;
   margin-bottom: var(--kc-space-4);
@@ -110,6 +120,72 @@
   font-weight: 600;
 }
 
+.translations-empty {
+  margin: 0;
+  color: var(--kc-text-secondary);
+}
+
+.translation-list {
+  display: grid;
+  gap: var(--kc-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.translation {
+  display: grid;
+  gap: var(--kc-space-1);
+  padding: var(--kc-space-3);
+  border: 1px solid var(--kc-border-split);
+  border-radius: var(--kc-space-2);
+}
+
+.translation-problem {
+  border-color: var(--kc-danger);
+}
+
+.translation-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-2);
+}
+
+.translation-head nz-tag {
+  margin: 0;
+}
+
+.translation-lang {
+  font-weight: 600;
+}
+
+.translation-remove {
+  margin-left: auto;
+}
+
+.translation-label {
+  margin-top: var(--kc-space-1);
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+}
+
+.translation .field-count {
+  margin-top: 0;
+}
+
+.translation-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-2);
+}
+
+.translation-add-label {
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+}
+
 /* Patička modálu — ng-zorro ji zarovnává doprava, hlášky nad tlačítky chtějí levý okraj. */
 .editor-footer {
   display: grid;
@@ -202,7 +278,9 @@ div.editor-footer button.ant-btn {
   /* Minimální dotykový cíl 44 px (docs/design.md) — zvětšuje se výška, ne písmo. */
   .source-open,
   .withdraw-actions button,
-  .editor-actions button {
+  .editor-actions button,
+  .translation-remove,
+  .translation-add button {
     min-height: 44px;
   }
 

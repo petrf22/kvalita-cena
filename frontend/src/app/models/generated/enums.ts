@@ -267,6 +267,19 @@ export const NoticeLinkStatus = {
 } as const;
 
 export type NoticeLinkStatus = typeof NoticeLinkStatus[keyof typeof NoticeLinkStatus];
+/** Jak vznikla vazba nálezu na zboží — automaticky potvrzená smí být jen EAN_EXACT. */
+export const NoticeMatchMethod = {
+  /** Shoda značky a modelu — jen návrh. */
+  BrandModel: 'BRAND_MODEL',
+  /** Přesná shoda EAN, který výslovně uvádí zdroj. */
+  EanExact: 'EAN_EXACT',
+  /** Podobnost názvu (pg_trgm) — jen návrh. */
+  Fuzzy: 'FUZZY',
+  /** Přidal moderátor. */
+  Manual: 'MANUAL'
+} as const;
+
+export type NoticeMatchMethod = typeof NoticeMatchMethod[keyof typeof NoticeMatchMethod];
 export const NoticeOrigin = {
   Agent: 'AGENT',
   Moderator: 'MODERATOR'

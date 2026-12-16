@@ -26,7 +26,8 @@
     "receiptsUnseen": "Účtenky, {count, plural, one {# s novinkou} few {# s novinkou} other {# s novinkou}}",
     "settings": "Nastavení",
     "account": "Účet",
-    "login": "Přihlášení"
+    "login": "Přihlášení",
+    "noticesNew": "Upozornění, {count, plural, one {# nové k tvému zboží} few {# nová k tvému zboží} other {# nových k tvému zboží}}"
   },
   "footer": {
     "about": "O aplikaci",
@@ -300,6 +301,12 @@
     "noticeOrigin": {
       "AGENT": "Agent",
       "MODERATOR": "Moderátor"
+    },
+    "noticeMatchMethod": {
+      "EAN_EXACT": "Přesná shoda EAN",
+      "BRAND_MODEL": "Značka a model",
+      "FUZZY": "Podobný název",
+      "MANUAL": "Přidal moderátor"
     }
   },
   "receiptItem": {
@@ -320,12 +327,22 @@
       "chain": "Týká se jen prodejen {{chain}}"
     },
     "validUntil": "Platí do {{date}}",
-    "sourceLabel": "Zdroj:",
     "sourceLinkLabel": "Zdroj {{source}} (otevře se v novém okně)",
     "publishedBy": "Upozornění zveřejnil moderátor {{date}} podle uvedeného zdroje.",
     "recallAlert": {
       "title": "Staženo z prodeje: {{name}}",
       "detail": "Podrobnosti o zboží a upozornění"
-    }
+    },
+    "lead": {
+      "warning": "Na tento výrobek bylo vydáno upozornění.",
+      "test": "Výrobek uspěl v testu.",
+      "award": "Výrobek získal ocenění kvality."
+    },
+    "details": "Podrobnosti najdeš na {{source}}.",
+    "detailsDated": "Podrobnosti najdeš na {{source}} ({{date}}).",
+    "sourceCountry": "Země zdroje: {{country}}",
+    "countryEu": "Evropská unie",
+    "sourceLangHint": "Jazyk zdroje: {{language}} — stránku si můžeš přeložit v prohlížeči.",
+    "publishedOfficial": "Upozornění podle úředního zdroje, zveřejněno {{date}}."
   }
 }

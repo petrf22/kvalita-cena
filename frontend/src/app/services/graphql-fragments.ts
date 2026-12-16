@@ -129,12 +129,19 @@ export const productNoticeFieldsFragment = graphql(`
     kind
     sentiment
     severity
-    # Jazyk textu (zatím vždy cs) — v jiném jazyce appky se u textu ukáže, v jakém je.
+    # Jazyk vráceného shrnutí — server vrací překlad do jazyka appky, pokud existuje; jinak
+    # se u textu ukáže, v jakém jazyce je.
     lang
     title
     body
     sourceUrl
     sourceName
+    # Jazyk originální stránky zdroje — v jiném jazyce appky karta nabídne překlad prohlížečem.
+    sourceLang
+    # Země zdroje (ISO kód, EU = celoevropský zdroj) a úřední zdroj — úřední nález se
+    # zveřejňuje sám, takže patička karty nesmí tvrdit, že ho zveřejnil moderátor.
+    country
+    official
     sourcePublishedAt
     validFrom
     validUntil
@@ -431,11 +438,28 @@ export const moderationNoticeFieldsFragment = graphql(`
     severity
     status
     origin
+    # Jazyk titulku a textu níž; ostatní jazyky jsou v translations.
+    lang
     title
     body
     sourceUrl
     sourceName
+    sourceLang
     sourcePublishedAt
+    country
+    category {
+      id
+      name
+    }
+    # Úřední zdroj smí být zveřejněný i bez vazby; autoPublished = zveřejnil ho agent sám.
+    official
+    autoPublished
+    translations {
+      lang
+      title
+      body
+      machineTranslated
+    }
     validFrom
     validUntil
     moderatorNote
@@ -449,6 +473,8 @@ export const moderationNoticeFieldsFragment = graphql(`
       status
       confidence
       reason
+      # Jak vazba vznikla (přesný EAN, značka a model, podobný název, moderátor).
+      matchMethod
       lotText
       chain {
         id

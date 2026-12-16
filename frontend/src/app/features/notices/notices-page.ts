@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -17,11 +17,14 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { Subscription } from 'rxjs';
-import type { ProductNotice } from '../../models/catalog';
+import type { OwnNoticeMatch, ProductNotice } from '../../models/catalog';
 import type { NoticeKind, NoticeSentiment } from '../../models/generated/enums';
+import { AuthService } from '../../services/auth-service';
 import { ConnectivityService, isNetworkError } from '../../services/connectivity-service';
+import { CountryService } from '../../services/country-service';
 import { FormatService } from '../../services/format-service';
 import { INTL_TAGS, LanguageService } from '../../services/language-service';
+import { NoticeFeedService } from '../../services/notice-feed-service';
 import { NoticeService } from '../../services/notice-service';
 import { NOTICE_KIND_KEYS, NOTICE_SENTIMENT_KEYS } from '../../shared/enum-labels';
 import { translateError } from '../../shared/error-message';
@@ -35,11 +38,16 @@ import {
   noticeProducts,
   noticeScopeText,
   noticeScopesForProduct,
-  noticeSourceHref,
-  noticeSourceLabel,
   noticeTone,
   noticeValidityText,
 } from '../../shared/notice-display';
+import {
+  groupOwnMatches,
+  isNewNotice,
+  narrowsNoticeList,
+  noticeCountriesArg,
+} from '../../shared/notice-prefs';
+import { NoticeSource } from '../../shared/notice-source';
 import { ProductThumb } from '../../shared/product-thumb';
 import {
   DEFAULT_NOTICE_LIST_FILTER,
@@ -55,20 +63,29 @@ import {
   withKind,
   withSentiment,
 } from './notice-list-filter';
+import { NoticePrefsPanel } from './notice-prefs-panel';
 
 type ListState = 'loading' | 'ready' | 'error' | 'offline';
+type OwnState = 'idle' | ListState;
 
 /** Kolik zboží z vazeb se ukáže u sbalené položky — zbytek po „Zobrazit celé". */
 const COLLAPSED_PRODUCTS = 3;
+/** Kolik upozornění k vlastnímu zboží se ukáže před „Zobrazit všechna". */
+const COLLAPSED_OWN = 3;
 
 /**
- * Veřejný seznam aktivních upozornění ke zboží (docs/upozorneni.md, fáze 3) — stažení
- * z prodeje, nálezy úřadů, výsledky testů a ocenění, nejnovější první. Filtr sentimentu a druhu
- * a stránka jsou v URL (`notice-list-filter.ts`). Upozornění zveřejňuje moderátor podle zdroje,
- * appka sama nic netvrdí, proto má každá položka odkaz na zdroj.
+ * Veřejný seznam aktivních upozornění ke zboží (docs/upozorneni.md) — stažení z prodeje,
+ * nálezy úřadů, výsledky testů a ocenění, nejnovější první. Filtr sentimentu a druhu
+ * a stránka jsou v URL (`notice-list-filter.ts`); země zdroje a kategorie jsou nastavení
+ * uživatele jen v prohlížeči (`NoticeFeedService`, výchozí země appky a EU). Každá položka má
+ * odkaz na zdroj — appka sama nic netvrdí.
  *
- * Dotaz nemá anonymní variantu (upozornění jsou veřejná), takže prošlý token tu prázdný
- * seznam nezpůsobí — prázdný stav je skutečně „nic aktivního není".
+ * Nahoře je pro přihlášeného „Týká se tvého zboží" (`myNoticeMatches`, jen filtr kategorií,
+ * země záměrně ne). Otevření přehledu posune čas posledního zobrazení, odznak v menu zmizí.
+ *
+ * Veřejný seznam nemá anonymní variantu, takže prošlý token tu prázdný seznam nezpůsobí.
+ * `myNoticeMatches` anonymní variantu má (prázdný seznam) — ptá se proto jen přihlášený
+ * a token obnoví `GraphQlService` (CLAUDE.md, „Pasti").
  */
 @Component({
   selector: 'app-notices-page',
@@ -86,6 +103,8 @@ const COLLAPSED_PRODUCTS = 3;
     NzSpinModule,
     NzTagModule,
     NoticeBadge,
+    NoticePrefsPanel,
+    NoticeSource,
     ProductThumb,
   ],
   providers: [provideTranslocoScope('notices')],
@@ -96,8 +115,11 @@ export class NoticesPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly noticeService = inject(NoticeService);
+  private readonly countryService = inject(CountryService);
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
+  protected readonly feed = inject(NoticeFeedService);
+  protected readonly auth = inject(AuthService);
   protected readonly connectivity = inject(ConnectivityService);
   protected readonly format = inject(FormatService);
 
@@ -125,6 +147,7 @@ export class NoticesPage {
         product,
         scopes: noticeScopesForProduct(notice, product.id).map(noticeScopeText),
       }));
+      const chainNames = noticeChainOnlyNames(notice);
       return {
         notice,
         tone,
@@ -132,15 +155,57 @@ export class NoticesPage {
         tagColor: noticeAlertType(tone),
         tagClass: noticeToneClass(tone),
         products,
-        chainNames: noticeChainOnlyNames(notice),
-        sourceHref: noticeSourceHref(notice),
-        sourceLabel: noticeSourceLabel(notice) ?? '',
+        chainNames,
+        // Úřední nález bez vazby — zboží zatím v katalogu není, ať to nevypadá jako chyba.
+        unlinked: notice.links.length === 0,
         expandable: isLongNoticeBody(notice.body) || products.length > COLLAPSED_PRODUCTS,
       };
     }),
   );
 
+  // --- nastavení přehledu (země zdroje, kategorie — `NoticePrefsPanel`)
+
+  private readonly appCountry = computed(() => this.countryService.country());
+  /** Argument `countries` pro `productNotices` — výchozí země se dopočítají ze země appky. */
+  private readonly countriesArg = computed(() =>
+    noticeCountriesArg(this.feed.prefs(), this.appCountry()),
+  );
+  /** Zužuje nastavení přehled? Prázdný seznam pak může být kvůli němu (`emptyPrefs`). */
+  protected readonly narrowed = computed(() =>
+    narrowsNoticeList(this.feed.prefs(), this.appCountry()),
+  );
+
+  // --- upozornění k vlastnímu zboží
+
+  protected readonly ownState = signal<OwnState>('idle');
+  protected readonly ownError = signal<string | null>(null);
+  private readonly ownMatches = signal<OwnNoticeMatch[]>([]);
+  /** Čas posledního zobrazení PŘED touhle návštěvou — podle něj se značí „Nové". */
+  private readonly seenBefore = signal<string | null | undefined>(undefined);
+  protected readonly ownExpanded = signal(false);
+  protected readonly ownRows = computed(() => {
+    const seenBefore = this.seenBefore() ?? null;
+    return groupOwnMatches(this.ownMatches()).map(({ notice, products }) => {
+      const tone = noticeTone(notice);
+      return {
+        notice,
+        products,
+        high: isHighNotice(notice),
+        tagColor: noticeAlertType(tone),
+        tagClass: noticeToneClass(tone),
+        isNew: isNewNotice(notice.publishedAt, seenBefore),
+      };
+    });
+  });
+  protected readonly visibleOwnRows = computed(() =>
+    this.ownExpanded() ? this.ownRows() : this.ownRows().slice(0, COLLAPSED_OWN),
+  );
+  protected readonly hiddenOwnCount = computed(
+    () => this.ownRows().length - this.visibleOwnRows().length,
+  );
+
   private loadSubscription: Subscription | null = null;
+  private ownSubscription: Subscription | null = null;
 
   constructor() {
     // První hodnota přijde hned — tím se seznam poprvé načte. Filtr i stránka jdou přes URL.
@@ -148,11 +213,21 @@ export class NoticesPage {
       this.filter.set(noticeListFilterFromParams(params));
       this.load();
     });
+    // Vlastní zboží: po přihlášení/odhlášení a po změně kategorií znovu.
+    effect(() => {
+      const loggedIn = this.auth.isLoggedIn();
+      this.feed.categoriesArg();
+      untracked(() => (loggedIn ? this.loadOwn() : this.clearOwn()));
+    });
     // Po návratu připojení se seznam načte sám — offline není chyba (docs/design.md).
     this.connectivity.reconnected$.pipe(takeUntilDestroyed()).subscribe(() => {
       if (this.state() !== 'ready') this.load();
+      if (this.auth.isLoggedIn() && this.ownState() !== 'ready') this.loadOwn();
     });
-    inject(DestroyRef).onDestroy(() => this.loadSubscription?.unsubscribe());
+    inject(DestroyRef).onDestroy(() => {
+      this.loadSubscription?.unsubscribe();
+      this.ownSubscription?.unsubscribe();
+    });
   }
 
   protected load(): void {
@@ -168,6 +243,8 @@ export class NoticesPage {
         filter.sentiment,
         NOTICE_LIST_PAGE_SIZE,
         (filter.page - 1) * NOTICE_LIST_PAGE_SIZE,
+        this.countriesArg(),
+        this.feed.categoriesArg(),
       )
       .subscribe({
         next: (page) => {
@@ -192,6 +269,35 @@ export class NoticesPage {
       });
   }
 
+  protected loadOwn(): void {
+    this.ownState.set('loading');
+    this.ownSubscription?.unsubscribe();
+    this.ownSubscription = this.noticeService.myNoticeMatches(this.feed.categoriesArg()).subscribe({
+      next: (matches) => {
+        // „Nové" se počítá od času PŘED touhle návštěvou — ten se zachytí jednou, další
+        // načtení (změna kategorií) už vidí posunutý čas, a značky by zmizely.
+        if (this.seenBefore() === undefined) this.seenBefore.set(this.feed.lastSeenAt());
+        this.ownMatches.set(matches);
+        this.ownState.set('ready');
+        this.feed.markSeen(matches.map((match) => match.notice.publishedAt));
+      },
+      error: (err: unknown) => {
+        if (isNetworkError(err)) {
+          this.ownState.set('offline');
+          return;
+        }
+        this.ownError.set(translateError(err, this.transloco));
+        this.ownState.set('error');
+      },
+    });
+  }
+
+  private clearOwn(): void {
+    this.ownSubscription?.unsubscribe();
+    this.ownMatches.set([]);
+    this.ownState.set('idle');
+  }
+
   protected selectSentiment(sentiment: NoticeSentiment | null): void {
     this.navigate(withSentiment(this.filter(), sentiment));
   }
@@ -207,6 +313,21 @@ export class NoticesPage {
   protected onPageIndexChange(page: number): void {
     this.navigate({ ...this.filter(), page });
     if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
+  }
+
+  // --- nastavení přehledu
+
+  /** Nastavení mění výřez seznamu, proto se začne od první stránky. */
+  protected onPrefsChanged(): void {
+    const filter = this.filter();
+    if (filter.page > 1) this.navigate({ ...filter, page: 1 });
+    else this.load();
+  }
+
+  /** Prázdný přehled kvůli nastavení — zobrazí všechno, i to uloží. */
+  protected showEverything(): void {
+    this.feed.setPrefs({ countries: [], categories: null });
+    this.onPrefsChanged();
   }
 
   /**

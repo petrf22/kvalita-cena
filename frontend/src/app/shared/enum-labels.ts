@@ -13,6 +13,7 @@ import {
 import {
   ErrorCode,
   NoticeKind,
+  NoticeMatchMethod,
   NoticeOrigin,
   NoticeSentiment,
   NoticeSeverity,
@@ -188,10 +189,33 @@ export const NOTICE_STATUS_KEYS: Record<NoticeStatus, string> = {
   [NoticeStatus.Withdrawn]: 'enum.noticeStatus.WITHDRAWN',
 };
 
-/** Kdo upozornění založil — agent jen navrhuje, zveřejňuje vždy moderátor. */
+/**
+ * Kdo upozornění založil. Agent jinak jen navrhuje — sám zveřejní jen nález z úředního zdroje
+ * (`ModerationNotice.autoPublished`).
+ */
 export const NOTICE_ORIGIN_KEYS: Record<NoticeOrigin, string> = {
   [NoticeOrigin.Agent]: 'enum.noticeOrigin.AGENT',
   [NoticeOrigin.Moderator]: 'enum.noticeOrigin.MODERATOR',
+};
+
+/** Jak vznikla vazba upozornění na zboží — sám potvrdit smí agent jen přesnou shodu EANu. */
+export const NOTICE_MATCH_METHOD_KEYS: Record<NoticeMatchMethod, string> = {
+  [NoticeMatchMethod.EanExact]: 'enum.noticeMatchMethod.EAN_EXACT',
+  [NoticeMatchMethod.BrandModel]: 'enum.noticeMatchMethod.BRAND_MODEL',
+  [NoticeMatchMethod.Fuzzy]: 'enum.noticeMatchMethod.FUZZY',
+  [NoticeMatchMethod.Manual]: 'enum.noticeMatchMethod.MANUAL',
+};
+
+/**
+ * Úvodní věta nad shrnutím upozornění (karta u zboží, seznam `/notices`). Negativní druhy mají
+ * společnou větu — druh sám je napsaný hned nad ní, věta ho jen uvádí a odkazuje na zdroj.
+ */
+export const NOTICE_LEAD_KEYS: Record<NoticeKind, string> = {
+  [NoticeKind.Recall]: 'notice.lead.warning',
+  [NoticeKind.AuthorityFinding]: 'notice.lead.warning',
+  [NoticeKind.TestNegative]: 'notice.lead.warning',
+  [NoticeKind.TestPositive]: 'notice.lead.test',
+  [NoticeKind.Award]: 'notice.lead.award',
 };
 
 /** Díky `enum ErrorCode` ve `schema.graphqls` (docs/lokalizace.md) generuje codegen i tohle zadarmo. */

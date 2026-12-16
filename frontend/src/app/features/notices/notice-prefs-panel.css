@@ -1,0 +1,95 @@
+:host {
+  display: block;
+}
+
+/* Nastavení přehledu — sbalený souhrn na odlišené ploše, po rozbalení dva výběry. */
+.notices-prefs {
+  margin-bottom: var(--kc-space-5);
+  padding: var(--kc-space-3) var(--kc-space-4);
+  border: 1px solid var(--kc-border-split);
+  border-radius: var(--kc-space-2);
+  background: var(--kc-bg-subtle);
+}
+
+.prefs-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--kc-space-2);
+}
+
+.prefs-icon {
+  color: var(--kc-text-muted);
+}
+
+.prefs-summary-text {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 var(--kc-space-3);
+  min-width: 0;
+  margin: 0;
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.prefs-toggle {
+  height: auto;
+  padding: 0;
+}
+
+.prefs-panel {
+  display: grid;
+  gap: var(--kc-space-2);
+  margin-top: var(--kc-space-3);
+}
+
+/* Dva výběry vedle sebe; na úzkém displeji se zalomí pod sebe samy. */
+.prefs-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--kc-space-3) var(--kc-space-4);
+}
+
+.prefs-field {
+  display: grid;
+  gap: var(--kc-space-1);
+  min-width: 0;
+}
+
+.prefs-label {
+  font-weight: 600;
+}
+
+.prefs-select {
+  width: 100%;
+}
+
+.prefs-hint {
+  margin: 0;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+.prefs-reset {
+  justify-self: start;
+}
+
+@media (max-width: 600px) {
+  .notices-prefs {
+    padding: var(--kc-space-3);
+  }
+
+  /* Souhrn nad tlačítkem — vedle sebe by se na 360 px zalamoval po slovech. */
+  .prefs-summary {
+    flex-wrap: wrap;
+  }
+
+  /* Minimální dotykový cíl 44 px (docs/design.md) — zvětšuje se výška, ne písmo. */
+  .prefs-toggle,
+  .prefs-reset {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

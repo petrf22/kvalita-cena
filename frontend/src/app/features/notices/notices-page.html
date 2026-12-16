@@ -2,6 +2,119 @@
   <h1>{{ t('notices.title') }}</h1>
   <p class="notices-intro">{{ t('notices.intro') }}</p>
 
+  <!-- Nastavení přehledu (země zdroje, kategorie) — jen v prohlížeči, NoticeFeedService. -->
+  <app-notice-prefs-panel (changed)="onPrefsChanged()" />
+
+  <!-- Upozornění k vlastnímu zboží — jen přihlášený; anonym dostane jen pozvánku. -->
+  @if (auth.isLoggedIn()) {
+    <section class="own" aria-labelledby="notices-own-title">
+      <h2 id="notices-own-title" class="notices-section-title">{{ t('notices.own.title') }}</h2>
+      <p class="notices-section-hint">{{ t('notices.own.hint') }}</p>
+      @switch (ownState()) {
+        @case ('ready') {
+          @if (ownRows().length === 0) {
+            <p class="own-empty">
+              {{ feed.categoriesArg() ? t('notices.own.emptyFiltered') : t('notices.own.empty') }}
+            </p>
+          } @else {
+            <ul class="notice-list own-list">
+              @for (row of visibleOwnRows(); track row.notice.id) {
+                <li class="notice" [class.notice-high]="row.high">
+                  <div class="notice-head">
+                    <app-notice-badge [badge]="row.notice" />
+                    <nz-tag [nzColor]="row.tagColor" [class]="row.tagClass">{{
+                      kindKeys[row.notice.kind] | transloco
+                    }}</nz-tag>
+                    @if (row.isNew) {
+                      <nz-tag nzColor="blue">{{ t('notices.own.new') }}</nz-tag>
+                    }
+                    <span class="notice-date">{{
+                      t('notices.published', { date: format.date(row.notice.publishedAt) })
+                    }}</span>
+                  </div>
+                  <h3 class="notice-title" [attr.lang]="row.notice.lang">
+                    {{ row.notice.title }}
+                  </h3>
+                  <app-notice-source [notice]="row.notice" />
+                  @if (row.products.length > 0) {
+                    <ul class="notice-products" [attr.aria-label]="t('notices.own.productsLabel')">
+                      @for (product of row.products; track product.id) {
+                        <li>
+                          <a [routerLink]="['/product', product.id]" class="notice-product">
+                            <app-product-thumb
+                              [name]="product.name"
+                              [photos]="product.photos"
+                              [externalImage]="product.externalImage"
+                            />
+                            <span class="notice-product-text">
+                              <span class="notice-product-name">{{ product.name }}</span>
+                              <span class="notice-product-scope">{{
+                                t('notices.own.productLink')
+                              }}</span>
+                            </span>
+                          </a>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </li>
+              }
+            </ul>
+            @if (hiddenOwnCount() > 0 || ownExpanded()) {
+              <button
+                nz-button
+                nzType="link"
+                type="button"
+                class="notice-toggle"
+                [attr.aria-expanded]="ownExpanded()"
+                (click)="ownExpanded.set(!ownExpanded())"
+              >
+                {{
+                  ownExpanded()
+                    ? t('notices.showLess')
+                    : t('notices.own.showAll', { count: ownRows().length })
+                }}
+              </button>
+            }
+          }
+        }
+        @case ('offline') {
+          <nz-alert
+            nzType="info"
+            nzShowIcon
+            [nzMessage]="t('notices.own.offline')"
+            [nzAction]="ownRetryAction"
+            class="notices-block"
+          />
+        }
+        @case ('error') {
+          <nz-alert
+            nzType="error"
+            nzShowIcon
+            [nzMessage]="t('notices.own.loadFailed')"
+            [nzDescription]="ownError()"
+            [nzAction]="ownRetryAction"
+            class="notices-block"
+          />
+        }
+        @default {
+          <div class="own-state">
+            <nz-spin nzSimple nzSize="small" />
+            <span>{{ t('notices.own.loading') }}</span>
+          </div>
+        }
+      }
+    </section>
+  } @else {
+    <p class="own-login">
+      {{ t('notices.own.loginHint') }}
+      <a routerLink="/login" [queryParams]="{ returnUrl: '/notices' }">{{
+        t('notices.own.login')
+      }}</a>
+    </p>
+  }
+
+  <h2 class="notices-section-title">{{ t('notices.allTitle') }}</h2>
   <div class="notices-toolbar">
     <nz-radio-group
       class="sentiment-bar"
@@ -72,13 +185,19 @@
       @if (rows().length === 0) {
         <div class="notices-empty">
           @if (filtered()) {
-            <h2 class="notices-empty-title">{{ t('notices.emptyFiltered.title') }}</h2>
+            <h3 class="notices-empty-title">{{ t('notices.emptyFiltered.title') }}</h3>
             <p class="notices-empty-text">{{ t('notices.emptyFiltered.text') }}</p>
             <button nz-button type="button" (click)="resetFilter()">
               {{ t('notices.emptyFiltered.reset') }}
             </button>
+          } @else if (narrowed()) {
+            <h3 class="notices-empty-title">{{ t('notices.emptyPrefs.title') }}</h3>
+            <p class="notices-empty-text">{{ t('notices.emptyPrefs.text') }}</p>
+            <button nz-button type="button" (click)="showEverything()">
+              {{ t('notices.emptyPrefs.showAll') }}
+            </button>
           } @else {
-            <h2 class="notices-empty-title">{{ t('notices.empty.title') }}</h2>
+            <h3 class="notices-empty-title">{{ t('notices.empty.title') }}</h3>
             <p class="notices-empty-text">{{ t('notices.empty.text') }}</p>
             <a nz-button routerLink="/">
               <span nz-icon nzType="search"></span>
@@ -100,7 +219,8 @@
                   t('notices.published', { date: format.date(row.notice.publishedAt) })
                 }}</span>
               </div>
-              <h2 class="notice-title" [attr.lang]="row.notice.lang">{{ row.notice.title }}</h2>
+              <h3 class="notice-title" [attr.lang]="row.notice.lang">{{ row.notice.title }}</h3>
+              <app-notice-source [notice]="row.notice" />
               <!-- textContent, ne interpolace: pre-wrap by ukázal odsazení šablony jako mezery. -->
               <p
                 class="notice-body"
@@ -146,30 +266,13 @@
                 </p>
               }
 
-              <p class="notice-meta">
-                @if (validity(row.notice); as validity) {
-                  <span class="notice-validity">{{
-                    validity.key | transloco: validity.params
-                  }}</span>
-                }
-                @if (row.sourceHref) {
-                  <span>
-                    {{ 'notice.sourceLabel' | transloco }}
-                    <a
-                      [href]="row.sourceHref"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      [attr.aria-label]="
-                        'notice.sourceLinkLabel' | transloco: { source: row.sourceLabel }
-                      "
-                      >{{ row.sourceLabel }} <span nz-icon nzType="export" aria-hidden="true"></span
-                    ></a>
-                    @if (row.notice.sourcePublishedAt) {
-                      ({{ format.date(row.notice.sourcePublishedAt) }})
-                    }
-                  </span>
-                }
-              </p>
+              @if (row.unlinked) {
+                <p class="notice-meta">{{ t('notices.unlinked') }}</p>
+              }
+
+              @if (validity(row.notice); as validity) {
+                <p class="notice-meta">{{ validity.key | transloco: validity.params }}</p>
+              }
 
               @if (row.expandable) {
                 <button
@@ -202,6 +305,11 @@
 
   <ng-template #retryAction>
     <button nz-button nzSize="small" type="button" (click)="load()">
+      {{ t('notices.retry') }}
+    </button>
+  </ng-template>
+  <ng-template #ownRetryAction>
+    <button nz-button nzSize="small" type="button" (click)="loadOwn()">
       {{ t('notices.retry') }}
     </button>
   </ng-template>
