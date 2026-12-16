@@ -396,6 +396,11 @@ data class ProductNoticeResult(
 data class OwnNoticeMatch(
   val notice: ProductNotice,
   val product: ProductSummary? = null,
+  /**
+   * Kdy se upozornění začalo týkat tohoto zboží — novější ze zveřejnění a potvrzení vazby
+   * (moderátor ji může potvrdit až po zveřejnění). Od něj se počítá „Nové", ne od `publishedAt`.
+   */
+  val matchedAt: String? = null,
 )
 
 @Serializable

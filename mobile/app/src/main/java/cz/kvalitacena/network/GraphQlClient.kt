@@ -93,6 +93,7 @@ internal val NOTICE_FIELDS = """
  * [NOTICE_FIELDS], které vkládá (pořadí inicializace top-level `val`).
  */
 internal val OWN_NOTICE_MATCH_FIELDS = """
+  matchedAt
   notice { $NOTICE_FIELDS }
   product { $PRODUCT_SUMMARY_FIELDS }
 """

@@ -9,6 +9,9 @@ import androidx.lifecycle.viewModelScope
 import cz.kvalitacena.R
 import cz.kvalitacena.network.Category
 import cz.kvalitacena.network.GraphQlClient
+import cz.kvalitacena.network.Product
+import cz.kvalitacena.ui.common.NoticeTone
+import cz.kvalitacena.ui.common.tone
 import cz.kvalitacena.network.ProductSearchItem
 import cz.kvalitacena.network.SearchFacets
 import cz.kvalitacena.ui.common.CategoryChoice
@@ -74,6 +77,13 @@ class SearchViewModel(
     private set
   var hasSearched by mutableStateOf(false)
     private set
+  /**
+   * Zboží se staženým kódem, které hledání nevrátilo — DRAFT od agenta nálezů nemá autora
+   * a hledání ukazuje DRAFT jen autorovi, nebo ho vyřadí filtr. Stažení z prodeje se ukáže
+   * nezávisle na filtrech, stejně jako na webu (docs/upozorneni.md, „Zobrazení").
+   */
+  var codeRecall by mutableStateOf<Product?>(null)
+    private set
 
   var facets by mutableStateOf(SearchFacets())
     private set
@@ -120,8 +130,10 @@ class SearchViewModel(
     hasSearched = true
     loading = true
     errorMessage = null
+    codeRecall = null
     // Server číselný dotaz hledá i jako GTIN sám; tohle jen rozhodne, co nabídnout bez výsledku.
     searchedCode = classifyCodeQuery(query)
+    val code = (searchedCode as? CodeQuery.Ean)?.code
     viewModelScope.launch {
       try {
         // Vlastní nepotvrzené (DRAFT) zboží uvidí ve výsledcích jen přihlášený autor. Že se
@@ -140,6 +152,11 @@ class SearchViewModel(
         items = result.items
         totalCount = result.totalCount
         hasMore = result.hasMore
+        if (result.items.isEmpty() && code != null) {
+          // Doplněk — výpadek dohledání nesmí shodit výsledek hledání.
+          codeRecall = runCatching { graphQlClient.productLookupByCode(code).product }.getOrNull()
+            ?.takeIf { product -> product.notices.any { it.tone == NoticeTone.ALERT } }
+        }
       } catch (e: Exception) {
         // Serverovou chybu (GraphQlAppException/HttpAppException) ukázat s jejím lokalizovaným
         // textem, ne s obecnou hláškou — ta zůstává jen fallback pro síťový výpadek/parse chybu

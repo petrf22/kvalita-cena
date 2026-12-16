@@ -330,7 +330,7 @@ class NoticeListViewModel(
         val groups = groupOwnMatches(graphQlClient.myNoticeMatches(since = null, categories = requestedCategories))
         if (requestGeneration != ownGeneration) return@launch
         ownGroups = groups
-        ownNewIds = newOwnNoticeIds(groups.map { it.notice }, seenBefore)
+        ownNewIds = newOwnNoticeIds(groups, seenBefore)
         ownLoaded = true
         // Co uživatel viděl tady, mu denní kontrola už neoznámí (notice/NoticeWork.kt).
         noticePrefs.markOwnSeen(Instant.now(), groups.map { it.notice.id })

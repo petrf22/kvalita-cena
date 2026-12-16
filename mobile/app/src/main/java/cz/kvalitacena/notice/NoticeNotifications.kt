@@ -103,7 +103,10 @@ object NoticeNotifications {
     }
   }
 
-  /** Uživatel otevřel sekci „Týká se tvého zboží" — oznámení o tom samém už nemá co říct. */
+  /**
+   * Uživatel otevřel sekci „Týká se tvého zboží" — oznámení o tom samém už nemá co říct. Volá
+   * se i po odhlášení, ať titulek výrobku nezůstane v liště dalšímu uživateli zařízení.
+   */
   fun cancel(context: Context) {
     NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
   }

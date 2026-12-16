@@ -1,6 +1,8 @@
 package cz.kvalitacena.ui.search
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,7 +61,9 @@ import cz.kvalitacena.AppContainer
 import cz.kvalitacena.R
 import cz.kvalitacena.network.ProductSearchItem
 import cz.kvalitacena.ui.common.NavigationResults
+import cz.kvalitacena.ui.common.NoticeActionButton
 import cz.kvalitacena.ui.common.NoticeBadgeLabel
+import cz.kvalitacena.ui.common.NoticeCard
 import cz.kvalitacena.ui.common.NoticeTone
 import cz.kvalitacena.ui.common.noticeIconRes
 import cz.kvalitacena.ui.common.tone
@@ -246,11 +250,30 @@ fun SearchScreen(
 
       viewModel.items.isEmpty() -> {
         Column(
-          modifier = Modifier.fillMaxSize().padding(Spacing.xl),
+          modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.xl),
           horizontalAlignment = Alignment.CenterHorizontally,
           verticalArrangement = Arrangement.Center,
         ) {
           val searched = viewModel.searchedCode
+          // Stažený výrobek s tímto kódem, který hledání nevrátilo (DRAFT od agenta, filtr) —
+          // varování „nejíst, vrátit" nesmí zapadnout za „kód nenalezen".
+          viewModel.codeRecall?.let { product ->
+            product.notices.filter { it.tone == NoticeTone.ALERT }.forEach { notice ->
+              NoticeCard(
+                notice = notice,
+                productId = product.id,
+                collapsible = true,
+                actions = {
+                  NoticeActionButton(
+                    stringResource(R.string.notice_open_product),
+                    NoticeTone.ALERT,
+                    onClick = { onProductClick(product.id) },
+                  )
+                },
+              )
+              Spacer(Modifier.height(Spacing.lg))
+            }
+          }
           Text(
             when (searched) {
               is CodeQuery.Ean -> stringResource(R.string.search_code_not_found, searched.code)
