@@ -94,6 +94,34 @@ public class ProductNotice implements Persistable<Long> {
   @Column(name = "withdraw_reason", length = 500)
   private String withdrawReason;
 
+  /** Id zdroje agenta (sources.json, např. SAFETY_GATE) — s {@link #sourceKey} klíč idempotence. */
+  @Column(name = "source", length = 50)
+  private String source;
+
+  /** Stabilní id položky ve zdroji (číslo alertu, URL) — jeden nález na položku zdroje. */
+  @Column(name = "source_key", length = 200)
+  private String sourceKey;
+
+  /** Jazyk originální stránky zdroje — klient podle něj řekne, že si ji uživatel musí přeložit. */
+  @Column(name = "source_lang", length = 5)
+  private String sourceLang;
+
+  /** Úřední zdroj — jen takový nález se smí zveřejnit a propojit automaticky (docs/ai.md). */
+  @Column(name = "official", nullable = false)
+  private boolean official;
+
+  /** Zveřejnil ho agent bez moderátora (úřední zdroj) — moderátor ho může stáhnout. */
+  @Column(name = "auto_published", nullable = false)
+  private boolean autoPublished;
+
+  /** Jistota extrakce od modelu (0–1) — jen pro moderátora. */
+  @Column(name = "confidence", precision = 3, scale = 2)
+  private java.math.BigDecimal confidence;
+
+  /** Kořenová kategorie nálezu (filtr uživatele); null = ostatní. */
+  @Column(name = "category_id")
+  private Long categoryId;
+
   @Override
   public boolean isNew() {
     return id == null;

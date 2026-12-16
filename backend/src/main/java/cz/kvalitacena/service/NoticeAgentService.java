@@ -73,16 +73,30 @@ public class NoticeAgentService {
   private final ProductOverlayService productOverlayService;
   private final NamedParameterJdbcTemplate jdbc;
   private final NoticeProperties properties;
+  private final cz.kvalitacena.config.I18nProperties i18nProperties;
 
   /**
    * Položka ze zdroje. Text a datum z feedu server drží kvůli /items/pending — klíčem je jen
    * (url, contentHash).
    */
   public record SourceItem(String source, String url, String contentHash, String title, String text,
-      OffsetDateTime publishedAt) {
+      OffsetDateTime publishedAt, String sourceKey, String country, String content, Boolean backfill) {
     public SourceItem(String source, String url, String contentHash, String title) {
       this(source, url, contentHash, title, null, null);
     }
+
+    public SourceItem(String source, String url, String contentHash, String title, String text,
+        OffsetDateTime publishedAt) {
+      this(source, url, contentHash, title, text, publishedAt, null, null, null, null);
+    }
+  }
+
+  /** Konfigurace, kterou agent bere ze serveru — jazyky appky, úřední zdroje, start backfillu. */
+  public record AgentConfig(List<String> languages, List<String> officialSources, LocalDate backfillSince,
+      List<String> rootCategories, int maxAgentDraftsPerDay, int maxAgentProductsPerDay) {
+  }
+
+  public record SourceCursor(String source, String cursor, OffsetDateTime updatedAt) {
   }
 
   public record PendingResponse(List<SourceItem> items) {
@@ -145,11 +159,16 @@ public class NoticeAgentService {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Položka potřebuje source, url a contentHash");
       }
       int inserted = jdbc.update("""
-          INSERT INTO ai.notice_source_item (source, url, content_hash, title, item_text, published_at)
-          VALUES (:source, :url, :hash, :title, :text, :publishedAt)
+          INSERT INTO ai.notice_source_item (source, url, content_hash, title, item_text, published_at,
+              source_key, country, content, backfill)
+          VALUES (:source, :url, :hash, :title, :text, :publishedAt, :sourceKey, :country,
+              CAST(:content AS JSONB), :backfill)
           ON CONFLICT (url, content_hash) DO UPDATE SET source = EXCLUDED.source,
               item_text = COALESCE(notice_source_item.item_text, EXCLUDED.item_text),
-              published_at = COALESCE(notice_source_item.published_at, EXCLUDED.published_at)
+              published_at = COALESCE(notice_source_item.published_at, EXCLUDED.published_at),
+              source_key = COALESCE(notice_source_item.source_key, EXCLUDED.source_key),
+              country = COALESCE(notice_source_item.country, EXCLUDED.country),
+              content = COALESCE(notice_source_item.content, EXCLUDED.content)
             WHERE notice_source_item.processed_at IS NULL AND notice_source_item.failures < :maxFailures
           """, new MapSqlParameterSource()
           .addValue("maxFailures", properties.getMaxItemFailures())
@@ -158,7 +177,11 @@ public class NoticeAgentService {
           .addValue("hash", itemHash(item.contentHash()))
           .addValue("title", truncate(blankToNull(item.title()), 500))
           .addValue("text", truncate(blankToNull(item.text()), MAX_ITEM_TEXT))
-          .addValue("publishedAt", item.publishedAt()));
+          .addValue("publishedAt", item.publishedAt())
+          .addValue("sourceKey", truncate(blankToNull(item.sourceKey()), 200))
+          .addValue("country", country(item.country()))
+          .addValue("content", blankToNull(item.content()))
+          .addValue("backfill", Boolean.TRUE.equals(item.backfill())));
       if (inserted > 0) {
         // Bez textu — agent ho má, zpátky by šel jen zbytečně velký přenos.
         fresh.add(new SourceItem(item.source(), item.url(), item.contentHash(), item.title()));
@@ -176,10 +199,12 @@ public class NoticeAgentService {
   public PendingResponse pending(Integer limit) {
     int max = limit == null || limit <= 0 ? MAX_SEEN_BATCH : Math.min(limit, MAX_SEEN_BATCH);
     List<SourceItem> items = jdbc.query("""
-        SELECT source, url, content_hash, title, item_text, published_at
+        SELECT source, url, content_hash, title, item_text, published_at, source_key, country,
+               CAST(content AS TEXT) AS content, backfill
         FROM ai.notice_source_item
         WHERE processed_at IS NULL AND failures < :maxFailures
-          AND fetched_at >= CURRENT_TIMESTAMP - make_interval(days => :days)
+          -- Prvotní načtení historie (backfill) doběhne po dávkách za víc dní — okno na něj neplatí.
+          AND (backfill OR fetched_at >= CURRENT_TIMESTAMP - make_interval(days => :days))
         ORDER BY fetched_at, id
         LIMIT :limit
         """, new MapSqlParameterSource()
@@ -187,8 +212,44 @@ public class NoticeAgentService {
         .addValue("days", properties.getPendingMaxDays())
         .addValue("limit", max),
         (rs, row) -> new SourceItem(rs.getString("source"), rs.getString("url"), rs.getString("content_hash"),
-            rs.getString("title"), rs.getString("item_text"), rs.getObject("published_at", OffsetDateTime.class)));
+            rs.getString("title"), rs.getString("item_text"), rs.getObject("published_at", OffsetDateTime.class),
+            rs.getString("source_key"), rs.getString("country"), rs.getString("content"), rs.getBoolean("backfill")));
     return new PendingResponse(items);
+  }
+
+  private static String country(String value) {
+    String c = blankToNull(value);
+    return c != null && c.matches("[A-Za-z]{2}") ? c.toUpperCase(java.util.Locale.ROOT) : null;
+  }
+
+  /** Konfigurace pro agenta — jediný zdroj jazyků appky je app.i18n.supported-locales. */
+  @Transactional(readOnly = true)
+  public AgentConfig config() {
+    List<String> roots = jdbc.queryForList(
+        "SELECT slug FROM core.category WHERE parent_id IS NULL ORDER BY sort_order, slug", Map.of(), String.class);
+    return new AgentConfig(i18nProperties.getSupportedLocales(),
+        properties.getOfficialSources().stream().sorted().toList(), properties.getBackfillSince(), roots,
+        properties.getMaxAgentDraftsPerDay(), properties.getMaxAgentProductsPerDay());
+  }
+
+  @Transactional(readOnly = true)
+  public List<SourceCursor> cursors() {
+    return jdbc.query("SELECT source, cursor, updated_at FROM ai.notice_source_cursor ORDER BY source", Map.of(),
+        (rs, row) -> new SourceCursor(rs.getString("source"), rs.getString("cursor"),
+            rs.getObject("updated_at", OffsetDateTime.class)));
+  }
+
+  /** Kde agent u zdroje skončil — po úspěšném zpracování dávky, selhaný běh pokračuje odtud. */
+  @Transactional
+  public void saveCursor(SourceCursor cursor) {
+    if (cursor == null || blankToNull(cursor.source()) == null || blankToNull(cursor.cursor()) == null) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Kurzor potřebuje source a cursor");
+    }
+    jdbc.update("""
+        INSERT INTO ai.notice_source_cursor (source, cursor, updated_at) VALUES (:source, :cursor, CURRENT_TIMESTAMP)
+        ON CONFLICT (source) DO UPDATE SET cursor = EXCLUDED.cursor, updated_at = EXCLUDED.updated_at
+        """, new MapSqlParameterSource().addValue("source", truncate(cursor.source().trim(), 50))
+        .addValue("cursor", truncate(cursor.cursor().trim(), 500)));
   }
 
   /** Agent položku dokončil (irelevantní, přeskočená, duplicitní) — /items/seen ji už nevrátí. */
