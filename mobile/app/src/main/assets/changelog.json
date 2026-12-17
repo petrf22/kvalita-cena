@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.14.1",
+    "date": "2026-12-17",
+    "sections": [
+      {
+        "title": "Změněno",
+        "items": [
+          {
+            "text": "Automat, který denně sbírá upozornění ke zboží z veřejných zdrojů, se spouští jen v hodinách, kdy je strojové zpracování levnější; časy jdou změnit v nastavení serveru bez úpravy kódu",
+            "parts": [
+              "server"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.14.0",
     "date": "2026-12-17",
     "sections": [

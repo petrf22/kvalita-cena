@@ -7,6 +7,11 @@ i v mobilu vznikají z něj přes `tools/version/sync.mjs`, needituj je ručně.
 být na jednom řádku** — parser víceřádkové položky neumí, dlouhý řádek je tu žádoucí kompromis
 za jednoduchost skriptu.
 
+## [0.14.1] – 2026-12-17
+
+### Změněno
+- Automat, který denně sbírá upozornění ke zboží z veřejných zdrojů, se spouští jen v hodinách, kdy je strojové zpracování levnější; časy jdou změnit v nastavení serveru bez úpravy kódu (server)
+
 ## [0.14.0] – 2026-12-17
 
 ### Přidáno
