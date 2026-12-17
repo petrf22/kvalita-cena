@@ -2,7 +2,8 @@
 # jen v okně mimo špičku poskytovatele modelu (KC_OFFPEAK_*, tools/upozorneni/README.md
 # „Běh mimo špičku") a nejvýš jednou za den (UTC). Časy oken tak žijí jen v nastavení agenta,
 # timer se při změně ceníku DeepSeeku nemění. Tik mimo okno skončí hned, bez volání modelu.
-# Persistent není potřeba — zmeškaný tik dožene ten další.
+# Persistent není potřeba — zmeškaný tik dožene ten další. Při změně intervalu uprav
+# i KC_OFFPEAK_TICK_MIN, podle něj agent pozná okna, do kterých žádný tik nepadne.
 [Unit]
 Description=Kvalita a cena — denní agent nálezů ke zboží (timer)
 
