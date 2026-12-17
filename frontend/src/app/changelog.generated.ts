@@ -20,6 +20,11 @@ export interface ChangelogRelease {
 
 // Nejnovější vydání první.
 export const CHANGELOG: ChangelogRelease[] = [
+  { version: "0.14.1", date: "2026-12-17", sections: [
+      { title: "Změněno", items: [
+        { text: "Automat, který denně sbírá upozornění ke zboží z veřejných zdrojů, se spouští jen v hodinách, kdy je strojové zpracování levnější; časy jdou změnit v nastavení serveru bez úpravy kódu", parts: ["server"] },
+      ] },
+  ] },
   { version: "0.14.0", date: "2026-12-17", sections: [
       { title: "Přidáno", items: [
         { text: "Upozornění ke zboží: stažení z prodeje, nálezy úřadů, výsledky testů a ocenění se ukazují přímo u zboží — výrazná karta na detailu, ikonka u miniatury v hledání, upozornění hned po naskenování kódu nebo vyhledání EANu, souhrn i upozornění u řádků účtenky a nová stránka se seznamem všech upozornění s filtrem druhu, zemí a kategorií", parts: ["server", "web", "mobil"] },
