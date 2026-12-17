@@ -91,7 +91,7 @@ services:
       - backend
 
   # Agent upozornění ke zboží (tools/upozorneni/, docs/upozorneni.md) — NEběží trvale: profil
-  # `jobs` ho vyřadí z `up -d` a cron ho spouští jednou denně přes `run --rm` (README tam).
+  # `jobs` ho vyřadí z `up -d` a systemd timer ho spouští přes `run --rm --scheduled` (README tam).
   # Na backend mluví přes interní síť compose, ven jen na zdroje (RSS) a Claude API.
   notice-agent:
     image: kvalitacena-notice-agent

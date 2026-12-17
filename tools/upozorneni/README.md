@@ -1,6 +1,7 @@
 # Agent nálezů ke zboží (vadné zboží a vítězové testů)
 
-Jednou denně (systemd timer, 19:00 UTC) projde úřední zdroje víc zemí a výsledky testů.
+Jednou denně, vždy mimo špičku poskytovatele modelu (viz „Běh mimo špičku"), projde úřední
+zdroje víc zemí a výsledky testů.
 Ke každé položce připraví krátké shrnutí ve všech jazycích appky a pošle **nález** na server.
 Server podle pravidel rozhodne, co dál:
 
@@ -104,10 +105,43 @@ položkách. Zbytek čeká na serveru, takže historie doběhne za několik dní
    journalctl -u kvalitacena-notice-agent --since today        # souhrn běhu a řádek USAGE
    ```
 
-   Běh je v 19:00 UTC, mimo špičku DeepSeeku (ve všední dny 01–04 a 06–10 UTC), takže stojí
-   polovinu. `Persistent=true` dožene běh, který server prospal.
+   Timer tiká každých 15 minut a agent s `--scheduled` sám rozhodne, jestli běh začne (další
+   oddíl). Ruční `run --rm notice-agent` bez `--scheduled` okna ani denní limit nehlídá.
 
 Po změně promptu, zdroje nebo profilu obraz znovu sestav (`build notice-agent`).
+
+## Běh mimo špičku
+
+DeepSeek účtuje mimo špičku poloviční cenu. Naplánovaný běh (`agent.py --scheduled`, spouští ho
+timer každých 15 minut) proto začne, jen když platí obojí:
+
+- **je v okně mimo špičku**, nejdřív `KC_OFFPEAK_START_DELAY_MIN` minut po jeho začátku
+  a nejpozději `KC_OFFPEAK_END_MARGIN_MIN` minut před jeho koncem (rezerva, aby běh doběhl
+  ještě za poloviční cenu — u delších běhů ji zvětši, např. na 90),
+- **ten den (UTC) ještě neběžel** — datum drží server jako kurzor `RUN`. Zapisuje se na začátku
+  běhu, takže selhaný běh se nezkouší každých 15 minut znovu a dožene se další den.
+
+Tik, který nezačne, skončí hned a do journald zapíše jen důvod a nejbližší možný start.
+
+Výchozí okna jsou v profilu modelu (`profiles/deepseek.env`); profily bez slevy (`anthropic`,
+`subscription`) žádná nemají a běh začne v prvním tiku dne. **Když DeepSeek časy změní, stačí
+přepsat nastavení** — v `/etc/kvalitacena/notice-agent.env` to platí hned bez nového obrazu
+(přebije profil), v profilu až po `build notice-agent`. Timer se nemění.
+
+```bash
+# UTC; „dny HH:MM-HH:MM" oddělené středníkem. Dny Mon…Sun, rozsah Mon-Fri, výčet Mon,Wed, * = denně.
+# Konec ≤ začátek = přes půlnoc, 24:00 = konec dne. Navazující okna se slijí (pátek 10:00 → pondělí 01:00).
+KC_OFFPEAK_WINDOWS=Mon-Fri 04:00-06:00; Mon-Fri 10:00-01:00; Mon 00:00-01:00; Sat-Sun 00:00-24:00
+KC_OFFPEAK_START_DELAY_MIN=15
+KC_OFFPEAK_END_MARGIN_MIN=60
+```
+
+S těmito hodnotami začne běh každý den v 00:00 UTC — první tik nového dne (UTC) padne ještě do
+okna, které končí v 01:00, a 00:00 je přesně hodina před jeho koncem. S rezervou 90 minut už
+00:00 nevyhoví a ve všední dny se běh posune na 04:15 (o víkendu zůstává 00:00).
+Okno kratší než odklad + rezerva se přeskočí; když takové jsou všechna, agent to v každém tiku
+zaloguje jako chybu. Chybný zápis oken ukončí agenta s kódem 2, takže je vidět
+v `systemctl status`.
 
 ## Přepnutí modelu
 

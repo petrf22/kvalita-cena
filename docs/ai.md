@@ -392,7 +392,7 @@ Volba modelu (prosinec 2026, rozhodnutí provozovatele — appka je zdarma, rozh
 
 | Profil (`KC_LLM_PROFILE`) | Model | Kdy |
 |---|---|---|
-| `deepseek` (výchozí) | `deepseek-flash` přes `https://api.deepseek.com/anthropic` | denně; 19:00 UTC je mimo špičku (všední dny 01–04 a 06–10 UTC) → poloviční cena: $0,15/1M vstup (cache miss), $0,003 cache hit, $0,60 výstup; web search se od 2026-11-18 neúčtuje |
+| `deepseek` (výchozí) | `deepseek-flash` přes `https://api.deepseek.com/anthropic` | denně, start jen v okně mimo špičku (`KC_OFFPEAK_*`, špička ve všední dny 01–04 a 06–10 UTC; `tools/upozorneni/README.md`, „Běh mimo špičku") → poloviční cena: $0,15/1M vstup (cache miss), $0,003 cache hit, $0,60 výstup; web search se od 2026-11-18 neúčtuje |
 | `anthropic` | `claude-haiku-5-5` přes Anthropic API | záloha při výpadku DeepSeeku |
 | `subscription` | Claude přes předplatné Pro (`claude setup-token`) | nouzová záloha bez placení API |
 
