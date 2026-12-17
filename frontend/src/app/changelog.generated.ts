@@ -20,6 +20,20 @@ export interface ChangelogRelease {
 
 // Nejnovější vydání první.
 export const CHANGELOG: ChangelogRelease[] = [
+  { version: "0.14.0", date: "2026-12-17", sections: [
+      { title: "Přidáno", items: [
+        { text: "Upozornění ke zboží: stažení z prodeje, nálezy úřadů, výsledky testů a ocenění se ukazují přímo u zboží — výrazná karta na detailu, ikonka u miniatury v hledání, upozornění hned po naskenování kódu nebo vyhledání EANu, souhrn i upozornění u řádků účtenky a nová stránka se seznamem všech upozornění s filtrem druhu, zemí a kategorií", parts: ["server", "web", "mobil"] },
+        { text: "Přehled „Týká se tvého zboží“ ukáže přihlášenému upozornění ke zboží, které sám zapsal; appka to jednou denně zkontroluje a dá vědět oznámením v telefonu — bez názvu zboží na zamčené obrazovce a bez notifikací přes Google", parts: ["server", "web", "mobil"] },
+        { text: "Upozornění sbírá denně automat z veřejných zdrojů (Potraviny na pranýři, SZPI, hygiena, SVS, evropský Safety Gate a RASFF a úřady okolních zemí); zveřejňuje je moderátor, sám se zveřejní jen nález úřadu s ověřeným čárovým kódem", parts: ["server", "web"] },
+        { text: "Ve vyhledávání zboží i u řádku účtenky jde čárový kód naskenovat fotoaparátem nebo napsat; neznámý kód nabídne „Přidat zboží s tímto kódem“ s předvyplněným formulářem", parts: ["web", "mobil"] },
+        { text: "Zboží, které nezná Open Food Facts, se dohledá i v Open Beauty Facts, Open Pet Food Facts a Open Products Facts — drogerie, krmivo i další nepotravinové zboží", parts: ["server", "web", "mobil"] },
+      ] },
+      { title: "Opraveno", items: [
+        { text: "Sken kódu ve formuláři nového zboží teď hledá v katalogu i v Open Food Facts a nabídne existující zboží, dřív kód jen opsal do pole; ručně vyplněnou značku ani názvy nepřepíše", parts: ["mobil"] },
+        { text: "Účtenky z nakloněné nebo zvlněné fotky, kde se ceny odtrhly od názvů nebo se součet „Celkem“ zalomil na dva řádky, se přečtou správně", parts: ["server"] },
+        { text: "Vážené zboží na účtenkách Albert a Penny (značka zalomená na vlastní řádek, tára, dvojí značka) se zapíše jako cena za kg, ne jako balení; najde se i datum s časem na jednom řádku", parts: ["server"] },
+      ] },
+  ] },
   { version: "0.13.7", date: "2026-11-17", sections: [
       { title: "Přidáno", items: [
         { text: "Cenu jde zapsat i v obchodě bez signálu: stačí naskenovat kód, vybrat obchod z těch, které telefon už zná, a cena se uloží v telefonu a odešle sama po připojení; co čeká a co potřebuje doplnit, ukazuje nová obrazovka Čekající ceny", parts: ["mobil"] },
