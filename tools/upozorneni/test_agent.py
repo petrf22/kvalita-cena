@@ -609,6 +609,28 @@ class OffPeakTest(unittest.TestCase):
         self.assertIsNone(short.next_start(utc(17, 7, 0)))
         self.assertFalse(short.allows(utc(17, 4, 30)))
 
+    def test_window_without_timer_tick_is_unreachable(self):
+        # 04:20–04:25 po odkladu a rezervě, ale timer tiká jen v celou čtvrthodinu.
+        narrow = offpeak.OffPeak.from_env({"KC_OFFPEAK_WINDOWS": "* 04:05-05:25"})
+        self.assertIsNone(narrow.next_start(utc(17, 3, 0)))
+        self.assertFalse(narrow.allows(utc(17, 4, 20)))
+        # Odklad posune start na nejbližší tik, ne na 04:20.
+        wider = offpeak.OffPeak.from_env({"KC_OFFPEAK_WINDOWS": "* 04:05-06:00"})
+        self.assertEqual(wider.next_start(utc(17, 3, 0)), utc(17, 4, 30))
+        self.assertFalse(wider.allows(utc(17, 4, 20)))
+        with self.assertRaises(offpeak.OffPeakConfigError):
+            offpeak.OffPeak.from_env({"KC_OFFPEAK_WINDOWS": "* 04:00-06:00", "KC_OFFPEAK_TICK_MIN": "7"})
+
+    def test_window_end_is_exclusive_without_margin(self):
+        zero = offpeak.OffPeak.from_env({"KC_OFFPEAK_WINDOWS": "* 04:00-06:00", "KC_OFFPEAK_END_MARGIN_MIN": "0"})
+        self.assertTrue(zero.allows(utc(17, 5, 59)))
+        self.assertFalse(zero.allows(datetime(2026, 12, 17, 6, 0, 20, tzinfo=timezone.utc)))
+
+    def test_next_start_across_week_boundary(self):
+        late = offpeak.OffPeak.from_env({"KC_OFFPEAK_WINDOWS": "Sun 23:45-02:00", "KC_OFFPEAK_START_DELAY_MIN": "30"})
+        self.assertEqual(late.next_start(utc(21, 0, 0)), utc(21, 0, 15))
+        self.assertTrue(late.allows(utc(21, 0, 15)))
+
     def test_no_windows_means_any_time(self):
         self.assertIsNone(offpeak.OffPeak.from_env({}))
         always = offpeak.OffPeak.from_env({"KC_OFFPEAK_WINDOWS": "* 00:00-24:00"})

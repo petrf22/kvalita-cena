@@ -415,9 +415,9 @@ def scheduled_skip(api: NoticeApi, environ, now: datetime) -> str | None:
     if offpeak is not None and not offpeak.allows(now):
         upcoming = offpeak.next_start(now)
         if upcoming is None:
-            log.error("Okna mimo špičku (%s) jsou kratší než odklad %d + rezerva %d min — "
-                      "naplánovaný běh nezačne nikdy", offpeak.describe(), offpeak.start_delay,
-                      offpeak.end_margin)
+            log.error("Do oken mimo špičku (%s) po odkladu %d a před rezervou %d min nepadne žádný "
+                      "tik timeru (po %d min) — naplánovaný běh nezačne nikdy", offpeak.describe(),
+                      offpeak.start_delay, offpeak.end_margin, offpeak.tick)
         return ("mimo povolené okno (" + offpeak.describe() + f", odklad {offpeak.start_delay} min, "
                 f"rezerva {offpeak.end_margin} min); nejbližší start "
                 + (upcoming.strftime("%a %Y-%m-%d %H:%M UTC") if upcoming else "žádný"))

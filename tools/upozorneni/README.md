@@ -134,13 +134,15 @@ přepsat nastavení** — v `/etc/kvalitacena/notice-agent.env` to platí hned b
 KC_OFFPEAK_WINDOWS=Mon-Fri 04:00-06:00; Mon-Fri 10:00-01:00; Mon 00:00-01:00; Sat-Sun 00:00-24:00
 KC_OFFPEAK_START_DELAY_MIN=15
 KC_OFFPEAK_END_MARGIN_MIN=60
+KC_OFFPEAK_TICK_MIN=15        # po kolika minutách tiká timer — při změně OnCalendar změnit i tady
 ```
 
 S těmito hodnotami začne běh každý den v 00:00 UTC — první tik nového dne (UTC) padne ještě do
 okna, které končí v 01:00, a 00:00 je přesně hodina před jeho koncem. S rezervou 90 minut už
 00:00 nevyhoví a ve všední dny se běh posune na 04:15 (o víkendu zůstává 00:00).
-Okno kratší než odklad + rezerva se přeskočí; když takové jsou všechna, agent to v každém tiku
-zaloguje jako chybu. Chybný zápis oken ukončí agenta s kódem 2, takže je vidět
+Konec okna je výlučný i při nulové rezervě. Okno, do kterého po odkladu a před rezervou
+nepadne žádný tik timeru, se přeskočí (třeba `04:05-05:25` dá 04:20–04:25, a tam timer
+netiká). Když jsou takové všechna, agent to v každém tiku zaloguje jako chybu. Chybný zápis oken ukončí agenta s kódem 2, takže je vidět
 v `systemctl status`.
 
 ## Přepnutí modelu
