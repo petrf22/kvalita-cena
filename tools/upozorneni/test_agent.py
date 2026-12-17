@@ -19,6 +19,7 @@ sys.path.insert(0, str(HERE))
 import agent  # noqa: E402
 import feeds  # noqa: E402
 import llm  # noqa: E402
+import offpeak  # noqa: E402
 import schema  # noqa: E402
 from sources import base, html_list, rss, safety_gate  # noqa: E402
 
@@ -545,6 +546,99 @@ class KindTest(unittest.TestCase):
         self.assertEqual(agent.kind_of({"typ": "vada", "stazeni_z_trhu": False}, True), ("AUTHORITY_FINDING", "INFO"))
         self.assertEqual(agent.kind_of({"typ": "vada"}, False), ("TEST_NEGATIVE", "INFO"))
         self.assertEqual(agent.kind_of({"typ": "vitez_testu"}, False), ("TEST_POSITIVE", "INFO"))
+
+
+def utc(day: int, hour: int, minute: int = 0) -> datetime:
+    """Prosinec 2026: 14. je pondělí, 17. čtvrtek, 18. pátek, 19. sobota, 21. pondělí."""
+    return datetime(2026, 12, day, hour, minute, tzinfo=timezone.utc)
+
+
+def profile_env(name: str) -> dict:
+    """KC_* z profilu modelu tak, jak je načte llm.load_profile (bez zápisu do os.environ)."""
+    env = {}
+    for line in (HERE / "profiles" / f"{name}.env").read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line.startswith("KC_") and "=" in line:
+            key, value = line.split("=", 1)
+            env[key] = value
+    return env
+
+
+class OffPeakTest(unittest.TestCase):
+    def setUp(self):
+        # Výchozí nastavení z profilu — testuje se i to, že dodaný řádek jde přečíst.
+        self.deepseek = offpeak.OffPeak.from_env(profile_env("deepseek"))
+
+    def test_profile_windows_merge_across_midnight_and_weekend(self):
+        self.assertEqual(self.deepseek.describe(),
+                         "Mon 04:00–Mon 06:00; Mon 10:00–Tue 01:00; Tue 04:00–Tue 06:00; "
+                         "Tue 10:00–Wed 01:00; Wed 04:00–Wed 06:00; Wed 10:00–Thu 01:00; Thu 04:00–Thu 06:00; "
+                         "Thu 10:00–Fri 01:00; Fri 04:00–Fri 06:00; Fri 10:00–Mon 01:00")
+
+    def test_start_delay_and_end_margin(self):
+        allows = self.deepseek.allows
+        self.assertFalse(allows(utc(17, 4, 14)))
+        self.assertTrue(allows(utc(17, 4, 15)))
+        self.assertTrue(allows(utc(17, 5, 0)))      # hodina před koncem 06:00 ještě smí
+        self.assertFalse(allows(utc(17, 5, 1)))
+        self.assertFalse(allows(utc(17, 7, 0)))     # špička
+        self.assertTrue(allows(utc(17, 19, 0)))
+        self.assertTrue(allows(utc(18, 0, 0)))      # okno čtvrtek 10:00 → pátek 01:00
+        self.assertFalse(allows(utc(18, 0, 1)))
+
+    def test_weekend_is_one_window_until_monday(self):
+        allows = self.deepseek.allows
+        self.assertFalse(allows(utc(18, 10, 14)))
+        self.assertTrue(allows(utc(19, 3, 0)))      # sobotní noc — v pátečním okně, ne hranice
+        self.assertTrue(allows(utc(21, 0, 0)))      # pondělí 00:00 = hodina před koncem 01:00
+        self.assertFalse(allows(utc(21, 0, 1)))
+        self.assertFalse(allows(utc(14, 0, 30)))
+
+    def test_longer_margin_moves_latest_start(self):
+        env = profile_env("deepseek") | {"KC_OFFPEAK_END_MARGIN_MIN": "90"}
+        longer = offpeak.OffPeak.from_env(env)
+        self.assertTrue(longer.allows(utc(17, 4, 30)))
+        self.assertFalse(longer.allows(utc(17, 4, 31)))
+        self.assertTrue(longer.allows(utc(17, 23, 30)))
+        self.assertFalse(longer.allows(utc(17, 23, 31)))
+
+    def test_next_start(self):
+        self.assertEqual(self.deepseek.next_start(utc(17, 7, 0)), utc(17, 10, 15))
+        self.assertEqual(self.deepseek.next_start(utc(18, 0, 30)), utc(18, 4, 15))
+        short = offpeak.OffPeak.from_env({"KC_OFFPEAK_WINDOWS": "* 04:00-05:00"})
+        self.assertIsNone(short.next_start(utc(17, 7, 0)))
+        self.assertFalse(short.allows(utc(17, 4, 30)))
+
+    def test_no_windows_means_any_time(self):
+        self.assertIsNone(offpeak.OffPeak.from_env({}))
+        always = offpeak.OffPeak.from_env({"KC_OFFPEAK_WINDOWS": "* 00:00-24:00"})
+        self.assertEqual(always.describe(), "celý týden")
+        self.assertTrue(always.allows(utc(17, 0, 0)))
+
+    def test_invalid_config(self):
+        for bad in ["Mon 4-6", "Xyz 04:00-06:00", "Mon 25:00-26:00", "Mon 04:60-05:00"]:
+            with self.subTest(bad=bad), self.assertRaises(offpeak.OffPeakConfigError):
+                offpeak.OffPeak.from_env({"KC_OFFPEAK_WINDOWS": bad})
+        with self.assertRaises(offpeak.OffPeakConfigError):
+            offpeak.OffPeak.from_env({"KC_OFFPEAK_WINDOWS": "* 00:00-24:00", "KC_OFFPEAK_END_MARGIN_MIN": "-1"})
+
+
+class ScheduledTest(unittest.TestCase):
+    def test_skips_outside_window_without_calling_server(self):
+        api = FakeApi()
+        api.cursors = lambda: self.fail("mimo okno se server nevolá")
+        reason = agent.scheduled_skip(api, profile_env("deepseek"), utc(17, 7, 0))
+        self.assertIn("nejbližší start Thu 2026-12-17 10:15 UTC", reason)
+
+    def test_runs_once_per_day(self):
+        api = FakeApi()
+        self.assertIsNone(agent.scheduled_skip(api, profile_env("deepseek"), utc(17, 19, 0)))
+        api.cursors = lambda: {agent.RUN_CURSOR: "2026-12-17"}
+        self.assertIn("už běžel", agent.scheduled_skip(api, profile_env("deepseek"), utc(17, 19, 15)))
+        self.assertIsNone(agent.scheduled_skip(api, profile_env("deepseek"), utc(18, 4, 15)))
+
+    def test_profile_without_windows_runs_any_time(self):
+        self.assertIsNone(agent.scheduled_skip(FakeApi(), profile_env("anthropic"), utc(17, 7, 0)))
 
 
 if __name__ == "__main__":

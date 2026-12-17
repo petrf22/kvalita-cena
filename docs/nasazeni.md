@@ -495,7 +495,8 @@ v `tools/upozorneni/README.md`, „Instalace na VPS":
    `DEEPSEEK_API_KEY` (případně záložní klíče).
 3. `docker compose -f compose.prod.yaml --profile jobs build notice-agent` a suchý běh
    `docker compose -f compose.prod.yaml --profile jobs run --rm notice-agent --dry-run`.
-4. systemd timer `ops/systemd/kvalitacena-notice-agent.timer` (19:00 UTC, `Persistent=true`),
+4. systemd timer `ops/systemd/kvalitacena-notice-agent.timer` (tik po 15 min, agent s `--scheduled`
+   začne jednou denně v okně mimo špičku — `KC_OFFPEAK_*`),
    log v journald (`journalctl -u kvalitacena-notice-agent`). Fronta ke schválení:
    `/moderation` → „Upozornění".
 

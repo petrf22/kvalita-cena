@@ -11,7 +11,7 @@ WORKDIR /app
 RUN useradd --system --create-home --home-dir /home/agent agent
 COPY requirements.txt ./
 RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
-COPY agent.py api.py feeds.py llm.py schema.py sources.json ./
+COPY agent.py api.py feeds.py llm.py offpeak.py schema.py sources.json ./
 COPY sources ./sources
 COPY prompts ./prompts
 COPY profiles ./profiles

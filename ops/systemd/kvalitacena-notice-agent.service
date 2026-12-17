@@ -12,8 +12,10 @@ Type=oneshot
 User=deploy
 WorkingDirectory=/home/deploy/kvalita-cena
 # Klíče čte kontejner sám z /etc/kvalitacena/notice-agent.env (env_file v compose.prod.yaml).
-ExecStart=/usr/bin/docker compose -f compose.prod.yaml --profile jobs run --rm notice-agent
+# --scheduled: začne jen mimo špičku a jednou denně, jinak hned skončí (timer tiká po 15 min).
+ExecStart=/usr/bin/docker compose -f compose.prod.yaml --profile jobs run --rm notice-agent --scheduled
 # Prvotní načtení s modelem trvá déle než běžný den; strop chrání před zaseknutým během.
+# Běh delší než KC_OFFPEAK_END_MARGIN_MIN už přesahuje do špičky — pak rezervu zvětšit.
 TimeoutStartSec=3h
 # Výstup (souhrn běhu, řádek USAGE se spotřebou tokenů, chyby) jde do journald:
 #   journalctl -u kvalitacena-notice-agent --since today

@@ -1,12 +1,14 @@
-# Jednou denně v 19:00 UTC — mimo špičku DeepSeeku (všední dny 01–04 a 06–10 UTC, poloviční cena).
-# Persistent=true: když server v 19:00 neběžel, běh se dožene po startu.
+# Tik každých 15 minut — o tom, jestli běh opravdu začne, rozhoduje agent (`--scheduled`):
+# jen v okně mimo špičku poskytovatele modelu (KC_OFFPEAK_*, tools/upozorneni/README.md
+# „Běh mimo špičku") a nejvýš jednou za den (UTC). Časy oken tak žijí jen v nastavení agenta,
+# timer se při změně ceníku DeepSeeku nemění. Tik mimo okno skončí hned, bez volání modelu.
+# Persistent není potřeba — zmeškaný tik dožene ten další.
 [Unit]
 Description=Kvalita a cena — denní agent nálezů ke zboží (timer)
 
 [Timer]
-OnCalendar=*-*-* 19:00:00 UTC
-Persistent=true
-RandomizedDelaySec=5min
+OnCalendar=*-*-* *:00/15:00 UTC
+AccuracySec=1min
 
 [Install]
 WantedBy=timers.target

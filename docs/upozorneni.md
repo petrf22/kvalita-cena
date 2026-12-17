@@ -141,7 +141,7 @@ vazby). Klient nic nefiltruje ani nepřepočítává:
 
 ## Nálezy z úředních zdrojů a testů
 
-Denní agent (`tools/upozorneni/`, systemd timer v 19:00 UTC) sbírá hlášení o vadném zboží
+Denní agent (`tools/upozorneni/`, systemd timer, start jen mimo špičku modelu) sbírá hlášení o vadném zboží
 a výsledky testů ze zdrojů ve všech zemích, pro které má appka jazyk. **Klíčem je EAN:**
 problém zjištěný v Německu uvidí každý uživatel se zbožím stejného EAN, v Česku česky.
 

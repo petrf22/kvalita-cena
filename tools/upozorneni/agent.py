@@ -1,6 +1,7 @@
 """Denní agent nálezů ke zboží — vadné zboží a výsledky testů (docs/upozorneni.md, README.md).
 
-Postup jednoho běhu (systemd timer, 19:00 UTC — mimo špičku DeepSeeku):
+Postup jednoho běhu (systemd timer každých 15 minut s `--scheduled`: běh začne jednou denně,
+a jen v okně mimo špičku poskytovatele modelu — offpeak.py, README.md „Běh mimo špičku"):
 
 1. Sběr ze zdrojů (sources/, bez modelu). Každý zdroj zvlášť, chyba jednoho běh nezastaví.
 2. Co server ještě neviděl (`/items/seen`) a co čeká z minulých běhů (`/items/pending`) —
@@ -15,6 +16,7 @@ Postup jednoho běhu (systemd timer, 19:00 UTC — mimo špičku DeepSeeku):
     python3 agent.py                  # denní běh
     python3 agent.py --dry-run        # vše zpracuje a vypíše, nic nezapíše ani nezveřejní
     python3 agent.py --source RASFF   # jen vybrané zdroje (lze opakovat)
+    python3 agent.py --scheduled      # z timeru: jen mimo špičku a nejvýš jednou za den (UTC)
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ from pathlib import Path
 
 import feeds
 from api import ApiError, NoticeApi
+from offpeak import OffPeak, OffPeakConfigError
 from sources import MODULES, RawItem
 from sources import safety_gate
 
@@ -39,6 +42,9 @@ log = logging.getLogger("upozorneni")
 
 HERE = Path(__file__).resolve().parent
 WEB_SOURCE = "WEB_TESTS"
+# Kurzor s datem (UTC) posledního naplánovaného běhu — agent je bezstavový, „už dnes běžel"
+# drží server stejně jako kurzory zdrojů.
+RUN_CURSOR = "RUN"
 
 # Spotřebitelské testovací organizace podle jazyků appky (ověřeno 2026-12-16, README.md).
 TEST_ORGANIZATIONS = [
@@ -402,6 +408,25 @@ def web_tests(llm, cursors: dict, languages: list[str], categories: list[str],
     return [web_finding(r, languages, categories) for r in records], now.date().isoformat()
 
 
+def scheduled_skip(api: NoticeApi, environ, now: datetime) -> str | None:
+    """Důvod, proč naplánovaný běh teď nezačne, jinak None. Okno se kontroluje dřív než
+    server — tik mimo okno nic nevolá."""
+    offpeak = OffPeak.from_env(environ)
+    if offpeak is not None and not offpeak.allows(now):
+        upcoming = offpeak.next_start(now)
+        if upcoming is None:
+            log.error("Okna mimo špičku (%s) jsou kratší než odklad %d + rezerva %d min — "
+                      "naplánovaný běh nezačne nikdy", offpeak.describe(), offpeak.start_delay,
+                      offpeak.end_margin)
+        return ("mimo povolené okno (" + offpeak.describe() + f", odklad {offpeak.start_delay} min, "
+                f"rezerva {offpeak.end_margin} min); nejbližší start "
+                + (upcoming.strftime("%a %Y-%m-%d %H:%M UTC") if upcoming else "žádný"))
+    last = api.cursors().get(RUN_CURSOR)
+    if last == now.date().isoformat():
+        return f"dnes ({last}, UTC) už běžel"
+    return None
+
+
 def _report(call, item: RawItem) -> None:
     try:
         call(item.url, item.content_hash)
@@ -414,6 +439,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="vše zpracovat a vypsat, nic nezapsat ani nezveřejnit")
     parser.add_argument("--source", action="append", help="jen tento zdroj ze sources.json (lze opakovat)")
     parser.add_argument("--no-tests", action="store_true", help="bez hledání výsledků testů na webu")
+    parser.add_argument("--scheduled", action="store_true",
+                        help="spuštění z timeru: začít jen mimo špičku (KC_OFFPEAK_*) a nejvýš jednou za den")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
@@ -430,8 +457,22 @@ def main(argv: list[str] | None = None) -> int:
 
     from llm import ClaudeCli  # noqa: PLC0415 — testy parserů CLI nepotřebují
 
-    llm = ClaudeCli()
+    llm = ClaudeCli()  # načte i KC_* z profilu modelu, včetně oken mimo špičku
     api = NoticeApi(os.environ.get("KC_API_URL", "http://localhost:8080"), token)
+    if args.scheduled:
+        now = datetime.now(timezone.utc)
+        try:
+            reason = scheduled_skip(api, os.environ, now)
+        except OffPeakConfigError as error:
+            print(f"Chybné nastavení oken mimo špičku: {error}", file=sys.stderr)
+            return 2
+        if reason:
+            log.info("Naplánovaný běh přeskočen: %s", reason)
+            return 0
+        if not args.dry_run:
+            # Zapsat hned na začátku: selhaný běh se nezkouší znovu každých 15 minut za plnou
+            # cenu, dožene se další den (stejně jako dřív při jednom denním spuštění).
+            api.save_cursor(RUN_CURSOR, now.date().isoformat())
     summary = run(api, llm, sources, dry_run=args.dry_run, tests=not args.no_tests and not args.source)
     usage = llm.usage.summary()
     print(summary.report(usage, args.dry_run))
