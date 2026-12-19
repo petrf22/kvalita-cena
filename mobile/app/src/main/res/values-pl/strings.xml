@@ -541,6 +541,8 @@
     <string name="product_form_name_label_with_lang">%1$s (%2$s)</string>
     <string name="product_form_foreign_name_warning">Produkt ma na razie nazwę tylko %1$s: „%2$s”. Nazwa w twoim języku jest opcjonalna — możesz ją dodać albo przejąć tę i poprawić.</string>
     <string name="product_form_copy_foreign_name">Przejmij nazwę (%1$s)</string>
+    <string name="product_form_foreign_name_required">Produkt ma nazwę %1$s: „%2$s”, ale tutaj potrzebna jest też nazwa w twoim języku — możesz przejąć tę i poprawić.</string>
+    <string name="product_form_copied_name_unchanged">Przejęta nazwa pochodzi z Open Food Facts i bez kodu produktu nie da się jej zapisać bez zmian — popraw ją na swój język albo przywróć kod.</string>
     <string name="product_form_other_names_show">Nazwy w innych językach</string>
     <string name="product_form_other_names_hide">Ukryj inne języki</string>
     <string name="product_form_other_names_more_show">Kolejne języki</string>

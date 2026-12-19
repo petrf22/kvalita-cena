@@ -112,9 +112,9 @@ class ProductFormViewModel(
     private set
   private var sourceNames: Map<String, String> = emptyMap()
 
-  /** Název, který zboží zatím má jen v cizím jazyce — podklad pro upozornění nad formulářem. */
-  val foreignNameHint: Pair<String, String>?
-    get() = if (name.isNotBlank()) null else firstForeignName(otherNames, foreignLangs)
+  /** Upozornění pod polem „Název" — ze stejné podmínky jako validace ([nameHint]). */
+  val nameHint: NameHint?
+    get() = nameHint(name, otherNames, foreignLangs, hasEnoughName, sourceNames)
 
   /**
    * Tlačítko „Převzít název": zkopíruje cizojazyčný název do pole „Název", kde ho uživatel jen
@@ -122,7 +122,7 @@ class ProductFormViewModel(
    * prefill — pole „Název" se cizím textem nikdy nevyplňuje samo (.claude/rules/formular-zbozi.md).
    */
   fun copyForeignName() {
-    val (_, foreign) = foreignNameHint ?: return
+    val (_, foreign) = firstForeignName(otherNames, foreignLangs) ?: return
     onNameChange(foreign)
   }
 
@@ -135,9 +135,15 @@ class ProductFormViewModel(
     get() = resolvePrimaryName(nameLang, name, otherNames, foreignLangs, offHasAnyName(offCandidateForSubmit), sourceNames)
 
   /** Má formulář dost názvu na uložení? U úpravy smí zůstat pole prázdné jen tam, kde zboží
-   *  název v jazyce appky dosud nemělo — vyprázdnění existujícího název nesmaže. */
+   *  název v jazyce appky dosud nemělo — vyprázdnění existujícího název nesmaže. Úprava bez
+   *  načteného zboží ([loadExisting] selhal) nejde uložit vůbec: nebylo by s čím porovnat
+   *  a updateExisting by bez snímku skončil dřív, než saving zase shodí. */
   private val hasEnoughName: Boolean
-    get() = if (isEditing) name.isNotBlank() || editDefaults?.name.isNullOrEmpty() else primaryName != null
+    get() = if (isEditing) {
+      editDefaults?.let { defaults -> name.isNotBlank() || defaults.name.isEmpty() } ?: false
+    } else {
+      primaryName != null
+    }
   var suggestions by mutableStateOf<List<ProductSummary>>(emptyList())
     private set
   var suggestionsLoading by mutableStateOf(false)
@@ -438,11 +444,14 @@ class ProductFormViewModel(
     offCandidate = candidate
     val defaults = offDefaultsFrom(candidate)
     offDefaults = defaults
-    sourceNames = offNamesFrom(candidate)
     // Názvy v dalších jazycích, které uživatel vyplnil dřív, než naskenoval kód
     // (onCodeScanned), mají přednost před OFF — OFF doplní jen prázdné jazyky. changedNames je
     // pak pošle jako vlastní úpravu, OFF hodnoty zůstanou mimo core.product_name (ODbL).
-    otherNames = sourceNames + otherNames.filterValues { it.isNotBlank() }
+    // Nezměněné názvy PŘEDCHOZÍHO kandidáta (opakovaný sken) se zahodí — proti novému zdroji
+    // by vypadaly jako ručně zadané ([userOwnNames]).
+    val ownNames = userOwnNames(otherNames, sourceNames)
+    sourceNames = offNamesFrom(candidate)
+    otherNames = sourceNames + ownNames
     // Sekce ostatních jazyků se ZÁMĚRNĚ nerozbaluje sama, ani když OFF zná zboží jen
     // cizojazyčně — ten název je vidět v upozornění pod polem "Název" a rozbalená sekce by
     // místo toho ukázala hlavně prázdná pole jazyků, které nikdo nevyplní.

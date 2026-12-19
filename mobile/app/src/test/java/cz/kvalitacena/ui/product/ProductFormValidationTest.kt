@@ -187,4 +187,42 @@ class ProductFormValidationTest {
   fun copiedForeignNameFollowsTheSameOrder() {
     assertEquals("sk" to "Mlieko", firstForeignName(mapOf("en" to "Milk", "sk" to " Mlieko "), langs))
   }
+  /** „Převzít název" bez úpravy nesmí uložit název z OFF jako vlastní (ODbL, sk jako cs). */
+  @Test
+  fun unchangedCopiedOffNameIsNotOwn() {
+    val off = mapOf("sk" to "Tatranské mlieko")
+    assertNull(resolvePrimaryName("cs", "Tatranské mlieko", off, langs, offHasAnyName = false, source = off))
+    assertEquals(
+      PrimaryName(null, "cs"),
+      resolvePrimaryName("cs", "Tatranské mlieko", off, langs, offHasAnyName = true, source = off),
+    )
+    assertEquals(
+      PrimaryName("Tatranské mléko", "cs"),
+      resolvePrimaryName("cs", "Tatranské mléko", off, langs, offHasAnyName = false, source = off),
+    )
+    assertTrue(isUnchangedCopy(" Tatranské mlieko ", off))
+    assertFalse(isUnchangedCopy("", off))
+  }
+
+  /** Upozornění nesmí slibovat nepovinnost, když formulář nejde uložit. */
+  @Test
+  fun nameHintFollowsValidation() {
+    val off = mapOf("sk" to "Tatranské mlieko")
+    assertEquals(NameHint.Foreign("sk", "Tatranské mlieko", optional = true), nameHint("", off, langs, true, off))
+    assertEquals(NameHint.Foreign("sk", "Tatranské mlieko", optional = false), nameHint("", off, langs, false, off))
+    assertEquals(NameHint.CopiedUnchanged, nameHint("Tatranské mlieko", off, langs, false, off))
+    assertNull(nameHint("Tatranské mlieko", off, langs, true, off))
+    assertNull(nameHint("", emptyMap(), langs, false, emptyMap()))
+  }
+
+  /** Sken A (sk název), smazání kódu, sken B bez názvu: název A nesmí vypadat jako ručně zadaný. */
+  @Test
+  fun rescanDropsUnchangedNamesOfPreviousCandidate() {
+    val sourceA = mapOf("sk" to "Tatranské mlieko")
+    assertEquals(emptyMap<String, String>(), userOwnNames(sourceA, sourceA))
+    assertEquals(
+      mapOf("sk" to "Tatranské mlieko plnotučné", "en" to "Milk"),
+      userOwnNames(mapOf("sk" to "Tatranské mlieko plnotučné", "en" to "Milk", "de" to " "), sourceA),
+    )
+  }
 }
