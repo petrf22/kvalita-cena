@@ -55,5 +55,13 @@ paths:
   `names` se vyřadí (`changedNames(…, primary.nameLang)`). Bere se jen název, který uživatel
   sám zadal nebo změnil (`source` = `sourceNames`). Když kód po skenu smaže, ukládá se přes
   `createProduct` a nezměněný název z OFF by jinak skončil v `core.product` (ODbL). Tlačítko „Převzít název" je
-  výslovná akce uživatele, takže tu neplatí zákaz předvyplnění. U úpravy existujícího
-  zboží se pole, které už název mělo, vyprázdnit nesmí (`hasEnoughName`).
+  výslovná akce uživatele, takže tu neplatí zákaz předvyplnění — jenže převzatý název z OFF
+  BEZ ÚPRAVY není vlastní (`isUnchangedCopy` v `resolvePrimaryName` ho bere jako prázdné pole).
+  U úpravy existujícího zboží se pole, které už název mělo, vyprázdnit nesmí (`hasEnoughName`);
+  úprava bez načteného zboží (`editDefaults == null`) nejde uložit vůbec.
+- **Upozornění pod polem „Název" se bere VÝHRADNĚ z `nameHint`**, ze stejné podmínky jako
+  validace (`hasEnoughName`). Text „nepovinné" odvozený z vlastní podmínky se rozejde
+  s validací a formulář pak tvrdí „nepovinné", ale nejde uložit.
+- **Opakovaný sken na mobilu** (`applyOffCandidate`): rozepsané názvy jiných jazyků přežijí
+  jen ty, které uživatel změnil oproti PŘEDCHOZÍMU `sourceNames` (`userOwnNames`). Nezměněný
+  název kandidáta A by proti zdroji kandidáta B vypadal jako ručně zadaný a uložil se k B.

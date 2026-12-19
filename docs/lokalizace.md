@@ -320,9 +320,18 @@ vyžaduje název, jen když OFF nezná žádný). O tom, co se odešle, rozhoduj
    s `nameLang` je chyba.
 
 Cizí text se do pole „Název" sám nikdy nedostane. Tlačítko **„Převzít název"** pod
-upozorněním ho tam zkopíruje až na výslovnou volbu uživatele. Odtud odchází jako název
-v jazyce appky, protože ho uživatel potvrdil, typicky po drobné úpravě (cs/sk názvy bývají
-skoro stejné). Upozornění proto už není chyba, ale informace.
+upozorněním ho tam zkopíruje až na výslovnou volbu uživatele, typicky k drobné úpravě (cs/sk
+názvy bývají skoro stejné). Jako název v jazyce appky ale odchází, až když ho uživatel
+**upraví**: nezměněný převzatý název z OFF (`isUnchangedCopy`) se bere jako prázdné pole.
+Jinak by se OFF hodnota uložila jako vlastní (po smazání kódu přes `createProduct` do
+`core.product`, ODbL), a navíc slovenština označená jako čeština. S kódem OFF kandidáta to
+ničemu nevadí, název dál dodá OFF.
+
+Upozornění pod polem (`nameHint`) se odvozuje ze **stejné podmínky jako validace**
+(`hasEnoughName`), aby formulář nikdy netvrdil „nepovinné" a zároveň nešel uložit. Má tři
+podoby: informaci, že je název nepovinný; varování, že ho tady vyplnit je potřeba (úprava
+zboží, které název v jazyce appky už mělo, nebo smazaný kód OFF kandidáta); a varování, že
+převzatý název z OFF je bez kódu potřeba upravit.
 
 **Hledání matchuje napříč VŠEMI jazyky**, ne jen tím zobrazovaným — kdo v české appce napíše
 „Magnesia", musí zboží najít, i když ho uvidí pod českým názvem. `ProductSearchRepositoryImpl`
