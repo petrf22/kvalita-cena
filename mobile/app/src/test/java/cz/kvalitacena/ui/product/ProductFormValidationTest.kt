@@ -225,4 +225,14 @@ class ProductFormValidationTest {
       userOwnNames(mapOf("sk" to "Tatranské mlieko plnotučné", "en" to "Milk", "de" to " "), sourceA),
     )
   }
+  /** Opakovaný sken: nezměněný název předchozího kandidáta nesmí zůstat jako vlastní název B. */
+  @Test
+  fun rescanReplacesOrClearsUnchangedNameOfPreviousCandidate() {
+    assertEquals("Okurky", nameAfterOffCandidate("Nakl. okurky 680g", false, emptyList(), "Okurky"))
+    assertEquals("Moje okurky", nameAfterOffCandidate("Moje okurky", true, emptyList(), "Okurky"))
+    assertEquals("Nakl. okurky 680g", nameAfterOffCandidate("Nakl. okurky 680g", false, emptyList(), null))
+    assertEquals("", nameAfterOffCandidate("Mléko A", false, listOf("Mléko A"), null))
+    assertEquals("Mléko B", nameAfterOffCandidate("Mlieko A", true, listOf("Mlieko A"), "Mléko B"))
+    assertEquals("Mléko A upravené", nameAfterOffCandidate("Mléko A upravené", true, listOf("Mlieko A"), "Mléko B"))
+  }
 }

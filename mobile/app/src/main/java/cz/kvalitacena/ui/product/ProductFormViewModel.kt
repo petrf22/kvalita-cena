@@ -443,6 +443,8 @@ class ProductFormViewModel(
   private fun applyOffCandidate(candidate: ExternalProductCandidate) {
     offCandidate = candidate
     val defaults = offDefaultsFrom(candidate)
+    // Názvy předchozího kandidáta (opakovaný sken) — nezměněné v poli „Název" nejsou vlastní.
+    val previousOffNames = listOfNotNull(offDefaults?.name) + sourceNames.values
     offDefaults = defaults
     // Názvy v dalších jazycích, které uživatel vyplnil dřív, než naskenoval kód
     // (onCodeScanned), mají přednost před OFF — OFF doplní jen prázdné jazyky. changedNames je
@@ -457,8 +459,9 @@ class ProductFormViewModel(
     // místo toho ukázala hlavně prázdná pole jazyků, které nikdo nevyplní.
     // Název z OFF v jazyce appky má přednost před předvyplněnou zkratkou z účtenky („Nakl.
     // okurky 680g…"), ne ale před tím, co uživatel mezitím sám napsal. Bez názvu v jazyce appky
-    // zůstane zkratka — cizojazyčný se sem nikdy nedosazuje (offDefaultsFrom).
-    if (!nameTouched) defaults.name?.let { name = it }
+    // zůstane zkratka — cizojazyčný se sem nikdy nedosazuje (offDefaultsFrom). Nezměněný název
+    // předchozího kandidáta se nahradí nebo vyprázdní ([nameAfterOffCandidate]).
+    name = nameAfterOffCandidate(name, nameTouched, previousOffNames, defaults.name)
     // Ručně vyplněnou značku (formulář otevřený bez kódu, kód naskenovaný až potom) OFF nepřepíše.
     if (brandName.isBlank()) defaults.brandName?.let { brandName = it }
     // Co uživatel mezitím zadal sám, OFF nepřepíše — stejně jako u názvu (nameTouched).
