@@ -38,6 +38,8 @@ jobs:
       # `docs/soubor.md` v backtičkách), ne existenci konkrétní sekce uvnitř — viz
       # docs/README.md a tools/docs/check-links.mjs.
       - run: node tools/docs/check-links.mjs
+      # AGENTS.md pro Codex musí zůstat symlinky na CLAUDE.md (viz skript).
+      - run: tools/docs/check-agents-symlinks.sh
 
   receipt-worker:
     name: Worker účtenek (Python)
