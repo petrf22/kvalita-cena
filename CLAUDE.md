@@ -47,6 +47,10 @@ dvojice, odvozený `unitBase`, název v jazyce appky, OFF jen přes `createProdu
 `ikony.md`. Mobilní specifika (emulátor přes `tools/mobile/ui.py`, ne screenshot) jsou
 v `mobile/CLAUDE.md`. Novou past patřící jedné oblasti zapiš tam, ne sem.
 
+**Nástroj, který `.claude/rules/` sám nenačítá (Codex — tento soubor čte jako `AGENTS.md`):**
+před review nebo úpravou porovnej cesty změněných souborů s `paths:` ve frontmatteru každého
+`.claude/rules/*.md` a pravidla, která sedí, přečti celá — porušení pasti je nález review.
+
 ## Příkazy
 
 ### Lokální prostředí
