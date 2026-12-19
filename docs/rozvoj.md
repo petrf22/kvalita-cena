@@ -586,6 +586,21 @@ u uživatele, aniž by v appce vznikla doména receptů. Není to náhrada téhl
 by pořád neuměla nákupní seznam sama — ale je to levnější první ověření, jestli o funkci
 vůbec někdo stojí.
 
+## Překlad názvu zboží a nabídka země podle polohy (NÁPAD)
+
+**Zadání (2026-12):** uživatel s českou appkou na Slovensku naskenuje slovenské zboží. Dnes
+může slovenský název převzít tlačítkem „Převzít název" a upravit ho (`docs/lokalizace.md`).
+Další krok:
+
+- **Překlad názvu.** ML Kit Translate nepřipadá v úvahu, protože je proprietární (pravidlo
+  svobodných licencí v kořenovém `CLAUDE.md`). Obecné systémové API pro překlad Android nemá.
+  Zbývá `Intent.ACTION_PROCESS_TEXT` do nainstalované překladové appky, která vrátí
+  `EXTRA_PROCESS_TEXT`. Funguje jen tam, kde taková appka je, takže tlačítko se bez ní skryje.
+  Na webu jen odkaz ven, nebo nic.
+- **Nabídka změny země podle polohy.** Když poloha dlouhodobě leží v jiné zemi, než má
+  uživatel nastavenou, nabídnout přepnutí. Jen jako nabídku, nikdy přepnutí bez potvrzení.
+  Poloha se nikam neodesílá (`docs/soukromi.md`), stačí hrubé určení země na zařízení.
+
 ## Nápověda k polím při zadání nového zboží (PLÁNOVÁNO)
 
 **Zadání:** popsat, co konkrétně patřit do jednotlivých políček formuláře zadání nového zboží —

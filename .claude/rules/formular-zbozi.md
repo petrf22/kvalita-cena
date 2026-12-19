@@ -48,3 +48,12 @@ paths:
   do serveru se z ní posílá jen to, co uživatel změnil (`changedNames`), protože poslat zpátky
   nezměněnou hodnotu z OFF by znamenalo zapsat cizí data do `core.product_name` (ODbL). Pořadí
   vrstev a fallback napříč jazyky: `docs/lokalizace.md`, „Název zboží po jazycích".
+- **Pole „Název" je nepovinné, když má zboží název v jiném jazyce** (OFF nebo sekce jiných
+  jazyků). Co se odešle, rozhoduje VÝHRADNĚ `resolvePrimaryName` a nikdy přímo `name`.
+  Prázdné pole u OFF cesty pošle `name = null` (prázdný řetězec `""` by server vzal jako
+  vlastní název). Bez OFF se primárním stane cizí jazyk, `nameLang` je pak TEN jazyk a z
+  `names` se vyřadí (`changedNames(…, primary.nameLang)`). Bere se jen název, který uživatel
+  sám zadal nebo změnil (`source` = `sourceNames`). Když kód po skenu smaže, ukládá se přes
+  `createProduct` a nezměněný název z OFF by jinak skončil v `core.product` (ODbL). Tlačítko „Převzít název" je
+  výslovná akce uživatele, takže tu neplatí zákaz předvyplnění. U úpravy existujícího
+  zboží se pole, které už název mělo, vyprázdnit nesmí (`hasEnoughName`).

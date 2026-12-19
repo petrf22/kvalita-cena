@@ -305,6 +305,25 @@ na klientovi" výš). Klienti si hodnotu berou z už existujícího `Query.count
 (`CountryService.countries()` na webu, `CountryStore.countryLocale` na mobilu), ne z vlastní
 kopie mapy.
 
+**Název v jazyce appky je nepovinný, pokud má zboží název v jiném jazyce** (od 2026-12).
+Podnět: appka česky, země Slovensko, sken Tatranského mlieka. OFF zná jen slovenský název
+a formulář přesto chtěl český, i když server ho nepotřeboval (`OffProductCatalogService.create`
+vyžaduje název, jen když OFF nezná žádný). O tom, co se odešle, rozhoduje jediná funkce
+`resolvePrimaryName` (`product-form-validation.ts` / `ProductFormValidation.kt`):
+
+1. vyplněné pole „Název" má vždy přednost (`nameLang` = jazyk appky),
+2. jinak, zná-li zboží OFF pod jakýmkoli názvem, `name = null` a název dodá OFF. Jazyk appky
+   zůstane dírou, kterou doplní kdokoli další (globální doplnění, viz výš),
+3. jinak se primárním názvem (`core.product.name` + `name_lang`) stane první jiný jazyk, který
+   uživatel sám vyplnil nebo změnil, v pořadí „jazyk země, pak zbytek". Nezměněný název
+   z OFF se sem nebere: po smazání kódu by šel přes `createProduct` do `core.product` (ODbL). Tento jazyk se vyřadí z `names`, protože duplicita
+   s `nameLang` je chyba.
+
+Cizí text se do pole „Název" sám nikdy nedostane. Tlačítko **„Převzít název"** pod
+upozorněním ho tam zkopíruje až na výslovnou volbu uživatele. Odtud odchází jako název
+v jazyce appky, protože ho uživatel potvrdil, typicky po drobné úpravě (cs/sk názvy bývají
+skoro stejné). Upozornění proto už není chyba, ale informace.
+
 **Hledání matchuje napříč VŠEMI jazyky**, ne jen tím zobrazovaným — kdo v české appce napíše
 „Magnesia", musí zboží najít, i když ho uvidí pod českým názvem. `ProductSearchRepositoryImpl`
 má proto v UNIONu `candidate` větev pro `core.product_name` i `off.product_name` bez filtru na

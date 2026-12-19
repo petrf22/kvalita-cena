@@ -7,6 +7,11 @@ i v mobilu vznikají z něj přes `tools/version/sync.mjs`, needituj je ručně.
 být na jednom řádku** — parser víceřádkové položky neumí, dlouhý řádek je tu žádoucí kompromis
 za jednoduchost skriptu.
 
+## [Nezveřejněno]
+
+### Změněno
+- Název zboží ve tvém jazyce je nepovinný, když zboží už má název v jiném jazyce (třeba slovenský z Open Food Facts nebo vyplněný v sekci jiných jazyků); tlačítko „Převzít název“ zkopíruje cizí název do pole, kde ho stačí upravit (web, mobil)
+
 ## [0.14.1] – 2026-12-17
 
 ### Změněno
