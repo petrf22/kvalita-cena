@@ -64,19 +64,15 @@
         <span class="name-lang-tag">{{ t('product-form.lang.' + nameLang()) }}</span>
       </nz-form-label>
       <nz-form-control>
-        <input
-          nz-input
-          name="name"
-          [ngModel]="name()"
-          (ngModelChange)="onNameInput($event)"
-          required
-        />
+        <input nz-input name="name" [ngModel]="name()" (ngModelChange)="onNameInput($event)" />
       </nz-form-control>
     </nz-form-item>
 
+    <!-- Není to chyba: název v jazyce appky je nepovinný, když zboží má název jinde
+         (resolvePrimaryName). Tlačítko text zkopíruje do pole k úpravě. -->
     @if (foreignNameHint(); as hint) {
       <nz-alert
-        nzType="warning"
+        nzType="info"
         [nzMessage]="
           t('product-form.foreignNameWarning', {
             lang: t('product-form.lang.' + hint.lang),
@@ -86,6 +82,9 @@
         nzShowIcon
         class="form-alert"
       />
+      <button nz-button nzType="link" type="button" (click)="copyForeignName()">
+        {{ t('product-form.copyForeignName', { lang: t('product-form.lang.' + hint.lang) }) }}
+      </button>
     }
 
     <div class="other-names">

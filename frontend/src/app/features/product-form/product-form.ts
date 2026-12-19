@@ -59,6 +59,11 @@ import {
   changedNames,
   codeMatchesOffCandidate,
   isProductFormValid,
+  firstForeignName,
+  foreignLangOrder,
+  offHasAnyName,
+  PrimaryName,
+  resolvePrimaryName,
   netContentForOffSubmit,
   offCandidateDefaults,
   pendingPhotoUploads,
@@ -210,8 +215,9 @@ export class ProductForm {
   protected readonly moreLangs = computed(() =>
     AVAILABLE_LANGS.filter((l) => l !== this.nameLang() && l !== this.countryLang()),
   );
-  private readonly otherLangs = computed(() =>
-    AVAILABLE_LANGS.filter((l) => l !== this.nameLang()),
+  /** Cizí jazyky v pořadí „jazyk země, pak zbytek" (`foreignLangOrder`). */
+  private readonly foreignLangs = computed(() =>
+    foreignLangOrder(AVAILABLE_LANGS, this.nameLang(), this.countryLang()),
   );
   protected readonly otherNames = signal<Record<string, string>>({});
   protected readonly otherNamesExpanded = signal(false);
@@ -219,13 +225,19 @@ export class ProductForm {
   private sourceNames: Record<string, string> = {};
 
   /** Název, který zboží zatím má jen v cizím jazyce — podklad pro upozornění nad formulářem. */
-  protected readonly foreignNameHint = computed(() => {
-    if (this.name().trim() !== '') return null;
-    const filled = this.otherLangs()
-      .map((lang) => ({ lang, name: this.otherNames()[lang] ?? '' }))
-      .filter((entry) => entry.name !== '');
-    return filled.length > 0 ? filled[0] : null;
-  });
+  protected readonly foreignNameHint = computed(() =>
+    this.name().trim() !== '' ? null : firstForeignName(this.otherNames(), this.foreignLangs()),
+  );
+
+  /**
+   * Tlačítko „Převzít název": zkopíruje cizojazyčný název do pole „Název", kde ho uživatel jen
+   * upraví. Výslovná volba uživatele, ne prefill — pole se cizím textem nikdy nevyplňuje samo
+   * (.claude/rules/formular-zbozi.md).
+   */
+  copyForeignName(): void {
+    const hint = this.foreignNameHint();
+    if (hint) this.onNameInput(hint.name);
+  }
 
   protected readonly suggestions = signal<ProductSummary[]>([]);
   protected readonly suggestionsLoading = signal(false);
@@ -560,9 +572,35 @@ export class ProductForm {
     });
   }
 
+  /** OFF kandidát, přes kterého se bude ukládat — jen dokud kód pořád sedí (viz `submit`). */
+  private offCandidateForSubmit(): ExternalProductCandidate | null {
+    const candidate = this.offCandidate();
+    return candidate && this.offDefaults && codeMatchesOffCandidate(this.code(), candidate.code)
+      ? candidate
+      : null;
+  }
+
+  /** Primární název pro založení; `null` = chybí název ve všech jazycích. */
+  private primaryName(): PrimaryName | null {
+    return resolvePrimaryName(
+      this.nameLang(),
+      this.name(),
+      this.otherNames(),
+      this.foreignLangs(),
+      offHasAnyName(this.offCandidateForSubmit()),
+    );
+  }
+
+  /** U úpravy smí pole zůstat prázdné jen tam, kde zboží název v jazyce appky dosud nemělo. */
+  private hasEnoughName(): boolean {
+    return this.product() != null
+      ? this.name().trim() !== '' || !this.editDefaults?.name
+      : this.primaryName() != null;
+  }
+
   isValid(): boolean {
     return (
-      isProductFormValid(this.name(), this.selectedCategoryId()) &&
+      isProductFormValid(this.hasEnoughName(), this.selectedCategoryId()) &&
       (this.product() != null || this.code().trim().length > 0 || this.store() != null)
     );
   }
@@ -589,19 +627,25 @@ export class ProductForm {
       return;
     }
 
-    const candidate = this.offCandidate();
-    const defaults = this.offDefaults;
     // Kód se od nabídky kandidáta pořád musí shodovat — jinak uživatel kód smazal/přepsal
     // (bezkódová položka, jiné zboží) a appka musí uložit přes createProduct, ne
     // createProductFromOff (CLAUDE.md, past OFF kandidáta — OFF hodnoty se nesmí zapsat do
     // core.product jako vlastní).
+    const candidate = this.offCandidateForSubmit();
+    const defaults = this.offDefaults;
+    const primary = this.primaryName();
+    if (!primary) {
+      this.saving.set(false);
+      return;
+    }
     const request$ =
-      candidate != null && defaults != null && codeMatchesOffCandidate(this.code(), candidate.code)
-        ? this.createFromOff(candidate, defaults, categoryId)
+      candidate != null && defaults != null
+        ? this.createFromOff(candidate, defaults, categoryId, primary)
         : this.productService.createProduct({
-            name: this.name().trim(),
-            nameLang: this.nameLang(),
-            names: changedNames(this.otherNames(), this.sourceNames, this.nameLang()),
+            // Bez OFF je name vždy vyplněné (resolvePrimaryName), případně v jiném jazyce.
+            name: primary.name ?? '',
+            nameLang: primary.nameLang,
+            names: changedNames(this.otherNames(), this.sourceNames, primary.nameLang),
             brandName: this.brandName().trim() || null,
             categoryId,
             // unitBase chodí ze `submittedNetContent()` — odvozuje se z vybrané jednotky,
@@ -701,18 +745,21 @@ export class ProductForm {
     candidate: ExternalProductCandidate,
     defaults: OffCandidateDefaults,
     categoryId: string,
+    primary: PrimaryName,
   ) {
     const text = changedFromOff(
-      { name: this.name(), brandName: this.brandName(), categoryId },
+      { name: primary.name ?? '', brandName: this.brandName(), categoryId },
       defaults,
     );
     const visible = this.submittedNetContent();
     const netContent = netContentForOffSubmit(visible, defaults);
     return this.productService.createProductFromOff({
       code: candidate.code,
-      name: text.name,
-      nameLang: this.nameLang(),
-      names: changedNames(this.otherNames(), this.sourceNames, this.nameLang()),
+      // Prázdné pole „Název" = nechat název z OFF (null); bez názvu z OFF vybere
+      // resolvePrimaryName ručně vyplněný jiný jazyk a ten se vyřadí z names.
+      name: primary.name === null ? null : text.name,
+      nameLang: primary.nameLang,
+      names: changedNames(this.otherNames(), this.sourceNames, primary.nameLang),
       brandName: text.brandName,
       categoryId: text.categoryId,
       unitBase: visible.unitBase,

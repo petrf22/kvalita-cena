@@ -7,7 +7,8 @@
     "pl": "poľsky",
     "de": "nemecky"
   },
-  "foreignNameWarning": "Tovar má zatiaľ názov len {{lang}}: „{{name}}“. Doplň prosím názov vo svojom jazyku — cudzojazyčná verzia sa nikam nestratí.",
+  "foreignNameWarning": "Tovar má zatiaľ názov len {{lang}}: „{{name}}“. Názov v tvojom jazyku je nepovinný — môžeš ho doplniť alebo prevziať a upraviť.",
+  "copyForeignName": "Prevziať názov ({{lang}})",
   "otherNamesShow": "Názvy v iných jazykoch",
   "otherNamesHide": "Skryť iné jazyky",
   "otherNamesMoreShow": "Ďalšie jazyky",

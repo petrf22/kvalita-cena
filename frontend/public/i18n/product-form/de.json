@@ -7,7 +7,8 @@
     "pl": "auf Polnisch",
     "de": "auf Deutsch"
   },
-  "foreignNameWarning": "Der Artikel hat bisher nur einen Namen {{lang}}: „{{name}}“. Bitte ergänze einen in deiner Sprache — die vorhandene Fassung geht nicht verloren.",
+  "foreignNameWarning": "Der Artikel hat bisher nur einen Namen {{lang}}: „{{name}}“. Ein Name in deiner Sprache ist optional — du kannst ihn ergänzen oder diesen übernehmen und anpassen.",
+  "copyForeignName": "Namen übernehmen ({{lang}})",
   "otherNamesShow": "Namen in anderen Sprachen",
   "otherNamesHide": "Andere Sprachen ausblenden",
   "otherNamesMoreShow": "Weitere Sprachen",

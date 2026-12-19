@@ -7,7 +7,8 @@
     "pl": "po polsku",
     "de": "po niemiecku"
   },
-  "foreignNameWarning": "Produkt ma na razie nazwę tylko {{lang}}: „{{name}}”. Dodaj proszę nazwę w swoim języku — dotychczasowa wersja nie zniknie.",
+  "foreignNameWarning": "Produkt ma na razie nazwę tylko {{lang}}: „{{name}}”. Nazwa w twoim języku jest opcjonalna — możesz ją dodać albo przejąć tę i poprawić.",
+  "copyForeignName": "Przejmij nazwę ({{lang}})",
   "otherNamesShow": "Nazwy w innych językach",
   "otherNamesHide": "Ukryj inne języki",
   "otherNamesMoreShow": "Kolejne języki",

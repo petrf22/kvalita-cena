@@ -7,7 +7,8 @@
     "pl": "polsky",
     "de": "německy"
   },
-  "foreignNameWarning": "Zboží zatím má název jen {{lang}}: „{{name}}“. Doplň prosím název ve svém jazyce — cizojazyčná verze se nikam neztratí.",
+  "foreignNameWarning": "Zboží zatím má název jen {{lang}}: „{{name}}“. Název ve tvém jazyce je nepovinný — můžeš ho doplnit nebo převzít a upravit.",
+  "copyForeignName": "Převzít název ({{lang}})",
   "otherNamesShow": "Názvy v jiných jazycích",
   "otherNamesHide": "Skrýt jiné jazyky",
   "otherNamesMoreShow": "Další jazyky",
