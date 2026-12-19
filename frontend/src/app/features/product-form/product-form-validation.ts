@@ -323,6 +323,27 @@ export interface OffCandidateShape {
   netContentUom?: NetContentUom | null;
 }
 
+/**
+ * Pole „Název" po příchodu (dalšího) OFF kandidáta. Název z OFF v jazyce appky přepíše
+ * předvyplněnou zkratku z účtenky, ne ale to, co uživatel sám napsal. Nezměněný název
+ * PŘEDCHOZÍHO kandidáta (`previousOffNames` — jeho název v jazyce appky i převzatý cizí) ale
+ * vlastní není: sken A, smazání kódu, sken B bez názvu v jazyce appky by ho jinak nechal v poli
+ * a uložil jako vlastní název zboží B (ODbL). Takový se nahradí názvem B, nebo vyprázdní.
+ * Zrcadlo mobilního `nameAfterOffCandidate`.
+ */
+export function nameAfterOffCandidate(
+  name: string,
+  nameTouched: boolean,
+  previousOffNames: readonly string[],
+  offName: string | null,
+): string {
+  const trimmed = name.trim();
+  const leftover = trimmed !== '' && previousOffNames.some((value) => value.trim() === trimmed);
+  const userOwn = nameTouched && trimmed !== '' && !leftover;
+  if (offName && !userOwn) return offName;
+  return leftover ? '' : name;
+}
+
 export interface OffCandidateDefaults {
   name: string | null;
   /** Názvy z OFF po jazycích — zdroj pro sekci ostatních jazyků i pro diff při submitu. */

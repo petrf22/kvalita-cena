@@ -60,6 +60,7 @@ import {
   codeMatchesOffCandidate,
   isProductFormValid,
   firstForeignName,
+  nameAfterOffCandidate,
   nameHint,
   foreignLangOrder,
   offHasAnyName,
@@ -486,15 +487,20 @@ export class ProductForm {
   private applyOffCandidate(candidate: ExternalProductCandidate): void {
     this.offCandidate.set(candidate);
     const defaults = offCandidateDefaults(candidate, this.nameLang());
+    // Názvy předchozího kandidáta (opakovaný sken) — nezměněné v poli „Název" nejsou vlastní.
+    const previousOffNames = [
+      ...(this.offDefaults?.name ? [this.offDefaults.name] : []),
+      ...Object.values(this.sourceNames),
+    ];
     this.offDefaults = defaults;
     this.sourceNames = defaults.names;
     this.otherNames.set({ ...defaults.names });
     // Sekce ostatních jazyků se ZÁMĚRNĚ nerozbaluje sama, ani když OFF zná zboží jen
     // cizojazyčně — ten název je vidět v upozornění pod polem „Název" a rozbalená sekce by
     // místo toho ukázala hlavně prázdná pole jazyků, které nikdo nevyplní.
-    if (defaults.name && !(this.nameTouched && this.name().trim() !== '')) {
-      this.name.set(defaults.name);
-    }
+    this.name.set(
+      nameAfterOffCandidate(this.name(), this.nameTouched, previousOffNames, defaults.name),
+    );
     if (defaults.brandName && this.brandName().trim() === '') {
       this.brandName.set(defaults.brandName);
     }
