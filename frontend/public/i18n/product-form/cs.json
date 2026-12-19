@@ -9,6 +9,8 @@
   },
   "foreignNameWarning": "Zboží zatím má název jen {{lang}}: „{{name}}“. Název ve tvém jazyce je nepovinný — můžeš ho doplnit nebo převzít a upravit.",
   "copyForeignName": "Převzít název ({{lang}})",
+  "foreignNameRequired": "Zboží má název {{lang}}: „{{name}}“, tady je ale potřeba vyplnit i název ve tvém jazyce — můžeš ho převzít a upravit.",
+  "copiedNameUnchanged": "Převzatý název pochází z Open Food Facts a bez kódu zboží ho takhle uložit nejde — uprav ho do svého jazyka, nebo kód vrať.",
   "otherNamesShow": "Názvy v jiných jazycích",
   "otherNamesHide": "Skrýt jiné jazyky",
   "otherNamesMoreShow": "Další jazyky",

@@ -9,6 +9,8 @@
   },
   "foreignNameWarning": "This item only has a name {{lang}} so far: “{{name}}”. A name in your language is optional — you can add one or copy this one and edit it.",
   "copyForeignName": "Copy name ({{lang}})",
+  "foreignNameRequired": "This item has a name {{lang}}: “{{name}}”, but a name in your language is required here — you can copy this one and edit it.",
+  "copiedNameUnchanged": "The copied name comes from Open Food Facts and can't be saved unchanged without the product code — edit it into your language or restore the code.",
   "otherNamesShow": "Names in other languages",
   "otherNamesHide": "Hide other languages",
   "otherNamesMoreShow": "More languages",

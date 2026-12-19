@@ -99,6 +99,9 @@ export function firstForeignName(
  * vyřadí z `names`
  * (`changedNames(…, nameLang)`), duplicita s `nameLang` je na serveru chyba; nic → `null`.
  * Cizí text se tím NEpřesouvá do pole „Název" — odchází se svým skutečným jazykem.
+ * Pole „Název" s nezměněným převzatým názvem z OFF (`isUnchangedCopy`) se bere jako prázdné:
+ * „Převzít název" bez úpravy by jinak uložilo OFF hodnotu jako vlastní název, a ještě
+ * s jazykem appky (slovenština jako čeština).
  * Zrcadlo mobilního `resolvePrimaryName`.
  */
 export function resolvePrimaryName(
@@ -110,13 +113,49 @@ export function resolvePrimaryName(
   source: Record<string, string> = {},
 ): PrimaryName | null {
   const trimmed = name.trim();
-  if (trimmed) return { name: trimmed, nameLang: appLang };
+  if (trimmed && !isUnchangedCopy(trimmed, source)) return { name: trimmed, nameLang: appLang };
   if (offHasName) return { name: null, nameLang: appLang };
   const ownNames = Object.fromEntries(
     Object.entries(otherNames).filter(([lang, value]) => value.trim() !== source[lang]),
   );
   const foreign = firstForeignName(ownNames, langOrder);
   return foreign ? { name: foreign.name, nameLang: foreign.lang } : null;
+}
+
+/**
+ * Je text v poli „Název" beze změny převzatý cizí název z `source` (název z OFF přes „Převzít
+ * název")? Takový není vlastní název uživatele (ODbL). Zrcadlo mobilního `isUnchangedCopy`.
+ */
+export function isUnchangedCopy(name: string, source: Record<string, string>): boolean {
+  const trimmed = name.trim();
+  return trimmed !== '' && Object.values(source).some((value) => value.trim() === trimmed);
+}
+
+/**
+ * Co ukázat pod polem „Název" — odvozené ze STEJNÉ podmínky jako validace (`hasEnoughName`),
+ * aby formulář nikdy netvrdil „nepovinné" a zároveň nešel uložit:
+ * - `optional` / `required`: pole je prázdné a zboží má název v jiném jazyce (`lang`/`name`
+ *   zároveň plní tlačítko „Převzít název"); `required` třeba u úpravy, kde zboží název v jazyce
+ *   appky už mělo, nebo po smazání kódu OFF kandidáta,
+ * - `copiedUnchanged`: v poli je nezměněný převzatý název z OFF a uložit ho nejde (cesta přes
+ *   createProduct, `resolvePrimaryName`).
+ * Zrcadlo mobilního `nameHint`.
+ */
+export type NameHint =
+  { kind: 'optional' | 'required'; lang: string; name: string } | { kind: 'copiedUnchanged' };
+
+export function nameHint(
+  name: string,
+  otherNames: Record<string, string>,
+  langOrder: readonly string[],
+  hasEnoughName: boolean,
+  source: Record<string, string>,
+): NameHint | null {
+  if (name.trim() === '') {
+    const foreign = firstForeignName(otherNames, langOrder);
+    return foreign ? { kind: hasEnoughName ? 'optional' : 'required', ...foreign } : null;
+  }
+  return !hasEnoughName && isUnchangedCopy(name, source) ? { kind: 'copiedUnchanged' } : null;
 }
 
 /** Zná OFF kandidát zboží pod nějakým názvem (i „hlavním" bez jazyka)? Zrcadlí `offHasName`

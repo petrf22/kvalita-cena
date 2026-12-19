@@ -68,23 +68,38 @@
       </nz-form-control>
     </nz-form-item>
 
-    <!-- Není to chyba: název v jazyce appky je nepovinný, když zboží má název jinde
-         (resolvePrimaryName). Tlačítko text zkopíruje do pole k úpravě. -->
-    @if (foreignNameHint(); as hint) {
-      <nz-alert
-        nzType="info"
-        [nzMessage]="
-          t('product-form.foreignNameWarning', {
-            lang: t('product-form.lang.' + hint.lang),
-            name: hint.name,
-          })
-        "
-        nzShowIcon
-        class="form-alert"
-      />
-      <button nz-button nzType="link" type="button" (click)="copyForeignName()">
-        {{ t('product-form.copyForeignName', { lang: t('product-form.lang.' + hint.lang) }) }}
-      </button>
+    <!-- Text i typ upozornění jdou ze stejné podmínky jako validace (nameHint): „nepovinné" se
+         ukáže jen tam, kde formulář bez názvu v jazyce appky opravdu jde uložit. Tlačítko text
+         zkopíruje do pole k úpravě. -->
+    @if (nameHint(); as hint) {
+      @if (hint.kind === 'copiedUnchanged') {
+        <nz-alert
+          nzType="warning"
+          [nzMessage]="t('product-form.copiedNameUnchanged')"
+          nzShowIcon
+          class="form-alert"
+        />
+      } @else {
+        <nz-alert
+          [nzType]="hint.kind === 'optional' ? 'info' : 'warning'"
+          [nzMessage]="
+            t(
+              hint.kind === 'optional'
+                ? 'product-form.foreignNameWarning'
+                : 'product-form.foreignNameRequired',
+              {
+                lang: t('product-form.lang.' + hint.lang),
+                name: hint.name,
+              }
+            )
+          "
+          nzShowIcon
+          class="form-alert"
+        />
+        <button nz-button nzType="link" type="button" (click)="copyForeignName()">
+          {{ t('product-form.copyForeignName', { lang: t('product-form.lang.' + hint.lang) }) }}
+        </button>
+      }
     }
 
     <div class="other-names">

@@ -9,6 +9,8 @@
   },
   "foreignNameWarning": "Der Artikel hat bisher nur einen Namen {{lang}}: „{{name}}“. Ein Name in deiner Sprache ist optional — du kannst ihn ergänzen oder diesen übernehmen und anpassen.",
   "copyForeignName": "Namen übernehmen ({{lang}})",
+  "foreignNameRequired": "Der Artikel hat einen Namen {{lang}}: „{{name}}“, hier ist aber auch ein Name in deiner Sprache nötig — du kannst diesen übernehmen und anpassen.",
+  "copiedNameUnchanged": "Der übernommene Name stammt aus Open Food Facts und kann ohne Produktcode nicht unverändert gespeichert werden — passe ihn an deine Sprache an oder stelle den Code wieder her.",
   "otherNamesShow": "Namen in anderen Sprachen",
   "otherNamesHide": "Andere Sprachen ausblenden",
   "otherNamesMoreShow": "Weitere Sprachen",

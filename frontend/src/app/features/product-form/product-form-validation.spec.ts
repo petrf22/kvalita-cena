@@ -8,6 +8,8 @@ import {
   isProductFormValid,
   firstForeignName,
   foreignLangOrder,
+  isUnchangedCopy,
+  nameHint,
   offHasAnyName,
   resolvePrimaryName,
   netContentBase,
@@ -70,6 +72,24 @@ describe('resolvePrimaryName', () => {
       name: 'Mlieko plnotučné',
       nameLang: 'sk',
     });
+  });
+
+  it('does not take an unchanged copied OFF name as own (Převzít název, ODbL)', () => {
+    const off = { sk: 'Tatranské mlieko' };
+    // Kód smazaný po skenu → createProduct: převzatý název z OFF beze změny nejde uložit.
+    expect(resolvePrimaryName('cs', 'Tatranské mlieko', off, langs, false, off)).toBeNull();
+    // Kód pořád sedí → OFF cesta, název nechá OFF (ne slovenština označená jako čeština).
+    expect(resolvePrimaryName('cs', 'Tatranské mlieko', off, langs, true, off)).toEqual({
+      name: null,
+      nameLang: 'cs',
+    });
+    // Upravený převzatý název už je vlastní.
+    expect(resolvePrimaryName('cs', 'Tatranské mléko', off, langs, false, off)).toEqual({
+      name: 'Tatranské mléko',
+      nameLang: 'cs',
+    });
+    expect(isUnchangedCopy(' Tatranské mlieko ', off)).toBe(true);
+    expect(isUnchangedCopy('', off)).toBe(false);
   });
 
   it('returns null when there is no name anywhere', () => {
@@ -600,5 +620,39 @@ describe('pendingPhotoUploads', () => {
       { file: itemFile, kind: 'ITEM' },
       { file: labelFile, kind: 'LABEL' },
     ]);
+  });
+});
+
+/** Upozornění pod polem „Název" nesmí slibovat nepovinnost, když formulář nejde uložit. */
+describe('nameHint', () => {
+  const langs = ['sk', 'en'];
+  const off = { sk: 'Tatranské mlieko' };
+
+  it('says optional only when the form can be saved without the name', () => {
+    expect(nameHint('', off, langs, true, off)).toEqual({
+      kind: 'optional',
+      lang: 'sk',
+      name: 'Tatranské mlieko',
+    });
+  });
+
+  it('says required when validation refuses (code cleared, edit of an existing name)', () => {
+    expect(nameHint('', off, langs, false, off)).toEqual({
+      kind: 'required',
+      lang: 'sk',
+      name: 'Tatranské mlieko',
+    });
+  });
+
+  it('warns about an unchanged copied OFF name that cannot be saved', () => {
+    expect(nameHint('Tatranské mlieko', off, langs, false, off)).toEqual({
+      kind: 'copiedUnchanged',
+    });
+    expect(nameHint('Tatranské mlieko', off, langs, true, off)).toBeNull();
+    expect(nameHint('Mléko', off, langs, true, off)).toBeNull();
+  });
+
+  it('shows nothing without a foreign name', () => {
+    expect(nameHint('', {}, langs, false, {})).toBeNull();
   });
 });
