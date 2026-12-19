@@ -247,6 +247,30 @@ fun nameHint(
 fun userOwnNames(otherNames: Map<String, String>, previousSource: Map<String, String>): Map<String, String> =
   otherNames.filter { (lang, value) -> value.isNotBlank() && value.trim() != previousSource[lang]?.trim() }
 
+/**
+ * Pole „Název" po příchodu (dalšího) OFF kandidáta. Název z OFF v jazyce appky přepíše
+ * předvyplněnou zkratku z účtenky („Nakl. okurky 680g…"), ne ale to, co uživatel sám napsal.
+ * Nezměněný název PŘEDCHOZÍHO kandidáta ([previousOffNames] — jeho název v jazyce appky
+ * i převzatý cizí) ale vlastní není: sken A, smazání kódu, sken B bez názvu v jazyce appky by
+ * ho jinak nechal v poli a uložil jako vlastní název zboží B (ODbL). Takový se nahradí názvem
+ * B, nebo vyprázdní. Zrcadlo webového `nameAfterOffCandidate`.
+ */
+fun nameAfterOffCandidate(
+  name: String,
+  nameTouched: Boolean,
+  previousOffNames: Collection<String>,
+  offName: String?,
+): String {
+  val trimmed = name.trim()
+  val leftover = trimmed.isNotEmpty() && previousOffNames.any { it.trim() == trimmed }
+  val userOwn = nameTouched && trimmed.isNotEmpty() && !leftover
+  return when {
+    !offName.isNullOrEmpty() && !userOwn -> offName
+    leftover -> ""
+    else -> name
+  }
+}
+
 /** Zná OFF kandidát zboží pod nějakým názvem (i „hlavním" bez jazyka)? Zrcadlí podmínku
  *  `offHasName` v OffProductCatalogService.create. */
 fun offHasAnyName(candidate: ExternalProductCandidate?): Boolean =
