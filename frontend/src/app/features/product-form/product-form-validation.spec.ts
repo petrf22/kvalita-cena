@@ -63,6 +63,15 @@ describe('resolvePrimaryName', () => {
     expect(changedNames(others, {}, primary!.nameLang)).toEqual([{ lang: 'en', name: 'Milk' }]);
   });
 
+  it('never makes an unchanged OFF name the own primary name (ODbL)', () => {
+    const off = { sk: 'Tatranské mlieko' };
+    expect(resolvePrimaryName('cs', '', off, langs, false, off)).toBeNull();
+    expect(resolvePrimaryName('cs', '', { sk: 'Mlieko plnotučné' }, langs, false, off)).toEqual({
+      name: 'Mlieko plnotučné',
+      nameLang: 'sk',
+    });
+  });
+
   it('returns null when there is no name anywhere', () => {
     expect(resolvePrimaryName('cs', '', { sk: '  ' }, langs, false)).toBeNull();
   });
