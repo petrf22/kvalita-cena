@@ -9,6 +9,7 @@ import {
   firstForeignName,
   foreignLangOrder,
   isUnchangedCopy,
+  nameAfterOffCandidate,
   nameHint,
   offHasAnyName,
   resolvePrimaryName,
@@ -654,5 +655,25 @@ describe('nameHint', () => {
 
   it('shows nothing without a foreign name', () => {
     expect(nameHint('', {}, langs, false, {})).toBeNull();
+  });
+});
+
+/** Opakovaný sken: nezměněný název předchozího kandidáta nesmí zůstat jako vlastní název B. */
+describe('nameAfterOffCandidate', () => {
+  it('fills the OFF name over an untouched receipt prefill, not over own typing', () => {
+    expect(nameAfterOffCandidate('Nakl. okurky 680g', false, [], 'Okurky')).toBe('Okurky');
+    expect(nameAfterOffCandidate('Moje okurky', true, [], 'Okurky')).toBe('Moje okurky');
+    expect(nameAfterOffCandidate('Nakl. okurky 680g', false, [], null)).toBe('Nakl. okurky 680g');
+  });
+
+  it('replaces or clears an unchanged name of the previous candidate', () => {
+    // Název A v jazyce appky z OFF, B ho nemá → pole se vyprázdní.
+    expect(nameAfterOffCandidate('Mléko A', false, ['Mléko A'], null)).toBe('');
+    // Převzatý cizí název A (Převzít = nameTouched) → nahradí ho název B.
+    expect(nameAfterOffCandidate('Mlieko A', true, ['Mlieko A'], 'Mléko B')).toBe('Mléko B');
+    // Upravený převzatý název je vlastní a zůstává.
+    expect(nameAfterOffCandidate('Mléko A upravené', true, ['Mlieko A'], 'Mléko B')).toBe(
+      'Mléko A upravené',
+    );
   });
 });
