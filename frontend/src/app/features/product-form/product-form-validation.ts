@@ -94,7 +94,9 @@ export function firstForeignName(
  * název v jakémkoli jiném jazyce (docs/lokalizace.md, „Název zboží po jazycích"):
  * vyplněný název v jazyce appky má přednost; jinak, zná-li zboží OFF pod jakýmkoli názvem,
  * `name = null` (server nechá název z OFF, jazyk appky zůstane dírou pro komunitu); jinak se
- * primárním stane první vyplněný jiný jazyk — volající ho vyřadí z `names`
+ * primárním stane první jiný jazyk, který uživatel SÁM vyplnil nebo změnil oproti `source`
+ * (nezměněný název z OFF by přes createProduct skončil v core.product — ODbL) — volající ho
+ * vyřadí z `names`
  * (`changedNames(…, nameLang)`), duplicita s `nameLang` je na serveru chyba; nic → `null`.
  * Cizí text se tím NEpřesouvá do pole „Název" — odchází se svým skutečným jazykem.
  * Zrcadlo mobilního `resolvePrimaryName`.
@@ -105,11 +107,15 @@ export function resolvePrimaryName(
   otherNames: Record<string, string>,
   langOrder: readonly string[],
   offHasName: boolean,
+  source: Record<string, string> = {},
 ): PrimaryName | null {
   const trimmed = name.trim();
   if (trimmed) return { name: trimmed, nameLang: appLang };
   if (offHasName) return { name: null, nameLang: appLang };
-  const foreign = firstForeignName(otherNames, langOrder);
+  const ownNames = Object.fromEntries(
+    Object.entries(otherNames).filter(([lang, value]) => value.trim() !== source[lang]),
+  );
+  const foreign = firstForeignName(ownNames, langOrder);
   return foreign ? { name: foreign.name, nameLang: foreign.lang } : null;
 }
 

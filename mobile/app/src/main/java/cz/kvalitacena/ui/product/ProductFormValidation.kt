@@ -175,7 +175,9 @@ fun firstForeignName(otherNames: Map<String, String>, langOrder: List<String>): 
  * - vyplněný název v jazyce appky má vždy přednost,
  * - jinak, zná-li zboží OFF pod jakýmkoli názvem, `name = null` — server nechá název z OFF
  *   (OffProductCatalogService.create) a jazyk appky zůstane dírou, kterou doplní komunita,
- * - jinak se primárním stane první vyplněný jiný jazyk; volající ho pak vyřadí z `names`
+ * - jinak se primárním stane první jiný jazyk, který uživatel SÁM vyplnil nebo změnil oproti
+ *   [source] (nezměněný název z OFF by přes createProduct skončil v core.product — ODbL);
+ *   volající ho pak vyřadí z `names`
  *   (`changedNames(excludeLang = nameLang)`), duplicita s nameLang je na serveru chyba,
  * - nic → `null`, formulář nejde odeslat.
  * Cizí text se tím NEpřesouvá do pole „Název" — odchází se svým skutečným jazykem.
@@ -186,11 +188,13 @@ fun resolvePrimaryName(
   otherNames: Map<String, String>,
   langOrder: List<String>,
   offHasAnyName: Boolean,
+  source: Map<String, String> = emptyMap(),
 ): PrimaryName? {
   val trimmed = name.trim()
   if (trimmed.isNotEmpty()) return PrimaryName(trimmed, appLang)
   if (offHasAnyName) return PrimaryName(null, appLang)
-  return firstForeignName(otherNames, langOrder)?.let { (lang, foreign) -> PrimaryName(foreign, lang) }
+  val ownNames = otherNames.filter { (lang, value) -> value.trim() != source[lang] }
+  return firstForeignName(ownNames, langOrder)?.let { (lang, foreign) -> PrimaryName(foreign, lang) }
 }
 
 /** Zná OFF kandidát zboží pod nějakým názvem (i „hlavním" bez jazyka)? Zrcadlí podmínku

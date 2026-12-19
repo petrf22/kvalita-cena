@@ -150,6 +150,17 @@ class ProductFormValidationTest {
     )
   }
 
+  /** Kód smazaný po skenu → createProduct; nezměněný název z OFF nesmí do core.product (ODbL). */
+  @Test
+  fun unchangedOffNameNeverBecomesOwnPrimaryName() {
+    val off = mapOf("sk" to "Tatranské mlieko")
+    assertNull(resolvePrimaryName("cs", "", off, langs, offHasAnyName = false, source = off))
+    assertEquals(
+      PrimaryName("Tatranské mlieko plnotučné", "sk"),
+      resolvePrimaryName("cs", "", mapOf("sk" to "Tatranské mlieko plnotučné"), langs, false, source = off),
+    )
+  }
+
   @Test
   fun noNameAnywhereCannotBeSubmitted() {
     assertNull(resolvePrimaryName("cs", "", mapOf("sk" to " "), langs, offHasAnyName = false))

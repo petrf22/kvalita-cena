@@ -132,7 +132,7 @@ class ProductFormViewModel(
 
   /** Primární název pro založení; null = chybí název ve všech jazycích ([resolvePrimaryName]). */
   private val primaryName: PrimaryName?
-    get() = resolvePrimaryName(nameLang, name, otherNames, foreignLangs, offHasAnyName(offCandidateForSubmit))
+    get() = resolvePrimaryName(nameLang, name, otherNames, foreignLangs, offHasAnyName(offCandidateForSubmit), sourceNames)
 
   /** Má formulář dost názvu na uložení? U úpravy smí zůstat pole prázdné jen tam, kde zboží
    *  název v jazyce appky dosud nemělo — vyprázdnění existujícího název nesmaže. */

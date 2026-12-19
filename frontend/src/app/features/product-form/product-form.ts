@@ -588,6 +588,7 @@ export class ProductForm {
       this.otherNames(),
       this.foreignLangs(),
       offHasAnyName(this.offCandidateForSubmit()),
+      this.sourceNames,
     );
   }
 
