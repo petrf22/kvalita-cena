@@ -48,7 +48,7 @@ appky, OFF jen přes `createProductFromOff`), `.claude/rules/uctenky.md`, `.clau
 `.claude/rules/ikony.md`. Mobilní specifika (emulátor přes `tools/mobile/ui.py`, ne screenshot) jsou
 v `mobile/CLAUDE.md`. Novou past patřící jedné oblasti zapiš tam, ne sem.
 
-**Nástroj, který `.claude/rules/` sám nenačítá (Codex — tento soubor čte přes lokální symlink AGENTS.md):**
+**Nástroj, který `.claude/rules/` sám nenačítá (Codex — tento soubor čte přes symlink `AGENTS.md`, ten se nikdy needituje):**
 před review nebo úpravou porovnej cesty změněných souborů s `paths:` ve frontmatteru každého
 `.claude/rules/*.md` a pravidla, která sedí, přečti celá — porušení pasti je nález review.
 
