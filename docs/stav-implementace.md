@@ -140,8 +140,7 @@ změnit) a fotky/návrhy podobných položek se v editaci skryjí (fotky se spra
 detailu). Gramáž/objem se posílá vždy jako dvojice `netContentValue`/`netContentUom`, i když se
 změnila jen jednotka gramáže nebo přepínač váhového zboží
 (`netContentForUpdateSubmit`/`buildUpdateProductInput` na webu, `ProductFormValidation.kt` na
-mobilu) — stejná past jako u `createProductFromOff` (`CLAUDE.md`, „Pasti, které z kódu nejsou
-vidět").
+mobilu) — stejná past jako u `createProductFromOff` (`.claude/rules/formular-zbozi.md`).
 
 **Jednotku gramáže si vybírá uživatel** (od 2026-09): před číselným polem je combobox
 `NET_CONTENT_UOM_CHOICES` (g/kg/ml/l) na obou klientech. Motivace je opisování z obalu — „60 g"

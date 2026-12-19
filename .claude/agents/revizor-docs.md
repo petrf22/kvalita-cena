@@ -38,8 +38,9 @@ pravdy) — jinak ho nikdo nenajde.
   (`node tools/version/sync.mjs`). Ručně upravený generovaný soubor v diffu je nález.
 - **Generované typy**: `frontend/src/app/models/generated/` se commituje, ale needituje ručně.
 - **`AGENTS.md` je symlink na `CLAUDE.md`** — needituje se zvlášť, Codex čte totéž.
-- Kořenový `CLAUDE.md` má sekci **„Pasti, které z kódu nejsou vidět"**. Když změna zavádí nové
-  chování, které z kódu není zřejmé a dá se na něm snadno naletět, patří tam odstavec.
+- Pasti, které z kódu nejsou vidět, jsou po oblastech v **`.claude/rules/*.md`** (načítají se
+  podle `paths:`). Když změna zavádí nové chování, které z kódu není zřejmé a dá se na něm snadno
+  naletět, patří odstavec do pravidla dané oblasti (případně nového), ne do kořenového `CLAUDE.md`.
 
 ## Co vrátit
 

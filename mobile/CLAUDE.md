@@ -124,6 +124,8 @@ Na co se naráží:
   (začíná `query`/`mutation`/`{`, fragmenty přes `$NAZEV_FIELDS`). `GraphQlSchemaContractTest`
   dotazy vytahuje ze zdrojového textu a validuje proti schématu backendu; dotaz poskládaný
   jinak (spojování řetězců, předaný parametrem) by neviděl — a druhý test v něm na to upozorní.
+- Klientský překlad chyb podle `code` chybí — appka ukáže `serverMessage`, protože
+  `network/Dto.kt` negeneruje typy ze schématu jako web (`../docs/lokalizace.md`, „Co zbývá").
 - **UI hodnoty** (rozestupy, hierarchie typografie, barvy) ber z `../docs/design.md`:
   rozestupy přes `Spacing.*` (`ui/theme/Spacing.kt`), písmo výhradně přes
   `MaterialTheme.typography.*` (hardcoded `.sp` appka nemá ani jednou), barvy přes

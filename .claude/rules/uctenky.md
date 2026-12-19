@@ -1,0 +1,46 @@
+---
+paths:
+  - "frontend/src/app/features/receipts/**"
+  - "mobile/app/src/main/java/cz/kvalitacena/ui/receipt/**"
+  - "backend/src/main/java/**/*Receipt*"
+  - "backend/src/main/resources/db/changelog/**/*receipt*"
+  - "tools/uctenky/**"
+---
+
+# Pasti: účtenky
+
+- **Řádek účtenky s `matchSource = OFF` je `SUGGESTED` BEZ `product`** — jediná výjimka
+  z `chk_receipt_line_product`. Zboží se nad OFF snapshotem založí až potvrzením řádku
+  (`ReceiptReviewService.productFromOff` → `OffProductCatalogService.create`), nikdy při
+  zpracování účtenky, ať se katalog neplní zbožím z nepotvrzených účtenek. Klient u `SUGGESTED`
+  nesmí spoléhat na `product != null` — náhled nese `offCandidate`.
+- **Zboží z účtenky není nová entita** — je to bezkódová druhová položka (u řádku s platným
+  EAN, který nezná katalog ani OFF, globální zboží s tím kódem) s
+  `core.product.created_via = 'RECEIPT'`, založená VÝHRADNĚ přes `ProductCatalogService
+  .receiptItem` (vlastní strop `app.receipt.max-open-items`), nikdy přes `create`. Ruční stropy
+  bezkódového zboží (`app.catalog.max-unconfirmed-drafts`) ho záměrně nepočítají, jinak by jedna
+  velká účtenka zablokovala ruční zakládání. Dopárování smí cizí ceny přesunout až po
+  souhlasných hlasech (`ReceiptItemRematchService`, `docs/reputace.md`, „Zboží z účtenky").
+- **Zakrytí účtenky se čte přes `effectiveMasks`, nikdy přímo z `masks`** (mobil
+  `DraftPart.effectiveMasks`, web `effectiveMasks(part)` v `receipt-mask.ts`). Přepínač
+  „Zakrýt" (`masksEnabled`) masky NEMAŽE, jen je vypne, aby šel falešný poplach výchozího pásu
+  hned vrátit. Kdo vezme `masks` přímo, vypálí i zakrytí, které uživatel vypnul. Nově nakreslená
+  maska přepínač zase zapne (`masksEnabledAfterEdit`), jinak by šla nakreslená přes číslo karty
+  ven čitelná; editor proto stav přepínače dostává a vrací spolu s maskami. A naopak:
+  maska v kontrole je šrafovaný návrh, černě se vypaluje jen při odeslání
+  (`ReceiptImageProcessor.burnMasks`, `renderMaskedJpeg`).
+- **`core.receipt.loyalty_card_used = NULL` neznamená „bez karty", ale „nevyplněno"** — pak
+  platí odhad workeru (`price_kind_guess`). `FALSE` je výslovné „bez karty" a přebije i odhad
+  `CLUB_CARD` (`ReceiptReviewService.discountKind`), takže UI je volba o třech stavech, ne
+  zaškrtávátko (nezaškrtnuté by vydávalo „nevyplněno" za „bez karty"). Změna volby platí jen pro
+  řádky, které se teprve potvrdí — zapsané ceny se nepřepisují, proto se ukládání volby
+  a zveřejnění na klientovi navzájem blokují. Klient druh ceny po slevě nepočítá sám, čte
+  `ReceiptLine.discountPriceKind`. Seznam karet uživatele na server nejde, předvyplnění podle
+  řetězce žije jen v zařízení (`docs/soukromi.md`, „Účtenky").
+- **Účtenka: strukturu z OCR textu tahají výhradně regexy, nikdy jazykový model**
+  (`tools/uctenky/normalize.py`) — model nad textem účtenky tiše zahodil řádek
+  `3.000 ks x 36.90 Kč /ks` a jindy přejmenoval zboží. OCR model dělá jen obrázek → text.
+  U váhového zboží jde na server cena za kg/l, nikdy zaplacená částka
+  (`ReceiptReviewService.priceRows`). Cenu z účtenky zapisuje VÝHRADNĚ potvrzení uživatele
+  (`confirmReceiptLines`), `evidence_kind` nastavuje jen server. Obrázky účtenek nejsou
+  v `core.media` (ta je veřejná) — `docs/soukromi.md`, „Účtenky".
