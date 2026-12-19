@@ -40,8 +40,8 @@ Když nenajdeš nic, řekni to rovnou — nedomýšlej, kde by to „asi mělo b
   **jen** v `docs/design.md`; když hledáš konstantu a v kódu není, hledej tam.
 
 Užitečné rozcestníky, než začneš grepovat naslepo: `docs/stav-implementace.md` říká, co je
-hotové a v jakém souboru to žije; kořenový `CLAUDE.md` má sekci „Pasti, které z kódu nejsou
-vidět".
+hotové a v jakém souboru to žije; pasti, které z kódu nejsou vidět, jsou po oblastech
+v `.claude/rules/*.md`.
 
 Balíček je `cz.kvalitacena.*` napříč backendem i mobilem. **Identifikátory v kódu jsou
 anglicky, komentáře a dokumentace česky** — hledaný pojem tedy zkus v obou jazycích.
