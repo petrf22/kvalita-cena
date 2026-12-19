@@ -181,6 +181,9 @@ fun firstForeignName(otherNames: Map<String, String>, langOrder: List<String>): 
  *   (`changedNames(excludeLang = nameLang)`), duplicita s nameLang je na serveru chyba,
  * - nic → `null`, formulář nejde odeslat.
  * Cizí text se tím NEpřesouvá do pole „Název" — odchází se svým skutečným jazykem.
+ * Pole „Název" s nezměněným převzatým názvem z OFF ([isUnchangedCopy]) se bere jako prázdné:
+ * „Převzít název" bez úpravy by jinak uložilo OFF hodnotu jako vlastní název, a ještě s jazykem
+ * appky (slovenština jako čeština).
  */
 fun resolvePrimaryName(
   appLang: String,
@@ -191,11 +194,58 @@ fun resolvePrimaryName(
   source: Map<String, String> = emptyMap(),
 ): PrimaryName? {
   val trimmed = name.trim()
-  if (trimmed.isNotEmpty()) return PrimaryName(trimmed, appLang)
+  if (trimmed.isNotEmpty() && !isUnchangedCopy(trimmed, source)) return PrimaryName(trimmed, appLang)
   if (offHasAnyName) return PrimaryName(null, appLang)
   val ownNames = otherNames.filter { (lang, value) -> value.trim() != source[lang] }
   return firstForeignName(ownNames, langOrder)?.let { (lang, foreign) -> PrimaryName(foreign, lang) }
 }
+
+/**
+ * Je text v poli „Název" beze změny převzatý cizí název ze [source] (název z OFF přes „Převzít
+ * název")? Takový není vlastní název uživatele (ODbL). Zrcadlo webového `isUnchangedCopy`.
+ */
+fun isUnchangedCopy(name: String, source: Map<String, String>): Boolean {
+  val trimmed = name.trim()
+  return trimmed.isNotEmpty() && source.values.any { it.trim() == trimmed }
+}
+
+/**
+ * Co ukázat pod polem „Název" — odvozené ze STEJNÉ podmínky jako validace (`hasEnoughName`),
+ * aby formulář nikdy netvrdil „nepovinné" a zároveň nešel uložit. Zrcadlo webového `nameHint`.
+ */
+sealed interface NameHint {
+  /** Pole je prázdné a zboží má název [name] v jazyce [lang] — zdroj i pro „Převzít název".
+   *  [optional] = formulář jde uložit i bez názvu v jazyce appky; jinak je potřeba ho vyplnit
+   *  (úprava zboží, které ho už mělo, smazaný kód OFF kandidáta). */
+  data class Foreign(val lang: String, val name: String, val optional: Boolean) : NameHint
+
+  /** V poli je nezměněný převzatý název z OFF a uložit ho nejde (createProduct). */
+  data object CopiedUnchanged : NameHint
+}
+
+fun nameHint(
+  name: String,
+  otherNames: Map<String, String>,
+  langOrder: List<String>,
+  hasEnoughName: Boolean,
+  source: Map<String, String>,
+): NameHint? =
+  if (name.isBlank()) {
+    firstForeignName(otherNames, langOrder)?.let { (lang, foreign) -> NameHint.Foreign(lang, foreign, hasEnoughName) }
+  } else if (!hasEnoughName && isUnchangedCopy(name, source)) {
+    NameHint.CopiedUnchanged
+  } else {
+    null
+  }
+
+/**
+ * Názvy v dalších jazycích, které přežijí příchod (dalšího) OFF kandidáta: jen to, co uživatel
+ * SÁM vyplnil nebo změnil oproti předchozímu zdroji [previousSource]. Nezměněný název
+ * předchozího kandidáta (sken A, smazání kódu, sken B) by jinak proti novému zdroji vypadal
+ * jako ručně zadaný a resolvePrimaryName/changedNames by ho uložily k zboží B (ODbL).
+ */
+fun userOwnNames(otherNames: Map<String, String>, previousSource: Map<String, String>): Map<String, String> =
+  otherNames.filter { (lang, value) -> value.isNotBlank() && value.trim() != previousSource[lang]?.trim() }
 
 /** Zná OFF kandidát zboží pod nějakým názvem (i „hlavním" bez jazyka)? Zrcadlí podmínku
  *  `offHasName` v OffProductCatalogService.create. */

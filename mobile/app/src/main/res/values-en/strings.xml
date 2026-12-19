@@ -541,6 +541,8 @@
     <string name="product_form_name_label_with_lang">%1$s (%2$s)</string>
     <string name="product_form_foreign_name_warning">This item only has a name %1$s so far: “%2$s”. A name in your language is optional — you can add one or copy this one and edit it.</string>
     <string name="product_form_copy_foreign_name">Copy name (%1$s)</string>
+    <string name="product_form_foreign_name_required">This item has a name %1$s: “%2$s”, but a name in your language is required here — you can copy this one and edit it.</string>
+    <string name="product_form_copied_name_unchanged">The copied name comes from Open Food Facts and can\'t be saved unchanged without the product code — edit it into your language or restore the code.</string>
     <string name="product_form_other_names_show">Names in other languages</string>
     <string name="product_form_other_names_hide">Hide other languages</string>
     <string name="product_form_other_names_more_show">More languages</string>

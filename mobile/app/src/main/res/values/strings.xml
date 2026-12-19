@@ -626,6 +626,8 @@
     <string name="product_form_name_label_with_lang">%1$s (%2$s)</string>
     <string name="product_form_foreign_name_warning">Zboží zatím má název jen %1$s: „%2$s“. Název ve tvém jazyce je nepovinný — můžeš ho doplnit nebo převzít a upravit.</string>
     <string name="product_form_copy_foreign_name">Převzít název (%1$s)</string>
+    <string name="product_form_foreign_name_required">Zboží má název %1$s: „%2$s“, tady je ale potřeba vyplnit i název ve tvém jazyce — můžeš ho převzít a upravit.</string>
+    <string name="product_form_copied_name_unchanged">Převzatý název pochází z Open Food Facts a bez kódu zboží ho takhle uložit nejde — uprav ho do svého jazyka, nebo kód vrať.</string>
     <string name="product_form_other_names_show">Názvy v jiných jazycích</string>
     <string name="product_form_other_names_hide">Skrýt jiné jazyky</string>
     <string name="product_form_other_names_more_show">Další jazyky</string>
