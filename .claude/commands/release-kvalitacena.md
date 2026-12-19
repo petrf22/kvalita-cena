@@ -2,6 +2,7 @@
 description: Vydat novou verzi appky — povýšit VERSION/CHANGELOG, otagovat, odeslat a sestavit podepsaný mobilní release (AAB)
 argument-hint: [X.Y.Z|major|minor|patch]
 arguments: [bump]
+model: sonnet
 ---
 
 ## Aktuální stav
@@ -51,7 +52,7 @@ za skutečně spočítanou verzi (krok 1) — dosaď ji, než příkaz spustíš
    ```
    Skript končí chybou, pokud si `VERSION` a nejnovější sekce `CHANGELOG.md` neodpovídají.
 
-5. **Zkontroluj `git diff --stat`** — měly by být jen `VERSION`, `CHANGELOG.md` a sedm
+5. **Zkontroluj `git diff --stat`** (jen stat — celý diff generovaných souborů nečti) — měly by být jen `VERSION`, `CHANGELOG.md` a sedm
    generovaných výstupů z tabulky v `docs/vydani.md`, „Verzování a vydání" (`backend/build.gradle`,
    `frontend/package.json`, `frontend/package-lock.json`, `frontend/src/app/version.ts`,
    `mobile/app/build.gradle.kts`, `frontend/src/app/changelog.generated.ts`,
@@ -69,8 +70,10 @@ za skutečně spočítanou verzi (krok 1) — dosaď ji, než příkaz spustíš
    gh pr create --title 'Vydat X.Y.Z' --body '<shrnutí changelogu>'
    ```
 
-7. **Počkej na CI** (`gh pr checks <číslo>` / Monitor) — všech 5 checků (Backend, Frontend,
-   Mobile, Dokumentace, Verze a changelog) musí být zelených, jinak merge ruleset odmítne.
+7. **Počkej na CI jedním příkazem na pozadí**, ne opakovaným dotazováním (každý dotaz posílá
+   celý kontext znovu): `gh pr checks <číslo> --watch --fail-fast --interval 60 > /dev/null;
+   gh pr checks <číslo>` s `run_in_background: true` a počkej na notifikaci. Všech 5 checků
+   (Backend, Frontend, Mobile, Dokumentace, Verze a changelog) musí být zelených.
 
 8. **Zastavení č. 1 — potvrzení mergnutí PR.** Merge jde na sdílený `main`, zeptej se
    uživatele před `gh pr merge` (a počítej s tím, že `gh pr merge` může být sám o sobě
@@ -85,10 +88,7 @@ za skutečně spočítanou verzi (krok 1) — dosaď ji, než příkaz spustíš
    git tag -a vX.Y.Z $(git rev-parse origin/main) -m 'Verze X.Y.Z'
    git push origin vX.Y.Z
    ```
-   Tag založený PŘED mergí by mohl skončit mimo historii `main` (GitHub umí i u čistě
-   dopředného sloučení dát commitu nový hash) a musel by se znovu zakládat a force-pushovat —
-   přesně to se stalo u vydání 0.7.2, proto se tenhle krok přesunul až sem. Založení tagu až po
-   mergi zároveň umožňuje před schválením PR ještě rebase/fixup, aniž by tag přestal sedět.
+   Tag před mergí by mohl skončit mimo historii `main` (stalo se u 0.7.2, `docs/vydani.md`).
 
 10. **Dorovnej lokální `main` a ukliď větev:**
     ```bash
@@ -102,15 +102,14 @@ za skutečně spočítanou verzi (krok 1) — dosaď ji, než příkaz spustíš
     ```bash
     WORKDIR=$(mktemp -d -t kvalitacena-release-vX.Y.Z-XXXX)
     git worktree add "$WORKDIR" vX.Y.Z
-    cd "$WORKDIR/mobile" && ./gradlew :app:publishableBundle
+    cp mobile/local.properties "$WORKDIR/mobile/"   # negituje se, bez něj chybí sdk.dir
+    cd "$WORKDIR/mobile" && ./gradlew :app:publishableBundle --quiet --console=plain \
+      > <scratchpad>/release-build.log 2>&1; echo "exit $?"
     ```
-    Podpisový klíč je v `~/.gradle/gradle.properties` (`KVALITACENA_STORE_*`) — Gradle ho najde
-    automaticky, nic dalšího není potřeba. Na rozdíl od `bundleRelease` (ten bez klíče tiše
-    vyrobí nepodepsaný AAB) `publishableBundle` bez klíče SELŽE samo, s hláškou, která
-    vyjmenuje chybějící `KVALITACENA_*` hodnotu, a navíc jarsignerem ověří podpis hotového
-    souboru — žádná další kontrola není potřeba (`docs/vydani.md`, „Podpisový klíč"). Nový
-    worktree nemá `mobile/local.properties` (negituje se) — zkopíruj ho z hlavního checkoutu,
-    jinak build spadne na chybějící `sdk.dir`.
+    (`<scratchpad>` = scratchpad adresář session.) Výstup Gradle do kontextu netahej — při úspěchu stačí exit kód, při selhání přečti jen
+    konec logu (`tail -40`) nebo ho dej agentovi `logy`. Podpisový klíč najde Gradle sám
+    v `~/.gradle/gradle.properties`; `publishableBundle` bez klíče selže a podpis ověří sám
+    (`docs/vydani.md`, „Podpisový klíč") — žádná další kontrola není potřeba.
 
 12. **Ulož výstup mimo dočasný worktree** (worktree se za chvíli smaže):
     ```bash
