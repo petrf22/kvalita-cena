@@ -1,7 +1,11 @@
 package cz.kvalitacena.ui.product
 
+import cz.kvalitacena.network.ExternalProductCandidate
+import cz.kvalitacena.network.ProductName
+import cz.kvalitacena.network.ProductNameInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -110,5 +114,66 @@ class ProductFormValidationTest {
       VisibleNetContent("VOLUME", 500.0, "ML", false),
       visibleNetContent(500.0, "ML", isVariableWeight = false),
     )
+  }
+
+  // --- Název v jazyce appky je nepovinný, když existuje jinde (docs/lokalizace.md) ---
+
+  private val langs = foreignLangOrder(listOf("cs", "sk", "en", "pl", "de"), appLang = "cs", countryLang = "sk")
+
+  @Test
+  fun countryLanguageGoesFirstAndAppLanguageIsLeftOut() {
+    assertEquals(listOf("sk", "en", "pl", "de"), foreignLangOrder(listOf("cs", "en", "pl", "de", "sk"), "cs", "sk"))
+  }
+
+  @Test
+  fun filledAppLanguageNameWins() {
+    assertEquals(
+      PrimaryName("Tatranské mléko", "cs"),
+      resolvePrimaryName("cs", " Tatranské mléko ", mapOf("sk" to "Tatranské mlieko"), langs, offHasAnyName = true),
+    )
+  }
+
+  /** Tatranské mlieko: OFF zná jen slovenský název — český se nevyžaduje, název dodá OFF. */
+  @Test
+  fun offNameInAnotherLanguageMakesAppLanguageNameOptional() {
+    assertEquals(
+      PrimaryName(null, "cs"),
+      resolvePrimaryName("cs", "", mapOf("sk" to "Tatranské mlieko"), langs, offHasAnyName = true),
+    )
+  }
+
+  @Test
+  fun withoutOffTheFirstFilledForeignNameBecomesPrimary() {
+    assertEquals(
+      PrimaryName("Mlieko", "sk"),
+      resolvePrimaryName("cs", "  ", mapOf("en" to "Milk", "sk" to "Mlieko"), langs, offHasAnyName = false),
+    )
+  }
+
+  @Test
+  fun noNameAnywhereCannotBeSubmitted() {
+    assertNull(resolvePrimaryName("cs", "", mapOf("sk" to " "), langs, offHasAnyName = false))
+  }
+
+  @Test
+  fun primaryForeignNameIsNotSentTwice() {
+    val primary = resolvePrimaryName("cs", "", mapOf("sk" to "Mlieko", "en" to "Milk"), langs, false)!!
+    assertEquals(
+      listOf(ProductNameInput(lang = "en", name = "Milk")),
+      changedNames(mapOf("sk" to "Mlieko", "en" to "Milk"), emptyMap(), primary.nameLang),
+    )
+  }
+
+  @Test
+  fun offHasAnyNameCountsAlsoTheNameWithoutLanguage() {
+    assertFalse(offHasAnyName(null))
+    assertFalse(offHasAnyName(ExternalProductCandidate(code = "1")))
+    assertTrue(offHasAnyName(ExternalProductCandidate(code = "1", name = "Mlieko")))
+    assertTrue(offHasAnyName(ExternalProductCandidate(code = "1", names = listOf(ProductName("sk", "Mlieko")))))
+  }
+
+  @Test
+  fun copiedForeignNameFollowsTheSameOrder() {
+    assertEquals("sk" to "Mlieko", firstForeignName(mapOf("en" to "Milk", "sk" to " Mlieko "), langs))
   }
 }
