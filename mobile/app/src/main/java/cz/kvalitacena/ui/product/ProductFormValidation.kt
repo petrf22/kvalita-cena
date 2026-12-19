@@ -153,6 +153,51 @@ fun changedNames(
   .filter { (lang, name) -> lang != excludeLang && name.isNotBlank() && name.trim() != source[lang] }
   .map { (lang, name) -> ProductNameInput(lang = lang, name = name.trim()) }
 
+/** Primární název k odeslání: [name] `null` = nechat název z Open Food Facts. */
+data class PrimaryName(val name: String?, val nameLang: String)
+
+/**
+ * Pořadí cizích jazyků pro upozornění, tlačítko „Převzít" i volbu primárního názvu: jazyk
+ * zvolené země první (kdo má appku česky a nakupuje na Slovensku, má v ruce slovenský obal),
+ * pak ostatní v pořadí nabídky.
+ */
+fun foreignLangOrder(allLangs: List<String>, appLang: String, countryLang: String?): List<String> =
+  (listOfNotNull(countryLang) + allLangs).distinct().filter { it != appLang }
+
+/** První vyplněný název v jiném jazyce než jazyk appky — zdroj tlačítka „Převzít název". */
+fun firstForeignName(otherNames: Map<String, String>, langOrder: List<String>): Pair<String, String>? =
+  langOrder.firstNotNullOfOrNull { lang -> otherNames[lang]?.trim()?.takeIf { it.isNotEmpty() }?.let { lang to it } }
+
+/**
+ * Jaký primární název založení zboží pošle. Název v jazyce appky je nepovinný, pokud má zboží
+ * název v jakémkoli jiném jazyce — appka česky + slovenské zboží nemá nutit opisovat český
+ * název (docs/lokalizace.md, „Název zboží po jazycích"):
+ * - vyplněný název v jazyce appky má vždy přednost,
+ * - jinak, zná-li zboží OFF pod jakýmkoli názvem, `name = null` — server nechá název z OFF
+ *   (OffProductCatalogService.create) a jazyk appky zůstane dírou, kterou doplní komunita,
+ * - jinak se primárním stane první vyplněný jiný jazyk; volající ho pak vyřadí z `names`
+ *   (`changedNames(excludeLang = nameLang)`), duplicita s nameLang je na serveru chyba,
+ * - nic → `null`, formulář nejde odeslat.
+ * Cizí text se tím NEpřesouvá do pole „Název" — odchází se svým skutečným jazykem.
+ */
+fun resolvePrimaryName(
+  appLang: String,
+  name: String,
+  otherNames: Map<String, String>,
+  langOrder: List<String>,
+  offHasAnyName: Boolean,
+): PrimaryName? {
+  val trimmed = name.trim()
+  if (trimmed.isNotEmpty()) return PrimaryName(trimmed, appLang)
+  if (offHasAnyName) return PrimaryName(null, appLang)
+  return firstForeignName(otherNames, langOrder)?.let { (lang, foreign) -> PrimaryName(foreign, lang) }
+}
+
+/** Zná OFF kandidát zboží pod nějakým názvem (i „hlavním" bez jazyka)? Zrcadlí podmínku
+ *  `offHasName` v OffProductCatalogService.create. */
+fun offHasAnyName(candidate: ExternalProductCandidate?): Boolean =
+  candidate != null && (!candidate.name.isNullOrBlank() || candidate.names.any { it.name.isNotBlank() })
+
 /**
  * Názvy z OFF kandidáta pro předvyplnění. Pole "Název" dostane hodnotu, JEN když ji OFF má
  * v jazyce appky — jinak zůstane prázdné a cizojazyčná varianta se ukáže v sekci ostatních

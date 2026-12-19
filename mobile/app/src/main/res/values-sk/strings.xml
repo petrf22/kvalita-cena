@@ -539,7 +539,8 @@
     <string name="lang_pl">poľsky</string>
     <string name="lang_de">nemecky</string>
     <string name="product_form_name_label_with_lang">%1$s (%2$s)</string>
-    <string name="product_form_foreign_name_warning">Tovar má zatiaľ názov len %1$s: „%2$s“. Doplň prosím názov vo svojom jazyku — cudzojazyčná verzia sa nikam nestratí.</string>
+    <string name="product_form_foreign_name_warning">Tovar má zatiaľ názov len %1$s: „%2$s“. Názov v tvojom jazyku je nepovinný — môžeš ho doplniť alebo prevziať a upraviť.</string>
+    <string name="product_form_copy_foreign_name">Prevziať názov (%1$s)</string>
     <string name="product_form_other_names_show">Názvy v iných jazykoch</string>
     <string name="product_form_other_names_hide">Skryť iné jazyky</string>
     <string name="product_form_other_names_more_show">Ďalšie jazyky</string>

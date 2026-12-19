@@ -101,7 +101,9 @@ class ProductFormViewModel(
   val moreLangs: List<String>
     get() = AppLang.entries.map { it.tag }.filter { it != nameLang && it != countryLang }
 
-  private val otherLangs: List<String> = AppLang.entries.map { it.tag }.filter { it != nameLang }
+  /** Cizí jazyky v pořadí „jazyk země, pak zbytek" ([foreignLangOrder]). */
+  private val foreignLangs: List<String>
+    get() = foreignLangOrder(AppLang.entries.map { it.tag }, nameLang, countryLang)
   var otherNames by mutableStateOf<Map<String, String>>(emptyMap())
     private set
   var otherNamesExpanded by mutableStateOf(false)
@@ -112,10 +114,30 @@ class ProductFormViewModel(
 
   /** Název, který zboží zatím má jen v cizím jazyce — podklad pro upozornění nad formulářem. */
   val foreignNameHint: Pair<String, String>?
-    get() = if (name.isNotBlank()) null
-    else otherLangs.firstNotNullOfOrNull { lang ->
-      otherNames[lang]?.takeIf { it.isNotBlank() }?.let { lang to it }
-    }
+    get() = if (name.isNotBlank()) null else firstForeignName(otherNames, foreignLangs)
+
+  /**
+   * Tlačítko „Převzít název": zkopíruje cizojazyčný název do pole „Název", kde ho uživatel jen
+   * upraví (podobné názvy cs/sk se nemusí psát celé). Je to výslovná volba uživatele, ne
+   * prefill — pole „Název" se cizím textem nikdy nevyplňuje samo (.claude/rules/formular-zbozi.md).
+   */
+  fun copyForeignName() {
+    val (_, foreign) = foreignNameHint ?: return
+    onNameChange(foreign)
+  }
+
+  /** OFF kandidát, přes kterého se bude ukládat — jen dokud kód pořád sedí (viz [submit]). */
+  private val offCandidateForSubmit: ExternalProductCandidate?
+    get() = offCandidate?.takeIf { offDefaults != null && sameCode(code, it.code) }
+
+  /** Primární název pro založení; null = chybí název ve všech jazycích ([resolvePrimaryName]). */
+  private val primaryName: PrimaryName?
+    get() = resolvePrimaryName(nameLang, name, otherNames, foreignLangs, offHasAnyName(offCandidateForSubmit))
+
+  /** Má formulář dost názvu na uložení? U úpravy smí zůstat pole prázdné jen tam, kde zboží
+   *  název v jazyce appky dosud nemělo — vyprázdnění existujícího název nesmaže. */
+  private val hasEnoughName: Boolean
+    get() = if (isEditing) name.isNotBlank() || editDefaults?.name.isNullOrEmpty() else primaryName != null
   var suggestions by mutableStateOf<List<ProductSummary>>(emptyList())
     private set
   var suggestionsLoading by mutableStateOf(false)
@@ -601,12 +623,12 @@ class ProductFormViewModel(
   }
 
   val canSubmit: Boolean
-    get() = name.isNotBlank() && selectedCategoryId != null && !saving &&
+    get() = hasEnoughName && selectedCategoryId != null && !saving &&
       (isEditing || code.isNotBlank() || selectedStore != null)
 
   fun submit(context: Context) {
     val categoryId = selectedCategoryId ?: return
-    if (name.isBlank()) return
+    if (!hasEnoughName) return
 
     saving = true
     saveError = null
@@ -619,20 +641,22 @@ class ProductFormViewModel(
 
     viewModelScope.launch {
       try {
-        val candidate = offCandidate
-        val defaults = offDefaults
         // Kód se od nabídky kandidáta pořád musí shodovat — jinak uživatel kód smazal/přepsal
         // (bezkódová položka, jiné zboží) a appka musí uložit přes createProduct, ne
         // createProductFromOff (OFF hodnoty se nesmí zapsat do core.product jako vlastní).
-        val product = if (candidate != null && defaults != null && sameCode(code, candidate.code)) {
-          graphQlClient.createProductFromOff(buildOffInput(candidate, defaults, categoryId))
+        val candidate = offCandidateForSubmit
+        val defaults = offDefaults
+        val primary = primaryName ?: return@launch
+        val product = if (candidate != null && defaults != null) {
+          graphQlClient.createProductFromOff(buildOffInput(candidate, defaults, categoryId, primary))
         } else {
           val visible = submittedNetContent()
           graphQlClient.createProduct(
             CreateProductInput(
-              name = name.trim(),
-              nameLang = nameLang,
-              names = changedNames(otherNames, sourceNames, nameLang),
+              // Bez OFF je name vždy vyplněné (resolvePrimaryName), případně v jiném jazyce.
+              name = primary.name.orEmpty(),
+              nameLang = primary.nameLang,
+              names = changedNames(otherNames, sourceNames, primary.nameLang),
               brandName = brandName.trim().ifBlank { null },
               categoryId = categoryId,
               // unitBase odvozuje visibleNetContent z vybrané jednotky — formulář se na něj
@@ -720,16 +744,18 @@ class ProductFormViewModel(
     candidate: ExternalProductCandidate,
     defaults: OffDefaults,
     categoryId: String,
+    primary: PrimaryName,
   ): CreateProductFromOffInput {
-    val trimmedName = name.trim()
     val trimmedBrand = brandName.trim().ifBlank { null }
     val visible = submittedNetContent()
     val (offNetContentValue, offNetContentUom) = netContentForOffSubmit(visible, defaults)
     return CreateProductFromOffInput(
       code = candidate.code,
-      name = if (trimmedName == defaults.name) null else trimmedName,
-      nameLang = nameLang,
-      names = changedNames(otherNames, sourceNames, nameLang),
+      // Prázdné pole "Název" = nechat název z OFF (null); bez názvu z OFF vybere
+      // resolvePrimaryName ručně vyplněný jiný jazyk a ten se vyřadí z names.
+      name = primary.name?.takeIf { it != defaults.name },
+      nameLang = primary.nameLang,
+      names = changedNames(otherNames, sourceNames, primary.nameLang),
       brandName = if (trimmedBrand == defaults.brandName) null else trimmedBrand,
       categoryId = if (categoryId == defaults.categoryId) null else categoryId,
       unitBase = visible.unitBase,

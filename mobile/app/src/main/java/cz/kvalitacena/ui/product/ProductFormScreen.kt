@@ -310,11 +310,16 @@ fun ProductFormScreen(
       )
     }
     viewModel.foreignNameHint?.let { (lang, foreignName) ->
+      // Není to chyba: název v jazyce appky je nepovinný, když zboží má název jinde
+      // (resolvePrimaryName). Tlačítko text zkopíruje do pole, kde ho uživatel jen upraví.
       Text(
         stringResource(R.string.product_form_foreign_name_warning, langName(lang), foreignName),
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.error,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
+      TextButton(onClick = { formDirty = true; viewModel.copyForeignName() }) {
+        Text(stringResource(R.string.product_form_copy_foreign_name, langName(lang)))
+      }
     }
     Gap()
 
