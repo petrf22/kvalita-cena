@@ -65,3 +65,6 @@ paths:
 - **Opakovaný sken na mobilu** (`applyOffCandidate`): rozepsané názvy jiných jazyků přežijí
   jen ty, které uživatel změnil oproti PŘEDCHOZÍMU `sourceNames` (`userOwnNames`). Nezměněný
   název kandidáta A by proti zdroji kandidáta B vypadal jako ručně zadaný a uložil se k B.
+  Totéž platí pro samotné pole „Název" na webu i mobilu (`nameAfterOffCandidate`): nezměněný
+  název předchozího kandidáta (jeho název v jazyce appky i převzatý cizí) se nahradí názvem
+  nového, nebo vyprázdní — `nameTouched` sám o vlastním názvu nerozhoduje, „Převzít" ho nastaví.
