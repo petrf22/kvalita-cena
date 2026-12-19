@@ -41,13 +41,14 @@ Co je hotové (a co ne): [`docs/stav-implementace.md`](docs/stav-implementace.md
 MVP: `docs/rozvoj.md`.
 
 **Pasti, které z kódu nejsou vidět**, jsou v `.claude/rules/` a načítají se samy, jakmile se
-pracuje se souborem dané oblasti (`paths:` ve frontmatteru): `formular-zbozi.md` (gramáž jako
-dvojice, odvozený `unitBase`, název v jazyce appky, OFF jen přes `createProductFromOff`),
-`uctenky.md`, `auth.md` (prošlý token = tichý anonym), `obchody-geo.md`, `recenze.md`,
-`ikony.md`. Mobilní specifika (emulátor přes `tools/mobile/ui.py`, ne screenshot) jsou
+pracuje se souborem dané oblasti (`paths:` ve frontmatteru):
+`.claude/rules/formular-zbozi.md` (gramáž jako dvojice, odvozený `unitBase`, název v jazyce
+appky, OFF jen přes `createProductFromOff`), `.claude/rules/uctenky.md`, `.claude/rules/auth.md`
+(prošlý token = tichý anonym), `.claude/rules/obchody-geo.md`, `.claude/rules/recenze.md`,
+`.claude/rules/ikony.md`. Mobilní specifika (emulátor přes `tools/mobile/ui.py`, ne screenshot) jsou
 v `mobile/CLAUDE.md`. Novou past patřící jedné oblasti zapiš tam, ne sem.
 
-**Nástroj, který `.claude/rules/` sám nenačítá (Codex — tento soubor čte jako `AGENTS.md`):**
+**Nástroj, který `.claude/rules/` sám nenačítá (Codex — tento soubor čte přes lokální symlink AGENTS.md):**
 před review nebo úpravou porovnej cesty změněných souborů s `paths:` ve frontmatteru každého
 `.claude/rules/*.md` a pravidla, která sedí, přečti celá — porušení pasti je nález review.
 
