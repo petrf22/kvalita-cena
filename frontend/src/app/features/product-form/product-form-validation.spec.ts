@@ -6,6 +6,10 @@ import {
   changedFromOff,
   codeMatchesOffCandidate,
   isProductFormValid,
+  firstForeignName,
+  foreignLangOrder,
+  offHasAnyName,
+  resolvePrimaryName,
   netContentBase,
   netContentForOffSubmit,
   netContentForUpdateSubmit,
@@ -19,13 +23,62 @@ import {
 
 describe('isProductFormValid', () => {
   it('requires a name and a category', () => {
-    expect(isProductFormValid('Chléb', '4')).toBe(true);
-    expect(isProductFormValid('', '4')).toBe(false);
-    expect(isProductFormValid('Chléb', null)).toBe(false);
+    expect(isProductFormValid(true, '4')).toBe(true);
+    expect(isProductFormValid(false, '4')).toBe(false);
+    expect(isProductFormValid(true, null)).toBe(false);
+  });
+});
+
+/** Název v jazyce appky je nepovinný, když existuje jinde (docs/lokalizace.md). */
+describe('resolvePrimaryName', () => {
+  const langs = foreignLangOrder(['cs', 'sk', 'en', 'pl', 'de'], 'cs', 'sk');
+
+  it('puts the country language first and leaves the app language out', () => {
+    expect(foreignLangOrder(['cs', 'en', 'pl', 'de', 'sk'], 'cs', 'sk')).toEqual([
+      'sk',
+      'en',
+      'pl',
+      'de',
+    ]);
   });
 
-  it('treats whitespace-only name as invalid', () => {
-    expect(isProductFormValid('   ', '4')).toBe(false);
+  it('prefers a filled app-language name', () => {
+    expect(resolvePrimaryName('cs', ' Mléko ', { sk: 'Mlieko' }, langs, true)).toEqual({
+      name: 'Mléko',
+      nameLang: 'cs',
+    });
+  });
+
+  it('keeps the OFF name when only a foreign one exists (Tatranské mlieko)', () => {
+    expect(resolvePrimaryName('cs', '', { sk: 'Tatranské mlieko' }, langs, true)).toEqual({
+      name: null,
+      nameLang: 'cs',
+    });
+  });
+
+  it('without OFF makes the first filled foreign name primary and does not send it twice', () => {
+    const others = { en: 'Milk', sk: 'Mlieko' };
+    const primary = resolvePrimaryName('cs', '', others, langs, false);
+    expect(primary).toEqual({ name: 'Mlieko', nameLang: 'sk' });
+    expect(changedNames(others, {}, primary!.nameLang)).toEqual([{ lang: 'en', name: 'Milk' }]);
+  });
+
+  it('returns null when there is no name anywhere', () => {
+    expect(resolvePrimaryName('cs', '', { sk: '  ' }, langs, false)).toBeNull();
+  });
+
+  it('copies the foreign name in the same order', () => {
+    expect(firstForeignName({ en: 'Milk', sk: ' Mlieko ' }, langs)).toEqual({
+      lang: 'sk',
+      name: 'Mlieko',
+    });
+  });
+
+  it('counts also the OFF name without language', () => {
+    expect(offHasAnyName(null)).toBe(false);
+    expect(offHasAnyName({ name: null, names: [] })).toBe(false);
+    expect(offHasAnyName({ name: 'Mlieko', names: [] })).toBe(true);
+    expect(offHasAnyName({ name: null, names: [{ lang: 'sk', name: 'Mlieko' }] })).toBe(true);
   });
 });
 

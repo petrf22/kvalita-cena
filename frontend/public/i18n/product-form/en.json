@@ -7,7 +7,8 @@
     "pl": "in Polish",
     "de": "in German"
   },
-  "foreignNameWarning": "This item only has a name {{lang}} so far: “{{name}}”. Please add one in your language — the existing version will not be lost.",
+  "foreignNameWarning": "This item only has a name {{lang}} so far: “{{name}}”. A name in your language is optional — you can add one or copy this one and edit it.",
+  "copyForeignName": "Copy name ({{lang}})",
   "otherNamesShow": "Names in other languages",
   "otherNamesHide": "Hide other languages",
   "otherNamesMoreShow": "More languages",

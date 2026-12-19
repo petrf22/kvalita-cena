@@ -52,8 +52,74 @@ export function changedNames(
  * co se uloží, ne aby počítala něco jiného.
  */
 
-export function isProductFormValid(name: string, categoryId: string | null): boolean {
-  return name.trim().length > 0 && !!categoryId;
+export function isProductFormValid(hasEnoughName: boolean, categoryId: string | null): boolean {
+  return hasEnoughName && !!categoryId;
+}
+
+/** Primární název k odeslání: `name === null` = nechat název z Open Food Facts. */
+export interface PrimaryName {
+  name: string | null;
+  nameLang: string;
+}
+
+/**
+ * Pořadí cizích jazyků pro upozornění, tlačítko „Převzít" i volbu primárního názvu: jazyk
+ * zvolené země první (appka česky + nákup na Slovensku = slovenský obal v ruce), pak ostatní
+ * v pořadí nabídky. Zrcadlo mobilního `foreignLangOrder`.
+ */
+export function foreignLangOrder(
+  allLangs: readonly string[],
+  appLang: string,
+  countryLang: string | null,
+): string[] {
+  return [...new Set([...(countryLang ? [countryLang] : []), ...allLangs])].filter(
+    (l) => l !== appLang,
+  );
+}
+
+/** První vyplněný název v jiném jazyce než jazyk appky — zdroj tlačítka „Převzít název". */
+export function firstForeignName(
+  otherNames: Record<string, string>,
+  langOrder: readonly string[],
+): { lang: string; name: string } | null {
+  for (const lang of langOrder) {
+    const name = otherNames[lang]?.trim();
+    if (name) return { lang, name };
+  }
+  return null;
+}
+
+/**
+ * Jaký primární název založení zboží pošle. Název v jazyce appky je nepovinný, pokud má zboží
+ * název v jakémkoli jiném jazyce (docs/lokalizace.md, „Název zboží po jazycích"):
+ * vyplněný název v jazyce appky má přednost; jinak, zná-li zboží OFF pod jakýmkoli názvem,
+ * `name = null` (server nechá název z OFF, jazyk appky zůstane dírou pro komunitu); jinak se
+ * primárním stane první vyplněný jiný jazyk — volající ho vyřadí z `names`
+ * (`changedNames(…, nameLang)`), duplicita s `nameLang` je na serveru chyba; nic → `null`.
+ * Cizí text se tím NEpřesouvá do pole „Název" — odchází se svým skutečným jazykem.
+ * Zrcadlo mobilního `resolvePrimaryName`.
+ */
+export function resolvePrimaryName(
+  appLang: string,
+  name: string,
+  otherNames: Record<string, string>,
+  langOrder: readonly string[],
+  offHasName: boolean,
+): PrimaryName | null {
+  const trimmed = name.trim();
+  if (trimmed) return { name: trimmed, nameLang: appLang };
+  if (offHasName) return { name: null, nameLang: appLang };
+  const foreign = firstForeignName(otherNames, langOrder);
+  return foreign ? { name: foreign.name, nameLang: foreign.lang } : null;
+}
+
+/** Zná OFF kandidát zboží pod nějakým názvem (i „hlavním" bez jazyka)? Zrcadlí `offHasName`
+ *  v OffProductCatalogService.create. */
+export function offHasAnyName(
+  candidate: { name?: string | null; names?: readonly NameInLanguage[] | null } | null,
+): boolean {
+  if (!candidate) return false;
+  return !!candidate.name?.trim() || (candidate.names ?? []).some((n) => n.name.trim() !== '');
 }
 
 /** Jednotka, ve které uživatel zadává gramáž/objem — to, co je na obalu. */
