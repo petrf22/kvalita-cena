@@ -60,6 +60,7 @@ import {
   codeMatchesOffCandidate,
   isProductFormValid,
   firstForeignName,
+  nameHint,
   foreignLangOrder,
   offHasAnyName,
   PrimaryName,
@@ -224,9 +225,15 @@ export class ProductForm {
   protected readonly moreLangsExpanded = signal(false);
   private sourceNames: Record<string, string> = {};
 
-  /** Název, který zboží zatím má jen v cizím jazyce — podklad pro upozornění nad formulářem. */
-  protected readonly foreignNameHint = computed(() =>
-    this.name().trim() !== '' ? null : firstForeignName(this.otherNames(), this.foreignLangs()),
+  /** Upozornění pod polem „Název" — ze stejné podmínky jako validace (`nameHint`). */
+  protected readonly nameHint = computed(() =>
+    nameHint(
+      this.name(),
+      this.otherNames(),
+      this.foreignLangs(),
+      this.hasEnoughName(),
+      this.sourceNames,
+    ),
   );
 
   /**
@@ -235,8 +242,8 @@ export class ProductForm {
    * (.claude/rules/formular-zbozi.md).
    */
   copyForeignName(): void {
-    const hint = this.foreignNameHint();
-    if (hint) this.onNameInput(hint.name);
+    const foreign = firstForeignName(this.otherNames(), this.foreignLangs());
+    if (foreign) this.onNameInput(foreign.name);
   }
 
   protected readonly suggestions = signal<ProductSummary[]>([]);

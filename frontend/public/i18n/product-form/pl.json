@@ -9,6 +9,8 @@
   },
   "foreignNameWarning": "Produkt ma na razie nazwę tylko {{lang}}: „{{name}}”. Nazwa w twoim języku jest opcjonalna — możesz ją dodać albo przejąć tę i poprawić.",
   "copyForeignName": "Przejmij nazwę ({{lang}})",
+  "foreignNameRequired": "Produkt ma nazwę {{lang}}: „{{name}}”, ale tutaj potrzebna jest też nazwa w twoim języku — możesz przejąć tę i poprawić.",
+  "copiedNameUnchanged": "Przejęta nazwa pochodzi z Open Food Facts i bez kodu produktu nie da się jej zapisać bez zmian — popraw ją na swój język albo przywróć kod.",
   "otherNamesShow": "Nazwy w innych językach",
   "otherNamesHide": "Ukryj inne języki",
   "otherNamesMoreShow": "Kolejne języki",
