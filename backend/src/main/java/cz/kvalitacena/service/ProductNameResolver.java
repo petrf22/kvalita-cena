@@ -57,7 +57,11 @@ public class ProductNameResolver {
       off.getNames().forEach((lang, name) -> byLang.put(lang,
           new ResolvedProductName(lang, name, CatalogDataSource.OPEN_FOOD_FACTS, false)));
     }
-    if (stored != null && stored.getName() != null) {
+    // Jazyk může chybět: zboží založené z OFF, které zná jen „hlavní" název bez jazyka
+    // (createProductFromOff s name = null), dostane z ProductOverlayService.merge název
+    // s nameLang = null (offFallback). Takový název do výčtu po jazycích nepatří — TreeMap by
+    // na null klíči spadl a GraphQL `ProductName.lang` je non-null; zobrazí ho effective().
+    if (stored != null && stored.getName() != null && stored.getNameLang() != null) {
       byLang.put(stored.getNameLang(), new ResolvedProductName(
           stored.getNameLang(), stored.getName(), CatalogDataSource.COMMUNITY, false));
     }
@@ -103,7 +107,9 @@ public class ProductNameResolver {
   /** Po jazyku requestu (řešeném výš) tohle pořadí, pak zbytek v abecedním pořadí z allNames. */
   private List<String> fallbackOrder(Product stored, OffProduct off) {
     List<String> order = new ArrayList<>();
-    if (stored != null && stored.getName() != null) order.add(stored.getNameLang());
+    if (stored != null && stored.getName() != null && stored.getNameLang() != null) {
+      order.add(stored.getNameLang());
+    }
     if (off != null && off.getLang() != null) order.add(off.getLang());
     if (i18nProperties.getDefaultLocale() != null) {
       order.add(Locale.forLanguageTag(i18nProperties.getDefaultLocale()).getLanguage());

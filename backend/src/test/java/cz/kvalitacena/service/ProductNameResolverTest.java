@@ -114,4 +114,21 @@ class ProductNameResolverTest {
     // Komunitní primární název přebil OFF variantu ve stejném jazyce.
     assertThat(names).extracting(ResolvedProductName::name).containsExactly("Magnesia", "Minerálka");
   }
+  /**
+   * Zboží založené z OFF, které zná jen „hlavní" název bez jazyka, projde
+   * ProductOverlayService.merge s nameLang = null a {@code Product.names} pak dostane tuhle
+   * překrytou entitu. Dřív TreeMap.put(null, …) shodil celou GraphQL odpověď — web už na
+   * odpovědi createProductFromOff, mobil při otevření detailu.
+   */
+  @Test
+  void overlaidNameWithoutLanguageDoesNotBreakAllNames() {
+    requestIn("cs");
+    OffProduct legacy = OffProduct.builder().gtin("08586007690441").productName("OFF název").build();
+    Product overlaid = coreProduct("OFF název", null);
+
+    assertThat(resolver.allNames(overlaid, legacy, null, List.of())).isEmpty();
+    ResolvedProductName shown = resolver.effective(overlaid, legacy, null, List.of());
+    assertThat(shown.name()).isEqualTo("OFF název");
+    assertThat(shown.lang()).isNull();
+  }
 }
