@@ -56,9 +56,6 @@ public interface FeedbackThreadRepository extends JpaRepository<FeedbackThread, 
       + "AND (CAST(:status AS varchar) IS NULL OR t.status = CAST(:status AS varchar))", nativeQuery = true)
   long countAdminPage(@Param("type") String type, @Param("status") String status);
 
-  /** Počet nových vláken od daného okamžiku — souhrnný e-mail správci, nic víc. */
-  long countByCreatedAtAfter(OffsetDateTime after);
-
   /** Retence: uzavřená vlákna starší než {@code before} (zprávy padnou přes ON DELETE CASCADE). */
   @Modifying
   @Query(value = "DELETE FROM core.feedback_thread WHERE status = 'CLOSED' AND closed_at < :before",
