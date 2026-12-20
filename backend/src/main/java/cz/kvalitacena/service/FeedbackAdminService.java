@@ -32,8 +32,8 @@ import java.util.List;
 import java.util.Map;
 
 import static cz.kvalitacena.service.FeedbackThreadService.MAX_FIRST;
-import static cz.kvalitacena.service.FeedbackThreadService.MAX_OFFSET;
 import static cz.kvalitacena.service.FeedbackThreadService.clamp;
+import static cz.kvalitacena.service.FeedbackThreadService.pageOffset;
 import static cz.kvalitacena.service.FeedbackThreadService.toCountMap;
 import static cz.kvalitacena.service.FeedbackThreadService.toTechInfo;
 
@@ -59,7 +59,7 @@ public class FeedbackAdminService {
   public AdminFeedbackThreadPage threads(FeedbackThreadType type, FeedbackThreadStatus status, Integer first,
       Integer offset) {
     int limit = clamp(first == null ? 20 : first, 1, MAX_FIRST);
-    int off = clamp(offset == null ? 0 : offset, 0, MAX_OFFSET);
+    int off = pageOffset(offset);
     String typeName = type == null ? null : type.name();
     String statusName = status == null ? null : status.name();
     List<FeedbackThread> threads = threadRepository.findAdminPage(typeName, statusName, limit, off);
@@ -187,7 +187,7 @@ public class FeedbackAdminService {
   @Transactional(readOnly = true)
   public FeedbackRatingPage ratings(Integer first, Integer offset) {
     int limit = clamp(first == null ? 20 : first, 1, MAX_FIRST);
-    int off = clamp(offset == null ? 0 : offset, 0, MAX_OFFSET);
+    int off = pageOffset(offset);
     List<FeedbackRatingItem> items = ratingRepository.findPage(limit, off).stream()
         .map(r -> new FeedbackRatingItem(r.getId(), r.getValue(), r.getComment(), r.getClientKind(),
             r.getAppVersion(), r.getCreatedAt()))

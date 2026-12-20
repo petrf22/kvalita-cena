@@ -319,6 +319,23 @@ class FeedbackThreadIntegrationTest {
   }
 
   @Test
+  void ratingPagesBeyondOffsetThousandAreReachableAndMetadataMatches() {
+    Authentication admin = persistAdmin();
+    jdbcTemplate.update("INSERT INTO core.feedback_rating (value, client_kind, created_at) "
+        + "SELECT 'UP', 'WEB', now() - (g || ' seconds')::interval FROM generate_series(1, 1030) g");
+    var at1000 = adminApi.feedbackRatings(20, 1000, admin);
+    var at1020 = adminApi.feedbackRatings(20, 1020, admin);
+    int total = at1020.totalCount();
+
+    assertThat(at1020.items()).hasSize(Math.min(20, total - 1020));
+    assertThat(at1020.items().getFirst().id()).isNotEqualTo(at1000.items().getFirst().id());
+    assertThat(at1020.hasMore()).isEqualTo(1020 + at1020.items().size() < total);
+    var beyond = adminApi.feedbackRatings(20, total, admin);
+    assertThat(beyond.items()).isEmpty();
+    assertThat(beyond.hasMore()).isFalse();
+  }
+
+  @Test
   void deletingAccountCascadesToThreads() {
     Authentication alice = persistUser();
     Long threadId = create(alice, "Před smazáním účtu").id();
