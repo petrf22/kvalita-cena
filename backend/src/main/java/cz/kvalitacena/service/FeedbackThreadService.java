@@ -47,7 +47,6 @@ import java.util.Map;
 public class FeedbackThreadService {
 
   static final int MAX_FIRST = 50;
-  static final int MAX_OFFSET = 1000;
 
   private final FeedbackThreadRepository threadRepository;
   private final FeedbackMessageRepository messageRepository;
@@ -66,7 +65,7 @@ public class FeedbackThreadService {
   @Transactional(readOnly = true)
   public FeedbackThreadPage myThreads(long userId, Integer first, Integer offset) {
     int limit = clamp(first == null ? 20 : first, 1, MAX_FIRST);
-    int off = clamp(offset == null ? 0 : offset, 0, MAX_OFFSET);
+    int off = pageOffset(offset);
     List<FeedbackThread> threads = threadRepository.findPageByUser(userId, limit, off);
     long total = threadRepository.countByUserId(userId);
     Map<Long, Integer> unread = threads.isEmpty()
@@ -254,6 +253,16 @@ public class FeedbackThreadService {
 
   private static String truncate(String value, int max) {
     return value == null || value.length() <= max ? value : value.substring(0, max);
+  }
+
+  /**
+   * Offset bez horního stropu: strop by potichu vracel pořád stejnou stránku, zatímco
+   * {@code totalCount}/{@code hasMore} by slibovaly další (nejstarší záznamy by byly nedosažitelné).
+   * Vlastní vlákna drží nízko denní limit a admin seznamy vidí jen správce, takže hluboký offset
+   * není cesta k přetížení.
+   */
+  static int pageOffset(Integer offset) {
+    return Math.max(0, offset == null ? 0 : offset);
   }
 
   static int clamp(int value, int min, int max) {
