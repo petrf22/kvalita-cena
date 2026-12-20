@@ -8,7 +8,8 @@
   "actionOffline": "Jsi offline — akce se neprovedla. Zkus to po připojení.",
   "tabs": {
     "threads": "Vlákna",
-    "ratings": "Hodnocení"
+    "ratings": "Hodnocení",
+    "blocks": "Blokace"
   },
   "filter": {
     "type": "Typ",
@@ -33,6 +34,15 @@
     "emptyTitle": "Zatím žádné hodnocení",
     "emptyText": "Hodnocení přichází z nenápadné výzvy na úvodní stránce appky a ukládá se anonymně.",
     "noComment": "Bez komentáře"
+  },
+  "blocks": {
+    "intro": "Platné blokace zpětné vazby — i autorů, kteří už žádné vlákno nemají. Zrušení vrátí autorovi možnost psát.",
+    "loading": "Načítám blokace…",
+    "loadFailed": "Blokace se nepodařilo načíst.",
+    "emptyTitle": "Nikdo nemá zablokovanou zpětnou vazbu",
+    "emptyText": "Blokaci zakládáš v detailu vlákna.",
+    "until": "Do {{date}}",
+    "forever": "Bez konce"
   },
   "thread": {
     "back": "Zpět na seznam",

@@ -8,7 +8,8 @@
   "actionOffline": "Jesteś offline — akcja nie została wykonana. Spróbuj po połączeniu.",
   "tabs": {
     "threads": "Wątki",
-    "ratings": "Oceny"
+    "ratings": "Oceny",
+    "blocks": "Blokady"
   },
   "filter": {
     "type": "Rodzaj",
@@ -33,6 +34,15 @@
     "emptyTitle": "Jeszcze brak ocen",
     "emptyText": "Oceny pochodzą z dyskretnej zachęty na stronie startowej aplikacji i są zapisywane anonimowo.",
     "noComment": "Bez komentarza"
+  },
+  "blocks": {
+    "intro": "Aktywne blokady opinii — także autorów, którzy nie mają już żadnego wątku. Zniesienie blokady pozwala autorowi znów pisać.",
+    "loading": "Wczytuję blokady…",
+    "loadFailed": "Nie udało się wczytać blokad.",
+    "emptyTitle": "Nikt nie ma zablokowanych opinii",
+    "emptyText": "Blokadę zakładasz w szczegółach wątku.",
+    "until": "Do {{date}}",
+    "forever": "Bez końca"
   },
   "thread": {
     "back": "Wróć do listy",

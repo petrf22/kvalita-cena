@@ -103,10 +103,22 @@ export class FeedbackPage {
         replaceUrl: true,
       });
     }
-    // Přihlášení (i přepnutí účtu) seznam načte znovu; odhlášení ho zahodí.
+    // Přihlášení (i přepnutí účtu) seznam načte znovu; odhlášení ho zahodí. Při změně účtu
+    // zmizí i seznam a rozepsaný formulář předchozího účtu (jiná záložka, zánik session).
+    let previousAccount: string | null | undefined;
     effect(() => {
       const account = this.auth.accountUid();
       untracked(() => {
+        const changed = previousAccount !== undefined && account !== previousAccount;
+        previousAccount = account;
+        if (changed) {
+          this.loadSubscription?.unsubscribe();
+          this.items.set([]);
+          this.totalCount.set(0);
+          this.pageIndex.set(1);
+          this.canWrite.set(true);
+          this.composing.set(false);
+        }
         if (account === null) {
           this.loadSubscription?.unsubscribe();
           this.items.set([]);
@@ -115,14 +127,18 @@ export class FeedbackPage {
         this.load();
       });
     });
+    // Po návratu sítě obnovit i už načtený seznam (nová odpověď správce, změna blokace) —
+    // potichu, bez stavu načítání, ať rozepsaný formulář zůstane.
     this.connectivity.reconnected$.pipe(takeUntilDestroyed()).subscribe(() => {
-      if (this.auth.isLoggedIn() && this.state() !== 'ready') this.load();
+      if (!this.auth.isLoggedIn()) return;
+      this.load(this.state() === 'ready');
     });
     inject(DestroyRef).onDestroy(() => this.loadSubscription?.unsubscribe());
   }
 
-  protected load(): void {
-    this.state.set('loading');
+  /** `silent` = obnova už zobrazeného seznamu: bez stavu načítání, výpadek sítě ho nechá být. */
+  protected load(silent = false): void {
+    if (!silent) this.state.set('loading');
     this.loadSubscription?.unsubscribe();
     const offset = (this.pageIndex() - 1) * PAGE_SIZE;
     this.loadSubscription = this.feedbackService.myThreads(PAGE_SIZE, offset).subscribe({
@@ -131,7 +147,7 @@ export class FeedbackPage {
         const lastPage = Math.max(1, Math.ceil(page.totalCount / PAGE_SIZE));
         if (this.pageIndex() > lastPage) {
           this.pageIndex.set(lastPage);
-          this.load();
+          this.load(silent);
           return;
         }
         this.items.set(page.items);
@@ -145,6 +161,7 @@ export class FeedbackPage {
           void this.router.navigate(['/login'], { queryParams: { returnUrl: '/feedback' } });
           return;
         }
+        if (silent) return;
         if (isNetworkError(err)) {
           this.state.set('offline');
           return;
