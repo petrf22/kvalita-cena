@@ -128,6 +128,12 @@ proto, že do modelu jdou výhradně veřejné položky z úředních zdrojů a 
 nic z appky: žádný katalog, ceny, účtenky, fotky, texty ani nic z `auth.*`. Proces modelu
 nedostane ani token appky (`KC_*` se mu z prostředí odebírá).
 
+**Stejná výjimka platí pro agenta akčních letáků** (`docs/letaky.md`, „AI a soukromí“). Do
+vision modelu jde jen veřejný leták obchodu (stažený ze zdroje, který nastavil admin, nebo
+nahraný moderátorem) a seznam řetězců. Moderátor, který leták schválil, je uložený jen interně
+(`ai.leaflet.approved_by_user_id`) a veřejně se neukazuje. Oznámení akce nemá žádného
+veřejného autora, stejně jako cenový zápis.
+
 ### Upozornění na vlastní zboží
 
 Kdo má zboží, ke kterému vyšel nález (stejný EAN), má se to dozvědět — bez ohledu na zemi
