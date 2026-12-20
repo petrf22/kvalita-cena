@@ -40,6 +40,7 @@ backend/.env
 .env
 # klíče agenta nálezů — patří do /etc/kvalitacena/, ne do repa (tools/upozorneni/README.md)
 notice-agent.env
+leaflet-agent.env
 
 # --- Frontend (Angular / Node) ---
 frontend/node_modules/

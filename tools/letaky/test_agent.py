@@ -1,0 +1,190 @@
+"""Testy agenta letáků bez sítě a bez modelu: očištění výstupu modelu, odkazy ze stránky
+zdroje, odhad řetězce a platnosti, rendering (jen s nainstalovanými requirements)."""
+
+from __future__ import annotations
+
+import io
+import json
+import sys
+import unittest
+from datetime import date
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.append(str(HERE.parent / "upozorneni"))
+
+import agent  # noqa: E402
+import fetch  # noqa: E402
+import schema  # noqa: E402
+import vision  # noqa: E402
+
+
+class SchemaTest(unittest.TestCase):
+    def setUp(self) -> None:
+        data = json.loads((HERE / "testdata" / "page-model-output.json").read_text(encoding="utf-8"))
+        self.header, self.items, self.dropped = schema.clean_page(data, 2)
+
+    def test_header(self) -> None:
+        self.assertEqual(self.header, {"chain": "BILLA", "title": "Akce týdne",
+                                       "validFrom": "2026-12-23", "validTo": "2026-12-29"})
+
+    def test_price_text_and_units_are_normalised(self) -> None:
+        yogurt = self.items[0]
+        self.assertEqual(yogurt["price"], 12.9)
+        self.assertEqual(yogurt["regularPrice"], 17.9)
+        self.assertEqual((yogurt["netContentValue"], yogurt["netContentUom"]), (150, "G"))
+        self.assertEqual(yogurt["page"], 2)
+
+    def test_multibuy_without_unit_price_and_percent_bbox(self) -> None:
+        beer = self.items[1]
+        self.assertEqual((beer["priceKind"], beer["multibuyQty"], beer["multibuyTotal"]), ("MULTIBUY", 3, 45))
+        self.assertAlmostEqual(beer["x"], 0.4)
+        self.assertAlmostEqual(beer["confidence"], 0.85)
+
+    def test_variable_weight_without_content(self) -> None:
+        chicken = self.items[2]
+        self.assertTrue(chicken["variableWeight"])
+        self.assertEqual(chicken["priceKind"], "CLUB_CARD")
+        self.assertIsNone(chicken["netContentUom"])
+
+    def test_item_without_price_is_dropped_and_nonsense_cleared(self) -> None:
+        self.assertEqual(len(self.items), 4)
+        self.assertEqual(len(self.dropped), 1)
+        butter = self.items[3]
+        self.assertEqual(butter["priceKind"], "PROMO")  # neznámý druh
+        self.assertIsNone(butter["regularPrice"])        # „běžná“ nižší než akční
+        self.assertIsNone(butter["netContentUom"])       # „kus“ není jednotka gramáže
+        self.assertIsNone(butter["x"])
+
+    def test_invalid_page_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            schema.clean_page({"stranka": {}}, 1)
+
+    def test_validity_must_be_plausible(self) -> None:
+        today = date(2026, 12, 20)
+        self.assertEqual(schema.plausible_validity("2026-12-23", "2026-12-29", today), ("2026-12-23", "2026-12-29"))
+        self.assertEqual(schema.plausible_validity("2026-12-29", "2026-12-23", today), (None, None))
+        self.assertEqual(schema.plausible_validity("2024-12-23", "2024-12-29", today), (None, None))
+
+
+class FetchTest(unittest.TestCase):
+    def test_links_by_pattern(self) -> None:
+        html = ('<a href="/letaky/tyden-51.pdf">A</a><a href="https://cdn.example.com/x.pdf?v=1&amp;a=2">B</a>'
+                '<a href="http://insecure.example.com/y.pdf">C</a><a href="/letaky/tyden-51.pdf">dup</a>'
+                '<a href="/o-nas">D</a>')
+        self.assertEqual(fetch.links(html, "https://shop.example.com/letaky/", r"\.pdf", 5),
+                         ["https://shop.example.com/letaky/tyden-51.pdf", "https://cdn.example.com/x.pdf?v=1&a=2"])
+        self.assertEqual(len(fetch.links(html, "https://shop.example.com/", r"\.pdf", 1)), 1)
+
+    def test_direct_source_rejects_html(self) -> None:
+        source = {"fetchKind": "DIRECT_PDF", "url": "https://example.com/letak.pdf"}
+        with self.assertRaises(fetch.FetchError):
+            fetch.fetch_source(source, getter=lambda url: b"<html>404</html>")
+        got = fetch.fetch_source(source, getter=lambda url: b"%PDF-1.7 ...")
+        self.assertEqual(got[0].filename, "letak.pdf")
+
+    def test_index_source_skips_broken_link(self) -> None:
+        pages = {"https://example.com/letaky": b'<a href="a.pdf">a</a><a href="b.pdf">b</a>',
+                 "https://example.com/a.pdf": b"<html>chyba</html>",
+                 "https://example.com/b.pdf": b"%PDF-1.4"}
+        source = {"fetchKind": "INDEX_PAGE", "url": "https://example.com/letaky", "linkPattern": r"\.pdf$",
+                  "maxLinks": 5}
+        got = fetch.fetch_source(source, getter=pages.__getitem__)
+        self.assertEqual([d.url for d in got], ["https://example.com/b.pdf"])
+
+    def test_only_https(self) -> None:
+        with self.assertRaises(fetch.FetchError):
+            fetch.http_get("http://example.com/a.pdf")
+
+
+class AgentTest(unittest.TestCase):
+    chains = [{"id": 1, "name": "Billa"}, {"id": 2, "name": "Lidl"}, {"id": 3, "name": "Albert"},
+              {"id": 4, "name": "Albert Hypermarket"}]
+
+    def test_chain_match_is_unambiguous_only(self) -> None:
+        self.assertEqual(agent.match_chain("BILLA", self.chains), 1)
+        self.assertEqual(agent.match_chain("Lidl leták", self.chains), 2)
+        self.assertIsNone(agent.match_chain("Alber", self.chains))  # Albert i Albert Hypermarket
+        self.assertIsNone(agent.match_chain(None, self.chains))
+
+    def test_build_result_uses_majority_and_known_chain(self) -> None:
+        headers = [{"chain": "Billa", "title": "Akce", "validFrom": "2026-12-23", "validTo": "2026-12-29"},
+                   {"chain": "Billa", "title": None, "validFrom": None, "validTo": None},
+                   {"chain": "Lidl", "title": None, "validFrom": "2026-12-23", "validTo": "2026-12-29"}]
+        result = agent.build_result(headers, [], self.chains, "L", None, date(2026, 12, 20), "m")
+        self.assertEqual((result["chainId"], result["validFrom"], result["title"]), (1, "2026-12-23", "Akce"))
+        self.assertEqual(agent.build_result(headers, [], self.chains, "L", 9, date(2026, 12, 20), "m")["chainId"], 9)
+
+
+class VisionTest(unittest.TestCase):
+    def test_parse_json_from_fenced_answer(self) -> None:
+        self.assertEqual(vision.parse_json('Tady:\n```json\n{"polozky": []}\n```'), {"polozky": []})
+        with self.assertRaises(vision.VisionError):
+            vision.parse_json("nic")
+
+    def test_profile_substitutes_key_from_environment(self) -> None:
+        profile = vision.load_profile("deepseek", {"DEEPSEEK_API_KEY": "sk-test"})
+        self.assertEqual(profile["VISION_API_KEY"], "sk-test")
+        self.assertEqual(profile["VISION_MODEL"], "deepseek-flash")
+
+    def test_request_sends_image_block(self) -> None:
+        captured = {}
+
+        class Response(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        def opener(request, timeout):
+            captured["body"] = json.loads(request.data)
+            captured["key"] = request.get_header("X-api-key")
+            return Response(json.dumps({"content": [{"type": "text", "text": '{"polozky": []}'}],
+                                        "usage": {"input_tokens": 900, "output_tokens": 50}}).encode())
+
+        import os
+        os.environ["DEEPSEEK_API_KEY"] = "sk-test"
+        client = vision.VisionClient("deepseek", opener=opener)
+        self.assertEqual(client.read_page(b"\xff\xd8\xff", "kontext"), {"polozky": []})
+        content = captured["body"]["messages"][0]["content"]
+        self.assertEqual(content[0]["type"], "image")
+        self.assertEqual(captured["key"], "sk-test")
+        self.assertEqual(client.usage.input_tokens, 900)
+
+
+class RenderTest(unittest.TestCase):
+    def test_image_is_downscaled_to_jpeg(self) -> None:
+        try:
+            from PIL import Image
+            import render
+        except ImportError:
+            self.skipTest("Pillow není nainstalovaný (requirements.txt)")
+        image = Image.new("RGB", (3200, 4000), "white")
+        out = io.BytesIO()
+        image.save(out, "PNG")
+        pages = render.render(out.getvalue(), "png", 60)
+        self.assertEqual(len(pages), 1)
+        self.assertEqual(fetch.kind_of(pages[0]), "jpg")
+        with Image.open(io.BytesIO(pages[0])) as result:
+            self.assertEqual(result.width, render.MAX_WIDTH)
+
+    def test_pdf_pages(self) -> None:
+        try:
+            import pypdfium2  # noqa: F401
+            from PIL import Image
+            import render
+        except ImportError:
+            self.skipTest("pypdfium2/Pillow nejsou nainstalované (requirements.txt)")
+        out = io.BytesIO()
+        Image.new("RGB", (595, 842), "white").save(out, "PDF", save_all=True,
+                                                    append_images=[Image.new("RGB", (595, 842), "red")])
+        pages = render.render(out.getvalue(), "pdf", 60)
+        self.assertEqual(len(pages), 2)
+        with self.assertRaises(ValueError):
+            render.render(out.getvalue(), "pdf", 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

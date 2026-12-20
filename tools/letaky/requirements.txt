@@ -1,0 +1,4 @@
+# PDF → obrázky stránek: pypdfium2 (Apache-2.0 / BSD-3, PDFium) a Pillow (MIT-CMU).
+# Žádná GPL knihovna (CLAUDE.md, „Pouze svobodné licence"). Zbytek agenta je standardní knihovna.
+pypdfium2==4.30.0
+Pillow==11.3.0

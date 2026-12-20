@@ -513,6 +513,23 @@ v `tools/upozorneni/README.md`, „Instalace na VPS":
    log v journald (`journalctl -u kvalitacena-notice-agent`). Fronta ke schválení:
    `/moderation` → „Upozornění".
 
+### Agent akčních letáků (VPS)
+
+Volitelné — bez agenta zůstanou ručně nahrané letáky ve frontě `QUEUED` (`docs/letaky.md`).
+Postup v `tools/letaky/README.md`, „Instalace na VPS":
+
+1. Vydat token se scope `LEAFLET_AGENT` (INSERT otisku do `auth.api_token`).
+2. `/etc/kvalitacena/leaflet-agent.env` s právy 600 (šablona
+   `tools/letaky/leaflet-agent.env.example`): `KC_LEAFLET_TOKEN`, `KC_LLM_PROFILE`,
+   `DEEPSEEK_API_KEY`.
+3. `docker compose -f compose.prod.yaml --profile jobs build leaflet-agent`.
+4. systemd timer `ops/systemd/kvalitacena-leaflet-agent.timer` (tik po 30 min, mimo okno
+   levného provozu agent hned skončí), log v journald (`journalctl -u kvalitacena-leaflet-agent`).
+   Zdroje nastaví admin na webu (`/admin/leaflet-sources`), fronta ke schválení je
+   `/moderation` → „Letáky".
+
+Upload PDF letáku je až 30 MB na soubor (`spring.servlet.multipart.max-file-size` 32 MB).
+
 ### Protokol bety — koho pozvat a co s nálezy
 
 Profil `beta` (prahy 0/0/1, zboží z účtenek se zveřejňuje hned — `app.receipt.item-confirmations`

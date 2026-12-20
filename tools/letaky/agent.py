@@ -1,0 +1,204 @@
+"""Agent akčních letáků (docs/letaky.md) — krátce žijící běh, spouští ho systemd timer na VPS.
+
+1. Zdroje, které nastavil admin (`/sources/due`): stáhne letáky, nové pošle na server
+   (stejný soubor server pozná podle sha256).
+2. Fronta (`/lease`, i ručně nahrané letáky): vyrenderuje stránky, nahraje je, každou přečte
+   vision modelem a výsledek pošle jako NÁVRH. Zveřejňuje až moderátor.
+
+Bez KC_OFFPEAK_WINDOWS (profil bez slevy mimo špičku) smí běh začít kdykoli; s nimi jen v okně
+(tools/upozorneni/offpeak.py, sdílený modul). Řádek USAGE na konci nese spotřebu tokenů.
+
+    python3 agent.py               # jeden běh (zdroje + fronta)
+    python3 agent.py --now         # bez kontroly okna mimo špičku
+    python3 agent.py --file x.pdf  # jen vyrenderuje a přečte soubor, nic neposílá (ladění promptu)
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import sys
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+# offpeak.py je sdílený s agentem upozornění — v obrazu leží vedle, v repu v ../upozorneni.
+sys.path.append(str(HERE.parent / "upozorneni"))
+
+import fetch  # noqa: E402
+import render  # noqa: E402
+import schema  # noqa: E402
+from api import ApiError, LeafletApi  # noqa: E402
+from offpeak import OffPeak  # noqa: E402
+from vision import VisionClient, VisionError  # noqa: E402
+
+log = logging.getLogger("letaky")
+
+MAX_PAGES = int(os.environ.get("KC_MAX_PAGES", "60"))
+MAX_LEAFLETS = int(os.environ.get("KC_MAX_LEAFLETS_PER_RUN", "10"))
+PARALLEL = int(os.environ.get("KC_VISION_PARALLEL", "3"))
+PAGE_RETRIES = int(os.environ.get("KC_PAGE_RETRIES", "2"))
+
+
+def page_context(chain_name: str | None, chains: list[dict], today: date, page: int, total: int) -> str:
+    known = chain_name or "neznámý — urči ho z letáku"
+    names = ", ".join(sorted({c["name"] for c in chains}))[:2000]
+    return (f"<kontext>\nDnešní datum: {today.isoformat()}\nŘetězec: {known}\nStránka: {page} z {total}\n"
+            f"Známé řetězce: {names}\n</kontext>\nPřepiš stránku podle pravidel do JSON.")
+
+
+def match_chain(name: str | None, chains: list[dict]) -> int | None:
+    """Řetězec podle názvu z letáku — jen jednoznačná shoda (celý název, bez ohledu na velikost
+    písmen a diakritiku na okraji). Nejednoznačné nechá na moderátorovi."""
+    if not name:
+        return None
+    wanted = name.strip().lower()
+    exact = [c for c in chains if c["name"].strip().lower() == wanted]
+    if len(exact) == 1:
+        return exact[0]["id"]
+    contained = [c for c in chains if c["name"].strip().lower() in wanted or wanted in c["name"].strip().lower()]
+    return contained[0]["id"] if len(contained) == 1 else None
+
+
+def majority(values: list) -> object | None:
+    values = [v for v in values if v]
+    return Counter(values).most_common(1)[0][0] if values else None
+
+
+def read_pages(client: VisionClient, pages: list[bytes], chain_name: str | None, chains: list[dict],
+               today: date) -> tuple[list[dict], list[dict], list[str]]:
+    """(hlavičky stránek, položky, zahozené). Stránka, kterou model ani po opakování nepřečte,
+    shodí celý leták — půlka letáku by moderátorovi tvrdila, že je hotovo."""
+
+    def one(index: int) -> tuple[dict, list[dict], list[str]]:
+        last: Exception | None = None
+        for _ in range(PAGE_RETRIES + 1):
+            try:
+                data = client.read_page(pages[index], page_context(chain_name, chains, today, index + 1, len(pages)))
+                return schema.clean_page(data, index + 1)
+            except (VisionError, ValueError) as error:
+                last = error
+                log.warning("stránka %d: %s", index + 1, error)
+        raise VisionError(f"stránka {index + 1}: {last}")
+
+    with ThreadPoolExecutor(max_workers=max(1, PARALLEL)) as pool:
+        results = list(pool.map(one, range(len(pages))))
+    client.usage.pages += len(pages)
+    headers = [r[0] for r in results]
+    items = [item for r in results for item in r[1]]
+    dropped = [reason for r in results for reason in r[2]]
+    return headers, items, dropped
+
+
+def build_result(headers: list[dict], items: list[dict], chains: list[dict], lease_until: str | None,
+                 known_chain_id: int | None, today: date, model: str) -> dict:
+    valid_from, valid_to = schema.plausible_validity(
+        majority([h["validFrom"] for h in headers]), majority([h["validTo"] for h in headers]), today)
+    return {
+        "leaseUntil": lease_until,
+        "chainId": known_chain_id or match_chain(majority([h["chain"] for h in headers]), chains),
+        "title": majority([h["title"] for h in headers]),
+        "validFrom": valid_from,
+        "validTo": valid_to,
+        "items": items,
+        "models": {"vision": model},
+    }
+
+
+def process_leaflet(api: LeafletApi, client: VisionClient, job: dict, chains: list[dict], today: date) -> None:
+    lease_until = job.get("leaseUntil")
+    try:
+        content = api.file(job["id"])
+        kind = fetch.kind_of(content)
+        if not kind:
+            raise ValueError("soubor letáku není PDF ani obrázek")
+        pages = render.render(content, kind, MAX_PAGES)
+        api.pages(job["id"], lease_until, [(p, "image/jpeg") for p in pages])
+        headers, items, dropped = read_pages(client, pages, job.get("chainName"), chains, today)
+        api.result(job["id"], build_result(headers, items, chains, lease_until, job.get("chainId"), today, client.model))
+        log.info("leták %s: %d stránek, %d položek, %d zahozeno", job["id"], len(pages), len(items), len(dropped))
+    except Exception as error:  # noqa: BLE001 — chyba jednoho letáku nezastaví ostatní
+        log.exception("leták %s selhal", job["id"])
+        try:
+            api.fail(job["id"], f"{type(error).__name__}: {error}", lease_until)
+        except ApiError:
+            log.exception("hlášení chyby letáku %s selhalo", job["id"])
+
+
+def check_sources(api: LeafletApi) -> dict:
+    stats = {"sources": 0, "new": 0, "known": 0, "errors": 0}
+    for source in api.sources_due():
+        stats["sources"] += 1
+        error = None
+        try:
+            for downloaded in fetch.fetch_source(source):
+                response = api.register(downloaded.content, downloaded.filename, source["id"], downloaded.url)
+                stats["new" if response.get("created") else "known"] += 1
+        except Exception as exc:  # noqa: BLE001 — chyba zdroje se zapíše ke zdroji, běh pokračuje
+            error = f"{type(exc).__name__}: {exc}"[:480]
+            stats["errors"] += 1
+            log.warning("zdroj %s (%s): %s", source["id"], source["name"], error)
+        api.source_checked(source["id"], error)
+    return stats
+
+
+def run(api: LeafletApi, client: VisionClient) -> dict:
+    sources = check_sources(api)
+    chains = api.chains()
+    today = date.today()
+    processed = 0
+    while processed < MAX_LEAFLETS:
+        jobs = api.lease(1)
+        if not jobs:
+            break
+        process_leaflet(api, client, jobs[0], chains, today)
+        processed += 1
+    return {"sources": sources, "leaflets": processed}
+
+
+def debug_file(path: Path, client: VisionClient) -> None:
+    content = path.read_bytes()
+    kind = fetch.kind_of(content)
+    if not kind:
+        raise SystemExit("soubor není PDF ani obrázek")
+    pages = render.render(content, kind, MAX_PAGES)
+    headers, items, dropped = read_pages(client, pages, None, [], date.today())
+    print(json.dumps({"headers": headers, "items": items, "dropped": dropped}, ensure_ascii=False, indent=2))
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--now", action="store_true", help="nečekat na okno mimo špičku")
+    parser.add_argument("--file", type=Path, help="jen přečíst soubor a vypsat výsledek (nic neposílá)")
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=os.environ.get("KC_LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(message)s")
+
+    client = VisionClient(os.environ.get("KC_LLM_PROFILE", "deepseek"))
+    if args.file:
+        debug_file(args.file, client)
+        log.info("USAGE %s", json.dumps(client.usage.summary()))
+        return 0
+
+    offpeak = OffPeak.from_env(os.environ)
+    now = datetime.now(timezone.utc)
+    if offpeak and not args.now and not offpeak.allows(now):
+        log.info("mimo okno levného provozu (%s), další start %s", offpeak.describe(), offpeak.next_start(now))
+        return 0
+
+    base_url = os.environ.get("KC_API_URL", "http://localhost:8080")
+    token = os.environ.get("KC_LEAFLET_TOKEN")
+    if not token:
+        log.error("chybí KC_LEAFLET_TOKEN")
+        return 2
+    summary = run(LeafletApi(base_url, token), client)
+    log.info("SOUHRN %s", json.dumps(summary, ensure_ascii=False))
+    log.info("USAGE %s", json.dumps(client.usage.summary()))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
