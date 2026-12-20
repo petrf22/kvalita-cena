@@ -65,8 +65,9 @@ export. Platí stejný důvod jako u účtenek a upozornění (`docs/ai.md`, „
   Stejná akce ze dvou letáků (celostátní i regionální) se nezdvojí. Kolize při schválení vrátí
   chybu `LEAFLET_ANNOUNCEMENT_DUPLICATE` s položkou a celé schválení se vrátí.
 - Druh ceny je `PROMO`, `CLUB_CARD` nebo `MULTIBUY` (`REGULAR` a `CLEARANCE` leták
-  neohlašuje). U `MULTIBUY` se vyplňuje `multibuy_qty`/`multibuy_total` a `price_amount` je
-  cena za kus po slevě. Platí stejná konvence jako u observace.
+  neohlašuje). U `MULTIBUY` se vyplňuje `multibuy_qty`/`multibuy_total`, `price_amount` je součet
+  za N kusů a `net_content_base` je gramáž × N. Je to stejná konvence jako u observace
+  (`PriceObservationService`), takže `unit_price` vychází po slevě.
 
 ### Stavy letáku
 
@@ -143,7 +144,7 @@ Token `ApiTokenScope.LEAFLET_AGENT`, cesta `/api/agent/leaflets/**`
 
 | Klíč | Výchozí | Význam |
 |---|---|---|
-| `max-file-mb` | 40 | největší nahraný soubor |
+| `max-file-mb` | 30 | největší nahraný soubor (pod `spring.servlet.multipart.max-file-size` 32 MB) |
 | `max-pages` | 60 | nejvíc stránek na leták |
 | `lease-minutes` | 30 | jak dlouho drží agent leták |
 | `max-lease-batch` | 3 | nejvíc letáků na jeden lease |
