@@ -27,6 +27,13 @@ public interface MediaStorage {
    */
   String storeReceiptImage(byte[] content);
 
+  /**
+   * Uloží soubor nebo vyrenderovanou stránku akčního letáku pod oddělený prefix
+   * {@code leaflets/} (docs/letaky.md) — leták je autorské dílo obchodu, veřejně přes
+   * {@code GET /api/media} nesmí projít. {@code extension} je jedna z jpg/png/webp/pdf.
+   */
+  String storeLeafletFile(byte[] content, String extension);
+
   /** Prázdný výsledek, pokud soubor neexistuje (např. byl odstraněný mimo appku). */
   Optional<byte[]> load(String storageKey, Variant variant);
 

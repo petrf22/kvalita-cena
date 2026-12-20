@@ -175,6 +175,22 @@ public enum ErrorCode {
   NOTICE_STATE_INVALID("error.notice.stateInvalid"),
   NOTICE_WITHDRAW_REASON_REQUIRED("error.notice.withdrawReasonRequired"),
 
+  // --- akční letáky (docs/letaky.md)
+  LEAFLET_NOT_FOUND("error.leaflet.notFound"),
+  LEAFLET_ITEM_NOT_FOUND("error.leaflet.itemNotFound"),
+  LEAFLET_STATE_INVALID("error.leaflet.stateInvalid"),
+  LEAFLET_FILE_INVALID("error.leaflet.fileInvalid"),
+  LEAFLET_HEADER_INCOMPLETE("error.leaflet.headerIncomplete"),
+  LEAFLET_EXPIRED("error.leaflet.expired"),
+  LEAFLET_ITEMS_PENDING("error.leaflet.itemsPending"),
+  LEAFLET_ITEM_INCOMPLETE("error.leaflet.itemIncomplete"),
+  LEAFLET_ANNOUNCEMENT_DUPLICATE("error.leaflet.announcementDuplicate"),
+  LEAFLET_SOURCE_INVALID("error.leaflet.sourceInvalid"),
+  LEAFLET_SOURCE_NOT_FOUND("error.leaflet.sourceNotFound"),
+  LEAFLET_REQUIRES_ADMIN("error.leaflet.requiresAdmin"),
+  LEAFLET_REASON_REQUIRED("error.leaflet.reasonRequired"),
+  ANNOUNCEMENT_NOT_FOUND("error.announcement.notFound"),
+
   // --- zpětná vazba (soukromá vlákna, docs/soukromi.md „Zpětná vazba")
   FEEDBACK_REQUIRES_LOGIN("error.feedback.requiresLogin"),
   FEEDBACK_REQUIRES_ADMIN("error.feedback.requiresAdmin"),

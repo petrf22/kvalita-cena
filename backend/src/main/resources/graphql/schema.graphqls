@@ -371,6 +371,15 @@ type Query {
 
   "Výchozí konec platnosti podle druhu (docs/upozorneni.md) — jen předvyplnění editoru."
   noticeDefaultValidUntil(kind: NoticeKind!, validFrom: Date): Date
+
+  "Akční letáky pro moderátora podle stavu (docs/letaky.md); bez stavu všechny. Jen moderátor."
+  moderationLeaflets(status: LeafletStatus, first: Int = 20, offset: Int = 0): LeafletList!
+  "Detail letáku se stránkami a položkami. Jen moderátor."
+  moderationLeaflet(id: ID!): LeafletDetail!
+  "Nastavení letáků pro web moderátora (app.leaflet.*). Jen moderátor."
+  leafletSettings: LeafletSettings!
+  "Zdroje akčních letáků (docs/letaky.md, „Zdroje letáků\"). Jen admin."
+  leafletSources: [LeafletSource!]!
 }
 
 type Mutation {
@@ -608,6 +617,35 @@ type Mutation {
 
   "Stáhne zveřejněné upozornění — okamžitě zmizí uživatelům. Důvod je povinný. Jen moderátor."
   withdrawNotice(id: ID!, reason: String!): ModerationNotice!
+
+  "Hlavička letáku — řetězec, titulek, platnost. Změna řetězce dohledá kandidáty znovu. Jen moderátor, leták RECOGNIZED."
+  updateLeafletHeader(id: ID!, input: LeafletHeaderInput!): LeafletDetail!
+  "Úprava položky letáku (klient posílá všechna pole). Jen moderátor."
+  updateLeafletItem(id: ID!, input: LeafletItemInput!): LeafletItem!
+  "Položka, kterou model nerozpoznal. Jen moderátor."
+  addLeafletItem(leafletId: ID!, input: LeafletItemInput!): LeafletItem!
+  "Schválit / přeskočit / vrátit položky — úplnost se ověří až při schválení letáku. Jen moderátor."
+  setLeafletItemsStatus(ids: [ID!]!, status: LeafletItemStatus!): [LeafletItem!]!
+  """
+  Zveřejní leták v jedné transakci: založí zboží (`Nové zboží`) a akce z letáku
+  (core.price_announcement). Vyžaduje řetězec, platnost do nejdřív dnes a žádnou položku PENDING.
+  Jen moderátor.
+  """
+  approveLeaflet(id: ID!): LeafletDetail!
+  "Zamítne leták (důvod povinný). Jen moderátor."
+  rejectLeaflet(id: ID!, reason: String!): LeafletDetail!
+  "Vrátí selhaný nebo rozpoznaný leták k novému rozpoznání — úpravy se zahodí. Jen moderátor."
+  requeueLeaflet(id: ID!): LeafletDetail!
+  "Skryje zveřejněnou akci z letáku (důvod povinný). Jen moderátor."
+  withdrawPriceAnnouncement(id: ID!, reason: String!): Boolean!
+  "Jen admin."
+  createLeafletSource(input: LeafletSourceInput!): LeafletSource!
+  "Jen admin."
+  updateLeafletSource(id: ID!, input: LeafletSourceInput!): LeafletSource!
+  "Jen admin."
+  deleteLeafletSource(id: ID!): Boolean!
+  "Agent zdroj zkontroluje při nejbližším běhu. Jen admin."
+  checkLeafletSourceNow(id: ID!): LeafletSource!
 }
 
 "Druh upozornění ke zboží (docs/upozorneni.md, „Druhy a sentiment“)."
@@ -1411,6 +1449,10 @@ Jak zboží vzniklo. RECEIPT = „zboží z účtenky": druhová položka ze zve
 enum ProductCreatedVia {
   USER
   RECEIPT
+  "Založil agent upozornění z úředního nálezu s EAN (docs/upozorneni.md)."
+  AGENT
+  "Založil moderátor schválením akčního letáku (docs/letaky.md)."
+  LEAFLET
 }
 
 enum ProductScope {
@@ -1511,6 +1553,11 @@ type Product {
   notices: [ProductNotice!]!
   "Ikonka u fotky — nejzávažnější aktivní upozornění, null = žádné."
   noticeBadge: NoticeBadge
+  """
+  Akce z akčních letáků (docs/letaky.md) — běžící i budoucí, podle začátku platnosti. Je to
+  oznámení obchodu, ne cena z regálu: do prices ani grafu nevstupuje.
+  """
+  announcements: [PriceAnnouncement!]!
 }
 
 enum CatalogDataSource {
@@ -2308,6 +2355,20 @@ enum ErrorCode {
   NOTICE_LOT_TOO_LONG
   NOTICE_STATE_INVALID
   NOTICE_WITHDRAW_REASON_REQUIRED
+  LEAFLET_NOT_FOUND
+  LEAFLET_ITEM_NOT_FOUND
+  LEAFLET_STATE_INVALID
+  LEAFLET_FILE_INVALID
+  LEAFLET_HEADER_INCOMPLETE
+  LEAFLET_EXPIRED
+  LEAFLET_ITEMS_PENDING
+  LEAFLET_ITEM_INCOMPLETE
+  LEAFLET_ANNOUNCEMENT_DUPLICATE
+  LEAFLET_SOURCE_INVALID
+  LEAFLET_SOURCE_NOT_FOUND
+  LEAFLET_REQUIRES_ADMIN
+  LEAFLET_REASON_REQUIRED
+  ANNOUNCEMENT_NOT_FOUND
   FEEDBACK_REQUIRES_LOGIN
   FEEDBACK_REQUIRES_ADMIN
   FEEDBACK_TYPE_REQUIRED
@@ -2592,4 +2653,216 @@ type ProductStoreLabel {
   "Obchod, pro který označení platí (u nezávislých obchodů)."
   storeName: String
   lastSeenAt: DateTime!
+}
+
+# --- Akční letáky (docs/letaky.md)
+
+"Akce z letáku u zboží — oznámení řetězce s platností od–do, bez autora."
+type PriceAnnouncement {
+  id: ID!
+  chain: RetailChain!
+  "U MULTIBUY součet za multibuyQty kusů (stejně jako u zápisu ceny)."
+  priceAmount: BigDecimal!
+  currency: String!
+  priceKind: PriceKind!
+  quantityBasis: QuantityBasis!
+  multibuyQty: Int
+  multibuyTotal: BigDecimal
+  "Přeškrtnutá běžná cena z letáku, pokud ji leták uvádí."
+  regularPrice: BigDecimal
+  "Cena za kg/l/ks ze snapshotu gramáže."
+  unitPrice: BigDecimal
+  "Přepočet unitPrice do zobrazovací měny kurzem k začátku platnosti (budoucí akce: k dnešku)."
+  converted: ConvertedPrice
+  validFrom: Date!
+  validTo: Date!
+  origin: AnnouncementOrigin!
+}
+
+enum AnnouncementOrigin {
+  LEAFLET
+}
+
+enum LeafletStatus {
+  QUEUED
+  PROCESSING
+  RECOGNIZED
+  APPROVED
+  REJECTED
+  FAILED
+}
+
+enum LeafletItemStatus {
+  PENDING
+  APPROVED
+  SKIPPED
+}
+
+enum LeafletFetchKind {
+  "Stálá URL aktuálního letáku."
+  DIRECT_PDF
+  "Stránka s odkazy na letáky, odkazy podle linkPattern."
+  INDEX_PAGE
+}
+
+type LeafletList {
+  items: [LeafletSummary!]!
+  totalCount: Int!
+}
+
+type LeafletSummary {
+  id: ID!
+  chain: RetailChain
+  title: String
+  validFrom: Date
+  validTo: Date
+  status: LeafletStatus!
+  pageCount: Int!
+  itemCount: Int!
+  pendingCount: Int!
+  approvedCount: Int!
+  sourceName: String
+  originalName: String
+  createdAt: DateTime!
+  lastError: String
+}
+
+type LeafletDetail {
+  id: ID!
+  chain: RetailChain
+  title: String
+  validFrom: Date
+  validTo: Date
+  status: LeafletStatus!
+  "Měna cen letáku podle země řetězce."
+  currency: String!
+  pages: [LeafletPageImage!]!
+  items: [LeafletItem!]!
+  sourceName: String
+  originalName: String
+  originalUrl: String
+  createdAt: DateTime!
+  processedAt: DateTime
+  rejectReason: String
+  lastError: String
+  attempts: Int!
+}
+
+"Vyrenderovaná stránka; url (jen pro moderátora) je null, když soubory smazala retence."
+type LeafletPageImage {
+  pageNo: Int!
+  width: Int!
+  height: Int!
+  url: String
+}
+
+"Výřez relativně 0–1 k obrázku stránky."
+type LeafletBbox {
+  x: Float!
+  y: Float!
+  w: Float!
+  h: Float!
+}
+
+input LeafletBboxInput {
+  x: Float!
+  y: Float!
+  w: Float!
+  h: Float!
+}
+
+type LeafletCandidate {
+  product: Product!
+  "Podobnost názvu 0–1 (pg_trgm)."
+  score: Float!
+}
+
+type LeafletItem {
+  id: ID!
+  pageNo: Int!
+  seq: Int!
+  bbox: LeafletBbox
+  rawText: String
+  name: String
+  brand: String
+  netContentValue: BigDecimal
+  netContentUom: NetContentUom
+  variableWeight: Boolean!
+  priceAmount: BigDecimal
+  regularPrice: BigDecimal
+  priceKind: PriceKind!
+  multibuyQty: Int
+  multibuyTotal: BigDecimal
+  "Platnost položky, když se liší od letáku."
+  validFrom: Date
+  validTo: Date
+  "Jistota modelu 0–1."
+  confidence: Float
+  "Kandidáti ze zboží katalogu (návrh serveru, ne modelu)."
+  candidates: [LeafletCandidate!]!
+  "Zboží zvolené moderátorem."
+  product: Product
+  "true = při schválení založit bezkódové zboží řetězce z name/brand/gramáže."
+  createProduct: Boolean!
+  category: Category
+  status: LeafletItemStatus!
+  announcementId: ID
+}
+
+input LeafletHeaderInput {
+  chainId: ID
+  title: String
+  validFrom: Date
+  validTo: Date
+}
+
+"Gramáž VŽDY jako dvojice netContentValue/netContentUom (G/KG/ML/L)."
+input LeafletItemInput {
+  name: String
+  brand: String
+  netContentValue: BigDecimal
+  netContentUom: NetContentUom
+  variableWeight: Boolean
+  priceAmount: BigDecimal
+  regularPrice: BigDecimal
+  priceKind: PriceKind
+  multibuyQty: Int
+  multibuyTotal: BigDecimal
+  validFrom: Date
+  validTo: Date
+  productId: ID
+  createProduct: Boolean
+  categoryId: ID
+  pageNo: Int
+  bbox: LeafletBboxInput
+}
+
+type LeafletSettings {
+  bulkApproveMinConfidence: Float!
+  maxFileMb: Int!
+}
+
+type LeafletSource {
+  id: ID!
+  chain: RetailChain!
+  name: String!
+  fetchKind: LeafletFetchKind!
+  url: String!
+  linkPattern: String
+  enabled: Boolean!
+  checkIntervalHours: Int!
+  lastCheckedAt: DateTime
+  lastError: String
+  termsNote: String
+}
+
+input LeafletSourceInput {
+  chainId: ID!
+  name: String!
+  fetchKind: LeafletFetchKind!
+  url: String!
+  linkPattern: String
+  enabled: Boolean!
+  checkIntervalHours: Int!
+  termsNote: String
 }

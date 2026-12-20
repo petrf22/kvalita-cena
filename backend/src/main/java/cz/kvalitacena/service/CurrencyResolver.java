@@ -21,6 +21,15 @@ public class CurrencyResolver {
     return currency != null ? currency : defaultCurrency();
   }
 
+  /**
+   * Měna řetězce podle jeho země — u oznámení z letáku (docs/letaky.md), které platí pro celý
+   * řetězec, ne pro jednu provozovnu.
+   */
+  public String forCountry(String country) {
+    String currency = country == null ? null : i18nProperties.getCountryCurrency().get(country);
+    return currency != null ? currency : defaultCurrency();
+  }
+
   public boolean isSupported(String currency) {
     return currency != null && i18nProperties.getCountryCurrency().containsValue(currency);
   }
