@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   TranslocoDirective,
   TranslocoPipe,
@@ -39,6 +39,7 @@ import {
   FEEDBACK_THREAD_STATUS_KEYS,
   FEEDBACK_THREAD_TYPE_KEYS,
 } from '../../shared/enum-labels';
+import { onAccountChange } from '../../shared/account-change';
 import { translateError } from '../../shared/error-message';
 import { feedbackStatusColor } from '../feedback/feedback-display';
 import { BLOCK_DURATIONS, BlockDuration, blockUntil } from './block-duration';
@@ -81,6 +82,7 @@ export class AdminFeedbackThreadPage {
   private readonly adminFeedback = inject(AdminFeedbackService);
   private readonly feedbackService = inject(FeedbackService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
   protected readonly connectivity = inject(ConnectivityService);
   protected readonly format = inject(FormatService);
@@ -137,6 +139,7 @@ export class AdminFeedbackThreadPage {
 
   private readonly id = this.route.snapshot.paramMap.get('id') ?? '';
   private loadSubscription: Subscription | null = null;
+  private actionSubscription: Subscription | null = null;
 
   constructor() {
     this.feedbackService.ensureSettings();
@@ -144,7 +147,21 @@ export class AdminFeedbackThreadPage {
     this.connectivity.reconnected$.pipe(takeUntilDestroyed()).subscribe(() => {
       if (this.state() === 'offline' || this.state() === 'error') this.load();
     });
-    inject(DestroyRef).onDestroy(() => this.loadSubscription?.unsubscribe());
+    // Guard ověřil správce jen při navigaci. Jiný účet (nebo odhlášení) v jiné záložce nesmí
+    // nechat na obrazovce soukromé zprávy, skryté příspěvky a interní poznámky — zahodit vše
+    // a nechat rozhodnout server (ne-správce dostane FEEDBACK_REQUIRES_ADMIN → pryč).
+    onAccountChange((account) => {
+      this.clearPrivateData();
+      if (account === null) {
+        void this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
+        return;
+      }
+      this.load();
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.loadSubscription?.unsubscribe();
+      this.actionSubscription?.unsubscribe();
+    });
   }
 
   protected load(): void {
@@ -158,6 +175,10 @@ export class AdminFeedbackThreadPage {
       error: (err: unknown) => {
         if (err instanceof GraphQlAppError && err.code === ErrorCode.FeedbackNotFound) {
           this.state.set('notFound');
+          return;
+        }
+        if (err instanceof GraphQlAppError && err.code === ErrorCode.FeedbackRequiresAdmin) {
+          void this.router.navigate(['/']);
           return;
         }
         if (isNetworkError(err)) {
@@ -223,7 +244,7 @@ export class AdminFeedbackThreadPage {
     if (this.busy()) return;
     this.busy.set(key);
     this.actionError.set(null);
-    action.subscribe({
+    this.actionSubscription = action.subscribe({
       next: (thread) => {
         this.busy.set(null);
         this.applyThread(thread);
@@ -239,6 +260,21 @@ export class AdminFeedbackThreadPage {
         );
       },
     });
+  }
+
+  /** Změna účtu: zrušit rozběhnuté požadavky a zahodit vlákno i rozepsané texty. */
+  private clearPrivateData(): void {
+    this.loadSubscription?.unsubscribe();
+    this.actionSubscription?.unsubscribe();
+    this.busy.set(null);
+    this.thread.set(null);
+    this.selectedStatus.set(null);
+    this.actionError.set(null);
+    this.composeBody.set('');
+    this.blockFormOpen.set(false);
+    this.blockReason.set('');
+    this.blockAttempted.set(false);
+    this.state.set('loading');
   }
 
   private applyThread(thread: AdminFeedbackThread): void {

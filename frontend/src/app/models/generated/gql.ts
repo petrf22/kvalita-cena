@@ -26,6 +26,8 @@ type Documents = {
     "\n      mutation SetFeedbackMessageHidden($id: ID!, $hidden: Boolean!) {\n        setFeedbackMessageHidden(id: $id, hidden: $hidden) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": typeof types.SetFeedbackMessageHiddenDocument,
     "\n      mutation BlockFeedbackUser($threadId: ID!, $reason: String!, $until: DateTime) {\n        blockFeedbackUser(threadId: $threadId, reason: $reason, until: $until) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": typeof types.BlockFeedbackUserDocument,
     "\n      mutation UnblockFeedbackUser($threadId: ID!) {\n        unblockFeedbackUser(threadId: $threadId) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": typeof types.UnblockFeedbackUserDocument,
+    "\n      query AdminFeedbackBlocks {\n        adminFeedbackBlocks {\n          id\n          authorPseudonym\n          reason\n          until\n          createdAt\n        }\n      }\n    ": typeof types.AdminFeedbackBlocksDocument,
+    "\n      mutation RemoveFeedbackBlock($id: ID!) {\n        removeFeedbackBlock(id: $id)\n      }\n    ": typeof types.RemoveFeedbackBlockDocument,
     "\n      query Countries {\n        countries {\n          code\n          currency\n          defaultLocale\n        }\n      }\n    ": typeof types.CountriesDocument,
     "\n  fragment FeedbackThreadDetailFields on FeedbackThreadDetail {\n    id\n    type\n    subject\n    status\n    createdAt\n    lastActivityAt\n    techInfo {\n      appVersion\n      platform\n      os\n      locale\n    }\n    messages {\n      id\n      authorKind\n      body\n      createdAt\n    }\n    canReply\n  }\n": typeof types.FeedbackThreadDetailFieldsFragmentDoc,
     "\n      query FeedbackUnreadCount {\n        feedbackUnreadCount\n      }\n    ": typeof types.FeedbackUnreadCountDocument,
@@ -139,6 +141,8 @@ const documents: Documents = {
     "\n      mutation SetFeedbackMessageHidden($id: ID!, $hidden: Boolean!) {\n        setFeedbackMessageHidden(id: $id, hidden: $hidden) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": types.SetFeedbackMessageHiddenDocument,
     "\n      mutation BlockFeedbackUser($threadId: ID!, $reason: String!, $until: DateTime) {\n        blockFeedbackUser(threadId: $threadId, reason: $reason, until: $until) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": types.BlockFeedbackUserDocument,
     "\n      mutation UnblockFeedbackUser($threadId: ID!) {\n        unblockFeedbackUser(threadId: $threadId) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": types.UnblockFeedbackUserDocument,
+    "\n      query AdminFeedbackBlocks {\n        adminFeedbackBlocks {\n          id\n          authorPseudonym\n          reason\n          until\n          createdAt\n        }\n      }\n    ": types.AdminFeedbackBlocksDocument,
+    "\n      mutation RemoveFeedbackBlock($id: ID!) {\n        removeFeedbackBlock(id: $id)\n      }\n    ": types.RemoveFeedbackBlockDocument,
     "\n      query Countries {\n        countries {\n          code\n          currency\n          defaultLocale\n        }\n      }\n    ": types.CountriesDocument,
     "\n  fragment FeedbackThreadDetailFields on FeedbackThreadDetail {\n    id\n    type\n    subject\n    status\n    createdAt\n    lastActivityAt\n    techInfo {\n      appVersion\n      platform\n      os\n      locale\n    }\n    messages {\n      id\n      authorKind\n      body\n      createdAt\n    }\n    canReply\n  }\n": types.FeedbackThreadDetailFieldsFragmentDoc,
     "\n      query FeedbackUnreadCount {\n        feedbackUnreadCount\n      }\n    ": types.FeedbackUnreadCountDocument,
@@ -285,6 +289,14 @@ export function graphql(source: "\n      mutation BlockFeedbackUser($threadId: I
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n      mutation UnblockFeedbackUser($threadId: ID!) {\n        unblockFeedbackUser(threadId: $threadId) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    "): typeof import('./graphql').UnblockFeedbackUserDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n      query AdminFeedbackBlocks {\n        adminFeedbackBlocks {\n          id\n          authorPseudonym\n          reason\n          until\n          createdAt\n        }\n      }\n    "): typeof import('./graphql').AdminFeedbackBlocksDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n      mutation RemoveFeedbackBlock($id: ID!) {\n        removeFeedbackBlock(id: $id)\n      }\n    "): typeof import('./graphql').RemoveFeedbackBlockDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

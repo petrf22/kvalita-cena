@@ -8,7 +8,8 @@
   "actionOffline": "Du bist offline — die Aktion wurde nicht ausgeführt. Versuch es, sobald du wieder online bist.",
   "tabs": {
     "threads": "Verläufe",
-    "ratings": "Bewertungen"
+    "ratings": "Bewertungen",
+    "blocks": "Sperren"
   },
   "filter": {
     "type": "Art",
@@ -33,6 +34,15 @@
     "emptyTitle": "Noch keine Bewertung",
     "emptyText": "Bewertungen kommen aus dem unaufdringlichen Hinweis auf der Startseite der App und werden anonym gespeichert.",
     "noComment": "Ohne Kommentar"
+  },
+  "blocks": {
+    "intro": "Aktive Feedback-Sperren — auch von Autoren, die keinen Verlauf mehr haben. Das Aufheben erlaubt dem Autor wieder zu schreiben.",
+    "loading": "Sperren werden geladen…",
+    "loadFailed": "Die Sperren konnten nicht geladen werden.",
+    "emptyTitle": "Niemand ist für Feedback gesperrt",
+    "emptyText": "Eine Sperre legst du im Verlaufsdetail an.",
+    "until": "Bis {{date}}",
+    "forever": "Ohne Ende"
   },
   "thread": {
     "back": "Zurück zur Liste",

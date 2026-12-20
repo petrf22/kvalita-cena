@@ -3,6 +3,7 @@ import { map } from 'rxjs';
 import { graphql } from '../models/generated';
 import type { FeedbackThreadStatus, FeedbackThreadType } from '../models/generated/enums';
 import type {
+  AdminFeedbackBlocksQuery,
   AdminFeedbackThreadFieldsFragment,
   AdminFeedbackThreadsQuery,
   FeedbackRatingsQuery,
@@ -16,6 +17,8 @@ export type AdminFeedbackThread = AdminFeedbackThreadFieldsFragment;
 export type AdminFeedbackMessage = AdminFeedbackThread['messages'][number];
 export type FeedbackRatingPage = FeedbackRatingsQuery['feedbackRatings'];
 export type FeedbackRatingItem = FeedbackRatingPage['items'][number];
+/** Platná blokace v přehledu — `id` je id blokace, ne účtu; autor jen pseudonymem. */
+export type AdminFeedbackBlock = AdminFeedbackBlocksQuery['adminFeedbackBlocks'][number];
 
 export const adminFeedbackThreadFieldsFragment = graphql(`
   fragment AdminFeedbackThreadFields on AdminFeedbackThread {
@@ -220,5 +223,31 @@ export class AdminFeedbackService {
     return this.graphQl
       .execute(document, { threadId })
       .pipe(map((data) => data.unblockFeedbackUser));
+  }
+
+  /** Platné blokace — i těch autorů, kteří už žádné vlákno nemají (smazali ho, retence). */
+  blocks() {
+    const document = graphql(`
+      query AdminFeedbackBlocks {
+        adminFeedbackBlocks {
+          id
+          authorPseudonym
+          reason
+          until
+          createdAt
+        }
+      }
+    `);
+    return this.graphQl.execute(document, {}).pipe(map((data) => data.adminFeedbackBlocks));
+  }
+
+  /** Zrušení blokace podle jejího id; `false` = už neexistuje (zrušená jinde nebo prošlá). */
+  removeBlock(id: string) {
+    const document = graphql(`
+      mutation RemoveFeedbackBlock($id: ID!) {
+        removeFeedbackBlock(id: $id)
+      }
+    `);
+    return this.graphQl.execute(document, { id }).pipe(map((data) => data.removeFeedbackBlock));
   }
 }

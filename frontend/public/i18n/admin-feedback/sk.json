@@ -8,7 +8,8 @@
   "actionOffline": "Si offline — akcia sa nevykonala. Skús to po pripojení.",
   "tabs": {
     "threads": "Vlákna",
-    "ratings": "Hodnotenia"
+    "ratings": "Hodnotenia",
+    "blocks": "Blokácie"
   },
   "filter": {
     "type": "Typ",
@@ -33,6 +34,15 @@
     "emptyTitle": "Zatiaľ žiadne hodnotenie",
     "emptyText": "Hodnotenia prichádzajú z nenápadnej výzvy na úvodnej stránke appky a ukladajú sa anonymne.",
     "noComment": "Bez komentára"
+  },
+  "blocks": {
+    "intro": "Platné blokácie spätnej väzby — aj autorov, ktorí už nemajú žiadne vlákno. Zrušenie vráti autorovi možnosť písať.",
+    "loading": "Načítavam blokácie…",
+    "loadFailed": "Blokácie sa nepodarilo načítať.",
+    "emptyTitle": "Nikto nemá zablokovanú spätnú väzbu",
+    "emptyText": "Blokáciu zakladáš v detaile vlákna.",
+    "until": "Do {{date}}",
+    "forever": "Bez konca"
   },
   "thread": {
     "back": "Späť na zoznam",

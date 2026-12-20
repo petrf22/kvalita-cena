@@ -31,6 +31,7 @@ import {
   FEEDBACK_THREAD_STATUS_KEYS,
   FEEDBACK_THREAD_TYPE_KEYS,
 } from '../../shared/enum-labels';
+import { onAccountChange } from '../../shared/account-change';
 import { translateError } from '../../shared/error-message';
 import { FEEDBACK_CREATED_STATE, feedbackStatusColor } from './feedback-display';
 
@@ -108,6 +109,7 @@ export class FeedbackThreadPage {
 
   private readonly id = this.route.snapshot.paramMap.get('id') ?? '';
   private loadSubscription: Subscription | null = null;
+  private actionSubscription: Subscription | null = null;
 
   constructor() {
     this.feedbackService.ensureSettings();
@@ -115,7 +117,29 @@ export class FeedbackThreadPage {
     this.connectivity.reconnected$.pipe(takeUntilDestroyed()).subscribe(() => {
       if (this.state() === 'offline' || this.state() === 'error') this.load();
     });
-    inject(DestroyRef).onDestroy(() => this.loadSubscription?.unsubscribe());
+    // Soukromá konverzace patří jen autorovi: po odhlášení nebo převzetí jiného účtu (jiná
+    // záložka) zmizí i s rozepsanou odpovědí. Cizímu účtu server vlákno nevydá (notFound).
+    onAccountChange((account) => {
+      this.loadSubscription?.unsubscribe();
+      this.actionSubscription?.unsubscribe();
+      this.thread.set(null);
+      this.reply.set('');
+      this.replying.set(false);
+      this.replyError.set(null);
+      this.deleting.set(false);
+      this.deleteError.set(null);
+      this.justCreated.set(false);
+      if (account === null) {
+        this.state.set('loading');
+        void this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
+        return;
+      }
+      this.load();
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.loadSubscription?.unsubscribe();
+      this.actionSubscription?.unsubscribe();
+    });
   }
 
   protected load(): void {
@@ -135,7 +159,7 @@ export class FeedbackThreadPage {
     if (!body || this.replying()) return;
     this.replying.set(true);
     this.replyError.set(null);
-    this.feedbackService.reply(this.id, body).subscribe({
+    this.actionSubscription = this.feedbackService.reply(this.id, body).subscribe({
       next: (thread) => {
         this.replying.set(false);
         this.reply.set('');
@@ -161,7 +185,7 @@ export class FeedbackThreadPage {
   protected deleteThread(): void {
     this.deleting.set(true);
     this.deleteError.set(null);
-    this.feedbackService.deleteThread(this.id).subscribe({
+    this.actionSubscription = this.feedbackService.deleteThread(this.id).subscribe({
       next: () => {
         this.deleting.set(false);
         void this.router.navigate(['/feedback']);

@@ -653,6 +653,18 @@ export type UnblockFeedbackUserMutationVariables = Exact<{
 
 export type UnblockFeedbackUserMutation = { unblockFeedbackUser: { id: string, type: FeedbackThreadType, subject: string, status: FeedbackThreadStatus, authorPseudonym: string, createdAt: string, lastActivityAt: string, closedAt: string | null, techInfo: { appVersion: string | null, platform: string | null, os: string | null, locale: string | null } | null, messages: Array<{ id: string, authorKind: FeedbackAuthorKind, body: string, createdAt: string, internal: boolean, hidden: boolean }>, authorBlock: { reason: string, until: string | null, createdAt: string } | null } };
 
+export type AdminFeedbackBlocksQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type AdminFeedbackBlocksQuery = { adminFeedbackBlocks: Array<{ id: string, authorPseudonym: string, reason: string, until: string | null, createdAt: string }> };
+
+export type RemoveFeedbackBlockMutationVariables = Exact<{
+  id: string;
+}>;
+
+
+export type RemoveFeedbackBlockMutation = { removeFeedbackBlock: boolean };
+
 export type CountriesQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -2897,6 +2909,22 @@ export const UnblockFeedbackUserDocument = new TypedDocumentString(`
     createdAt
   }
 }`) as unknown as TypedDocumentString<UnblockFeedbackUserMutation, UnblockFeedbackUserMutationVariables>;
+export const AdminFeedbackBlocksDocument = new TypedDocumentString(`
+    query AdminFeedbackBlocks {
+  adminFeedbackBlocks {
+    id
+    authorPseudonym
+    reason
+    until
+    createdAt
+  }
+}
+    `) as unknown as TypedDocumentString<AdminFeedbackBlocksQuery, AdminFeedbackBlocksQueryVariables>;
+export const RemoveFeedbackBlockDocument = new TypedDocumentString(`
+    mutation RemoveFeedbackBlock($id: ID!) {
+  removeFeedbackBlock(id: $id)
+}
+    `) as unknown as TypedDocumentString<RemoveFeedbackBlockMutation, RemoveFeedbackBlockMutationVariables>;
 export const CountriesDocument = new TypedDocumentString(`
     query Countries {
   countries {

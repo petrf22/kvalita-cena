@@ -8,7 +8,8 @@
   "actionOffline": "You are offline — the action was not carried out. Try again once you reconnect.",
   "tabs": {
     "threads": "Threads",
-    "ratings": "Ratings"
+    "ratings": "Ratings",
+    "blocks": "Blocks"
   },
   "filter": {
     "type": "Type",
@@ -33,6 +34,15 @@
     "emptyTitle": "No ratings yet",
     "emptyText": "Ratings come from the unobtrusive prompt on the app start page and are stored anonymously.",
     "noComment": "No comment"
+  },
+  "blocks": {
+    "intro": "Active feedback blocks — including authors who no longer have any thread. Removing a block lets the author write again.",
+    "loading": "Loading blocks…",
+    "loadFailed": "Blocks could not be loaded.",
+    "emptyTitle": "Nobody is blocked from feedback",
+    "emptyText": "You create a block in the thread detail.",
+    "until": "Until {{date}}",
+    "forever": "No end"
   },
   "thread": {
     "back": "Back to the list",

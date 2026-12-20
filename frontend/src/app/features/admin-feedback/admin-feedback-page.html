@@ -238,10 +238,102 @@
         }
       }
     </nz-tab>
+
+    <nz-tab [nzTitle]="t('admin-feedback.tabs.blocks')">
+      <p class="intro">{{ t('admin-feedback.blocks.intro') }}</p>
+      @if (blockActionError(); as error) {
+        <nz-alert nzType="error" nzShowIcon [nzMessage]="error" class="page-block" />
+      }
+      @switch (blocks.state()) {
+        @case ('loading') {
+          <div class="state-block">
+            <nz-spin nzSimple [nzTip]="t('admin-feedback.blocks.loading')" />
+          </div>
+        }
+        @case ('offline') {
+          <nz-alert
+            nzType="info"
+            nzShowIcon
+            [nzMessage]="t('admin-feedback.offlineTitle')"
+            [nzDescription]="t('admin-feedback.offlineText')"
+            [nzAction]="retryBlocks"
+            class="page-block"
+          />
+        }
+        @case ('error') {
+          <nz-alert
+            nzType="error"
+            nzShowIcon
+            [nzMessage]="t('admin-feedback.blocks.loadFailed')"
+            [nzDescription]="blocks.error()"
+            [nzAction]="retryBlocks"
+            class="page-block"
+          />
+        }
+        @default {
+          @if (blocks.page(); as list) {
+            @if (list.length === 0) {
+              <div class="empty">
+                <span nz-icon nzType="check-circle" class="empty-icon"></span>
+                <h2 class="empty-title">{{ t('admin-feedback.blocks.emptyTitle') }}</h2>
+                <p class="empty-text">{{ t('admin-feedback.blocks.emptyText') }}</p>
+              </div>
+            } @else {
+              <ul class="rating-list">
+                @for (block of list; track block.id) {
+                  <li class="rating">
+                    <div class="rating-main">
+                      <p class="pseudonym">
+                        {{ t('admin-feedback.pseudonym', { id: block.authorPseudonym }) }}
+                      </p>
+                      <p class="rating-comment">
+                        {{ t('admin-feedback.block.reason', { reason: block.reason }) }}
+                      </p>
+                      <p class="rating-meta">
+                        @if (block.until) {
+                          {{
+                            t('admin-feedback.blocks.until', { date: format.dateTime(block.until) })
+                          }}
+                        } @else {
+                          {{ t('admin-feedback.blocks.forever') }}
+                        }
+                        ·
+                        {{
+                          t('admin-feedback.block.since', {
+                            date: format.dateTime(block.createdAt),
+                          })
+                        }}
+                      </p>
+                    </div>
+                    <button
+                      nz-button
+                      type="button"
+                      class="tap-target"
+                      nz-popconfirm
+                      [nzPopconfirmTitle]="t('admin-feedback.block.unblockConfirm')"
+                      (nzOnConfirm)="removeBlock(block)"
+                      [nzLoading]="removingBlock() === block.id"
+                      [disabled]="removingBlock() !== null && removingBlock() !== block.id"
+                    >
+                      {{ t('admin-feedback.block.unblock') }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        }
+      }
+    </nz-tab>
   </nz-tabs>
 
   <ng-template #retryThreads>
     <button nz-button nzSize="small" type="button" (click)="threads.load()">
+      {{ t('admin-feedback.retry') }}
+    </button>
+  </ng-template>
+  <ng-template #retryBlocks>
+    <button nz-button nzSize="small" type="button" (click)="blocks.load()">
       {{ t('admin-feedback.retry') }}
     </button>
   </ng-template>
