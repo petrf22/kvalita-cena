@@ -1,6 +1,6 @@
 # Zásady ochrany osobních údajů
 
-Platí od 30. září 2026. Toto je aktuálně platné znění; předchozí verze viz
+Platí od 20. prosince 2026. Toto je aktuálně platné znění; předchozí verze viz
 historie tohoto souboru.
 
 ## 1. Kdo je správce
@@ -132,27 +132,32 @@ mapa nenačte, dokud si o ni výslovně neřekneš (není součástí běžného
 
 ### 3.7 Technická data
 
-Appka krátkodobě loguje technická data (např. IP adresu u přihlašovacích pokusů a u odesílání
-formuláře zpětné vazby) kvůli ochraně proti zneužití (např. hromadnému zkoušení přihlašovacích
-kódů nebo hromadnému odesílání spamu) — tahle data neslouží k profilování ani analytice. Žijí
-jen v paměti serveru, ne v databázi, nejvýš 1 hodinu u přihlašovacích pokusů a nejvýš 1 den
-u odesílání zpětné vazby — a v obou případech zmizí i dřív, restartem appky.
+Appka krátkodobě loguje technická data (např. IP adresu u přihlašovacích pokusů) kvůli ochraně
+proti zneužití (např. hromadnému zkoušení přihlašovacích kódů) — tahle data neslouží
+k profilování ani analytice. Žijí jen v paměti serveru, ne v databázi, nejvýš 1 hodinu — a zmizí
+i dřív, restartem appky.
 
 ### 3.8 Zpětná vazba appce
 
-Formulář zpětné vazby (dostupný i bez přihlášení) uloží text zprávy, kategorii, volitelný
-kontaktní e-mail (jen pokud ho sám/sama vyplníš) a technické údaje o appce, ze které hlášení
-přišlo (verze appky, platforma, jazyk, obrazovka). Na Androidu si můžeš navíc dobrovolně
-přiložit záznam o posledním pádu appky — appka ho bez tvého výslovného zaškrtnutí nikdy
-neodešle, standardně zůstává jen v appce na tvém telefonu. Hlášení vidí jen provozovatel,
-slouží výhradně ke zlepšování appky.
+Zpětnou vazbu můžeš poslat jen přihlášený/á. Uložíme typ zprávy, předmět, text tvých zpráv
+a odpovědi provozovatele a — jen pokud to necháš zaškrtnuté — technické údaje (verze appky,
+platforma, verze systému, jazyk appky). IP adresu ani identifikátor zařízení ke zpětné vazbě
+neukládáme. Provozovatel tě v ní vidí jen pod pseudonymem („Uživatel #a3f9c2"), ne pod
+e-mailem ani jménem. Na Androidu si můžeš navíc dobrovolně přiložit záznam o posledním pádu
+appky — bez tvého výslovného zaškrtnutí ho appka nikdy neodešle. Slouží to výhradně ke
+zlepšování appky a k odpovědi tobě. Vlákno můžeš kdykoli trvale smazat (Zpětná vazba → vlákno
+→ Smazat).
+
+Pokud v appce odpovíš na krátkou výzvu 👍/👎, uloží se jen hodnocení, volitelný komentář,
+platforma a verze appky — bez vazby na tebe nebo tvůj účet.
 
 ## 4. Proč údaje zpracováváme (právní základ)
 
 - **Plnění smlouvy** (čl. 6 odst. 1 písm. b) GDPR) — přihlašovací e-mail a vazba cenových
   záznamů na účet, bez kterých by appka nemohla fungovat tak, jak ji používáš.
 - **Oprávněný zájem** (čl. 6 odst. 1 písm. f) GDPR) — ochrana appky před zneužitím
-  (podezřelé vzorce chování, rate limiting, dočasná vazba záznam→účet do 180 dnů).
+  (podezřelé vzorce chování, rate limiting, dočasná vazba záznam→účet do 180 dnů)
+  a zpětná vazba appce (bod 3.8) — odpověď na tvou zprávu a zlepšování appky.
 - **Souhlas** (čl. 6 odst. 1 písm. a) GDPR) — volitelný profil (jméno, telefon, kontaktní
   e-mail, avatar) a jeho případné zveřejnění; souhlas můžeš kdykoli odvolat smazáním
   příslušného údaje v appce.
@@ -171,8 +176,9 @@ slouží výhradně ke zlepšování appky.
 | Text účtenky (obchod, datum a čas, položky) | po dobu trvání účtu, dokud ji nesmažeš; smazáno s účtem |
 | Volitelný profil (jméno, telefon, kontaktní e-mail, avatar) | po dobu trvání účtu, smazáno s účtem |
 | Přihlašovací e-mail (hash a šifrovaná podoba) | po dobu trvání účtu |
-| Technická data (IP u přihlašovacích pokusů a odesílání zpětné vazby) | jen v paměti serveru, nejvýš 1 hodina (přihlašovací pokusy) / 1 den (zpětná vazba), zmizí i dřív restartem |
-| Zpětná vazba appce | po dobu, než ji provozovatel vyřídí a přestane být potřebná |
+| Technická data (IP u přihlašovacích pokusů) | jen v paměti serveru, nejvýš 1 hodina, zmizí i dřív restartem |
+| Zpětná vazba appce (vlákna a zprávy) | dokud vlákno nesmažeš; uzavřené vlákno 12 měsíců od uzavření, pak automaticky smazáno; smazáno s účtem |
+| Hodnocení 👍/👎 z výzvy ke zpětné vazbě | trvale, bez vazby na tebe |
 
 ## 6. Komu údaje předáváme
 

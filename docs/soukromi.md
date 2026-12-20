@@ -459,30 +459,74 @@ jen vlastník), takže appka se dál nechová jako appka, co si říká o jméno
 
 ## Zpětná vazba
 
-`core.feedback` (docs/datovy-model.md, „Zpětná vazba"; kanál sám: docs/nasazeni.md, „Než
-pozvat první lidi") je jediné místo v appce, kde se **vědomě opouští** pravidlo „autor
-z API nikdy nejde ven" z předchozích sekcí — `FeedbackItem.authorPublicUid`/`authorHandle`
-i dešifrovaný `contactEmail` se moderátorovi vrací vždy, protože bez nich by na hlášení
-nešlo odpovědět. Nejde o nedopatření, je to jiná věc s jiným pravidlem, přesně jako `record_flag`
-schválně skrývá nahlašovatele (`docs/reputace.md`, „Moderace") — u nahlášení jde o hlas proti
-faktu, u zpětné vazby o žádost o pomoc, kde je anonymita naopak na škodu. Volitelný kontaktní
-e-mail je šifrovaný stejným AES-256-GCM jako zbytek textové PII profilu výš.
+Soukromá vlákna uživatel ↔ správce (`docs/datovy-model.md`, „Zpětná vazba"). Zadání: uživatel
+je přihlášený, ale zpětná vazba má být co nejvíc anonymní a sbírat jen nutné minimum.
 
-**`diagnostics` (volitelný stacktrace posledního pádu appky, jen Android, `crash/CrashReporter.kt`)
-se do requestu vloží JEN po výslovné akci uživatele** — checkbox ve `ui/feedback/FeedbackScreen.kt`
-má výchozí hodnotu nezaškrtnuto, appka žádný záznam o pádu neposílá sama od sebe ani ho
-nikam mimo appku neodesílá bez tohohle kroku. Samotné zachytávání pádu je bez třetí strany
-(Sentry/Crashlytics by porušily slib „žádná analytika ani sledovací nástroje třetích stran"
-níž) — soubor zůstává jen v `filesDir` appky, dokud ho uživatel sám nepřiloží ke zprávě nebo
-appku neodinstaluje.
+- **Jen přihlášení.** Anonymní formulář by potřeboval kontakt, IP limit a obranu proti botům;
+  přihlášený prošel OTP a má vlastní limit. IP adresa se u zpětné vazby **neukládá ani
+  nepočítá v paměti**, User-Agent se nečte, identifikátor zařízení se neposílá.
+- **Správce vidí autora jen pseudonymem** („Uživatel #a3f9c2", `FeedbackPseudonymizer`):
+  HMAC-SHA256 z `user_id` s klíčem odvozeným z `JWT_SECRET`. Je stabilní, ale záměrně **není**
+  veřejný handle ani `publicUid` — vlákno tak nejde spojit s recenzemi a cenami téhož člověka.
+  E-mail ani handle z administrace nikdy neodcházejí. Rotace `JWT_SECRET` pseudonymy změní
+  (jen štítek, vazby v DB vedou přes `user_id`).
+- **Technické údaje jen se souhlasem.** Zaškrtávátko „Přiložit technické údaje" je výchozí
+  zapnuté, ale uživatel vidí přesně, co se pošle (verze appky, platforma, OS, jazyk appky);
+  po odškrtnutí se nepošle nic. Server ukládá jen tyhle čtyři klíče, oříznuté.
+- **Záznam o pádu (jen Android, `crash/CrashReporter.kt`) se přiloží JEN po výslovném
+  zaškrtnutí** (výchozí nezaškrtnuto) jako součást textu první zprávy. Zachytávání pádu je
+  bez třetí strany (Sentry/Crashlytics by porušily slib „žádná analytika ani sledovací nástroje
+  třetích stran" níž), soubor zůstává jen v `filesDir` appky.
+- **Smazání.** Uživatel smaže vlastní vlákno skutečně (`DELETE`, zprávy přes CASCADE), i když
+  je zablokovaný. Smazání účtu smaže vlákna i blokaci. Uzavřená vlákna se smažou automaticky
+  po 365 dnech (`app.feedback.retention-closed`). Otevřené vlákno retence nemaže — konverzace
+  ještě běží.
+- **Hodnocení 👍/👎** z nenápadné výzvy se ukládá bez vazby na uživatele; stav výzvy
+  (kolikrát odmítnuta, kdy znovu) drží jen klient lokálně.
+- **Upozornění správci** (`FeedbackDigestNotifier`) nese jen počty — žádný předmět, text ani
+  pseudonym, protože e-mail leží mimo appku a retence se na něj nevztahuje.
+- **Text se zobrazuje jako prostý text** (web interpolace, mobil `Text`), nikdy jako HTML.
 
-**Obrana proti spamu (`docs/nasazeni.md`, „Zbývá") ukládá hash ZPRÁVY, nikdy IP.**
-`FeedbackSpamDetector` potřebuje poznat opakovanou spamovou zprávu, ale appka nesmí trvale
-ukládat IP odesílatele k obsahu — `core.feedback.message_hash` je SHA-256 normalizované zprávy
-(dedup za 24 h), IP zůstává jen v paměti `FeedbackRateLimiter` (Caffeine, mizí restartem, stejně
-jako u `OtpRateLimiter`). Proof-of-work výzva (`FeedbackChallengeService`, náhrada CAPTCHY,
-kterou appka nesmí použít — žádné externí skripty třetí strany) appka vůbec nepersistuje, jen
-krátkodobě pamatuje `salt` už vyřešené výzvy, aby nešlo jedno řešení přehrát tisíckrát.
+### Text do zásad v ostatních jazycích
+
+Zásady ochrany osobních údajů jsou právní text jen v češtině (`docs/lokalizace.md`), znění
+odstavce o zpětné vazbě je v `docs/zasady-ochrany-osobnich-udaju.md` (bod 3.8). Překlady pro
+budoucí překlad zásad:
+
+- **sk** — Spätná väzba aplikácii: Spätnú väzbu môžeš poslať len prihlásený/á. Uložíme typ
+  správy, predmet, text tvojich správ a odpovede správcu a — len ak to necháš zaškrtnuté —
+  technické údaje (verzia aplikácie, platforma, verzia systému, jazyk aplikácie). IP adresu ani
+  identifikátor zariadenia k spätnej väzbe neukladáme. Správca ťa vidí len pod pseudonymom,
+  nie pod e-mailom ani menom. Slúži to výhradne na zlepšovanie aplikácie a odpoveď tebe
+  (oprávnený záujem). Vlákno môžeš kedykoľvek natrvalo zmazať; uzavreté vlákna mažeme
+  automaticky po 12 mesiacoch, všetky vlákna sa zmažú aj so zrušením účtu. Anonymné
+  hodnotenie 👍/👎 sa ukladá bez väzby na teba.
+- **en** — Feedback: Only signed-in users can send feedback. We store the message type, subject,
+  the text of your messages and the administrator's replies and — only if you leave it ticked —
+  technical details (app version, platform, system version, app language). We do not store your
+  IP address or any device identifier with feedback. The administrator sees you only under a
+  pseudonym, never your email or name. It is used solely to improve the app and to reply to you
+  (legitimate interest). You can permanently delete a thread at any time; closed threads are
+  deleted automatically after 12 months, and all threads are deleted when you delete your
+  account. The anonymous 👍/👎 rating is stored without any link to you.
+- **pl** — Opinie o aplikacji: Opinię może wysłać tylko zalogowany użytkownik. Zapisujemy rodzaj
+  wiadomości, temat, treść twoich wiadomości i odpowiedzi administratora oraz — tylko jeśli
+  zostawisz zaznaczone — dane techniczne (wersja aplikacji, platforma, wersja systemu, język
+  aplikacji). Nie zapisujemy przy opiniach adresu IP ani identyfikatora urządzenia.
+  Administrator widzi cię tylko pod pseudonimem, nigdy pod adresem e-mail ani imieniem. Służy
+  to wyłącznie ulepszaniu aplikacji i odpowiedzi tobie (prawnie uzasadniony interes). Wątek
+  możesz w każdej chwili trwale usunąć; zamknięte wątki usuwamy automatycznie po 12 miesiącach,
+  wszystkie wątki znikają też po usunięciu konta. Anonimowa ocena 👍/👎 jest zapisywana bez
+  powiązania z tobą.
+- **de** — Feedback zur App: Feedback können nur angemeldete Nutzer senden. Wir speichern die
+  Art der Nachricht, den Betreff, den Text deiner Nachrichten und die Antworten des
+  Administrators sowie — nur wenn du es angehakt lässt — technische Angaben (App-Version,
+  Plattform, Systemversion, App-Sprache). IP-Adresse oder Gerätekennungen speichern wir beim
+  Feedback nicht. Der Administrator sieht dich nur unter einem Pseudonym, nie mit E-Mail oder
+  Namen. Das dient ausschließlich der Verbesserung der App und der Antwort an dich
+  (berechtigtes Interesse). Du kannst einen Verlauf jederzeit endgültig löschen; geschlossene
+  Verläufe löschen wir automatisch nach 12 Monaten, alle Verläufe werden auch mit deinem Konto
+  gelöscht. Die anonyme 👍/👎-Bewertung wird ohne Bezug zu dir gespeichert.
 
 ## Passwordless auth (e-mail → OTP kód → token)
 

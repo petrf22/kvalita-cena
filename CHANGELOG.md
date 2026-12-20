@@ -9,7 +9,13 @@ za jednoduchost skriptu.
 
 ## [Nezveřejněno]
 
+### Přidáno
+- Zpětná vazba jako soukromá konverzace se správcem: založíš vlákno (chyba, nápad, dotaz, pochvala), správce ti v appce odpoví a nepřečtenou odpověď uvidíš na odznaku; vlákno můžeš kdykoli smazat (web, mobil, server)
+- Občasná nenápadná výzva ke zpětné vazbě s 👍/👎 — jde odložit a po druhém odmítnutí se už neukáže (web, mobil)
+- Administrace zpětné vazby pro správce: odpovědi, interní poznámky, stavy, skrytí zprávy a blokace jen zpětné vazby; autor je vidět jen pod pseudonymem (web, server)
+
 ### Změněno
+- Zpětnou vazbu posílá jen přihlášený uživatel a ukládá se méně údajů: bez IP adresy, bez kontaktního e-mailu, technické údaje jen se souhlasem; uzavřená vlákna se po roce smažou (server)
 - Název zboží ve tvém jazyce je nepovinný, když zboží už má název v jiném jazyce (třeba slovenský z Open Food Facts nebo vyplněný v sekci jiných jazyků); tlačítko „Převzít název“ zkopíruje cizí název do pole, kde ho stačí upravit (web, mobil)
 
 ## [0.14.1] – 2026-12-17

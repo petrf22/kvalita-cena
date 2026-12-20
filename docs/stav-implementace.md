@@ -24,7 +24,7 @@ v příslušné sekci pod ní.
 | [Lokalizace a multi-měna](#lokalizace-csskenplde-multi-měna-strojově-čitelný-kontrakt-chyb) | hotovo | hotovo | chybí klientský překlad chyb podle `code` | ČÁSTEČNĚ |
 | [Vizuální identita](#vizuální-identita) | — | hotovo | hotovo | HOTOVO |
 | [Stránka „O aplikaci"](#stránka-o-aplikaci) | — | hotovo | hotovo | HOTOVO |
-| [Zpětná vazba](#zpětná-vazba) | hotovo | hotovo | hotovo | HOTOVO |
+| [Zpětná vazba](#zpětná-vazba) | hotovo | hotovo | hotovo (bez administrace) | HOTOVO |
 | [Open Food Facts — základní integrace](#open-food-facts) | hotovo | hotovo | hotovo | HOTOVO |
 | [Aditiva (E-čka) z OFF](#aditiva-e-čka-z-off) | hotovo | hotovo (beze změny) | hotovo (beze změny) | HOTOVO |
 | [Vícejazyčný název a fotky zboží](#vícejazyčný-název-a-fotky-zboží) | hotovo | hotovo | hotovo | HOTOVO |
@@ -446,29 +446,26 @@ plně překládá do všech pěti jazyků (není to právní text).
 
 ## Zpětná vazba
 
-`docs/datovy-model.md`, „Zpětná vazba"; `docs/nasazeni.md`, „Než pozvat první lidi": jediný
-first-party kanál pro uzavřenou betu — appka dřív neměla žádný způsob, jak od testerů dostat
-hlášení, jen `mailto:` na dosud nezřízenou schránku. `core.feedback`/`FeedbackService`/
-`FeedbackGraphQlController` (mutace `submitFeedback` funguje i BEZ přihlášení, na rozdíl od
-`flagRecord`), fronta pro moderátora (`feedbackItems`/`setFeedbackHandled`) přidaná do
-existujícího `ModerationGraphQlController` jako čtvrtá záložka na `/moderation`. Autor SE (na
-rozdíl od `record_flag`) moderátorovi vrací i s dešifrovaným volitelným kontaktním e-mailem —
-jinak není komu odpovědět (`docs/soukromi.md`, vědomá odchylka od nahlašování). Web
-`features/feedback` (`/feedback`, odkaz z patičky i „O aplikaci"), mobil
-`ui/feedback/FeedbackScreen.kt` (odkaz z Nastavení i „O aplikaci"), oba i s neregistrovaným
-uživatelem. Android navíc zachytává pády bez třetí strany (`crash/CrashReporter.kt`,
-`Thread.setDefaultUncaughtExceptionHandler`) — záznam zůstává jen v `filesDir`, appka ho
-nabídne přiložit k hlášení až po výslovném zaškrtnutí (výchozí nezaškrtnuto), nikdy neodchází
-sám od sebe. Verze appky na webu se generuje z `package.json` (`tools/version/write-version.mjs`
-→ `src/app/version.ts`, `npm run prestart`/`prebuild`) místo dřívější natvrdo zapsané
-konstanty; mobil odjakživa četl `BuildConfig.VERSION_NAME`. `dev/beta-report.sql` je provozní
-přehled bez analytiky (kolik lidí zapsalo cenu, kolik čeká na potvrzení/moderaci) pro ruční
-kontrolu při běžící betě. **Obrana proti spamu je hotová** (`docs/nasazeni.md`, „Zbývá",
-2026-09-01): oprava obejitelného `X-Forwarded-For` (sdílený `ClientIpResolver`, Caddy
-`header_up`), vrstvené limity (`FeedbackRateLimiter` — IP/podsíť/globální anonymní/uživatel),
-proof-of-work výzva místo CAPTCHY (`FeedbackChallengeService`, web `shared/proof-of-work.ts` +
-Web Worker, mobil `ui/feedback/ProofOfWork.kt`) a skórování s karanténou
-(`FeedbackSpamDetector`, nová záložka „Podezřelé" na `/moderation`).
+`docs/datovy-model.md`, „Zpětná vazba"; `docs/soukromi.md`, „Zpětná vazba". Od 2026-12 soukromá
+vlákna mezi přihlášeným uživatelem a správcem (dřív jednosměrný anonymní formulář s
+proof-of-work a spam skóre — odstraněno i s `FeedbackChallengeService`, `FeedbackSpamDetector`,
+web `shared/proof-of-work.ts` a mobilním `ProofOfWork.kt`).
+
+- **Backend:** `FeedbackThreadService` (uživatel), `FeedbackAdminService` (správce,
+  `auth.app_user.is_admin`), `FeedbackGraphQlController`/`FeedbackAdminGraphQlController`,
+  `FeedbackPseudonymizer`, `FeedbackRateLimiter` (jen na uživatele), `FeedbackRetentionService`
+  (uzavřená vlákna po 365 dnech), `FeedbackDigestNotifier` (souhrnný e-mail správci nejvýš
+  1× za hodinu, jen počty). `feedbackSettings` dává klientům limity, odkaz na GitHub Issues
+  a prahy nenápadné výzvy. Testy: `FeedbackThreadIntegrationTest` (autorizace, blokace, limity,
+  retence, CASCADE), `FeedbackRateLimiterTest`, `FeedbackPseudonymizerTest`,
+  `FeedbackDigestNotifierTest`.
+- **Web:** `features/feedback` (`/feedback`, seznam vláken, nové vlákno s náhledem technických
+  údajů, detail), odznak nepřečtených v patičce a u Nastavení, administrace
+  `features/admin-feedback` (`/admin/feedback`, jen `Viewer.admin`), nenápadná výzva
+  `services/feedback-prompt-service.ts` na úvodní stránce.
+- **Mobil:** `ui/feedback/` (seznam, nové vlákno, detail; odznak v Nastavení a na záložce),
+  nenápadná výzva na úvodní obrazovce. Administrace jen na webu. Záznam o pádu
+  (`crash/CrashReporter.kt`) jde přiložit k první zprávě, výchozí nezaškrtnuto.
 
 ## Open Food Facts
 

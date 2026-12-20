@@ -38,14 +38,13 @@ FROM core.record_flag
 WHERE resolved_at IS NULL
 GROUP BY record_type;
 
-\echo '== Nevyřízená zpětná vazba (core.feedback) podle kategorie =='
-SELECT category, count(*) AS pending
-FROM core.feedback
-WHERE handled_at IS NULL
-GROUP BY category
-ORDER BY pending DESC;
+\echo '== Vlákna zpětné vazby podle typu a stavu (core.feedback_thread) =='
+SELECT type, status, count(*) AS threads
+FROM core.feedback_thread
+GROUP BY type, status
+ORDER BY type, status;
 
-\echo '== Nejstarší nevyřízená zpětná vazba čeká od =='
-SELECT min(created_at) AS oldest_pending_feedback
-FROM core.feedback
-WHERE handled_at IS NULL;
+\echo '== Nejstarší vlákno čekající na správce (NEW) od =='
+SELECT min(last_activity_at) AS oldest_new_thread
+FROM core.feedback_thread
+WHERE status = 'NEW';

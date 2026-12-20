@@ -757,3 +757,14 @@ stejná pravidla: automaticky jen úřední zdroj s EAN ověřeným proti textu 
 fronty ke schválení. Seznam EAN by agent četl přes nové čtecí API s tokenem `NOTICE_AGENT`
 (katalog je veřejný, nic o uživatelích). Pozor na náklady: tisíce EAN × vyhledávání — dávky
 a strop jako u prvotního načtení denního agenta.
+
+## Veřejná nástěnka nápadů s hlasováním (NÁPAD)
+
+Ze soukromých vláken zpětné vazby typu Nápad by správce mohl vybrané nápady přesunout na
+veřejnou nástěnku, kde by ostatní hlasovali. Datový model s tím počítá (`docs/datovy-model.md`,
+„Zpětná vazba" → „Výhled"): samostatná `core.idea` s textem přepsaným správcem a nullable
+`source_thread_id`, hlasy v `core.idea_vote`. Soukromé vlákno se nikdy nezveřejňuje celé ani
+s autorem — ven jde jen anonymizovaná kopie. **Rozhodnout:** zda hlasovat smí i nepřihlášení
+(spíš ne, kvůli manipulaci), a zda autor dostane do vlákna upozornění, že jeho nápad je na
+nástěnce (ano, odpovědí správce).
+
