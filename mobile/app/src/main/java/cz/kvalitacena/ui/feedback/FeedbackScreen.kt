@@ -54,7 +54,13 @@ fun FeedbackScreen(
   val viewModel: FeedbackViewModel = viewModel(
     factory = viewModelFactory {
       initializer {
-        FeedbackViewModel(AppContainer.graphQlClient, AppContainer.feedbackPrefs, AppContainer.feedbackUnread)
+        FeedbackViewModel(
+          AppContainer.graphQlClient,
+          AppContainer.feedbackPrefs,
+          AppContainer.feedbackUnread,
+          AppContainer.authRepository.isLoggedIn,
+          AppContainer.authRepository::currentUserUid,
+        )
       }
     },
   )

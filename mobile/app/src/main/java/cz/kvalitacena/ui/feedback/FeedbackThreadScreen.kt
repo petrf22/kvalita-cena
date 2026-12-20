@@ -68,6 +68,8 @@ fun FeedbackThreadScreen(
           threadId,
           AppContainer.feedbackPrefs,
           AppContainer.feedbackUnread,
+          AppContainer.authRepository.isLoggedIn,
+          AppContainer.authRepository::currentUserUid,
         )
       }
     },

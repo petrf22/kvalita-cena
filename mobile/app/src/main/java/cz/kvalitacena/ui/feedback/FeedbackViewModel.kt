@@ -13,6 +13,8 @@ import cz.kvalitacena.network.GraphQlClient
 import cz.kvalitacena.ui.common.UiText
 import cz.kvalitacena.ui.common.toUiText
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 private const val PAGE_SIZE = 20
@@ -23,13 +25,19 @@ private const val MAX_PAGE_SIZE = 50
 /**
  * Seznam vlastních vláken zpětné vazby (docs/soukromi.md, „Zpětná vazba"). Načítá se při každém
  * vstupu na obrazovku (návrat z vlákna mění nepřečtené i stav) a celkový počet nepřečtených
- * rovnou předává odznaku ([FeedbackUnreadCounter.set]).
+ * rovnou předává odznaku ([FeedbackUnreadCounter.set]). Při odhlášení nebo změně účtu seznam
+ * zahodí ([FeedbackAccountGuard]).
  */
 class FeedbackViewModel(
   private val graphQlClient: GraphQlClient,
   private val feedbackPrefs: FeedbackPrefs,
   private val unreadCounter: FeedbackUnreadCounter,
+  isLoggedIn: StateFlow<Boolean>,
+  currentUserUid: () -> String?,
 ) : ViewModel() {
+
+  private var jobs = mutableListOf<Job>()
+  private val accountGuard = FeedbackAccountGuard(viewModelScope, isLoggedIn, currentUserUid, ::clearPrivateData)
 
   var settings by mutableStateOf(feedbackPrefs.settings)
     private set
@@ -68,8 +76,9 @@ class FeedbackViewModel(
     if (loading) return
     loading = true
     error = null
-    viewModelScope.launch {
+    jobs += viewModelScope.launch {
       try {
+        accountGuard.beforeLoad()
         val page = graphQlClient.myFeedbackThreads(first = items.size.coerceIn(PAGE_SIZE, MAX_PAGE_SIZE), offset = 0)
         items = page.items
         totalCount = page.totalCount
@@ -90,7 +99,7 @@ class FeedbackViewModel(
     if (loadingMore || !hasMore) return
     loadingMore = true
     error = null
-    viewModelScope.launch {
+    jobs += viewModelScope.launch {
       try {
         val page = graphQlClient.myFeedbackThreads(first = PAGE_SIZE, offset = items.size)
         // Mezi stránkami mohlo vlákno poskočit dopředu (nová aktivita) — bez duplicit podle id.
@@ -101,11 +110,25 @@ class FeedbackViewModel(
         canWrite = page.canWrite
         unreadCounter.set(page.unreadCount)
       } catch (e: Exception) {
+        if (e is CancellationException) throw e
         error = e.toUiText()
       } finally {
         loadingMore = false
       }
     }
+  }
+
+  /** Odhlášení nebo jiný účet: zrušit rozběhnuté načítání a zahodit seznam předchozího účtu. */
+  private fun clearPrivateData() {
+    jobs.forEach { it.cancel() }
+    jobs = mutableListOf()
+    items = emptyList()
+    totalCount = null
+    hasMore = false
+    canWrite = true
+    error = null
+    loading = false
+    loadingMore = false
   }
 
   val githubIssuesUrl: String? get() = settings.githubIssuesUrl?.takeIf { it.isNotBlank() }
