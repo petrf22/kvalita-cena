@@ -1,0 +1,21 @@
+# Agent akčních letáků (tools/letaky/README.md, „Instalace na VPS").
+# Instalace: sudo cp ops/systemd/kvalitacena-leaflet-agent.* /etc/systemd/system/ && \
+#   sudo systemctl daemon-reload && sudo systemctl enable --now kvalitacena-leaflet-agent.timer
+# Cestu k repozitáři a uživatele uprav podle serveru (WorkingDirectory, User).
+[Unit]
+Description=Kvalita a cena — agent akčních letáků
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=deploy
+WorkingDirectory=/home/deploy/kvalita-cena
+# Klíče čte kontejner sám z /etc/kvalitacena/leaflet-agent.env (env_file v compose.prod.yaml).
+# Mimo okno levného provozu (KC_OFFPEAK_*) agent hned skončí bez volání modelu.
+ExecStart=/usr/bin/docker compose -f compose.prod.yaml --profile jobs run --rm leaflet-agent
+TimeoutStartSec=2h
+#   journalctl -u kvalitacena-leaflet-agent --since today
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=leaflet-agent

@@ -1,0 +1,12 @@
+# Tik každých 30 minut — agent zkontroluje zdroje, které jsou na řadě (check_interval_hours
+# u zdroje), a zpracuje frontu letáků včetně ručně nahraných. Mimo okno levného provozu
+# (KC_OFFPEAK_*, profil modelu) skončí hned.
+[Unit]
+Description=Kvalita a cena — agent akčních letáků (timer)
+
+[Timer]
+OnCalendar=*-*-* *:00/30:00 UTC
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
