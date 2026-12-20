@@ -229,6 +229,7 @@
     <string name="feedback_tech_info_locale">App-Sprache: %1$s</string>
     <string name="feedback_attach_crash_report">Letzten Absturzbericht anhängen</string>
     <string name="feedback_crash_report_note">Der Bericht wird ans Ende der Nachricht angehängt und so gekürzt, dass er ins Limit passt.</string>
+    <string name="feedback_crash_report_no_room">Der Absturzbericht passt nicht mehr in die Nachricht — kürze den Text, sonst wird er nicht gesendet und bleibt für das nächste Mal gespeichert.</string>
     <string name="feedback_crash_report_show">Zeigen, was angehängt wird</string>
     <string name="feedback_crash_report_hide">Bericht ausblenden</string>
     <string name="feedback_crash_report_header">Bericht zum letzten Absturz der App:</string>
