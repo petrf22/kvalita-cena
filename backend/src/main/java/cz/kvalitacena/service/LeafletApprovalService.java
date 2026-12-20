@@ -91,6 +91,11 @@ public class LeafletApprovalService {
       if (item.getProductId() != null) {
         product = productRepository.findById(item.getProductId())
             .orElseThrow(() -> new ValidationException(ErrorCode.LEAFLET_ITEM_INCOMPLETE, label));
+        // Zboží mezitím sloučené (moderace duplicit) — akce patří cíli sloučení.
+        while (product.getMergedInto() != null) {
+          product = product.getMergedInto();
+        }
+        item.setProductId(product.getId());
       } else {
         Category category = item.getCategoryId() == null ? null : categoryRepository.findById(item.getCategoryId()).orElse(null);
         product = productCatalogService.leafletItem(item.getName(), item.getBrand(), category, item.getNetContentValue(),
