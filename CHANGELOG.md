@@ -13,6 +13,8 @@ za jednoduchost skriptu.
 - Zpětná vazba jako soukromá konverzace se správcem: založíš vlákno (chyba, nápad, dotaz, pochvala), správce ti v appce odpoví a nepřečtenou odpověď uvidíš na odznaku; vlákno můžeš kdykoli smazat (web, mobil, server)
 - Občasná nenápadná výzva ke zpětné vazbě s 👍/👎 — jde odložit a po druhém odmítnutí se už neukáže (web, mobil)
 - Administrace zpětné vazby pro správce: odpovědi, interní poznámky, stavy, skrytí zprávy a blokace jen zpětné vazby; autor je vidět jen pod pseudonymem (web, server)
+- Akce z letáků obchodů u zboží: cena, platnost od–do a přeškrtnutá běžná cena, i u akcí, které teprve začnou; jsou to oznámení obchodu, do cen z regálu ani grafu se nemíchají (server, web, mobil)
+- Akční letáky čte automat a zveřejňuje moderátor: leták stažený ze zdroje nastaveného správcem nebo nahraný ručně se rozpozná po stránkách, moderátor položky porovná s obrázkem letáku, opraví a schválí; neznámé zboží se založí (server, web)
 
 ### Změněno
 - Zpětnou vazbu posílá jen přihlášený uživatel a ukládá se méně údajů: bez IP adresy, bez kontaktního e-mailu, technické údaje jen se souhlasem; uzavřená vlákna se po roce smažou (server)
