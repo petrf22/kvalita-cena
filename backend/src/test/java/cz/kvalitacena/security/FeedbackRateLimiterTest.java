@@ -35,6 +35,30 @@ class FeedbackRateLimiterTest {
   }
 
   @Test
+  void concurrentRequestsNeverExceedTheLimit() throws Exception {
+    int callers = 64;
+    java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(16);
+    java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+    java.util.List<java.util.concurrent.Future<Boolean>> results = new java.util.ArrayList<>();
+    for (int i = 0; i < callers; i++) {
+      results.add(pool.submit(() -> {
+        start.await();
+        return limiter.tryAcquireThread(7L);
+      }));
+    }
+    start.countDown();
+    int granted = 0;
+    for (var result : results) {
+      if (result.get()) granted++;
+    }
+    pool.shutdown();
+    assertThat(granted).isEqualTo(2);
+    // Odmítnuté pokusy nečerpaly ani strop zpráv: 2 vlákna = 2 zprávy, třetí zpráva ještě projde.
+    assertThat(limiter.tryAcquireMessage(7L)).isTrue();
+    assertThat(limiter.tryAcquireMessage(7L)).isFalse();
+  }
+
+  @Test
   void newThreadCountsTowardsMessageLimit() {
     assertThat(limiter.tryAcquireThread(1L)).isTrue();
     assertThat(limiter.tryAcquireMessage(1L)).isTrue();
