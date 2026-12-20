@@ -7,102 +7,59 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * {@link FeedbackRateLimiter} — vrstvené limity (docs/nasazeni.md, "obrana proti spamu"): IP,
- * podsíť, globální anonymní strop a uživatelský strop se kontrolují nezávisle, teprve pak se
- * (společně) inkrementují.
+ * {@link FeedbackRateLimiter} — denní stropy zpětné vazby jen na uživatele (žádná IP), nové
+ * vlákno počítá i do stropu zpráv; anonymní hodnocení má globální hodinový strop.
  */
 class FeedbackRateLimiterTest {
 
-  private FeedbackProperties feedbackProperties;
+  private FeedbackProperties properties;
   private FeedbackRateLimiter limiter;
 
   @BeforeEach
   void setUp() {
-    feedbackProperties = new FeedbackProperties();
-    feedbackProperties.setMaxPerDayPerIp(2);
-    feedbackProperties.setMaxPerDayPerSubnet(3);
-    feedbackProperties.setMaxPerDayPerUser(2);
-    feedbackProperties.setMaxAnonymousPerHour(100);
-    feedbackProperties.setMaxAnonymousPerDay(100);
-    limiter = new FeedbackRateLimiter(feedbackProperties);
+    properties = new FeedbackProperties();
+    properties.setMaxThreadsPerDay(2);
+    properties.setMaxMessagesPerDay(3);
+    properties.setMaxRatingsPerDayPerUser(1);
+    properties.setMaxAnonymousRatingsPerHour(2);
+    limiter = new FeedbackRateLimiter(properties);
   }
 
   @Test
-  void allowsUpToConfiguredLimitPerIp() {
-    assertThat(limiter.tryAcquire("203.0.113.5", null)).isTrue();
-    assertThat(limiter.tryAcquire("203.0.113.5", null)).isTrue();
-    assertThat(limiter.tryAcquire("203.0.113.5", null)).isFalse(); // třetí přes limit 2/den
+  void threadsAreLimitedPerUser() {
+    assertThat(limiter.tryAcquireThread(1L)).isTrue();
+    assertThat(limiter.tryAcquireThread(1L)).isTrue();
+    assertThat(limiter.tryAcquireThread(1L)).isFalse();
+    // Jiný uživatel má vlastní čítač.
+    assertThat(limiter.tryAcquireThread(2L)).isTrue();
   }
 
   @Test
-  void differentIpsInSameSubnetShareSubnetLimit() {
-    feedbackProperties.setMaxPerDayPerIp(100); // ať test cílí jen na podsíť, ne na IP strop
-    assertThat(limiter.tryAcquire("203.0.113.1", null)).isTrue();
-    assertThat(limiter.tryAcquire("203.0.113.2", null)).isTrue();
-    assertThat(limiter.tryAcquire("203.0.113.3", null)).isTrue();
-    assertThat(limiter.tryAcquire("203.0.113.4", null)).isFalse(); // čtvrtá IP v /24 přes limit 3
+  void newThreadCountsTowardsMessageLimit() {
+    assertThat(limiter.tryAcquireThread(1L)).isTrue();
+    assertThat(limiter.tryAcquireMessage(1L)).isTrue();
+    assertThat(limiter.tryAcquireMessage(1L)).isTrue();
+    assertThat(limiter.tryAcquireMessage(1L)).isFalse();
+    // Vyčerpaný strop zpráv zablokuje i nové vlákno, ačkoli strop vláken ještě zbývá.
+    assertThat(limiter.tryAcquireThread(1L)).isFalse();
   }
 
   @Test
-  void differentSubnetsAreIndependent() {
-    feedbackProperties.setMaxPerDayPerIp(100);
-    for (int i = 0; i < 3; i++) {
-      assertThat(limiter.tryAcquire("203.0.113." + i, null)).isTrue();
-    }
-    assertThat(limiter.tryAcquire("198.51.100.1", null)).isTrue(); // jiná /24, vlastní strop
+  void rejectedThreadDoesNotConsumeQuota() {
+    properties.setMaxMessagesPerDay(1);
+    assertThat(limiter.tryAcquireThread(1L)).isTrue();
+    assertThat(limiter.tryAcquireThread(1L)).isFalse();
+    properties.setMaxMessagesPerDay(10);
+    // Odmítnuté volání nesmělo započítat vlákno — druhé vlákno (strop 2) pořád projde.
+    assertThat(limiter.tryAcquireThread(1L)).isTrue();
   }
 
   @Test
-  void loggedInUserHasOwnDailyLimitIndependentOfIp() {
-    assertThat(limiter.tryAcquire("203.0.113.5", 1L)).isTrue();
-    assertThat(limiter.tryAcquire("203.0.113.6", 1L)).isTrue(); // jiná IP, stejný uživatel
-    assertThat(limiter.tryAcquire("203.0.113.7", 1L)).isFalse(); // třetí přes uživatelský limit 2
-  }
-
-  @Test
-  void rejectedAttemptDoesNotConsumeIpQuota() {
-    feedbackProperties.setMaxPerDayPerIp(10); // test cílí na uživatelský limit, ne na IP strop
-    feedbackProperties.setMaxPerDayPerUser(1);
-    assertThat(limiter.tryAcquire("203.0.113.5", 1L)).isTrue();
-    assertThat(limiter.tryAcquire("203.0.113.5", 1L)).isFalse(); // spadne na uživatelském limitu
-
-    // Odmítnutý druhý pokus nesmí ukrajovat z IP stropu — dřívější verze inkrementovala IP
-    // čítač, i když se odeslání kvůli jinému limitu (tady uživatelskému) nakonec odmítlo.
-    assertThat(limiter.tryAcquire("203.0.113.5", 2L)).isTrue();
-    assertThat(limiter.tryAcquire("203.0.113.5", 3L)).isTrue();
-  }
-
-  @Test
-  void globalAnonymousHourlyCapAppliesOnlyToAnonymousSubmissions() {
-    feedbackProperties.setMaxAnonymousPerHour(2);
-    feedbackProperties.setMaxPerDayPerIp(100);
-    feedbackProperties.setMaxPerDayPerSubnet(100);
-
-    assertThat(limiter.tryAcquire("203.0.113.1", null)).isTrue();
-    assertThat(limiter.tryAcquire("198.51.100.1", null)).isTrue();
-    assertThat(limiter.tryAcquire("192.0.2.1", null)).isFalse(); // třetí anonymní přes globální strop
-
-    // Přihlášený má vlastní limit, globální anonymní strop se ho netýká.
-    assertThat(limiter.tryAcquire("192.0.2.1", 1L)).isTrue();
-  }
-
-  @Test
-  void globalAnonymousDailyCapAppliesOnlyToAnonymousSubmissions() {
-    feedbackProperties.setMaxAnonymousPerDay(1);
-    feedbackProperties.setMaxAnonymousPerHour(100);
-    feedbackProperties.setMaxPerDayPerIp(100);
-    feedbackProperties.setMaxPerDayPerSubnet(100);
-
-    assertThat(limiter.tryAcquire("203.0.113.1", null)).isTrue();
-    assertThat(limiter.tryAcquire("198.51.100.1", null)).isFalse();
-  }
-
-  @Test
-  void ipv6AddressesAreGroupedBySlash48() {
-    feedbackProperties.setMaxPerDayPerIp(100);
-    assertThat(limiter.tryAcquire("2001:db8:1::1", null)).isTrue();
-    assertThat(limiter.tryAcquire("2001:db8:1::2", null)).isTrue();
-    assertThat(limiter.tryAcquire("2001:db8:1::3", null)).isTrue();
-    assertThat(limiter.tryAcquire("2001:db8:1::4", null)).isFalse(); // stejný /48 prefix, limit 3
+  void ratingsHaveUserAndGlobalAnonymousLimits() {
+    assertThat(limiter.tryAcquireRating(1L)).isTrue();
+    assertThat(limiter.tryAcquireRating(1L)).isFalse();
+    assertThat(limiter.tryAcquireRating(null)).isTrue();
+    assertThat(limiter.tryAcquireRating(null)).isTrue();
+    assertThat(limiter.tryAcquireRating(null)).isFalse();
   }
 }

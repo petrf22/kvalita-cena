@@ -114,7 +114,7 @@ public class ViewerGraphQlController {
 
   private Viewer toViewer(AppUser user) {
     return new Viewer(handleRenderer.render(user), user.getDisplayName(), user.getCreatedAt(),
-        trustLevelService.isTrusted(user), user.isModerator(), user.getLocale(), user.getCountry(),
+        trustLevelService.isTrusted(user), user.isModerator(), user.isAdmin(), user.getLocale(), user.getCountry(),
         userProfileService.load(user));
   }
 }

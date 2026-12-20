@@ -76,6 +76,13 @@ public class AppUser implements Persistable<Long> {
   @Builder.Default
   private boolean moderator = false;
 
+  // Správce zpětné vazby (soukromá vlákna, docs/soukromi.md „Zpětná vazba") — záměrně oddělené
+  // od is_moderator, ať soukromé zprávy nevidí každý moderátor obsahu. Nastavuje se ručně SQL
+  // příkazem na serveru (docs/nasazeni.md).
+  @Column(name = "is_admin", nullable = false)
+  @Builder.Default
+  private boolean admin = false;
+
   // Inkrement zneplatní všechny access tokeny bez nutnosti revokačního seznamu.
   @Column(name = "token_version", nullable = false)
   @Builder.Default

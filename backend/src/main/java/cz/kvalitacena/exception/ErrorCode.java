@@ -175,15 +175,21 @@ public enum ErrorCode {
   NOTICE_STATE_INVALID("error.notice.stateInvalid"),
   NOTICE_WITHDRAW_REASON_REQUIRED("error.notice.withdrawReasonRequired"),
 
-  // --- zpětná vazba (core.feedback, docs/nasazeni.md "Než pozvat první lidi")
-  FEEDBACK_MESSAGE_REQUIRED("error.feedback.messageRequired"),
-  FEEDBACK_MESSAGE_TOO_LONG("error.feedback.messageTooLong"),         // {0} = max délka
-  FEEDBACK_CONTACT_EMAIL_INVALID("error.feedback.contactEmailInvalid"),
+  // --- zpětná vazba (soukromá vlákna, docs/soukromi.md „Zpětná vazba")
+  FEEDBACK_REQUIRES_LOGIN("error.feedback.requiresLogin"),
+  FEEDBACK_REQUIRES_ADMIN("error.feedback.requiresAdmin"),
+  FEEDBACK_TYPE_REQUIRED("error.feedback.typeRequired"),
+  FEEDBACK_SUBJECT_INVALID("error.feedback.subjectInvalid"),        // {0} = min, {1} = max délka
+  FEEDBACK_BODY_REQUIRED("error.feedback.bodyRequired"),
+  FEEDBACK_BODY_TOO_LONG("error.feedback.bodyTooLong"),             // {0} = max délka
+  FEEDBACK_RATING_COMMENT_TOO_LONG("error.feedback.ratingCommentTooLong"), // {0} = max délka
+  FEEDBACK_BLOCK_REASON_REQUIRED("error.feedback.blockReasonRequired"),
   FEEDBACK_NOT_FOUND("error.feedback.notFound"),
-  // Proof-of-work výzva (docs/nasazeni.md, obrana proti spamu) — vlastní dvojice kódů, ne
-  // sdílené INVALID_CHALLENGE níž (to je pro OTP login/e-mail/výmaz účtu, jiná věc).
-  FEEDBACK_CHALLENGE_REQUIRED("error.feedback.challengeRequired"),
-  FEEDBACK_CHALLENGE_INVALID("error.feedback.challengeInvalid"),
+  FEEDBACK_MESSAGE_NOT_FOUND("error.feedback.messageNotFound"),
+  FEEDBACK_THREAD_CLOSED("error.feedback.threadClosed"),
+  // Zablokovaná funkce zpětné vazby — text je záměrně neutrální, bez důvodu a délky blokace.
+  FEEDBACK_UNAVAILABLE("error.feedback.unavailable"),
+  FEEDBACK_RATE_LIMITED("error.feedback.rateLimited"),
 
   // --- auth
   INVALID_CHALLENGE("error.auth.invalidChallenge"),
