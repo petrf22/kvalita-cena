@@ -1,7 +1,9 @@
 package cz.kvalitacena.ui.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,15 +28,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import cz.kvalitacena.AppContainer
 import cz.kvalitacena.R
 import cz.kvalitacena.network.CountryInfo
 import cz.kvalitacena.ui.common.KNOWN_COUNTRIES
 import cz.kvalitacena.ui.common.SingleLineTextField
 import cz.kvalitacena.ui.common.countryNameRes
+import cz.kvalitacena.ui.feedback.FeedbackUnreadBadge
+import cz.kvalitacena.ui.theme.Spacing
 import cz.kvalitacena.ui.receipt.capture.CaptureThresholds
 import kotlinx.coroutines.launch
 
@@ -74,7 +78,7 @@ fun SettingsScreen(
     }
   }
 
-  Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+  Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.lg)) {
     Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall)
     Spacer()
 
@@ -160,12 +164,20 @@ fun SettingsScreen(
       modifier = Modifier.clickable(onClick = onOpenAbout),
     )
     Spacer()
-    Text(
-      stringResource(R.string.settings_feedback_link),
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.primary,
+    // Odznak s nepřečtenými odpověďmi správce (zpětná vazba) — stejný počet jako na záložce.
+    val feedbackUnread by AppContainer.feedbackUnread.count.collectAsState()
+    Row(
       modifier = Modifier.clickable(onClick = onOpenFeedback),
-    )
+      horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+        stringResource(R.string.settings_feedback_link),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.primary,
+      )
+      if (feedbackUnread > 0) FeedbackUnreadBadge(feedbackUnread)
+    }
     Spacer()
     HorizontalDivider()
     Spacer()
@@ -190,7 +202,7 @@ fun SettingsScreen(
 
 @Composable
 private fun Spacer() {
-  androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(12.dp))
+  androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(Spacing.md))
 }
 
 /**

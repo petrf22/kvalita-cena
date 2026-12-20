@@ -1,6 +1,9 @@
 package cz.kvalitacena.network
 
 import cz.kvalitacena.ui.common.SELECTABLE_PRICE_KINDS
+import cz.kvalitacena.ui.feedback.FEEDBACK_RATING_DOWN
+import cz.kvalitacena.ui.feedback.FEEDBACK_RATING_UP
+import cz.kvalitacena.ui.feedback.FEEDBACK_THREAD_TYPES
 import cz.kvalitacena.ui.product.NET_CONTENT_UOM_CHOICES
 import cz.kvalitacena.ui.product.unitBaseForUom
 import cz.kvalitacena.ui.receipt.list.ReceiptListFilter
@@ -190,6 +193,8 @@ class GraphQlSchemaContractTest {
     assertKnown("Řazení hledání", "ProductSort", SortOption.entries.map { it.value })
     assertKnown("Výběr jednotky gramáže", "NetContentUom", NET_CONTENT_UOM_CHOICES)
     assertKnown("Filtr seznamu účtenek", "ReceiptListFilter", ReceiptListFilter.entries.map { it.name })
+    assertKnown("Typ nové zprávy zpětné vazby", "FeedbackThreadType", FEEDBACK_THREAD_TYPES)
+    assertKnown("Hodnocení z výzvy ke zpětné vazbě", "FeedbackRatingValue", listOf(FEEDBACK_RATING_UP, FEEDBACK_RATING_DOWN))
     assertKnown(
       "unitBaseForUom",
       "UnitBase",

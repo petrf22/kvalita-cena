@@ -5,91 +5,108 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import cz.kvalitacena.BuildConfig
-import cz.kvalitacena.network.FeedbackInput
+import cz.kvalitacena.feedback.FeedbackPrefs
+import cz.kvalitacena.feedback.FeedbackUnreadCounter
+import cz.kvalitacena.feedback.refreshSettings
+import cz.kvalitacena.network.FeedbackThreadSummary
 import cz.kvalitacena.network.GraphQlClient
 import cz.kvalitacena.ui.common.UiText
 import cz.kvalitacena.ui.common.toUiText
-import kotlinx.coroutines.async
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 
+private const val PAGE_SIZE = 20
+
+/** Strop `first` na serveru (`FeedbackThreadService.MAX_FIRST`) — obnova seznamu nesmí žádat víc. */
+private const val MAX_PAGE_SIZE = 50
+
 /**
- * Jediný first-party kanál zpětné vazby (core.feedback, docs/nasazeni.md "Než pozvat první
- * lidi") — funguje i BEZ přihlášení, appka o přihlášení vůbec neví (server si autora dohledá
- * sám z tokenu, viz `AuthRepository`/`GraphQlClient` — `Authorization` hlavička jde, pokud je,
- * appka ji ale sama nezjišťuje). [pageRef] je orientační popis obrazovky, ze které se na
- * formulář vstoupilo (Nastavení/O aplikaci), appka na tom nic nerozhoduje.
+ * Seznam vlastních vláken zpětné vazby (docs/soukromi.md, „Zpětná vazba"). Načítá se při každém
+ * vstupu na obrazovku (návrat z vlákna mění nepřečtené i stav) a celkový počet nepřečtených
+ * rovnou předává odznaku ([FeedbackUnreadCounter.set]).
  */
 class FeedbackViewModel(
   private val graphQlClient: GraphQlClient,
-  private val pageRef: String,
+  private val feedbackPrefs: FeedbackPrefs,
+  private val unreadCounter: FeedbackUnreadCounter,
 ) : ViewModel() {
 
-  var category by mutableStateOf("BUG")
-  var message by mutableStateOf("")
-  var contactEmail by mutableStateOf("")
-  var attachCrashReport by mutableStateOf(false)
-
-  var submitting by mutableStateOf(false)
-    private set
-  var submitSuccess by mutableStateOf(false)
-    private set
-  var submitError by mutableStateOf<UiText?>(null)
+  var settings by mutableStateOf(feedbackPrefs.settings)
     private set
 
-  val canSubmit: Boolean
-    get() = isFeedbackFormValid(message, contactEmail) && !submitting
+  var items by mutableStateOf<List<FeedbackThreadSummary>>(emptyList())
+    private set
 
-  // Proof-of-work (docs/nasazeni.md, obrana proti spamu) — výzva se vyžádá a řeší na pozadí
-  // hned při vstupu na obrazovku (init), ať je nonce hotový dřív, než uživatel dopíše zprávu.
-  // Appka bez PoW klidně funguje dál (required gating je na serveru) — nezdařené vyžádání
-  // výzvy submit() jen pošle bez challenge/nonce.
-  private var challengeToken: String? = null
-  private var challengeNonce: String? = null
-  private val challengeReady = viewModelScope.async {
-    try {
-      val challenge = graphQlClient.feedbackChallenge()
-      challengeToken = challenge.token
-      challengeNonce = ProofOfWork.solve(challenge.salt, challenge.difficulty)
-    } catch (e: Exception) {
-      // Appka pokračuje bez PoW — server rozhodne (required v prod, jen skóre v beta).
-    }
+  /** `null` = seznam se ještě ani jednou nenačetl (pak se chyba ukazuje přes celou obrazovku). */
+  var totalCount by mutableStateOf<Int?>(null)
+    private set
+  var hasMore by mutableStateOf(false)
+    private set
+
+  /** `false` = funkce je uživateli zablokovaná — obrazovka ukáže neutrální hlášku bez důvodu. */
+  var canWrite by mutableStateOf(true)
+    private set
+
+  var loading by mutableStateOf(false)
+    private set
+  var loadingMore by mutableStateOf(false)
+    private set
+  var error by mutableStateOf<UiText?>(null)
+    private set
+
+  /** GitHub odkaz a limity — i pro nepřihlášeného, `feedbackSettings` je veřejné. */
+  fun loadSettings() {
+    viewModelScope.launch { settings = feedbackPrefs.refreshSettings(graphQlClient) }
   }
 
-  /** [diagnostics] se posílá jen když uživatel výslovně zaškrtl [attachCrashReport] — nikdy automaticky. */
-  fun submit(diagnostics: String?) {
-    if (!canSubmit) return
-
-    submitting = true
-    submitError = null
+  /**
+   * Načte znovu první stránku — tolik položek, kolik už je vidět, ať se po návratu z vlákna
+   * neztratí „Načíst další". Dosavadní položky zůstávají vidět, dokud nepřijdou nové.
+   */
+  fun refresh() {
+    // Běžící načtení dodá stejný výsledek — druhé by jen zdvojilo request.
+    if (loading) return
+    loading = true
+    error = null
     viewModelScope.launch {
       try {
-        challengeReady.await()
-        graphQlClient.submitFeedback(
-          FeedbackInput(
-            category = category,
-            message = message.trim(),
-            contactEmail = contactEmail.trim().ifBlank { null },
-            pageRef = pageRef,
-            appVersion = BuildConfig.VERSION_NAME,
-            diagnostics = if (attachCrashReport) diagnostics else null,
-            challenge = challengeToken,
-            nonce = challengeNonce,
-          ),
-        )
-        submitSuccess = true
+        val page = graphQlClient.myFeedbackThreads(first = items.size.coerceIn(PAGE_SIZE, MAX_PAGE_SIZE), offset = 0)
+        items = page.items
+        totalCount = page.totalCount
+        hasMore = page.hasMore
+        canWrite = page.canWrite
+        unreadCounter.set(page.unreadCount)
       } catch (e: Exception) {
-        submitError = e.toUiText()
+        // Obrazovka zanikla (zrušený viewModelScope) — žádná chyba k hlášení.
+        if (e is CancellationException) throw e
+        error = e.toUiText()
       } finally {
-        submitting = false
+        loading = false
       }
     }
   }
 
-  fun sendAnother() {
-    submitSuccess = false
-    message = ""
-    contactEmail = ""
-    attachCrashReport = false
+  fun loadMore() {
+    if (loadingMore || !hasMore) return
+    loadingMore = true
+    error = null
+    viewModelScope.launch {
+      try {
+        val page = graphQlClient.myFeedbackThreads(first = PAGE_SIZE, offset = items.size)
+        // Mezi stránkami mohlo vlákno poskočit dopředu (nová aktivita) — bez duplicit podle id.
+        val known = items.map { it.id }.toSet()
+        items = items + page.items.filter { it.id !in known }
+        totalCount = page.totalCount
+        hasMore = page.hasMore
+        canWrite = page.canWrite
+        unreadCounter.set(page.unreadCount)
+      } catch (e: Exception) {
+        error = e.toUiText()
+      } finally {
+        loadingMore = false
+      }
+    }
   }
+
+  val githubIssuesUrl: String? get() = settings.githubIssuesUrl?.takeIf { it.isNotBlank() }
 }

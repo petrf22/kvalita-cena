@@ -9,9 +9,9 @@ import java.io.StringWriter
  * Zachytávání pádů BEZ třetí strany (docs/soukromi.md, "žádná analytika třetích stran ani
  * sledovací nástroje" — Crashlytics/Sentry by ten slib porušily). Stacktrace se zapíše do
  * jediného souboru v `filesDir` (appce vlastní úložiště, nikdy neopouští zařízení samo od
- * sebe) a při dalším startu appka nabídne uživateli, ať si ho VÝSLOVNĚ přiloží ke zpětné vazbě
- * (`ui/feedback/FeedbackScreen.kt`, checkbox s výchozí hodnotou nezaškrtnuto) — nic se neposílá
- * automaticky.
+ * sebe) a v nové zprávě zpětné vazby appka nabídne, ať si ho uživatel VÝSLOVNĚ přiloží
+ * (`ui/feedback/FeedbackNewThreadScreen.kt`, zaškrtávátko s výchozí hodnotou nezaškrtnuto) —
+ * připojí se zkrácený na konec textu první zprávy, nic se neposílá automaticky.
  *
  * [install] MUSÍ zavolat i původní handler dál (`previousHandler?.uncaughtException`), jinak by
  * appka po pádu jen tiše zůstala viset místo obvyklého ukončení procesu systémem.
@@ -19,9 +19,9 @@ import java.io.StringWriter
 object CrashReporter {
   private const val FILE_NAME = "last_crash.txt"
 
-  // Shodné se serverovým app.feedback.max-diagnostics-length (docs/nasazeni.md) — oříznutí tady
-  // je jen kosmetické (server by přebytek stejně ořízl), ať uživatel nenosí v appce zbytečně
-  // velký soubor.
+  // Strop souboru na zařízení, ať appka nenosí zbytečně velký záznam. Do zprávy se stejně
+  // vejde jen tolik, kolik zbývá do `feedbackSettings.maxBodyLength` za textem uživatele
+  // (`feedbackBodyWithCrashReport` v ui/feedback/FeedbackValidation.kt).
   private const val MAX_LENGTH = 8000
 
   fun install(context: Context, appVersion: String) {

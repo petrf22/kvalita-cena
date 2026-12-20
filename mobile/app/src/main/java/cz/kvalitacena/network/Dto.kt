@@ -852,32 +852,95 @@ data class FlagResult(
 )
 
 /**
- * Zpětná vazba od uživatele appky (core.feedback) — na rozdíl od flagRecord funguje i BEZ
- * přihlášení (docs/nasazeni.md, "Než pozvat první lidi"). appVersion se posílá jako doplňková
- * informace, appka navíc posílá i X-Client-Version u KAŽDÉHO requestu (ClientVersionInterceptor).
+ * Veřejná konfigurace zpětné vazby (`feedbackSettings`, docs/soukromi.md „Zpětná vazba") —
+ * limity formuláře, odkaz na GitHub Issues a prahy nenápadné výzvy. Appka si poslední známou
+ * hodnotu drží v `feedback/FeedbackPrefs`, bez signálu jede z ní (nebo z výchozích hodnot).
  */
 @Serializable
-data class FeedbackInput(
-  val category: String,
-  val message: String,
-  val contactEmail: String? = null,
-  val pageRef: String? = null,
+data class FeedbackSettings(
+  val githubIssuesUrl: String? = null,
+  val minSubjectLength: Int,
+  val maxSubjectLength: Int,
+  val maxBodyLength: Int,
+  val maxRatingCommentLength: Int,
+  val promptAfterUses: Int,
+  val promptAfterDays: Int,
+  val promptSnoozeDays: Int,
+  val promptMaxDismissals: Int,
+)
+
+/** Řádek seznamu vlastních vláken. [type]/[status] jako `String` — appka enumy ze schématu netypuje. */
+@Serializable
+data class FeedbackThreadSummary(
+  val id: String,
+  val type: String,
+  val subject: String,
+  val status: String,
+  val createdAt: String,
+  val lastActivityAt: String,
+  val unreadCount: Int = 0,
+)
+
+/** [canWrite] `false` = funkce je uživateli zablokovaná; appka ukáže neutrální hlášku bez důvodu. */
+@Serializable
+data class FeedbackThreadPage(
+  val items: List<FeedbackThreadSummary> = emptyList(),
+  val totalCount: Int,
+  val hasMore: Boolean,
+  val unreadCount: Int,
+  val canWrite: Boolean,
+)
+
+/** Zpráva ve vlákně — [authorKind] `USER`/`ADMIN`; správce je jen role, ne konkrétní účet. */
+@Serializable
+data class FeedbackMessage(
+  val id: String,
+  val authorKind: String,
+  val body: String,
+  val createdAt: String,
+)
+
+/** Technické údaje přiložené se souhlasem — [platform] doplní server z hlavičky X-Client-Kind. */
+@Serializable
+data class FeedbackTechInfo(
   val appVersion: String? = null,
-  val diagnostics: String? = null,
-  // Proof-of-work (docs/nasazeni.md, obrana proti spamu) — token beze změny z feedbackChallenge,
-  // nonce spočítaný na zařízení (ui/feedback/ProofOfWork.kt). Bez honeypotu — appka tu nemá
-  // formulářové pole navíc, jen web (feedback-page.html).
-  val challenge: String? = null,
-  val nonce: String? = null,
+  val platform: String? = null,
+  val os: String? = null,
+  val locale: String? = null,
+)
+
+/** Detail vlastního vlákna — načtení ho na serveru označí za přečtené. */
+@Serializable
+data class FeedbackThreadDetail(
+  val id: String,
+  val type: String,
+  val subject: String,
+  val status: String,
+  val createdAt: String,
+  val lastActivityAt: String,
+  val techInfo: FeedbackTechInfo? = null,
+  val messages: List<FeedbackMessage> = emptyList(),
+  val canReply: Boolean,
 )
 
 @Serializable
-data class FeedbackResult(val id: String)
+data class FeedbackTechInfoInput(
+  val appVersion: String? = null,
+  val os: String? = null,
+  val locale: String? = null,
+)
 
-/** Proof-of-work výzva (docs/nasazeni.md, obrana proti spamu) — řešení se posílá zpět ve
- *  [FeedbackInput.challenge]/[FeedbackInput.nonce]. */
+/**
+ * [techInfo] `null` = uživatel odškrtl „Přiložit technické údaje" — `Json` v [GraphQlClient]
+ * výchozí hodnoty neposílá, takže pole v requestu vůbec nebude.
+ */
 @Serializable
-data class FeedbackChallenge(val token: String, val salt: String, val difficulty: Int)
+data class CreateFeedbackThreadInput(
+  val type: String,
+  val subject: String,
+  val body: String,
+  val techInfo: FeedbackTechInfoInput? = null,
+)
 
 @Serializable
 data class PriceObservation(
@@ -1269,10 +1332,28 @@ data class DeletePhotoData(val deletePhoto: Boolean)
 data class FlagRecordData(val flagRecord: FlagResult)
 
 @Serializable
-data class SubmitFeedbackData(val submitFeedback: FeedbackResult)
+data class FeedbackSettingsData(val feedbackSettings: FeedbackSettings)
 
 @Serializable
-data class FeedbackChallengeData(val feedbackChallenge: FeedbackChallenge)
+data class FeedbackUnreadCountData(val feedbackUnreadCount: Int)
+
+@Serializable
+data class MyFeedbackThreadsData(val myFeedbackThreads: FeedbackThreadPage)
+
+@Serializable
+data class MyFeedbackThreadData(val myFeedbackThread: FeedbackThreadDetail)
+
+@Serializable
+data class CreateFeedbackThreadData(val createFeedbackThread: FeedbackThreadDetail)
+
+@Serializable
+data class ReplyFeedbackThreadData(val replyFeedbackThread: FeedbackThreadDetail)
+
+@Serializable
+data class DeleteFeedbackThreadData(val deleteFeedbackThread: Boolean)
+
+@Serializable
+data class SubmitFeedbackRatingData(val submitFeedbackRating: Boolean)
 
 @Serializable
 data class FxInfoData(val fxInfo: FxInfo)

@@ -2,6 +2,8 @@ package cz.kvalitacena
 
 import android.content.Context
 import cz.kvalitacena.auth.AuthRepository
+import cz.kvalitacena.feedback.FeedbackPrefs
+import cz.kvalitacena.feedback.FeedbackUnreadCounter
 import cz.kvalitacena.network.AcceptLanguageInterceptor
 import cz.kvalitacena.network.ClientKindInterceptor
 import cz.kvalitacena.network.ClientVersionInterceptor
@@ -84,6 +86,13 @@ object AppContainer {
   lateinit var storeCache: StoreCache
     private set
 
+  /** Zpětná vazba — lokální stav nenápadné výzvy a odznak nepřečtených odpovědí správce. */
+  lateinit var feedbackPrefs: FeedbackPrefs
+    private set
+
+  lateinit var feedbackUnread: FeedbackUnreadCounter
+    private set
+
   @Synchronized
   fun init(context: Context) {
     if (::authRepository.isInitialized) return
@@ -101,6 +110,7 @@ object AppContainer {
     pendingReceipts = PendingReceiptStore(context.applicationContext.filesDir)
     pendingPrices = PendingPriceStore(context.applicationContext.filesDir)
     storeCache = StoreCache(context.applicationContext.filesDir)
+    feedbackPrefs = FeedbackPrefs(context.applicationContext)
     // Jeden sdílený klient pro GraphQL/REST/Coil místo tří samostatných OkHttpClient()
     // instancí — sdílí connection pool a všude jde stejný Accept-Language i X-Display-Currency
     // (docs/lokalizace.md).
@@ -118,5 +128,6 @@ object AppContainer {
     authRepository = AuthRepository(context.applicationContext, httpClient)
     graphQlClient = GraphQlClient(authRepository, httpClient)
     mediaClient = MediaClient(authRepository, httpClient)
+    feedbackUnread = FeedbackUnreadCounter(graphQlClient, authRepository)
   }
 }

@@ -126,6 +126,7 @@ fun PriceEntryScreen(
             AppContainer.authRepository.currentUserUid().takeIf { AppContainer.authRepository.isLoggedIn.value }
           },
           scheduleUpload = { PriceWork.enqueueUpload(appContext) },
+          onPriceSaved = { AppContainer.feedbackPrefs.recordSavedPrice() },
         )
       }
     },

@@ -38,6 +38,17 @@ internal val PROFILE_FIELDS = """
   avatar { $PHOTO_FIELDS }
 """
 
+/**
+ * Detail vlastního vlákna zpětné vazby — stejný tvar vrací `myFeedbackThread`,
+ * `createFeedbackThread` i `replyFeedbackThread`, takže obrazovka po odeslání nemusí nic
+ * načítat znovu.
+ */
+internal val FEEDBACK_THREAD_DETAIL_FIELDS = """
+  id type subject status createdAt lastActivityAt canReply
+  techInfo { appVersion platform os locale }
+  messages { id authorKind body createdAt }
+"""
+
 /** Navíc oproti STORE_FIELDS — jen pro detail obchodu, ať se fotky netahají všude, kde se
  * Store objeví (řádky cen, výsledky hledání, ...), stejný vzor jako u produktu. */
 internal val STORE_DETAIL_FIELDS = """
@@ -807,32 +818,115 @@ class GraphQlClient(private val authRepository: AuthRepository, private val clie
   }
 
   /**
-   * Zpětná vazba od uživatele appky (core.feedback, docs/nasazeni.md "Než pozvat první lidi") —
-   * funguje i BEZ přihlášení, na rozdíl od flagRecord. Klient/verze/IP čte server sám
-   * z hlaviček (X-Client-Kind/X-Client-Version posílá appka u každého requestu), appVersion
-   * v inputu je jen doplňková informace.
+   * Veřejná konfigurace zpětné vazby (limity, GitHub Issues, prahy nenápadné výzvy) — funguje
+   * i bez přihlášení.
    */
-  suspend fun submitFeedback(input: FeedbackInput): FeedbackResult {
+  suspend fun feedbackSettings(): FeedbackSettings {
     val gql = """
-      mutation(${'$'}input: FeedbackInput!) {
-        submitFeedback(input: ${'$'}input) { id }
+      query {
+        feedbackSettings {
+          githubIssuesUrl minSubjectLength maxSubjectLength maxBodyLength maxRatingCommentLength
+          promptAfterUses promptAfterDays promptSnoozeDays promptMaxDismissals
+        }
       }
     """
-    val variables = buildJsonObject {
-      put("input", json.encodeToJsonElement(FeedbackInput.serializer(), input))
-    }
-    return execute(gql, variables, GraphQlResponse.serializer(SubmitFeedbackData.serializer())).submitFeedback
+    return execute(gql, buildJsonObject {}, GraphQlResponse.serializer(FeedbackSettingsData.serializer()))
+      .feedbackSettings
   }
 
   /**
-   * Proof-of-work výzva pro formulář zpětné vazby (docs/nasazeni.md, obrana proti spamu) — bez
-   * přihlášení, stejně jako [submitFeedback]. Řešení (nonce) počítá [ui.feedback.ProofOfWork]
-   * na pozadí, token se posílá zpět beze změny.
+   * Nepřečtené odpovědi správce napříč vlastními vlákny (odznak u Nastavení). Anonym dostane 0 —
+   * i ten s prošlým access tokenem, proto token jde jako všude přes `validAccessToken`.
    */
-  suspend fun feedbackChallenge(): FeedbackChallenge {
-    val gql = "query { feedbackChallenge { token salt difficulty } }"
-    return execute(gql, buildJsonObject {}, GraphQlResponse.serializer(FeedbackChallengeData.serializer()))
-      .feedbackChallenge
+  suspend fun feedbackUnreadCount(): Int {
+    val gql = "query { feedbackUnreadCount }"
+    return execute(gql, buildJsonObject {}, GraphQlResponse.serializer(FeedbackUnreadCountData.serializer()))
+      .feedbackUnreadCount
+  }
+
+  /** Vlastní vlákna zpětné vazby od poslední aktivity (docs/soukromi.md, „Zpětná vazba"). Vyžaduje přihlášení. */
+  suspend fun myFeedbackThreads(first: Int = 20, offset: Int = 0): FeedbackThreadPage {
+    val gql = """
+      query(${'$'}first: Int, ${'$'}offset: Int) {
+        myFeedbackThreads(first: ${'$'}first, offset: ${'$'}offset) {
+          totalCount hasMore unreadCount canWrite
+          items { id type subject status createdAt lastActivityAt unreadCount }
+        }
+      }
+    """
+    val variables = buildJsonObject { put("first", first); put("offset", offset) }
+    return execute(gql, variables, GraphQlResponse.serializer(MyFeedbackThreadsData.serializer())).myFeedbackThreads
+  }
+
+  /** Detail vlastního vlákna — otevření na serveru označí odpovědi správce za přečtené. Vyžaduje přihlášení. */
+  suspend fun myFeedbackThread(id: String): FeedbackThreadDetail {
+    val gql = """
+      query(${'$'}id: ID!) {
+        myFeedbackThread(id: ${'$'}id) { $FEEDBACK_THREAD_DETAIL_FIELDS }
+      }
+    """
+    val variables = buildJsonObject { put("id", id) }
+    return execute(gql, variables, GraphQlResponse.serializer(MyFeedbackThreadData.serializer())).myFeedbackThread
+  }
+
+  /**
+   * Nové vlákno zpětné vazby. Platformu (Android) doplní server z hlavičky X-Client-Kind
+   * (`ClientKindInterceptor`), technické údaje jdou jen se souhlasem ([CreateFeedbackThreadInput.techInfo]).
+   */
+  suspend fun createFeedbackThread(input: CreateFeedbackThreadInput): FeedbackThreadDetail {
+    val gql = """
+      mutation(${'$'}input: CreateFeedbackThreadInput!) {
+        createFeedbackThread(input: ${'$'}input) { $FEEDBACK_THREAD_DETAIL_FIELDS }
+      }
+    """
+    val variables = buildJsonObject {
+      put("input", json.encodeToJsonElement(CreateFeedbackThreadInput.serializer(), input))
+    }
+    return execute(gql, variables, GraphQlResponse.serializer(CreateFeedbackThreadData.serializer()))
+      .createFeedbackThread
+  }
+
+  /** Odpověď ve vlastním vlákně; do uzavřeného psát nejde (FEEDBACK_THREAD_CLOSED). */
+  suspend fun replyFeedbackThread(id: String, body: String): FeedbackThreadDetail {
+    val gql = """
+      mutation(${'$'}id: ID!, ${'$'}body: String!) {
+        replyFeedbackThread(id: ${'$'}id, body: ${'$'}body) { $FEEDBACK_THREAD_DETAIL_FIELDS }
+      }
+    """
+    val variables = buildJsonObject { put("id", id); put("body", body) }
+    return execute(gql, variables, GraphQlResponse.serializer(ReplyFeedbackThreadData.serializer()))
+      .replyFeedbackThread
+  }
+
+  /** Skutečné smazání vlastního vlákna i se zprávami (ne skrytí). */
+  suspend fun deleteFeedbackThread(id: String): Boolean {
+    val gql = """
+      mutation(${'$'}id: ID!) {
+        deleteFeedbackThread(id: ${'$'}id)
+      }
+    """
+    val variables = buildJsonObject { put("id", id) }
+    return execute(gql, variables, GraphQlResponse.serializer(DeleteFeedbackThreadData.serializer()))
+      .deleteFeedbackThread
+  }
+
+  /**
+   * 👍/👎 z nenápadné výzvy (`ui/feedback/FeedbackPromptCard.kt`), volitelně s krátkým
+   * komentářem — server ho ukládá bez vazby na uživatele, funguje i bez přihlášení.
+   */
+  suspend fun submitFeedbackRating(value: String, comment: String?, appVersion: String?): Boolean {
+    val gql = """
+      mutation(${'$'}value: FeedbackRatingValue!, ${'$'}comment: String, ${'$'}appVersion: String) {
+        submitFeedbackRating(value: ${'$'}value, comment: ${'$'}comment, appVersion: ${'$'}appVersion)
+      }
+    """
+    val variables = buildJsonObject {
+      put("value", value)
+      put("comment", comment)
+      put("appVersion", appVersion)
+    }
+    return execute(gql, variables, GraphQlResponse.serializer(SubmitFeedbackRatingData.serializer()))
+      .submitFeedbackRating
   }
 
   /**

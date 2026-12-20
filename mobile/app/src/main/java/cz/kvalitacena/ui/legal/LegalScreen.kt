@@ -34,12 +34,14 @@ fun LegalScreen(
   @ArrayRes headingsRes: Int,
   @ArrayRes paragraphsRes: Int,
   onDone: () -> Unit,
+  // Zásady a podmínky mají vlastní datum účinnosti — mění se nezávisle.
+  @StringRes effectiveDateRes: Int = R.string.legal_effective_date,
 ) {
   Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
     Text(stringResource(titleRes), style = MaterialTheme.typography.headlineSmall)
     Spacer(Modifier.height(4.dp))
     Text(
-      stringResource(R.string.legal_effective_date),
+      stringResource(effectiveDateRes),
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

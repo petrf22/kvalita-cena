@@ -10,6 +10,7 @@ fun PrivacyScreen(onDone: () -> Unit) {
     titleRes = R.string.privacy_title,
     headingsRes = R.array.privacy_headings,
     paragraphsRes = R.array.privacy_paragraphs,
+    effectiveDateRes = R.string.privacy_effective_date,
     onDone = onDone,
   )
 }
