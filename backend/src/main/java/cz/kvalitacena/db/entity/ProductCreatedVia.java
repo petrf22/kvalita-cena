@@ -13,5 +13,10 @@ public enum ProductCreatedVia {
    * (docs/upozorneni.md, „Nálezy z úředních zdrojů a testů") — DRAFT, bez autora, ať jde
    * rozlišit, doplnit nebo sloučit.
    */
-  AGENT
+  AGENT,
+  /**
+   * Založil moderátor schválením akčního letáku (docs/letaky.md) — bezkódová položka řetězce,
+   * ACTIVE, protože ji potvrdil člověk. Jen přes ProductCatalogService.leafletItem.
+   */
+  LEAFLET
 }

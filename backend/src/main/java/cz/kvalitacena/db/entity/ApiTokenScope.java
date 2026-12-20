@@ -18,7 +18,13 @@ public enum ApiTokenScope {
    * které agent pošle, nestačí. Únik tokenu tak umožní nanejvýš zveřejnit odkaz na skutečnou
    * stránku úřadu s vlastním shrnutím; proto se token drží mimo repo a dá se odvolat.
    */
-  NOTICE_AGENT;
+  NOTICE_AGENT,
+  /**
+   * Agent akčních letáků (tools/letaky/, /api/agent/leaflets/**, docs/letaky.md) — stahuje
+   * letáky ze zdrojů, které nastavil admin, a vrací NÁVRH položek. Nic nezveřejňuje a nezakládá
+   * zboží; únik tokenu tak nanejvýš zaplní frontu moderátora.
+   */
+  LEAFLET_AGENT;
 
   /** Role Spring Security, kterou token dostane. */
   public String role() {
