@@ -385,6 +385,16 @@
     <string name="product_reported_summary">%1$d× gemeldet · zuletzt %2$s</string>
     <string name="product_report_hidden">Danke für die Meldung — der Eintrag ist jetzt ausgeblendet und wird überprüft.</string>
     <string name="product_promo_valid_until">gültig bis %1$s</string>
+    <string name="product_announcements_title">Angebote aus Prospekten</string>
+    <string name="product_announcements_hint">Preise, die Handelsketten in ihren Prospekten angekündigt haben. Es sind keine Regalpreise, deshalb fließen sie weder in die Preise nach Geschäften noch in das Diagramm ein.</string>
+    <string name="product_announcement_multibuy">%1$d für %2$s</string>
+    <string name="product_announcement_valid_range">gültig %1$s – %2$s</string>
+    <string name="product_announcement_upcoming">vom %1$s bis %2$s</string>
+    <string name="product_announcement_origin_leaflet">Aus dem Prospekt</string>
+    <string name="product_announcement_regular_price">Normalpreis %1$s</string>
+    <string name="unit_price_per_kg">%1$s/kg</string>
+    <string name="unit_price_per_l">%1$s/l</string>
+    <string name="unit_price_per_piece">%1$s/Stk.</string>
 
     <string name="price_entry_code_unknown">Den Code %1$s kennen wir im Katalog noch nicht.</string>
     <string name="price_entry_off_unavailable">Der Open-Food-Facts-Katalog ist gerade nicht erreichbar — trag die Angaben manuell ein.</string>

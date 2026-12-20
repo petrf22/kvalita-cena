@@ -473,6 +473,17 @@
     <string name="product_reported_summary">%1$d× hlášeno · naposledy %2$s</string>
     <string name="product_report_hidden">Díky za nahlášení — položka je teď skrytá a čeká na přezkum.</string>
     <string name="product_promo_valid_until">platí do %1$s</string>
+    <!-- Akce z akčních letáků (Product.announcements, docs/letaky.md): oznámení řetězce, ne cena z regálu. -->
+    <string name="product_announcements_title">Akce v letácích</string>
+    <string name="product_announcements_hint">Ceny ohlášené řetězci v akčních letácích. Nejsou to ceny z regálu, proto se nepočítají do cen po obchodech ani do grafu.</string>
+    <string name="product_announcement_multibuy">%1$d za %2$s</string>
+    <string name="product_announcement_valid_range">platí %1$s – %2$s</string>
+    <string name="product_announcement_upcoming">od %1$s do %2$s</string>
+    <string name="product_announcement_origin_leaflet">Z letáku</string>
+    <string name="product_announcement_regular_price">Běžná cena %1$s</string>
+    <string name="unit_price_per_kg">%1$s/kg</string>
+    <string name="unit_price_per_l">%1$s/l</string>
+    <string name="unit_price_per_piece">%1$s/ks</string>
 
     <string name="price_entry_code_unknown">Kód %1$s zatím v katalogu neznáme.</string>
     <string name="price_entry_off_unavailable">Katalog Open Food Facts je teď nedostupný — údaje o zboží vyplň ručně.</string>

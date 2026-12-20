@@ -70,6 +70,7 @@ import cz.kvalitacena.ui.common.rememberMoneyFormatter
 import cz.kvalitacena.ui.navigation.LocalNavigationExitGuard
 import cz.kvalitacena.ui.navigation.ReportUnsavedChanges
 import cz.kvalitacena.ui.theme.Spacing
+import java.time.LocalDate
 
 /**
  * Detail produktu: název, fotky, graf vývoje ceny (rozklikávací rozsah), nejlevnější obchod,
@@ -77,7 +78,9 @@ import cz.kvalitacena.ui.theme.Spacing
  * — klik na obchod vede na jeho detail (adresa, mapa, fotky), viz StoreDetailScreen.
  * Hodnocení kvality hvězdičkami (5 nejlepší) vyžaduje přihlášení. Upozornění ke zboží
  * (`Product.notices`, docs/upozorneni.md) jsou karty [NoticeCard]: stažení z prodeje hned pod
- * názvem, ostatní nad cenami; chodí s detailem, vlastní načítání ani cache nemají.
+ * názvem, ostatní nad cenami; chodí s detailem, vlastní načítání ani cache nemají. Stejně
+ * chodí akce z letáků (`Product.announcements`, docs/letaky.md) — blok „Akce v letácích"
+ * ([PriceAnnouncementSection]) mezi cenami po obchodech a grafem, jen když nějaká platí.
  *
  * Zboží z účtenky (`createdVia = RECEIPT`, ui/common/ReceiptItem.kt) má pod názvem štítek
  * s vysvětlením, co na něm ověřené není, a přihlášenému nabídne „Spárovat se zbožím"
@@ -293,6 +296,17 @@ fun ProductDetailScreen(
         Gap()
         HorizontalDivider()
         Gap()
+
+        // --- Akce v letácích — oznámení řetězců, ne ceny z regálu: vlastní blok, do cen po
+        // obchodech ani do grafu nevstupuje (docs/letaky.md). Bez platné akce blok chybí celý.
+        val today = LocalDate.now()
+        val announcements = visibleAnnouncements(product.announcements, today)
+        if (announcements.isNotEmpty()) {
+          PriceAnnouncementSection(announcements = announcements, productUnitBase = product.unitBase, today = today)
+          Gap()
+          HorizontalDivider()
+          Gap()
+        }
 
         // --- Graf vývoje ceny ---
         Text(stringResource(R.string.product_price_trend), style = MaterialTheme.typography.titleMedium)

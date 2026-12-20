@@ -385,6 +385,16 @@
     <string name="product_reported_summary">zgłoszono %1$d× · ostatnio %2$s</string>
     <string name="product_report_hidden">Dziękujemy za zgłoszenie — pozycja jest teraz ukryta i czeka na weryfikację.</string>
     <string name="product_promo_valid_until">ważna do %1$s</string>
+    <string name="product_announcements_title">Promocje z gazetek</string>
+    <string name="product_announcements_hint">Ceny ogłoszone przez sieci w gazetkach promocyjnych. To nie są ceny z półki, dlatego nie wliczają się do cen w sklepach ani do wykresu.</string>
+    <string name="product_announcement_multibuy">%1$d za %2$s</string>
+    <string name="product_announcement_valid_range">ważna %1$s – %2$s</string>
+    <string name="product_announcement_upcoming">od %1$s do %2$s</string>
+    <string name="product_announcement_origin_leaflet">Z gazetki</string>
+    <string name="product_announcement_regular_price">Cena regularna %1$s</string>
+    <string name="unit_price_per_kg">%1$s/kg</string>
+    <string name="unit_price_per_l">%1$s/l</string>
+    <string name="unit_price_per_piece">%1$s/szt.</string>
 
     <string name="price_entry_code_unknown">Nie znamy jeszcze kodu %1$s w katalogu.</string>
     <string name="price_entry_off_unavailable">Katalog Open Food Facts jest teraz niedostępny — wpisz dane produktu ręcznie.</string>

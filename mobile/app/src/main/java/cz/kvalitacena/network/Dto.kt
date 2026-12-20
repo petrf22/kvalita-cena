@@ -163,9 +163,10 @@ data class Product(
   // EAN/OFF jsou GLOBAL, bezkódové zboží patří řetězci nebo jedné provozovně. LEGACY_GLOBAL
   // označuje starší nejednoznačné položky zachované kvůli historii.
   val catalogScope: String = "GLOBAL",
-  // USER/RECEIPT — RECEIPT je „zboží z účtenky" ze zveřejněného nespárovaného řádku, bez
-  // ověřených náležitostí (docs/reputace.md, „Zboží z účtenky"). Neznámá budoucí hodnota se
-  // bere jako běžné zboží (isReceiptItem v ui/common/ReceiptItem.kt).
+  // USER/RECEIPT/AGENT/LEAFLET — RECEIPT je „zboží z účtenky" ze zveřejněného nespárovaného
+  // řádku, bez ověřených náležitostí (docs/reputace.md, „Zboží z účtenky"). AGENT (z úředního
+  // nálezu) a LEAFLET (z akčního letáku, potvrdil moderátor) appka nijak neodlišuje, kreslí je
+  // jako běžné zboží — stejně jako neznámou budoucí hodnotu (isReceiptItem v ui/common/ReceiptItem.kt).
   val createdVia: String = "USER",
   val scopeChain: RetailChain? = null,
   val scopeStore: Store? = null,
@@ -199,6 +200,9 @@ data class Product(
   val notices: List<ProductNotice> = emptyList(),
   // Nejzávažnější z [notices] pro ikonku u fotky; null = žádné upozornění.
   val noticeBadge: NoticeBadge? = null,
+  // Jen v detailu — běžící a budoucí akce z letáků (docs/letaky.md). Oznámení řetězce, ne cena
+  // z regálu: s [prices] ani s grafem se nikdy nemíchá. Pořadí podle začátku platnosti určuje server.
+  val announcements: List<PriceAnnouncement> = emptyList(),
 )
 
 /**
@@ -254,6 +258,36 @@ data class MyPrice(
   val converted: ConvertedPrice? = null,
   val promoValidFrom: String? = null,
   val promoValidTo: String? = null,
+)
+
+/**
+ * Akce z akčního letáku u zboží (`Product.announcements`, docs/letaky.md) — výrok řetězce
+ * o běžící nebo budoucí ceně, kterou zveřejnil moderátor. Nikdo ji neviděl v regále, proto má
+ * v UI vlastní blok a nikdy se nemíchá s [PriceCurrent] ani s grafem.
+ *
+ * [priceAmount] je u MULTIBUY součet za [multibuyQty] kusů (= [multibuyTotal]), stejně jako
+ * u zápisu ceny. [unitPrice] je cena za kg/l/ks ze snapshotu gramáže. [converted] je přepočet
+ * JEN [unitPrice] do zobrazovací měny (kurz k začátku platnosti, u budoucí akce k dnešku) —
+ * ostatní částky přepočítává `announcementDisplay` (ui/detail/PriceAnnouncementLogic.kt).
+ * Data jsou holé ISO dny `yyyy-MM-dd`. Enumy jako všude jinde ručně na String: [priceKind]
+ * PROMO/CLUB_CARD/MULTIBUY, [quantityBasis] PACKAGE/PER_KG/PER_L, [origin] LEAFLET.
+ */
+@Serializable
+data class PriceAnnouncement(
+  val id: String,
+  val chain: RetailChain,
+  val priceAmount: Double,
+  val currency: String,
+  val priceKind: String,
+  val quantityBasis: String = "PACKAGE",
+  val multibuyQty: Int? = null,
+  val multibuyTotal: Double? = null,
+  val regularPrice: Double? = null,
+  val unitPrice: Double? = null,
+  val converted: ConvertedPrice? = null,
+  val validFrom: String,
+  val validTo: String,
+  val origin: String = "LEAFLET",
 )
 
 /** Lehčí varianta Product pro řádek seznamu hledání — bez cen a bez agregátů (ty jsou na ProductSearchItem). */

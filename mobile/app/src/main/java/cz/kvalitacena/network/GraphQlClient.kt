@@ -129,8 +129,19 @@ internal val PRODUCT_STORE_LABEL_FIELDS = """
   label chainName storeName lastSeenAt
 """
 
+/**
+ * Akce z letáku u zboží (`Product.announcements`, docs/letaky.md). Stojí PŘED
+ * [PRODUCT_DETAIL_FIELDS], který ho vkládá (pořadí inicializace top-level `val`).
+ */
+internal val PRICE_ANNOUNCEMENT_FIELDS = """
+  id chain { id name chainType }
+  priceAmount currency priceKind quantityBasis multibuyQty multibuyTotal regularPrice unitPrice
+  converted { $CONVERTED_PRICE_FIELDS }
+  validFrom validTo origin
+"""
+
 /** Navíc oproti PRODUCT_FIELDS — jen pro obrazovku detailu (statistiky, graf, recenze, moje
- * ceny), aby si to seznam hledání netahal zbytečně. */
+ * ceny, akce z letáků), aby si to seznam hledání netahal zbytečně. */
 internal val PRODUCT_DETAIL_FIELDS = """
   $PRODUCT_FIELDS
   gtin
@@ -152,6 +163,7 @@ internal val PRODUCT_DETAIL_FIELDS = """
     converted { $CONVERTED_PRICE_FIELDS }
   }
   storeLabels { $PRODUCT_STORE_LABEL_FIELDS }
+  announcements { $PRICE_ANNOUNCEMENT_FIELDS }
 """
 
 /** Jedna recenze pod zbožím (docs/soukromi.md, "Podepsaná recenze") — text je tu vždy vyplněný. */
