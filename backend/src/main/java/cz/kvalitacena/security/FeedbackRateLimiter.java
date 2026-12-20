@@ -10,24 +10,13 @@ import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Vrstvený denní/hodinový strop na odeslání zpětné vazby (core.feedback) — stejný vzor jako
- * {@link OtpRateLimiter}/{@link CatalogRateLimiter} (in-memory Caffeine, přežije jen do
- * restartu, pro betu stačí). Na rozdíl od {@link CatalogRateLimiter} funguje i ANONYMNĚ
- * ({@code submitFeedback} nevyžaduje přihlášení), takže IP a její podsíť jsou jediná dostupná
- * pojistka u nepřihlášeného odesílatele.
+ * Denní stropy zpětné vazby na UŽIVATELE (vlákna, zprávy, hodnocení) — stejný vzor jako
+ * {@link OtpRateLimiter}/{@link CatalogRateLimiter} (in-memory Caffeine, přežije jen do restartu).
+ * Vlákna jsou jen pro přihlášené, takže IP není potřeba a nepočítá se ani v paměti
+ * (docs/soukromi.md, „Zpětná vazba"). Jedinou anonymní akcí je 👍/👎 z nenápadné výzvy — ta má
+ * jen globální hodinový strop.
  *
- * <p>Vrstvy (docs/nasazeni.md, "obrana proti spamu"):
- * <ul>
- *   <li>IP/den — jeden útočník z jedné adresy</li>
- *   <li>podsíť/den (IPv4 /24, IPv6 /48) — rotace IP v jednom rozsahu</li>
- *   <li>globálně/hod a globálně/den — tvrdý strop proti náporu z mnoha různých IP, platí jen
- *       pro ANONYMNÍ odeslání (přihlášený má vlastní strop níž a prošel OTP)</li>
- *   <li>uživatel/den — přihlášený odesílatel</li>
- * </ul>
- *
- * <p>{@link #tryAcquire} nejdřív VŠECHNY vrstvy zkontroluje a teprve pak je inkrementuje — dřívější
- * verze inkrementovala IP čítač i tehdy, když pak spadla na uživatelském limitu, takže jedno
- * odmítnuté odeslání zbytečně ukrajovalo z IP stropu.
+ * <p>Okna jsou klouzavá od prvního zápisu ({@code expireAfterWrite}) — pro hrubou brzdu stačí.
  */
 @Component
 @RequiredArgsConstructor
@@ -35,96 +24,55 @@ public class FeedbackRateLimiter {
 
   private final FeedbackProperties feedbackProperties;
 
-  private final Cache<String, AtomicInteger> perIpDaily = Caffeine.newBuilder()
-      .expireAfterWrite(Duration.ofDays(1))
-      .build();
-
-  private final Cache<String, AtomicInteger> perSubnetDaily = Caffeine.newBuilder()
-      .expireAfterWrite(Duration.ofDays(1))
-      .build();
-
-  private final Cache<Long, AtomicInteger> perUserDaily = Caffeine.newBuilder()
-      .expireAfterWrite(Duration.ofDays(1))
-      .build();
-
-  // Klíč je pořadové číslo hodiny/dne od epochy (hourBucket/dayBucket) — jeden čítač na okno,
-  // Caffeine ho sám zahodí, jakmile okno vyprší. Jednodušší a bez race podmínky než ruční
-  // "je čítač ještě platný, nebo ho vynulovat" nad jedním sdíleným AtomicInteger.
-  private final Cache<Long, AtomicInteger> anonymousHourly = Caffeine.newBuilder()
+  private final Cache<Long, AtomicInteger> threadsDaily = dailyCache();
+  private final Cache<Long, AtomicInteger> messagesDaily = dailyCache();
+  private final Cache<Long, AtomicInteger> ratingsDaily = dailyCache();
+  // Klíč = pořadové číslo hodiny od epochy, jeden čítač na okno.
+  private final Cache<Long, AtomicInteger> anonymousRatingsHourly = Caffeine.newBuilder()
       .expireAfterWrite(Duration.ofHours(1))
       .build();
 
-  private final Cache<Long, AtomicInteger> anonymousDaily = Caffeine.newBuilder()
-      .expireAfterWrite(Duration.ofDays(1))
-      .build();
-
-  /** @return true, pokud VŠECHNY vrstvy dovolují další odeslání (a zároveň ho započítají). */
-  public boolean tryAcquire(String ipAddress, Long userId) {
-    String subnet = ipAddress == null ? null : subnetOf(ipAddress);
-
-    if (!checkOnly(ipAddress, subnet, userId)) return false;
-
-    if (ipAddress != null) increment(perIpDaily, ipAddress);
-    if (subnet != null) increment(perSubnetDaily, subnet);
-    if (userId != null) {
-      increment(perUserDaily, userId);
-    } else {
-      incrementGlobalAnonymousCounters();
+  /** Nové vlákno počítá do obou stropů (vlákna i zprávy) — první zpráva je taky zpráva. */
+  public boolean tryAcquireThread(long userId) {
+    if (peek(threadsDaily, userId) >= feedbackProperties.getMaxThreadsPerDay()
+        || peek(messagesDaily, userId) >= feedbackProperties.getMaxMessagesPerDay()) {
+      return false;
     }
+    increment(threadsDaily, userId);
+    increment(messagesDaily, userId);
     return true;
   }
 
-  private boolean checkOnly(String ipAddress, String subnet, Long userId) {
-    if (ipAddress != null && peek(perIpDaily, ipAddress) >= feedbackProperties.getMaxPerDayPerIp()) {
+  public boolean tryAcquireMessage(long userId) {
+    if (peek(messagesDaily, userId) >= feedbackProperties.getMaxMessagesPerDay()) {
       return false;
     }
-    if (subnet != null && peek(perSubnetDaily, subnet) >= feedbackProperties.getMaxPerDayPerSubnet()) {
-      return false;
-    }
-    if (userId != null) {
-      return peek(perUserDaily, userId) < feedbackProperties.getMaxPerDayPerUser();
-    }
-    // Globální strop platí jen pro anonymní odeslání — přihlášený má svůj vlastní limit výš
-    // a prošel OTP, není součástí "nápor z mnoha různých IP" scénáře.
-    return peek(anonymousHourly, hourBucket()) < feedbackProperties.getMaxAnonymousPerHour()
-        && peek(anonymousDaily, dayBucket()) < feedbackProperties.getMaxAnonymousPerDay();
+    increment(messagesDaily, userId);
+    return true;
   }
 
-  private <K> int peek(Cache<K, AtomicInteger> cache, K key) {
+  public boolean tryAcquireRating(Long userId) {
+    if (userId != null) {
+      if (peek(ratingsDaily, userId) >= feedbackProperties.getMaxRatingsPerDayPerUser()) return false;
+      increment(ratingsDaily, userId);
+      return true;
+    }
+    long hour = System.currentTimeMillis() / Duration.ofHours(1).toMillis();
+    if (peek(anonymousRatingsHourly, hour) >= feedbackProperties.getMaxAnonymousRatingsPerHour()) return false;
+    increment(anonymousRatingsHourly, hour);
+    return true;
+  }
+
+  private static Cache<Long, AtomicInteger> dailyCache() {
+    return Caffeine.newBuilder().expireAfterWrite(Duration.ofDays(1)).build();
+  }
+
+  private static <K> int peek(Cache<K, AtomicInteger> cache, K key) {
     AtomicInteger counter = cache.getIfPresent(key);
     return counter == null ? 0 : counter.get();
   }
 
-  private <K> void increment(Cache<K, AtomicInteger> cache, K key) {
+  private static <K> void increment(Cache<K, AtomicInteger> cache, K key) {
     cache.get(key, k -> new AtomicInteger(0)).incrementAndGet();
-  }
-
-  private void incrementGlobalAnonymousCounters() {
-    increment(anonymousHourly, hourBucket());
-    increment(anonymousDaily, dayBucket());
-  }
-
-  private long hourBucket() {
-    return System.currentTimeMillis() / Duration.ofHours(1).toMillis();
-  }
-
-  private long dayBucket() {
-    return System.currentTimeMillis() / Duration.ofDays(1).toMillis();
-  }
-
-  /**
-   * IPv4 → prvních 24 bitů (/24), IPv6 → prvních 48 bitů (/48) jako textový prefix. Appka tu jen
-   * seskupuje pro rate limit, ne pro směrování — hrubá textová aproximace stačí, nemusí to být
-   * skutečná síťová maska.
-   */
-  private String subnetOf(String ip) {
-    if (ip.contains(":")) {
-      String[] groups = ip.split(":");
-      int take = Math.min(3, groups.length); // 3 × 16 bitů = 48 bitů
-      return String.join(":", java.util.Arrays.copyOfRange(groups, 0, take));
-    }
-    String[] octets = ip.split("\\.");
-    if (octets.length != 4) return ip; // nerozpoznaný formát — bez seskupení, jen ať appka nespadne
-    return octets[0] + "." + octets[1] + "." + octets[2];
   }
 }

@@ -10,8 +10,9 @@ import java.time.OffsetDateTime;
  * uživatel nenastaví přes {@code setLocale} (docs/lokalizace.md); synchronní odpovědi API se
  * řídí Accept-Language, ne tímhle polem. {@code profile} je vždy PLNÝ pohled vlastníka na
  * vlastní profil (docs/soukromi.md, "Profil uživatele a viditelnost") — {@code Viewer} je vždy
- * "já", takže se nikdy nefiltruje podle {@code visibility}.
+ * "já", takže se nikdy nefiltruje podle {@code visibility}. {@code admin} = správce zpětné vazby
+ * (docs/soukromi.md, „Zpětná vazba"), oddělený od {@code moderator}.
  */
 public record Viewer(String publicHandle, String displayName, OffsetDateTime createdAt, boolean trusted,
-    boolean moderator, String locale, String country, Profile profile) {
+    boolean moderator, boolean admin, String locale, String country, Profile profile) {
 }

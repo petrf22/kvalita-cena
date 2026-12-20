@@ -7,51 +7,44 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 
 /**
- * Zpětná vazba od uživatele appky (core.feedback, docs/nasazeni.md „Než pozvat první lidi").
+ * Zpětná vazba jako soukromá vlákna uživatel ↔ správce (docs/soukromi.md, „Zpětná vazba").
  * Prahy patří sem, ne natvrdo do kódu (stejná konvence jako {@link ModerationProperties}).
  */
 @Component
 @ConfigurationProperties(prefix = "app.feedback")
 @Data
 public class FeedbackProperties {
-  /** Strop délky zprávy — appka nemá jinou obranu proti nesmyslně dlouhému vstupu. */
-  private int maxMessageLength;
-  /** Strop délky volitelně přiloženého stacktrace posledního pádu (mobil). */
-  private int maxDiagnosticsLength;
-  /** Denní strop na IP — první vrstva u ANONYMNÍHO odeslání (žádný userId k dispozici). */
-  private int maxPerDayPerIp;
-  /** Denní strop na podsíť (IPv4 /24, IPv6 /48) — proti rotaci IP v jednom rozsahu. */
-  private int maxPerDayPerSubnet;
-  /** Denní strop na přihlášeného uživatele. */
-  private int maxPerDayPerUser;
-  /** Hodinový strop přes VŠECHNA anonymní odeslání dohromady — tvrdá brzda proti náporu
-   *  z mnoha různých IP. Přihlášené odesílatele neomezuje, ti mají vlastní strop výš. */
-  private int maxAnonymousPerHour;
-  /** Denní obdoba {@link #maxAnonymousPerHour}. */
-  private int maxAnonymousPerDay;
+  private int minSubjectLength = 3;
+  private int maxSubjectLength = 120;
+  /** Musí odpovídat CHECK {@code chk_feedback_message_body} (≤ 2000). */
+  private int maxBodyLength = 2000;
+  /** Denní strop nových vláken na uživatele. */
+  private int maxThreadsPerDay = 5;
+  /** Denní strop zpráv (nová vlákna i odpovědi) na uživatele. */
+  private int maxMessagesPerDay = 30;
+  private int maxRatingsPerDayPerUser = 3;
+  /** Hodinový strop přes všechna anonymní hodnocení dohromady — bez IP, ta se neukládá ani nepočítá. */
+  private int maxAnonymousRatingsPerHour = 60;
+  private int maxRatingCommentLength = 300;
+  /** Jak dlouho po uzavření se vlákno smaže ({@code FeedbackRetentionService}). */
+  private Duration retentionClosed = Duration.ofDays(365);
+  private String githubIssuesUrl;
+  /** Kam chodí souhrn nových zpráv správci; prázdné = nic se neposílá. */
+  private String notifyEmail;
+  private Duration notifyInterval = Duration.ofHours(1);
 
-  private Challenge challenge = new Challenge();
-  private Spam spam = new Spam();
+  private Prompt prompt = new Prompt();
 
-  /** Proof-of-work výzva (docs/nasazeni.md, obrana proti spamu) — {@link
-   *  cz.kvalitacena.security.FeedbackChallengeService}. */
+  /** Nenápadná výzva ke zpětné vazbě — stav drží klient lokálně, server dává jen prahy. */
   @Data
-  public static class Challenge {
-    /** V beta profilu false (starší APK výzvu ještě neumí) — viz application-beta.yml. */
-    private boolean required = true;
-    /** Kolik vedoucích nulových bitů musí mít SHA-256(salt + ":" + nonce). */
-    private int difficulty = 18;
-    private Duration ttl = Duration.ofMinutes(5);
-    /** Odpověď rychlejší než tohle je podezřelá — bot řeší výzvu, sotva ji dostane. */
-    private Duration minAge = Duration.ofMillis(300);
-  }
-
-  /** Prahy {@link cz.kvalitacena.service.FeedbackSpamDetector}. */
-  @Data
-  public static class Spam {
-    /** Součet skóre od tohoto čísla výš jde zpráva do karantény, ne do běžné fronty. */
-    private int quarantineThreshold = 50;
-    /** Víc odkazů ve zprávě než tohle přidává skóre (typická komerční spam zpráva). */
-    private int maxLinks = 2;
+  public static class Prompt {
+    /** Po kolika úspěšně uložených cenách se výzva ukáže. */
+    private int afterUses = 5;
+    /** Po kolika dnech od prvního spuštění se výzva ukáže. */
+    private int afterDays = 14;
+    /** O kolik dní „Teď ne" výzvu odloží. */
+    private int snoozeDays = 30;
+    /** Po kolika „Teď ne" se výzva už nikdy neukáže. */
+    private int maxDismissals = 2;
   }
 }

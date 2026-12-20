@@ -9,7 +9,6 @@ import cz.kvalitacena.exception.NotFoundException;
 import cz.kvalitacena.exception.UnauthorizedException;
 import cz.kvalitacena.security.ViewerContext;
 import cz.kvalitacena.security.ViewerContextResolver;
-import cz.kvalitacena.service.FeedbackService;
 import cz.kvalitacena.service.ModerationService;
 import cz.kvalitacena.service.ProductMergeService;
 import cz.kvalitacena.service.ProductRenameService;
@@ -24,10 +23,8 @@ import java.util.UUID;
 
 /**
  * Nástroj pro T4 (docs/reputace.md, "Odstupňování přístupu") — přezkum fronty nahlášených
- * záznamů, zamítání cen a pozastavování účtů, a od {@code feedbackItems}/{@code
- * setFeedbackHandled} i frontu zpětné vazby (core.feedback, {@link FeedbackService}) —
- * logika žije v samostatné service, tady se jen přidává na existující {@code requireModerator}
- * místo zavádění druhého gatovaného kontroleru. Autorizace je predikát tady v kontroleru
+ * záznamů, zamítání cen a pozastavování účtů. Zpětná vazba sem nepatří — soukromá vlákna vidí
+ * jen správce ({@link FeedbackAdminGraphQlController}). Autorizace je predikát tady v kontroleru
  * ({@code requireModerator}), stejná konvence jako {@code requireLoggedIn} v
  * {@link MyContributionsGraphQlController} — ne {@code @PreAuthorize}, ačkoli by fungovalo
  * ({@code SecurityConfig} má {@code @EnableMethodSecurity} zapnuté).
@@ -39,15 +36,7 @@ public class ModerationGraphQlController {
   private final ModerationService moderationService;
   private final ProductMergeService productMergeService;
   private final ProductRenameService productRenameService;
-  private final FeedbackService feedbackService;
   private final ViewerContextResolver viewerContextResolver;
-
-  @QueryMapping
-  public FeedbackItemResult feedbackItems(@Argument Boolean handled, @Argument boolean quarantined,
-      @Argument Integer first, @Argument Integer offset, Authentication authentication) {
-    requireModerator(authentication);
-    return feedbackService.list(handled, quarantined, first, offset);
-  }
 
   @MutationMapping
   public Product renameGenericProduct(@Argument Long productId, @Argument String name,
@@ -61,22 +50,6 @@ public class ModerationGraphQlController {
       Authentication authentication) {
     Long moderatorUserId = requireModerator(authentication);
     return moderationService.duplicateCandidates(first, offset, moderatorUserId);
-  }
-
-  @MutationMapping
-  public Boolean setFeedbackHandled(@Argument Long id, @Argument boolean handled, @Argument String note,
-      Authentication authentication) {
-    Long moderatorUserId = requireModerator(authentication);
-    feedbackService.setHandled(id, handled, note, moderatorUserId);
-    return true;
-  }
-
-  @MutationMapping
-  public Boolean setFeedbackQuarantined(@Argument Long id, @Argument boolean quarantined,
-      Authentication authentication) {
-    requireModerator(authentication);
-    feedbackService.setQuarantined(id, quarantined);
-    return true;
   }
 
   @QueryMapping
