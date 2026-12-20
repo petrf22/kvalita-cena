@@ -181,8 +181,9 @@ public class FeedbackThreadService {
     }
   }
 
+  /** Vlastní vlákno se zámkem řádku — všechny cesty, které ho volají, vlákno mění. */
   private FeedbackThread ownThread(long userId, long threadId) {
-    return threadRepository.findByIdAndUserId(threadId, userId)
+    return threadRepository.lockByIdAndUserId(threadId, userId)
         .orElseThrow(() -> new NotFoundException(ErrorCode.FEEDBACK_NOT_FOUND));
   }
 
