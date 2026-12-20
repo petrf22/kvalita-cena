@@ -34,9 +34,16 @@ fun isFeedbackRatingCommentValid(raw: String, maxLength: Int): Boolean = raw.tri
 fun feedbackBodyWithCrashReport(body: String, crashReport: String, header: String, maxLength: Int): String {
   val text = body.trim()
   val report = crashReport.trim()
-  if (report.isEmpty()) return text
+  if (!crashReportFits(body, crashReport, header, maxLength)) return text
   val prefix = "$text\n\n$header\n"
-  val room = maxLength - prefix.length
-  if (room <= 0) return text
-  return prefix + report.take(room).trimEnd()
+  return prefix + report.take(maxLength - prefix.length).trimEnd()
+}
+
+/**
+ * Vejde se do zprávy aspoň část záznamu o pádu? `false` = text je tak dlouhý, že by se přiložil
+ * jen nadpis, nebo ani ten — záznam pak neodejde a appka ho nesmí smazat jako odeslaný.
+ */
+fun crashReportFits(body: String, crashReport: String, header: String, maxLength: Int): Boolean {
+  if (crashReport.isBlank()) return false
+  return maxLength - "${body.trim()}\n\n$header\n".length > 0
 }

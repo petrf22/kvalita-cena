@@ -175,7 +175,15 @@ private fun FeedbackNewThreadForm(viewModel: FeedbackNewThreadViewModel, online:
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
-      if (viewModel.attachCrashReport) CrashReportPreview(viewModel.bodyToSend(crashHeader).removePrefix(viewModel.body.trim()))
+      if (viewModel.crashReportDoesNotFit(crashHeader)) {
+        Text(
+          stringResource(R.string.feedback_crash_report_no_room),
+          color = MaterialTheme.colorScheme.error,
+          style = MaterialTheme.typography.bodySmall,
+        )
+      } else if (viewModel.attachCrashReport) {
+        CrashReportPreview(viewModel.bodyToSend(crashHeader).removePrefix(viewModel.body.trim()))
+      }
     }
 
     viewModel.submitError?.let {

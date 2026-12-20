@@ -62,6 +62,15 @@ class FeedbackNewThreadViewModel(
   val hasUnsavedChanges: Boolean
     get() = createdThreadId == null && (type != null || subject.isNotBlank() || body.isNotBlank())
 
+  /**
+   * Zaškrtnutý záznam o pádu se do zprávy nevejde (text je u limitu) — obrazovka upozorní
+   * a záznam se po odeslání nesmaže, protože by odešel jen text uživatele.
+   */
+  fun crashReportDoesNotFit(crashHeader: String): Boolean {
+    val report = pendingCrashReport ?: return false
+    return attachCrashReport && !crashReportFits(body, report, crashHeader, settings.maxBodyLength)
+  }
+
   /** Text první zprávy tak, jak odejde — se záznamem o pádu jen po výslovném zaškrtnutí. */
   fun bodyToSend(crashHeader: String): String {
     val report = pendingCrashReport
@@ -76,7 +85,8 @@ class FeedbackNewThreadViewModel(
   fun submit(techInfo: FeedbackTechInfoInput, crashHeader: String) {
     val selectedType = type ?: return
     if (!canSubmit) return
-    val withCrashReport = attachCrashReport && pendingCrashReport != null
+    // Smazat jen záznam, který opravdu odešel — ne ten, který se do textu nevešel.
+    val withCrashReport = attachCrashReport && pendingCrashReport != null && !crashReportDoesNotFit(crashHeader)
     submitting = true
     submitError = null
     viewModelScope.launch {
