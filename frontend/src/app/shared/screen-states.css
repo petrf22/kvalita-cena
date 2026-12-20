@@ -1,0 +1,67 @@
+/*
+ * Společné bloky čtyř stavů obrazovky (docs/design.md, „Čtyři stavy každé obrazovky") pro
+ * stránky zpětné vazby — načítání, prázdný stav, chyba/offline jako blok stránky a odkaz zpět.
+ * Stejný vzhled jako u účtenek (`receipts-page.css`); komponenta ho bere jako první položku
+ * `styleUrls` vedle vlastních stylů.
+ */
+.page-block {
+  display: block;
+  margin-bottom: var(--kc-space-4);
+}
+
+.state-block {
+  display: flex;
+  justify-content: center;
+  padding: var(--kc-space-6) 0;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--kc-space-2);
+  padding: var(--kc-space-6) var(--kc-space-4);
+  text-align: center;
+  border: 1px dashed var(--kc-border);
+  border-radius: var(--kc-space-2);
+  background: var(--kc-bg-subtle);
+}
+
+.empty-icon {
+  font-size: var(--kc-space-6);
+  color: var(--kc-text-muted);
+}
+
+.empty-title {
+  margin: 0;
+  font-size: var(--kc-font-xl);
+  font-weight: 600;
+}
+
+.empty-text {
+  max-width: 480px;
+  margin: 0 0 var(--kc-space-2);
+  color: var(--kc-text-secondary);
+}
+
+/* Dotykový cíl 44 px (docs/design.md) — zvětšuje se odsazením, ne písmem. */
+.tap-target {
+  min-height: 44px;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kc-space-1);
+  min-height: 44px;
+  margin-bottom: var(--kc-space-2);
+}
+
+/* Text jen pro čtečku obrazovky (např. počet nepřečtených vedle vizuálního odznaku). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

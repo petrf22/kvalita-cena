@@ -20,7 +20,7 @@ export type ChainType =
   | 'MARKET'
   | 'ONLINE';
 
-/** Odkud přišel request (core.feedback.client_kind) — odvozeno server-side z X-Client-Kind, nikdy z inputu. */
+/** Odkud přišel request — odvozeno server-side z X-Client-Kind, nikdy z inputu. */
 export type ClientKind =
   | 'ANDROID'
   | 'WEB';
@@ -29,6 +29,14 @@ export type Confidence =
   | 'HIGH'
   | 'LOW'
   | 'MEDIUM';
+
+export type CreateFeedbackThreadInput = {
+  body: string;
+  subject: string;
+  /** null = uživatel odškrtl „Přiložit technické údaje“. */
+  techInfo?: FeedbackTechInfoInput | null | undefined;
+  type: FeedbackThreadType;
+};
 
 export type CreateProductFromOffInput = {
   brandName?: string | null | undefined;
@@ -109,33 +117,36 @@ export type ExternalLinkKind =
   | 'E_NUMBERS'
   | 'OPEN_FOOD_FACTS';
 
-/** Kategorie zpětné vazby (core.feedback) — jen k roztřídění fronty, nemění chování. */
-export type FeedbackCategory =
-  | 'BUG'
-  | 'CONTENT'
-  | 'IDEA'
-  | 'OTHER';
+/** Kdo zprávu napsal — správce vystupuje jen jako role, ne jako konkrétní účet. */
+export type FeedbackAuthorKind =
+  | 'ADMIN'
+  | 'USER';
 
-export type FeedbackInput = {
+export type FeedbackRatingValue =
+  | 'DOWN'
+  | 'UP';
+
+/** Technické údaje přiložené jen se souhlasem uživatele. platform doplní server z X-Client-Kind. */
+export type FeedbackTechInfoInput = {
   appVersion?: string | null | undefined;
-  category: FeedbackCategory;
-  /** Token z feedbackChallenge, beze změny. Nepovinné jen kvůli starším klientům bez PoW (docs/nasazeni.md). */
-  challenge?: string | null | undefined;
-  /** Nepovinný — odpověď je pak možná jen u přihlášeného odesílatele. */
-  contactEmail?: string | null | undefined;
-  /** Volitelně přiložený záznam o posledním pádu appky (mobil) — nikdy neodchází bez akce uživatele. */
-  diagnostics?: string | null | undefined;
-  message: string;
-  /** Vyřešený nonce k challenge — SHA-256(salt + ":" + nonce) musí mít difficulty vedoucích nulových bitů. */
-  nonce?: string | null | undefined;
-  /** Route/obrazovka, ze které se odesílalo (jen orientační). */
-  pageRef?: string | null | undefined;
-  /**
-   * Honeypot proti spamovacím botům — appka pole nikdy nevyplní, jen ho v UI schová (CSS, ne
-   * hidden atribut, který by bot mohl přeskočit). Nepoužívá se na mobilu, appka ho tam neposílá.
-   */
-  website?: string | null | undefined;
+  locale?: string | null | undefined;
+  os?: string | null | undefined;
 };
+
+/** Stav vlákna: NEW (správce ještě nečetl), READ, ANSWERED, RESOLVED, CLOSED (už se nepíše). */
+export type FeedbackThreadStatus =
+  | 'ANSWERED'
+  | 'CLOSED'
+  | 'NEW'
+  | 'READ'
+  | 'RESOLVED';
+
+/** Typ vlákna zpětné vazby — jen k roztřídění. */
+export type FeedbackThreadType =
+  | 'BUG'
+  | 'IDEA'
+  | 'PRAISE'
+  | 'QUESTION';
 
 /** Výsledek moderátorského přezkumu nahlášeného záznamu (docs/reputace.md, 'Moderace'). */
 export type FlagResolution =
@@ -562,22 +573,148 @@ export type UpdateStoreInput = {
   url?: string | null | undefined;
 };
 
+export type AdminFeedbackThreadFieldsFragment = { id: string, type: FeedbackThreadType, subject: string, status: FeedbackThreadStatus, authorPseudonym: string, createdAt: string, lastActivityAt: string, closedAt: string | null, techInfo: { appVersion: string | null, platform: string | null, os: string | null, locale: string | null } | null, messages: Array<{ id: string, authorKind: FeedbackAuthorKind, body: string, createdAt: string, internal: boolean, hidden: boolean }>, authorBlock: { reason: string, until: string | null, createdAt: string } | null };
+
+export type AdminFeedbackThreadsQueryVariables = Exact<{
+  type?: FeedbackThreadType | null | undefined;
+  status?: FeedbackThreadStatus | null | undefined;
+  first?: number | null | undefined;
+  offset?: number | null | undefined;
+}>;
+
+
+export type AdminFeedbackThreadsQuery = { adminFeedbackThreads: { totalCount: number, hasMore: boolean, unreadTotal: number, items: Array<{ id: string, type: FeedbackThreadType, subject: string, status: FeedbackThreadStatus, authorPseudonym: string, createdAt: string, lastActivityAt: string, unreadCount: number }> } };
+
+export type AdminFeedbackUnreadCountQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type AdminFeedbackUnreadCountQuery = { adminFeedbackUnreadCount: number };
+
+export type AdminFeedbackThreadQueryVariables = Exact<{
+  id: string;
+}>;
+
+
+export type AdminFeedbackThreadQuery = { adminFeedbackThread: { id: string, type: FeedbackThreadType, subject: string, status: FeedbackThreadStatus, authorPseudonym: string, createdAt: string, lastActivityAt: string, closedAt: string | null, techInfo: { appVersion: string | null, platform: string | null, os: string | null, locale: string | null } | null, messages: Array<{ id: string, authorKind: FeedbackAuthorKind, body: string, createdAt: string, internal: boolean, hidden: boolean }>, authorBlock: { reason: string, until: string | null, createdAt: string } | null } };
+
+export type FeedbackRatingsQueryVariables = Exact<{
+  first?: number | null | undefined;
+  offset?: number | null | undefined;
+}>;
+
+
+export type FeedbackRatingsQuery = { feedbackRatings: { totalCount: number, hasMore: boolean, upCount: number, downCount: number, items: Array<{ id: string, value: FeedbackRatingValue, comment: string | null, clientKind: ClientKind, appVersion: string | null, createdAt: string }> } };
+
+export type AdminReplyFeedbackMutationVariables = Exact<{
+  id: string;
+  body: string;
+}>;
+
+
+export type AdminReplyFeedbackMutation = { adminReplyFeedback: { id: string, type: FeedbackThreadType, subject: string, status: FeedbackThreadStatus, authorPseudonym: string, createdAt: string, lastActivityAt: string, closedAt: string | null, techInfo: { appVersion: string | null, platform: string | null, os: string | null, locale: string | null } | null, messages: Array<{ id: string, authorKind: FeedbackAuthorKind, body: string, createdAt: string, internal: boolean, hidden: boolean }>, authorBlock: { reason: string, until: string | null, createdAt: string } | null } };
+
+export type AdminAddFeedbackNoteMutationVariables = Exact<{
+  id: string;
+  body: string;
+}>;
+
+
+export type AdminAddFeedbackNoteMutation = { adminAddFeedbackNote: { id: string, type: FeedbackThreadType, subject: string, status: FeedbackThreadStatus, authorPseudonym: string, createdAt: string, lastActivityAt: string, closedAt: string | null, techInfo: { appVersion: string | null, platform: string | null, os: string | null, locale: string | null } | null, messages: Array<{ id: string, authorKind: FeedbackAuthorKind, body: string, createdAt: string, internal: boolean, hidden: boolean }>, authorBlock: { reason: string, until: string | null, createdAt: string } | null } };
+
+export type SetFeedbackThreadStatusMutationVariables = Exact<{
+  id: string;
+  status: FeedbackThreadStatus;
+}>;
+
+
+export type SetFeedbackThreadStatusMutation = { setFeedbackThreadStatus: { id: string, type: FeedbackThreadType, subject: string, status: FeedbackThreadStatus, authorPseudonym: string, createdAt: string, lastActivityAt: string, closedAt: string | null, techInfo: { appVersion: string | null, platform: string | null, os: string | null, locale: string | null } | null, messages: Array<{ id: string, authorKind: FeedbackAuthorKind, body: string, createdAt: string, internal: boolean, hidden: boolean }>, authorBlock: { reason: string, until: string | null, createdAt: string } | null } };
+
+export type SetFeedbackMessageHiddenMutationVariables = Exact<{
+  id: string;
+  hidden: boolean;
+}>;
+
+
+export type SetFeedbackMessageHiddenMutation = { setFeedbackMessageHidden: { id: string, type: FeedbackThreadType, subject: string, status: FeedbackThreadStatus, authorPseudonym: string, createdAt: string, lastActivityAt: string, closedAt: string | null, techInfo: { appVersion: string | null, platform: string | null, os: string | null, locale: string | null } | null, messages: Array<{ id: string, authorKind: FeedbackAuthorKind, body: string, createdAt: string, internal: boolean, hidden: boolean }>, authorBlock: { reason: string, until: string | null, createdAt: string } | null } };
+
+export type BlockFeedbackUserMutationVariables = Exact<{
+  threadId: string;
+  reason: string;
+  until?: string | null | undefined;
+}>;
+
+
+export type BlockFeedbackUserMutation = { blockFeedbackUser: { id: string, type: FeedbackThreadType, subject: string, status: FeedbackThreadStatus, authorPseudonym: string, createdAt: string, lastActivityAt: string, closedAt: string | null, techInfo: { appVersion: string | null, platform: string | null, os: string | null, locale: string | null } | null, messages: Array<{ id: string, authorKind: FeedbackAuthorKind, body: string, createdAt: string, internal: boolean, hidden: boolean }>, authorBlock: { reason: string, until: string | null, createdAt: string } | null } };
+
+export type UnblockFeedbackUserMutationVariables = Exact<{
+  threadId: string;
+}>;
+
+
+export type UnblockFeedbackUserMutation = { unblockFeedbackUser: { id: string, type: FeedbackThreadType, subject: string, status: FeedbackThreadStatus, authorPseudonym: string, createdAt: string, lastActivityAt: string, closedAt: string | null, techInfo: { appVersion: string | null, platform: string | null, os: string | null, locale: string | null } | null, messages: Array<{ id: string, authorKind: FeedbackAuthorKind, body: string, createdAt: string, internal: boolean, hidden: boolean }>, authorBlock: { reason: string, until: string | null, createdAt: string } | null } };
+
 export type CountriesQueryVariables = Exact<{ [key: string]: never; }>;
 
 
 export type CountriesQuery = { countries: Array<{ code: string, currency: string, defaultLocale: string | null }> };
 
-export type SubmitFeedbackMutationVariables = Exact<{
-  input: FeedbackInput;
+export type FeedbackThreadDetailFieldsFragment = { id: string, type: FeedbackThreadType, subject: string, status: FeedbackThreadStatus, createdAt: string, lastActivityAt: string, canReply: boolean, techInfo: { appVersion: string | null, platform: string | null, os: string | null, locale: string | null } | null, messages: Array<{ id: string, authorKind: FeedbackAuthorKind, body: string, createdAt: string }> };
+
+export type FeedbackUnreadCountQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type FeedbackUnreadCountQuery = { feedbackUnreadCount: number };
+
+export type FeedbackSettingsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type FeedbackSettingsQuery = { feedbackSettings: { githubIssuesUrl: string | null, minSubjectLength: number, maxSubjectLength: number, maxBodyLength: number, maxRatingCommentLength: number, promptAfterUses: number, promptAfterDays: number, promptSnoozeDays: number, promptMaxDismissals: number } };
+
+export type MyFeedbackThreadsQueryVariables = Exact<{
+  first?: number | null | undefined;
+  offset?: number | null | undefined;
 }>;
 
 
-export type SubmitFeedbackMutation = { submitFeedback: { id: string } };
+export type MyFeedbackThreadsQuery = { myFeedbackThreads: { totalCount: number, hasMore: boolean, unreadCount: number, canWrite: boolean, items: Array<{ id: string, type: FeedbackThreadType, subject: string, status: FeedbackThreadStatus, createdAt: string, lastActivityAt: string, unreadCount: number }> } };
 
-export type FeedbackChallengeQueryVariables = Exact<{ [key: string]: never; }>;
+export type MyFeedbackThreadQueryVariables = Exact<{
+  id: string;
+}>;
 
 
-export type FeedbackChallengeQuery = { feedbackChallenge: { token: string, salt: string, difficulty: number } };
+export type MyFeedbackThreadQuery = { myFeedbackThread: { id: string, type: FeedbackThreadType, subject: string, status: FeedbackThreadStatus, createdAt: string, lastActivityAt: string, canReply: boolean, techInfo: { appVersion: string | null, platform: string | null, os: string | null, locale: string | null } | null, messages: Array<{ id: string, authorKind: FeedbackAuthorKind, body: string, createdAt: string }> } };
+
+export type CreateFeedbackThreadMutationVariables = Exact<{
+  input: CreateFeedbackThreadInput;
+}>;
+
+
+export type CreateFeedbackThreadMutation = { createFeedbackThread: { id: string, type: FeedbackThreadType, subject: string, status: FeedbackThreadStatus, createdAt: string, lastActivityAt: string, canReply: boolean, techInfo: { appVersion: string | null, platform: string | null, os: string | null, locale: string | null } | null, messages: Array<{ id: string, authorKind: FeedbackAuthorKind, body: string, createdAt: string }> } };
+
+export type ReplyFeedbackThreadMutationVariables = Exact<{
+  id: string;
+  body: string;
+}>;
+
+
+export type ReplyFeedbackThreadMutation = { replyFeedbackThread: { id: string, type: FeedbackThreadType, subject: string, status: FeedbackThreadStatus, createdAt: string, lastActivityAt: string, canReply: boolean, techInfo: { appVersion: string | null, platform: string | null, os: string | null, locale: string | null } | null, messages: Array<{ id: string, authorKind: FeedbackAuthorKind, body: string, createdAt: string }> } };
+
+export type DeleteFeedbackThreadMutationVariables = Exact<{
+  id: string;
+}>;
+
+
+export type DeleteFeedbackThreadMutation = { deleteFeedbackThread: boolean };
+
+export type SubmitFeedbackRatingMutationVariables = Exact<{
+  value: FeedbackRatingValue;
+  comment?: string | null | undefined;
+  appVersion?: string | null | undefined;
+}>;
+
+
+export type SubmitFeedbackRatingMutation = { submitFeedbackRating: boolean };
 
 export type FxInfoQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -707,33 +844,6 @@ export type SetUserSuspendedMutationVariables = Exact<{
 
 
 export type SetUserSuspendedMutation = { setUserSuspended: boolean };
-
-export type FeedbackItemsQueryVariables = Exact<{
-  handled?: boolean | null | undefined;
-  quarantined?: boolean | null | undefined;
-  first?: number | null | undefined;
-  offset?: number | null | undefined;
-}>;
-
-
-export type FeedbackItemsQuery = { feedbackItems: { totalCount: number, items: Array<{ id: string, category: FeedbackCategory, message: string, contactEmail: string | null, clientKind: ClientKind, appVersion: string | null, platformInfo: string | null, locale: string | null, country: string | null, pageRef: string | null, diagnostics: string | null, createdAt: string, handled: boolean, handledNote: string | null, authorPublicUid: string | null, authorHandle: string | null, spamScore: number, spamReasons: Array<string>, quarantined: boolean }> } };
-
-export type SetFeedbackHandledMutationVariables = Exact<{
-  id: string;
-  handled: boolean;
-  note?: string | null | undefined;
-}>;
-
-
-export type SetFeedbackHandledMutation = { setFeedbackHandled: boolean };
-
-export type SetFeedbackQuarantinedMutationVariables = Exact<{
-  id: string;
-  quarantined: boolean;
-}>;
-
-
-export type SetFeedbackQuarantinedMutation = { setFeedbackQuarantined: boolean };
 
 export type ModerationNoticesQueryVariables = Exact<{
   status?: NoticeStatus | null | undefined;
@@ -1201,7 +1311,7 @@ export type CompanyByIcoQuery = { companyByIco: { ico: string, name: string, str
 export type MeQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MeQuery = { me: { publicHandle: string, displayName: string | null, createdAt: string, trusted: boolean, moderator: boolean, locale: string | null, country: string | null, profile: { firstName: string | null, lastName: string | null, phone: string | null, contactEmail: string | null, loginEmail: string, visibility: ProfileVisibility, visibleFields: Array<{ field: ProfileField, audience: Audience }>, avatar: { id: string, url: string, thumbnailUrl: string, width: number, height: number, caption: string | null, mine: boolean, hidden: boolean, attribution: string, kind: PhotoKind, lang: string | null } | null } } | null };
+export type MeQuery = { me: { publicHandle: string, displayName: string | null, createdAt: string, trusted: boolean, moderator: boolean, admin: boolean, locale: string | null, country: string | null, profile: { firstName: string | null, lastName: string | null, phone: string | null, contactEmail: string | null, loginEmail: string, visibility: ProfileVisibility, visibleFields: Array<{ field: ProfileField, audience: Audience }>, avatar: { id: string, url: string, thumbnailUrl: string, width: number, height: number, caption: string | null, mine: boolean, hidden: boolean, attribution: string, kind: PhotoKind, lang: string | null } | null } } | null };
 
 export type SetLocaleMutationVariables = Exact<{
   locale: string;
@@ -1241,6 +1351,60 @@ export class TypedDocumentString<TResult, TVariables>
     return this.value;
   }
 }
+export const AdminFeedbackThreadFieldsFragmentDoc = new TypedDocumentString(`
+    fragment AdminFeedbackThreadFields on AdminFeedbackThread {
+  id
+  type
+  subject
+  status
+  authorPseudonym
+  createdAt
+  lastActivityAt
+  closedAt
+  techInfo {
+    appVersion
+    platform
+    os
+    locale
+  }
+  messages {
+    id
+    authorKind
+    body
+    createdAt
+    internal
+    hidden
+  }
+  authorBlock {
+    reason
+    until
+    createdAt
+  }
+}
+    `, {"fragmentName":"AdminFeedbackThreadFields"}) as unknown as TypedDocumentString<AdminFeedbackThreadFieldsFragment, unknown>;
+export const FeedbackThreadDetailFieldsFragmentDoc = new TypedDocumentString(`
+    fragment FeedbackThreadDetailFields on FeedbackThreadDetail {
+  id
+  type
+  subject
+  status
+  createdAt
+  lastActivityAt
+  techInfo {
+    appVersion
+    platform
+    os
+    locale
+  }
+  messages {
+    id
+    authorKind
+    body
+    createdAt
+  }
+  canReply
+}
+    `, {"fragmentName":"FeedbackThreadDetailFields"}) as unknown as TypedDocumentString<FeedbackThreadDetailFieldsFragment, unknown>;
 export const PhotoFieldsFragmentDoc = new TypedDocumentString(`
     fragment PhotoFields on Photo {
   id
@@ -2441,6 +2605,298 @@ fragment ReceiptLineFields on ReceiptLine {
     ...ProductNoticeFields
   }
 }`, {"fragmentName":"ReceiptDetailFields"}) as unknown as TypedDocumentString<ReceiptDetailFieldsFragment, unknown>;
+export const AdminFeedbackThreadsDocument = new TypedDocumentString(`
+    query AdminFeedbackThreads($type: FeedbackThreadType, $status: FeedbackThreadStatus, $first: Int, $offset: Int) {
+  adminFeedbackThreads(
+    type: $type
+    status: $status
+    first: $first
+    offset: $offset
+  ) {
+    items {
+      id
+      type
+      subject
+      status
+      authorPseudonym
+      createdAt
+      lastActivityAt
+      unreadCount
+    }
+    totalCount
+    hasMore
+    unreadTotal
+  }
+}
+    `) as unknown as TypedDocumentString<AdminFeedbackThreadsQuery, AdminFeedbackThreadsQueryVariables>;
+export const AdminFeedbackUnreadCountDocument = new TypedDocumentString(`
+    query AdminFeedbackUnreadCount {
+  adminFeedbackUnreadCount
+}
+    `) as unknown as TypedDocumentString<AdminFeedbackUnreadCountQuery, AdminFeedbackUnreadCountQueryVariables>;
+export const AdminFeedbackThreadDocument = new TypedDocumentString(`
+    query AdminFeedbackThread($id: ID!) {
+  adminFeedbackThread(id: $id) {
+    ...AdminFeedbackThreadFields
+  }
+}
+    fragment AdminFeedbackThreadFields on AdminFeedbackThread {
+  id
+  type
+  subject
+  status
+  authorPseudonym
+  createdAt
+  lastActivityAt
+  closedAt
+  techInfo {
+    appVersion
+    platform
+    os
+    locale
+  }
+  messages {
+    id
+    authorKind
+    body
+    createdAt
+    internal
+    hidden
+  }
+  authorBlock {
+    reason
+    until
+    createdAt
+  }
+}`) as unknown as TypedDocumentString<AdminFeedbackThreadQuery, AdminFeedbackThreadQueryVariables>;
+export const FeedbackRatingsDocument = new TypedDocumentString(`
+    query FeedbackRatings($first: Int, $offset: Int) {
+  feedbackRatings(first: $first, offset: $offset) {
+    items {
+      id
+      value
+      comment
+      clientKind
+      appVersion
+      createdAt
+    }
+    totalCount
+    hasMore
+    upCount
+    downCount
+  }
+}
+    `) as unknown as TypedDocumentString<FeedbackRatingsQuery, FeedbackRatingsQueryVariables>;
+export const AdminReplyFeedbackDocument = new TypedDocumentString(`
+    mutation AdminReplyFeedback($id: ID!, $body: String!) {
+  adminReplyFeedback(id: $id, body: $body) {
+    ...AdminFeedbackThreadFields
+  }
+}
+    fragment AdminFeedbackThreadFields on AdminFeedbackThread {
+  id
+  type
+  subject
+  status
+  authorPseudonym
+  createdAt
+  lastActivityAt
+  closedAt
+  techInfo {
+    appVersion
+    platform
+    os
+    locale
+  }
+  messages {
+    id
+    authorKind
+    body
+    createdAt
+    internal
+    hidden
+  }
+  authorBlock {
+    reason
+    until
+    createdAt
+  }
+}`) as unknown as TypedDocumentString<AdminReplyFeedbackMutation, AdminReplyFeedbackMutationVariables>;
+export const AdminAddFeedbackNoteDocument = new TypedDocumentString(`
+    mutation AdminAddFeedbackNote($id: ID!, $body: String!) {
+  adminAddFeedbackNote(id: $id, body: $body) {
+    ...AdminFeedbackThreadFields
+  }
+}
+    fragment AdminFeedbackThreadFields on AdminFeedbackThread {
+  id
+  type
+  subject
+  status
+  authorPseudonym
+  createdAt
+  lastActivityAt
+  closedAt
+  techInfo {
+    appVersion
+    platform
+    os
+    locale
+  }
+  messages {
+    id
+    authorKind
+    body
+    createdAt
+    internal
+    hidden
+  }
+  authorBlock {
+    reason
+    until
+    createdAt
+  }
+}`) as unknown as TypedDocumentString<AdminAddFeedbackNoteMutation, AdminAddFeedbackNoteMutationVariables>;
+export const SetFeedbackThreadStatusDocument = new TypedDocumentString(`
+    mutation SetFeedbackThreadStatus($id: ID!, $status: FeedbackThreadStatus!) {
+  setFeedbackThreadStatus(id: $id, status: $status) {
+    ...AdminFeedbackThreadFields
+  }
+}
+    fragment AdminFeedbackThreadFields on AdminFeedbackThread {
+  id
+  type
+  subject
+  status
+  authorPseudonym
+  createdAt
+  lastActivityAt
+  closedAt
+  techInfo {
+    appVersion
+    platform
+    os
+    locale
+  }
+  messages {
+    id
+    authorKind
+    body
+    createdAt
+    internal
+    hidden
+  }
+  authorBlock {
+    reason
+    until
+    createdAt
+  }
+}`) as unknown as TypedDocumentString<SetFeedbackThreadStatusMutation, SetFeedbackThreadStatusMutationVariables>;
+export const SetFeedbackMessageHiddenDocument = new TypedDocumentString(`
+    mutation SetFeedbackMessageHidden($id: ID!, $hidden: Boolean!) {
+  setFeedbackMessageHidden(id: $id, hidden: $hidden) {
+    ...AdminFeedbackThreadFields
+  }
+}
+    fragment AdminFeedbackThreadFields on AdminFeedbackThread {
+  id
+  type
+  subject
+  status
+  authorPseudonym
+  createdAt
+  lastActivityAt
+  closedAt
+  techInfo {
+    appVersion
+    platform
+    os
+    locale
+  }
+  messages {
+    id
+    authorKind
+    body
+    createdAt
+    internal
+    hidden
+  }
+  authorBlock {
+    reason
+    until
+    createdAt
+  }
+}`) as unknown as TypedDocumentString<SetFeedbackMessageHiddenMutation, SetFeedbackMessageHiddenMutationVariables>;
+export const BlockFeedbackUserDocument = new TypedDocumentString(`
+    mutation BlockFeedbackUser($threadId: ID!, $reason: String!, $until: DateTime) {
+  blockFeedbackUser(threadId: $threadId, reason: $reason, until: $until) {
+    ...AdminFeedbackThreadFields
+  }
+}
+    fragment AdminFeedbackThreadFields on AdminFeedbackThread {
+  id
+  type
+  subject
+  status
+  authorPseudonym
+  createdAt
+  lastActivityAt
+  closedAt
+  techInfo {
+    appVersion
+    platform
+    os
+    locale
+  }
+  messages {
+    id
+    authorKind
+    body
+    createdAt
+    internal
+    hidden
+  }
+  authorBlock {
+    reason
+    until
+    createdAt
+  }
+}`) as unknown as TypedDocumentString<BlockFeedbackUserMutation, BlockFeedbackUserMutationVariables>;
+export const UnblockFeedbackUserDocument = new TypedDocumentString(`
+    mutation UnblockFeedbackUser($threadId: ID!) {
+  unblockFeedbackUser(threadId: $threadId) {
+    ...AdminFeedbackThreadFields
+  }
+}
+    fragment AdminFeedbackThreadFields on AdminFeedbackThread {
+  id
+  type
+  subject
+  status
+  authorPseudonym
+  createdAt
+  lastActivityAt
+  closedAt
+  techInfo {
+    appVersion
+    platform
+    os
+    locale
+  }
+  messages {
+    id
+    authorKind
+    body
+    createdAt
+    internal
+    hidden
+  }
+  authorBlock {
+    reason
+    until
+    createdAt
+  }
+}`) as unknown as TypedDocumentString<UnblockFeedbackUserMutation, UnblockFeedbackUserMutationVariables>;
 export const CountriesDocument = new TypedDocumentString(`
     query Countries {
   countries {
@@ -2450,22 +2906,136 @@ export const CountriesDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<CountriesQuery, CountriesQueryVariables>;
-export const SubmitFeedbackDocument = new TypedDocumentString(`
-    mutation SubmitFeedback($input: FeedbackInput!) {
-  submitFeedback(input: $input) {
+export const FeedbackUnreadCountDocument = new TypedDocumentString(`
+    query FeedbackUnreadCount {
+  feedbackUnreadCount
+}
+    `) as unknown as TypedDocumentString<FeedbackUnreadCountQuery, FeedbackUnreadCountQueryVariables>;
+export const FeedbackSettingsDocument = new TypedDocumentString(`
+    query FeedbackSettings {
+  feedbackSettings {
+    githubIssuesUrl
+    minSubjectLength
+    maxSubjectLength
+    maxBodyLength
+    maxRatingCommentLength
+    promptAfterUses
+    promptAfterDays
+    promptSnoozeDays
+    promptMaxDismissals
+  }
+}
+    `) as unknown as TypedDocumentString<FeedbackSettingsQuery, FeedbackSettingsQueryVariables>;
+export const MyFeedbackThreadsDocument = new TypedDocumentString(`
+    query MyFeedbackThreads($first: Int, $offset: Int) {
+  myFeedbackThreads(first: $first, offset: $offset) {
+    items {
+      id
+      type
+      subject
+      status
+      createdAt
+      lastActivityAt
+      unreadCount
+    }
+    totalCount
+    hasMore
+    unreadCount
+    canWrite
+  }
+}
+    `) as unknown as TypedDocumentString<MyFeedbackThreadsQuery, MyFeedbackThreadsQueryVariables>;
+export const MyFeedbackThreadDocument = new TypedDocumentString(`
+    query MyFeedbackThread($id: ID!) {
+  myFeedbackThread(id: $id) {
+    ...FeedbackThreadDetailFields
+  }
+}
+    fragment FeedbackThreadDetailFields on FeedbackThreadDetail {
+  id
+  type
+  subject
+  status
+  createdAt
+  lastActivityAt
+  techInfo {
+    appVersion
+    platform
+    os
+    locale
+  }
+  messages {
     id
+    authorKind
+    body
+    createdAt
+  }
+  canReply
+}`) as unknown as TypedDocumentString<MyFeedbackThreadQuery, MyFeedbackThreadQueryVariables>;
+export const CreateFeedbackThreadDocument = new TypedDocumentString(`
+    mutation CreateFeedbackThread($input: CreateFeedbackThreadInput!) {
+  createFeedbackThread(input: $input) {
+    ...FeedbackThreadDetailFields
   }
 }
-    `) as unknown as TypedDocumentString<SubmitFeedbackMutation, SubmitFeedbackMutationVariables>;
-export const FeedbackChallengeDocument = new TypedDocumentString(`
-    query FeedbackChallenge {
-  feedbackChallenge {
-    token
-    salt
-    difficulty
+    fragment FeedbackThreadDetailFields on FeedbackThreadDetail {
+  id
+  type
+  subject
+  status
+  createdAt
+  lastActivityAt
+  techInfo {
+    appVersion
+    platform
+    os
+    locale
+  }
+  messages {
+    id
+    authorKind
+    body
+    createdAt
+  }
+  canReply
+}`) as unknown as TypedDocumentString<CreateFeedbackThreadMutation, CreateFeedbackThreadMutationVariables>;
+export const ReplyFeedbackThreadDocument = new TypedDocumentString(`
+    mutation ReplyFeedbackThread($id: ID!, $body: String!) {
+  replyFeedbackThread(id: $id, body: $body) {
+    ...FeedbackThreadDetailFields
   }
 }
-    `) as unknown as TypedDocumentString<FeedbackChallengeQuery, FeedbackChallengeQueryVariables>;
+    fragment FeedbackThreadDetailFields on FeedbackThreadDetail {
+  id
+  type
+  subject
+  status
+  createdAt
+  lastActivityAt
+  techInfo {
+    appVersion
+    platform
+    os
+    locale
+  }
+  messages {
+    id
+    authorKind
+    body
+    createdAt
+  }
+  canReply
+}`) as unknown as TypedDocumentString<ReplyFeedbackThreadMutation, ReplyFeedbackThreadMutationVariables>;
+export const DeleteFeedbackThreadDocument = new TypedDocumentString(`
+    mutation DeleteFeedbackThread($id: ID!) {
+  deleteFeedbackThread(id: $id)
+}
+    `) as unknown as TypedDocumentString<DeleteFeedbackThreadMutation, DeleteFeedbackThreadMutationVariables>;
+export const SubmitFeedbackRatingDocument = new TypedDocumentString(`
+    mutation SubmitFeedbackRating($value: FeedbackRatingValue!, $comment: String, $appVersion: String) {
+  submitFeedbackRating(value: $value, comment: $comment, appVersion: $appVersion)
+}
+    `) as unknown as TypedDocumentString<SubmitFeedbackRatingMutation, SubmitFeedbackRatingMutationVariables>;
 export const FxInfoDocument = new TypedDocumentString(`
     query FxInfo {
   fxInfo {
@@ -2970,49 +3540,6 @@ export const SetUserSuspendedDocument = new TypedDocumentString(`
   setUserSuspended(publicUid: $publicUid, suspended: $suspended, reason: $reason)
 }
     `) as unknown as TypedDocumentString<SetUserSuspendedMutation, SetUserSuspendedMutationVariables>;
-export const FeedbackItemsDocument = new TypedDocumentString(`
-    query FeedbackItems($handled: Boolean, $quarantined: Boolean, $first: Int, $offset: Int) {
-  feedbackItems(
-    handled: $handled
-    quarantined: $quarantined
-    first: $first
-    offset: $offset
-  ) {
-    totalCount
-    items {
-      id
-      category
-      message
-      contactEmail
-      clientKind
-      appVersion
-      platformInfo
-      locale
-      country
-      pageRef
-      diagnostics
-      createdAt
-      handled
-      handledNote
-      authorPublicUid
-      authorHandle
-      spamScore
-      spamReasons
-      quarantined
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<FeedbackItemsQuery, FeedbackItemsQueryVariables>;
-export const SetFeedbackHandledDocument = new TypedDocumentString(`
-    mutation SetFeedbackHandled($id: ID!, $handled: Boolean!, $note: String) {
-  setFeedbackHandled(id: $id, handled: $handled, note: $note)
-}
-    `) as unknown as TypedDocumentString<SetFeedbackHandledMutation, SetFeedbackHandledMutationVariables>;
-export const SetFeedbackQuarantinedDocument = new TypedDocumentString(`
-    mutation SetFeedbackQuarantined($id: ID!, $quarantined: Boolean!) {
-  setFeedbackQuarantined(id: $id, quarantined: $quarantined)
-}
-    `) as unknown as TypedDocumentString<SetFeedbackQuarantinedMutation, SetFeedbackQuarantinedMutationVariables>;
 export const ModerationNoticesDocument = new TypedDocumentString(`
     query ModerationNotices($status: NoticeStatus, $first: Int, $offset: Int, $withSuggestedLinks: Boolean) {
   moderationNotices(
@@ -7430,6 +7957,7 @@ export const MeDocument = new TypedDocumentString(`
     createdAt
     trusted
     moderator
+    admin
     locale
     country
     profile {

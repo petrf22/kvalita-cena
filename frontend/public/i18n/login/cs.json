@@ -7,6 +7,8 @@
   "myContributions": "Moje příspěvky",
   "receipts": "Účtenky",
   "moderation": "Moderace",
+  "adminFeedback": "Správa zpětné vazby",
+  "adminFeedbackUnread": "Správa zpětné vazby, {count, plural, one {# nepřečtená zpráva} few {# nepřečtené zprávy} other {# nepřečtených zpráv}}",
   "loginTitle": "Přihlášení",
   "emailLabel": "E-mail",
   "emailPlaceholder": "jan.novak@example.com",

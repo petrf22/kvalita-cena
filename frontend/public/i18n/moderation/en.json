@@ -8,8 +8,6 @@
     "duplicates": "Duplicates",
     "notices": "Notices",
     "observations": "Prices",
-    "feedback": "Feedback",
-    "quarantinedFeedback": "Suspicious",
     "accounts": "Accounts"
   },
   "flagged": {
@@ -213,24 +211,6 @@
     "restore": "Restore",
     "reject": "Reject",
     "awaitingConfirmations": "Product awaiting confirmation: {{received}} of {{required}}"
-  },
-  "feedback": {
-    "unhandled": "Unhandled",
-    "handled": "Handled",
-    "allStates": "All",
-    "empty": "No feedback matches the filter.",
-    "contactEmailLabel": "Contact:",
-    "anonymous": "anonymous",
-    "diagnosticsLabel": "Crash report",
-    "reopen": "Reopen",
-    "markHandled": "Mark as handled"
-  },
-  "quarantinedFeedback": {
-    "hint": "Messages that FeedbackSpamDetector flagged as suspicious — the moderator sees WHY (spamReasons) and can send a false positive back to the regular queue.",
-    "empty": "Nothing is in quarantine.",
-    "scoreLabel": "Score:",
-    "reasonsLabel": "Signals:",
-    "restore": "Return to queue"
   },
   "accounts": {
     "hint": "Paste the user ID (authorPublicUid) copied from the flagged records queue or the price list.",

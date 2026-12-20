@@ -12,7 +12,6 @@ import type {
   CreateProductFromOffInput,
   CreateProductInput,
   CreateStoreInput,
-  FeedbackItemsQuery,
   FlagProductMutation,
   DuplicateCandidatesQuery,
   FlaggedRecordsQuery,
@@ -61,7 +60,6 @@ export {
   ClientKind,
   Confidence,
   ExternalLinkKind,
-  FeedbackCategory,
   GeoSource,
   NetContentUom,
   PriceKind,
@@ -191,9 +189,6 @@ export type DuplicateCandidateItem =
 /** Cena k moderátorskému přezkumu — nesouhlas s cenou nejde nahlásit komunitně, viz setObservationRejected. */
 export type ModerationObservationItem =
   ModerationObservationsQuery['moderationObservations']['items'][number];
-
-/** Jedno hlášení ve frontě zpětné vazby (core.feedback, jen moderátor) — docs/nasazeni.md. */
-export type FeedbackItem = FeedbackItemsQuery['feedbackItems']['items'][number];
 
 /**
  * Upozornění ke zboží v moderátorském pohledu (docs/upozorneni.md) — všechny stavy, i vazby

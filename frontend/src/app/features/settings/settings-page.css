@@ -1,0 +1,32 @@
+.settings-section {
+  display: grid;
+  justify-items: start;
+  gap: var(--kc-space-2);
+  margin-top: var(--kc-space-5);
+  padding-top: var(--kc-space-4);
+  border-top: 1px solid var(--kc-border-split);
+}
+
+.settings-section-title {
+  margin: 0;
+  font-size: var(--kc-font-xl);
+  font-weight: 600;
+}
+
+.settings-section-text {
+  max-width: 560px;
+  margin: 0;
+  color: var(--kc-text-secondary);
+}
+
+/* Dotykový cíl 44 px (docs/design.md). */
+.settings-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kc-space-2);
+  min-height: 44px;
+}
+
+.settings-badge {
+  margin-left: var(--kc-space-1);
+}

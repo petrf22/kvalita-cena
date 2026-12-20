@@ -1,0 +1,121 @@
+<ng-container *transloco="let t; scope: 'feedback'">
+  <form nz-form nzLayout="vertical" (ngSubmit)="submit()">
+    <nz-form-item>
+      <nz-form-label nzRequired>{{ t('feedback.compose.typeLabel') }}</nz-form-label>
+      <nz-form-control
+        [nzValidateStatus]="submitAttempted() && typeInvalid() ? 'error' : ''"
+        [nzErrorTip]="'errors.FEEDBACK_TYPE_REQUIRED' | transloco"
+      >
+        <nz-radio-group
+          class="type-options"
+          name="type"
+          nzButtonStyle="solid"
+          [attr.aria-label]="t('feedback.compose.typeLabel')"
+          [ngModel]="type()"
+          (ngModelChange)="type.set($event)"
+        >
+          @for (option of typeOptions; track option) {
+            <label nz-radio-button class="type-option" [nzValue]="option">
+              {{ typeKeys[option] | transloco }}
+            </label>
+          }
+        </nz-radio-group>
+      </nz-form-control>
+    </nz-form-item>
+
+    <nz-form-item>
+      <nz-form-label nzRequired nzFor="feedback-subject">{{
+        t('feedback.compose.subjectLabel')
+      }}</nz-form-label>
+      <nz-form-control
+        [nzValidateStatus]="submitAttempted() && subjectInvalid() ? 'error' : ''"
+        [nzErrorTip]="
+          'errors.FEEDBACK_SUBJECT_INVALID' | transloco: { p0: minSubject(), p1: maxSubject() }
+        "
+        [nzExtra]="
+          t('feedback.compose.counter', {
+            count: format.number(subject().length, 0),
+            max: format.number(maxSubject(), 0),
+          })
+        "
+      >
+        <input
+          id="feedback-subject"
+          nz-input
+          name="subject"
+          autocomplete="off"
+          [attr.maxlength]="maxSubject()"
+          [placeholder]="t('feedback.compose.subjectPlaceholder')"
+          [ngModel]="subject()"
+          (ngModelChange)="subject.set($event)"
+        />
+      </nz-form-control>
+    </nz-form-item>
+
+    <nz-form-item>
+      <nz-form-label nzRequired nzFor="feedback-body">{{
+        t('feedback.compose.bodyLabel')
+      }}</nz-form-label>
+      <nz-form-control
+        [nzValidateStatus]="submitAttempted() && bodyInvalid() ? 'error' : ''"
+        [nzErrorTip]="'errors.FEEDBACK_BODY_REQUIRED' | transloco"
+        [nzExtra]="
+          t('feedback.compose.counter', {
+            count: format.number(body().length, 0),
+            max: format.number(maxBody(), 0),
+          })
+        "
+      >
+        <textarea
+          id="feedback-body"
+          nz-input
+          name="body"
+          rows="6"
+          [attr.maxlength]="maxBody()"
+          [placeholder]="t('feedback.compose.bodyPlaceholder')"
+          [ngModel]="body()"
+          (ngModelChange)="body.set($event)"
+        ></textarea>
+      </nz-form-control>
+    </nz-form-item>
+
+    <div class="tech">
+      <label
+        nz-checkbox
+        name="attachTechInfo"
+        [ngModel]="attachTechInfo()"
+        (ngModelChange)="attachTechInfo.set($event)"
+      >
+        {{ t('feedback.compose.techInfoLabel') }}
+      </label>
+      @if (attachTechInfo()) {
+        <dl class="tech-preview">
+          <dt>{{ t('feedback.techInfo.appVersion') }}</dt>
+          <dd>{{ appVersion }}</dd>
+          <dt>{{ t('feedback.techInfo.platform') }}</dt>
+          <dd>{{ platformKey | transloco }}</dd>
+          <dt>{{ t('feedback.techInfo.os') }}</dt>
+          <dd>{{ clientDescription ?? t('feedback.techInfo.unknown') }}</dd>
+          <dt>{{ t('feedback.techInfo.locale') }}</dt>
+          <dd>{{ locale() }}</dd>
+        </dl>
+        <p class="tech-hint">{{ t('feedback.compose.techInfoExact') }}</p>
+      } @else {
+        <p class="tech-hint">{{ t('feedback.compose.techInfoOff') }}</p>
+      }
+    </div>
+
+    @if (submitError()) {
+      <nz-alert nzType="error" nzShowIcon [nzMessage]="submitError()" class="compose-alert" />
+    }
+
+    <div class="compose-actions">
+      <button nz-button nzType="primary" type="submit" [nzLoading]="submitting()">
+        {{ t('feedback.compose.send') }}
+      </button>
+      <button nz-button type="button" [disabled]="submitting()" (click)="cancelled.emit()">
+        {{ 'common.cancel' | transloco }}
+      </button>
+    </div>
+  </form>
+</ng-container>

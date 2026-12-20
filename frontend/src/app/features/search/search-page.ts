@@ -24,6 +24,7 @@ import {
 } from '../../models/catalog';
 import type { CategoriesQuery } from '../../models/generated/graphql';
 import { CountryService } from '../../services/country-service';
+import { FeedbackPromptService } from '../../services/feedback-prompt-service';
 import { INTL_TAGS, LanguageService } from '../../services/language-service';
 import { NoticeFeedService } from '../../services/notice-feed-service';
 import { NoticeService } from '../../services/notice-service';
@@ -39,6 +40,7 @@ import { QualityBadge } from '../../shared/quality-badge';
 import { ReceiptItemTag, isReceiptItem } from '../../shared/receipt-item-tag';
 import { RelativeDatePipe } from '../../shared/relative-date.pipe';
 import { storeLabel } from '../../shared/store-label';
+import { FeedbackPromptCard } from '../feedback/feedback-prompt-card';
 import { BarcodeScanner } from '../product-form/barcode-scanner';
 
 type CategoryOption = CategoriesQuery['categories'][number];
@@ -68,6 +70,7 @@ const SORT_ORDER = ['REPORT_COUNT', 'PRICE_ASC', 'QUALITY', 'LAST_REPORTED', 'NA
   selector: 'app-search-page',
   imports: [
     BarcodeScanner,
+    FeedbackPromptCard,
     NzModalModule,
     FormsModule,
     RouterLink,
@@ -102,6 +105,8 @@ export class SearchPage {
   protected readonly countryService = inject(CountryService);
   /** Odznak nových upozornění ke zboží u odkazu na přehled (na úzkém displeji místo menu). */
   protected readonly noticeFeed = inject(NoticeFeedService);
+  /** Nenápadná výzva ke zpětné vazbě — karta na úvodu hledání, kdy se ukáže řídí služba. */
+  protected readonly feedbackPrompt = inject(FeedbackPromptService);
   protected readonly storeLabel = storeLabel;
   protected readonly isReceiptItem = isReceiptItem;
 
@@ -165,6 +170,7 @@ export class SearchPage {
     categoryBreadcrumb(node.key, this.categories());
 
   constructor() {
+    this.feedbackPrompt.refresh();
     const desktopQuery = window.matchMedia(DESKTOP_QUERY);
     const onDesktopQueryChange = (event: MediaQueryListEvent) =>
       this.isDesktopViewport.set(event.matches);

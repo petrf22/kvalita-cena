@@ -23,5 +23,11 @@
   },
   "currencyLabel": "Display currency",
   "currencyStoreDefaultOption": "Store currency (default)",
-  "currencyNote": "The conversion is only for comparison — you always report a price in the store's currency, this just changes how it's displayed."
+  "currencyNote": "The conversion is only for comparison — you always report a price in the store's currency, this just changes how it's displayed.",
+  "feedback": {
+    "title": "Feedback",
+    "text": "Tell me what is missing or not working in the app. I will reply privately, right here in the app.",
+    "open": "Open feedback",
+    "openUnread": "Open feedback, {count, plural, one {# unread reply} other {# unread replies}}"
+  }
 }

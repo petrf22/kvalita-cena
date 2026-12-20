@@ -7,6 +7,8 @@
   "myContributions": "Moje wkłady",
   "receipts": "Paragony",
   "moderation": "Moderacja",
+  "adminFeedback": "Zarządzanie opiniami",
+  "adminFeedbackUnread": "Zarządzanie opiniami, {count, plural, one {# nieprzeczytana wiadomość} few {# nieprzeczytane wiadomości} many {# nieprzeczytanych wiadomości} other {# nieprzeczytanych wiadomości}}",
   "loginTitle": "Logowanie",
   "emailLabel": "E-mail",
   "emailPlaceholder": "jan.nowak@example.com",

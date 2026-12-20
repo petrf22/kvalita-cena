@@ -1,0 +1,82 @@
+<ng-container *transloco="let t; scope: 'feedback'">
+  <section class="prompt" [attr.aria-label]="t('feedback.prompt.label')">
+    @if (prompt.thanked()) {
+      <div class="prompt-thanks" role="status">
+        <p class="prompt-text">{{ t('feedback.prompt.thanks') }}</p>
+        <button
+          nz-button
+          nzType="text"
+          type="button"
+          class="prompt-close"
+          [attr.aria-label]="t('feedback.prompt.close')"
+          (click)="prompt.closeThanks()"
+        >
+          <span nz-icon nzType="close"></span>
+        </button>
+      </div>
+    } @else if (rating() === null) {
+      <p class="prompt-text">{{ t('feedback.prompt.text') }}</p>
+      <div class="prompt-actions">
+        <button
+          nz-button
+          type="button"
+          class="prompt-rate"
+          [attr.aria-label]="t('feedback.prompt.up')"
+          [title]="t('feedback.prompt.up')"
+          (click)="choose(Up)"
+        >
+          <span aria-hidden="true">👍</span>
+        </button>
+        <button
+          nz-button
+          type="button"
+          class="prompt-rate"
+          [attr.aria-label]="t('feedback.prompt.down')"
+          [title]="t('feedback.prompt.down')"
+          (click)="choose(Down)"
+        >
+          <span aria-hidden="true">👎</span>
+        </button>
+        <button nz-button type="button" (click)="write()">
+          {{ t('feedback.prompt.write') }}
+        </button>
+        <button nz-button nzType="text" type="button" (click)="notNow()">
+          {{ t('feedback.prompt.notNow') }}
+        </button>
+      </div>
+    } @else {
+      <label class="prompt-text" for="feedback-prompt-comment">
+        <span aria-hidden="true">{{ rating() === Up ? '👍' : '👎' }}</span>
+        {{ t(rating() === Up ? 'feedback.prompt.commentUp' : 'feedback.prompt.commentDown') }}
+      </label>
+      <textarea
+        id="feedback-prompt-comment"
+        nz-input
+        rows="2"
+        name="comment"
+        [attr.maxlength]="maxCommentLength()"
+        [placeholder]="t('feedback.prompt.commentPlaceholder')"
+        [ngModel]="comment()"
+        (ngModelChange)="comment.set($event)"
+      ></textarea>
+      <p class="prompt-hint">
+        <span>{{ t('feedback.prompt.anonymous') }}</span>
+        <span aria-hidden="true"
+          >{{ format.number(comment().length, 0) }} /
+          {{ format.number(maxCommentLength(), 0) }}</span
+        >
+      </p>
+      @if (error()) {
+        <p class="prompt-error" role="alert">{{ error() }}</p>
+      }
+      <div class="prompt-actions">
+        <button nz-button nzType="primary" type="button" [nzLoading]="sending()" (click)="send()">
+          {{ t('feedback.prompt.send') }}
+        </button>
+        <button nz-button nzType="text" type="button" [disabled]="sending()" (click)="back()">
+          {{ t('feedback.prompt.back') }}
+        </button>
+      </div>
+    }
+  </section>
+</ng-container>

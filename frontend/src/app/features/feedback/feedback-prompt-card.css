@@ -1,0 +1,58 @@
+/* Nenápadná karta v toku stránky — podklad odlišené plochy, žádný stín ani barevný akcent. */
+.prompt {
+  display: grid;
+  gap: var(--kc-space-3);
+  margin: var(--kc-space-5) 0;
+  padding: var(--kc-space-4);
+  border: 1px solid var(--kc-border-split);
+  border-radius: var(--kc-space-2);
+  background: var(--kc-bg-subtle);
+}
+
+.prompt-text {
+  margin: 0;
+  color: var(--kc-text);
+}
+
+.prompt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-2);
+}
+
+/* Dotykový cíl 44 px (docs/design.md) — zvětšuje se odsazením, ne písmem. */
+.prompt-actions button {
+  min-height: 44px;
+}
+
+.prompt-rate {
+  min-width: 44px;
+  font-size: var(--kc-font-lg);
+}
+
+.prompt-hint {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--kc-space-2);
+  margin: 0;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+.prompt-error {
+  margin: 0;
+  color: var(--kc-danger);
+}
+
+.prompt-thanks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kc-space-2);
+}
+
+.prompt-close {
+  min-width: 44px;
+  min-height: 44px;
+}

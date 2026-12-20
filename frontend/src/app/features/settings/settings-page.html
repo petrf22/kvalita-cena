@@ -51,4 +51,31 @@
       </nz-form-control>
     </nz-form-item>
   </form>
+
+  <!-- Zpětná vazba bydlí v Nastavení (odznak u položky menu vede sem) a v patičce. -->
+  <section class="settings-section">
+    <h2 class="settings-section-title">{{ t('settings.feedback.title') }}</h2>
+    <p class="settings-section-text">{{ t('settings.feedback.text') }}</p>
+    <a
+      nz-button
+      routerLink="/feedback"
+      class="settings-link"
+      [attr.aria-label]="
+        feedback.unreadCount() > 0
+          ? t('settings.feedback.openUnread', { count: feedback.unreadCount() })
+          : null
+      "
+    >
+      <span nz-icon nzType="message"></span>
+      {{ t('settings.feedback.open') }}
+      @if (feedback.unreadCount() > 0) {
+        <nz-badge
+          nzSize="small"
+          [nzCount]="feedback.unreadCount()"
+          class="settings-badge"
+          aria-hidden="true"
+        />
+      }
+    </a>
+  </section>
 </ng-container>

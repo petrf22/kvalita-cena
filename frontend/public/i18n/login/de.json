@@ -7,6 +7,8 @@
   "myContributions": "Meine Beiträge",
   "receipts": "Kassenbons",
   "moderation": "Moderation",
+  "adminFeedback": "Feedback verwalten",
+  "adminFeedbackUnread": "Feedback verwalten, {count, plural, one {# ungelesene Nachricht} other {# ungelesene Nachrichten}}",
   "loginTitle": "Anmeldung",
   "emailLabel": "E-Mail",
   "emailPlaceholder": "jan.novak@example.com",

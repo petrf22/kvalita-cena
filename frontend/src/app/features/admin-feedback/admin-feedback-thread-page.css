@@ -1,0 +1,288 @@
+.thread-header {
+  display: grid;
+  gap: var(--kc-space-2);
+  margin-bottom: var(--kc-space-4);
+}
+
+.thread-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.thread-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-1) var(--kc-space-2);
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+}
+
+.thread-meta nz-tag {
+  margin-inline-end: 0;
+}
+
+.pseudonym {
+  font-family: monospace;
+  color: var(--kc-text);
+}
+
+.status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-2);
+}
+
+.status-label {
+  font-weight: 600;
+}
+
+.status-select {
+  width: 200px;
+}
+
+/* Platná blokace autora — výstražná karta v tokenech (docs/design.md), ne chyba. */
+.block-active {
+  display: grid;
+  justify-items: start;
+  gap: var(--kc-space-1);
+  margin-bottom: var(--kc-space-4);
+  padding: var(--kc-space-3) var(--kc-space-4);
+  border: 1px solid var(--kc-warning-border);
+  border-radius: var(--kc-space-2);
+  background: var(--kc-warning-bg);
+}
+
+.block-title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--kc-warning);
+}
+
+.block-reason {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.block-active .tap-target {
+  margin-top: var(--kc-space-2);
+}
+
+/*
+ * Konverzace: zprávy uživatele vlevo, odpovědi správce vpravo s pruhem v barvě značky.
+ * Interní poznámka má výstražný podklad a skrytá zpráva čárkovaný okraj a tlumený text —
+ * obojí uživatel nevidí a rozlišení nese i popisek, ne jen barva.
+ */
+.messages {
+  display: grid;
+  gap: var(--kc-space-3);
+  margin: 0 0 var(--kc-space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.message {
+  justify-self: start;
+  max-width: 85%;
+  padding: var(--kc-space-3) var(--kc-space-4);
+  border: 1px solid var(--kc-border-split);
+  border-radius: var(--kc-space-2);
+  background: var(--kc-bg-subtle);
+}
+
+.message-admin {
+  justify-self: end;
+  padding-left: var(--kc-space-5);
+  box-shadow: inset var(--kc-space-1) 0 0 var(--kc-brand);
+}
+
+.message-internal {
+  justify-self: stretch;
+  max-width: none;
+  border-color: var(--kc-warning-border);
+  background: var(--kc-warning-bg);
+}
+
+.message-hidden {
+  border-style: dashed;
+  border-color: var(--kc-border);
+}
+
+.message-hidden .message-body {
+  color: var(--kc-text-muted);
+}
+
+.message-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kc-space-1) var(--kc-space-3);
+  margin-bottom: var(--kc-space-1);
+}
+
+.message-author {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-1) var(--kc-space-2);
+  margin: 0;
+  font-size: var(--kc-font-xs);
+  font-weight: 600;
+  color: var(--kc-text-secondary);
+}
+
+.message-internal .message-author {
+  color: var(--kc-warning);
+}
+
+.message-time {
+  font-weight: 400;
+  color: var(--kc-text-muted);
+}
+
+.message-action {
+  min-height: 44px;
+  padding-inline: 0;
+}
+
+.message-flag {
+  margin: 0 0 var(--kc-space-1);
+  font-size: var(--kc-font-xs);
+  font-weight: 600;
+  color: var(--kc-text-secondary);
+}
+
+.message-body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.compose {
+  display: grid;
+  gap: var(--kc-space-2);
+  margin-bottom: var(--kc-space-5);
+}
+
+.compose-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-2);
+}
+
+.mode-option {
+  display: inline-flex;
+  align-items: center;
+  height: auto;
+  min-height: 44px;
+  border-inline-start-width: 1px;
+  border-radius: var(--kc-space-1);
+}
+
+.mode-option::before {
+  display: none;
+}
+
+/* Interní poznámka se píše do pole s výstražným podkladem — ať nejde omylem odeslat uživateli. */
+.compose-note {
+  border-color: var(--kc-warning-border);
+  background: var(--kc-warning-bg);
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-2);
+}
+
+.actions button {
+  min-height: 44px;
+}
+
+.side-section {
+  display: grid;
+  justify-items: start;
+  gap: var(--kc-space-2);
+  margin-bottom: var(--kc-space-5);
+  padding-top: var(--kc-space-4);
+  border-top: 1px solid var(--kc-border-split);
+}
+
+.section-title {
+  margin: 0;
+  font-size: var(--kc-font-xl);
+  font-weight: 600;
+}
+
+.tech-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--kc-space-1) var(--kc-space-3);
+  margin: 0;
+  font-size: var(--kc-font-sm);
+}
+
+.tech-list dt {
+  color: var(--kc-text-secondary);
+}
+
+.tech-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.block-form {
+  display: grid;
+  gap: var(--kc-space-2);
+  width: 100%;
+  max-width: 480px;
+}
+
+.field-label {
+  font-weight: 600;
+}
+
+.field-error {
+  border-color: var(--kc-danger);
+}
+
+.error-text {
+  margin: 0;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-danger);
+}
+
+.duration-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-2) var(--kc-space-4);
+}
+
+.duration-option {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (max-width: 600px) {
+  .message {
+    max-width: 100%;
+  }
+
+  .status-select {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .tech-list {
+    grid-template-columns: 1fr;
+  }
+}

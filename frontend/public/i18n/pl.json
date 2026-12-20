@@ -25,6 +25,7 @@
     "receipts": "Paragony",
     "receiptsUnseen": "Paragony, {count, plural, one {# z nowościami} few {# z nowościami} many {# z nowościami} other {# z nowościami}}",
     "settings": "Ustawienia",
+    "settingsUnread": "Ustawienia, {count, plural, one {# nieprzeczytana odpowiedź na opinię} few {# nieprzeczytane odpowiedzi na opinię} many {# nieprzeczytanych odpowiedzi na opinię} other {# nieprzeczytanych odpowiedzi na opinię}}",
     "account": "Konto",
     "login": "Logowanie",
     "noticesNew": "Ostrzeżenia, {count, plural, one {# nowe dla twoich produktów} few {# nowe dla twoich produktów} many {# nowych dla twoich produktów} other {# nowych dla twoich produktów}}"
@@ -32,6 +33,7 @@
   "footer": {
     "about": "O aplikacji",
     "feedback": "Opinie",
+    "feedbackUnread": "Opinie, {count, plural, one {# nieprzeczytana odpowiedź} few {# nieprzeczytane odpowiedzi} many {# nieprzeczytanych odpowiedzi} other {# nieprzeczytanych odpowiedzi}}",
     "terms": "Warunki korzystania",
     "privacy": "Polityka prywatności",
     "version": "Wersja {{version}}"
@@ -174,12 +176,19 @@
     "NOTICE_STATE_INVALID": "Ta akcja nie jest możliwa w obecnym stanie ostrzeżenia",
     "NOTICE_WITHDRAW_REASON_REQUIRED": "Podaj powód wycofania ostrzeżenia",
     "ACCOUNT_SUSPENDED": "To konto jest zawieszone.",
-    "FEEDBACK_MESSAGE_REQUIRED": "Napisz proszę wiadomość",
-    "FEEDBACK_MESSAGE_TOO_LONG": "Wiadomość może mieć najwyżej {{p0}} znaków",
-    "FEEDBACK_CONTACT_EMAIL_INVALID": "Kontaktowy e-mail ma nieprawidłowy format",
-    "FEEDBACK_NOT_FOUND": "To zgłoszenie nie istnieje",
-    "FEEDBACK_CHALLENGE_REQUIRED": "Brak weryfikacji formularza, odśwież stronę i spróbuj ponownie",
-    "FEEDBACK_CHALLENGE_INVALID": "Weryfikacja formularza się nie powiodła, odśwież stronę i spróbuj ponownie"
+    "FEEDBACK_REQUIRES_LOGIN": "Opinię może wysłać tylko zalogowany użytkownik",
+    "FEEDBACK_REQUIRES_ADMIN": "Tę akcję może wykonać tylko administrator aplikacji",
+    "FEEDBACK_TYPE_REQUIRED": "Wybierz rodzaj wiadomości",
+    "FEEDBACK_SUBJECT_INVALID": "Temat musi mieć od {{p0}} do {{p1}} znaków",
+    "FEEDBACK_BODY_REQUIRED": "Napisz wiadomość",
+    "FEEDBACK_BODY_TOO_LONG": "Wiadomość może mieć najwyżej {{p0}} znaków",
+    "FEEDBACK_RATING_COMMENT_TOO_LONG": "Komentarz może mieć najwyżej {{p0}} znaków",
+    "FEEDBACK_BLOCK_REASON_REQUIRED": "Podaj powód blokady",
+    "FEEDBACK_NOT_FOUND": "Ten wątek opinii nie istnieje",
+    "FEEDBACK_MESSAGE_NOT_FOUND": "Ta wiadomość nie istnieje",
+    "FEEDBACK_THREAD_CLOSED": "Wątek jest zamknięty, nie można już do niego pisać",
+    "FEEDBACK_UNAVAILABLE": "Nie można teraz wysłać opinii",
+    "FEEDBACK_RATE_LIMITED": "Na dziś wystarczy wiadomości, spróbuj jutro"
   },
   "enum": {
     "priceKind": {
@@ -228,11 +237,18 @@
       "PHOTO": "Zdjęcie",
       "REVIEW": "Recenzja"
     },
-    "feedbackCategory": {
+    "feedbackThreadType": {
       "BUG": "Błąd",
       "IDEA": "Pomysł",
-      "CONTENT": "Treść (produkt/sklep)",
-      "OTHER": "Inne"
+      "QUESTION": "Pytanie",
+      "PRAISE": "Pochwała"
+    },
+    "feedbackThreadStatus": {
+      "NEW": "Nowe",
+      "READ": "Przeczytane",
+      "ANSWERED": "Z odpowiedzią",
+      "RESOLVED": "Rozwiązane",
+      "CLOSED": "Zamknięte"
     },
     "clientKind": {
       "WEB": "Web",

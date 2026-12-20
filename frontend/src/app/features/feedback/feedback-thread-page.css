@@ -1,0 +1,141 @@
+.thread-header {
+  margin-bottom: var(--kc-space-4);
+}
+
+.thread-title {
+  margin: 0 0 var(--kc-space-2);
+  overflow-wrap: anywhere;
+}
+
+.thread-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-1) var(--kc-space-2);
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+}
+
+.thread-meta nz-tag {
+  margin-inline-end: 0;
+}
+
+/*
+ * Konverzace: vlastní zprávy vpravo, odpovědi správce vlevo s pruhem v barvě značky —
+ * rozlišení nestojí jen na barvě, nese ho i popisek autora.
+ */
+.messages {
+  display: grid;
+  gap: var(--kc-space-3);
+  margin: 0 0 var(--kc-space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.message {
+  justify-self: end;
+  max-width: 85%;
+  padding: var(--kc-space-3) var(--kc-space-4);
+  border: 1px solid var(--kc-border-split);
+  border-radius: var(--kc-space-2);
+  background: var(--kc-bg-subtle);
+}
+
+.message-admin {
+  justify-self: start;
+  padding-left: var(--kc-space-5);
+  box-shadow: inset var(--kc-space-1) 0 0 var(--kc-brand);
+}
+
+.message-author {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-1) var(--kc-space-2);
+  margin: 0 0 var(--kc-space-1);
+  font-size: var(--kc-font-xs);
+  font-weight: 600;
+  color: var(--kc-text-secondary);
+}
+
+.message-time {
+  font-weight: 400;
+  color: var(--kc-text-muted);
+}
+
+/* Prostý text — zalomení řádků od uživatele zůstane, HTML se nikdy nevykresluje. */
+.message-body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reply {
+  display: grid;
+  gap: var(--kc-space-2);
+  margin-bottom: var(--kc-space-5);
+}
+
+.reply-label {
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-2);
+}
+
+.actions button {
+  min-height: 44px;
+}
+
+.tech {
+  margin-bottom: var(--kc-space-5);
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+}
+
+.tech summary {
+  min-height: 44px;
+  padding: var(--kc-space-3) 0;
+  cursor: pointer;
+}
+
+.tech-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--kc-space-1) var(--kc-space-3);
+  margin: 0;
+  padding: var(--kc-space-3);
+  border-radius: var(--kc-space-1);
+  background: var(--kc-bg-subtle);
+}
+
+.tech-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.danger-zone {
+  display: grid;
+  justify-items: start;
+  gap: var(--kc-space-2);
+  padding-top: var(--kc-space-4);
+  border-top: 1px solid var(--kc-border-split);
+}
+
+@media (max-width: 600px) {
+  .message {
+    max-width: 100%;
+  }
+
+  .tech-list {
+    grid-template-columns: 1fr;
+  }
+}

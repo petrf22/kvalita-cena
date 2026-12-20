@@ -23,6 +23,7 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { PriceKind, PriceObservation, Product, QuantityBasis, Store } from '../models/catalog';
+import { FeedbackPromptService } from '../services/feedback-prompt-service';
 import { FormatService } from '../services/format-service';
 import { ProductService } from '../services/product-service';
 import { currencyForCountry } from './country-currency';
@@ -72,6 +73,7 @@ import { StorePicker } from './store-picker';
 export class PriceEntryForm {
   private readonly productService = inject(ProductService);
   private readonly transloco = inject(TranslocoService);
+  private readonly feedbackPrompt = inject(FeedbackPromptService);
   protected readonly format = inject(FormatService);
 
   readonly product = input.required<Product>();
@@ -228,6 +230,8 @@ export class PriceEntryForm {
         next: (observations) => {
           this.submitting.set(false);
           this.submitSuccess.set(true);
+          // Úspěšně uložené ceny jsou „použití" pro nenápadnou výzvu ke zpětné vazbě.
+          this.feedbackPrompt.recordSuccessfulUse();
           this.nextRowKey = 1;
           this.rows.set([newPriceRow(0, [])]);
           this.submitted.emit(observations);

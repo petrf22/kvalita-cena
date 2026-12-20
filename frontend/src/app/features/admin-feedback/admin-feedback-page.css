@@ -1,0 +1,154 @@
+.page-title {
+  margin: 0;
+}
+
+.intro {
+  margin: var(--kc-space-2) 0 var(--kc-space-5);
+  color: var(--kc-text-secondary);
+}
+
+.tab-badge {
+  margin-left: var(--kc-space-1);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-2);
+  margin-bottom: var(--kc-space-4);
+}
+
+.filter {
+  width: 200px;
+}
+
+.empty-filter {
+  padding: var(--kc-space-5) var(--kc-space-4);
+}
+
+.thread-list,
+.rating-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--kc-border-split);
+}
+
+.thread,
+.rating {
+  border-bottom: 1px solid var(--kc-border-split);
+}
+
+.thread-unread {
+  box-shadow: inset var(--kc-space-1) 0 0 var(--kc-brand);
+  background: var(--kc-bg-subtle);
+}
+
+.thread-link {
+  display: grid;
+  gap: var(--kc-space-1);
+  min-height: 44px;
+  padding: var(--kc-space-3) var(--kc-space-2);
+  color: var(--kc-text);
+}
+
+.thread-unread .thread-link {
+  padding-left: var(--kc-space-4);
+}
+
+.thread-head {
+  display: flex;
+  align-items: center;
+  gap: var(--kc-space-2);
+}
+
+.thread-subject {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.thread-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-1) var(--kc-space-2);
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+}
+
+.thread-meta nz-tag {
+  margin-inline-end: 0;
+}
+
+.pseudonym {
+  font-family: monospace;
+}
+
+.pagination {
+  margin-top: var(--kc-space-4);
+  text-align: right;
+}
+
+.rating-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-4);
+  margin-bottom: var(--kc-space-4);
+}
+
+.rating-count {
+  display: flex;
+  align-items: baseline;
+  gap: var(--kc-space-2);
+  padding: var(--kc-space-3) var(--kc-space-4);
+  border: 1px solid var(--kc-border-split);
+  border-radius: var(--kc-space-2);
+  background: var(--kc-bg-subtle);
+}
+
+.rating-emoji {
+  font-size: var(--kc-font-lg);
+}
+
+.rating-number {
+  font-size: var(--kc-font-xl);
+  font-weight: 600;
+}
+
+.rating-label {
+  color: var(--kc-text-secondary);
+}
+
+.rating {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--kc-space-3);
+  padding: var(--kc-space-3) var(--kc-space-2);
+}
+
+.rating-main {
+  min-width: 0;
+}
+
+.rating-comment {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rating-no-comment {
+  color: var(--kc-text-muted);
+}
+
+.rating-meta {
+  margin: var(--kc-space-1) 0 0;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+@media (max-width: 600px) {
+  .filter {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}

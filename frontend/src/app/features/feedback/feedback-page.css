@@ -1,39 +1,95 @@
-.feedback-card {
-  max-width: 480px;
-  margin: 48px auto 0;
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kc-space-3);
+  margin-bottom: var(--kc-space-2);
 }
 
-.feedback-intro {
-  color: rgba(0, 0, 0, 0.45);
-  margin-bottom: 16px;
+.page-title {
+  margin: 0;
 }
 
-.feedback-alert {
-  margin-bottom: 16px;
+.page-head button {
+  min-height: 44px;
 }
 
-.feedback-hint {
-  color: rgba(0, 0, 0, 0.45);
-  font-size: 12px;
-  margin-top: 4px;
+.intro {
+  margin: 0 0 var(--kc-space-5);
+  color: var(--kc-text-secondary);
 }
 
-.feedback-again {
-  margin-top: 16px;
+.thread-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--kc-border-split);
 }
 
-.feedback-back {
-  display: block;
-  margin-top: 16px;
+.thread {
+  border-bottom: 1px solid var(--kc-border-split);
 }
 
-/* Honeypot (docs/nasazeni.md, obrana proti spamu) — schované CSS, ne "hidden" atributem, který
-   by jednoduchý bot mohl přeskočit. Mimo viditelnou oblast, ne display:none (některé prohlížečové
-   heuristiky pro autofill display:none pole samy přeskakují, což by honeypot dělalo zbytečným). */
-.feedback-honeypot {
-  position: absolute;
-  left: -9999px;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
+/* Nepřečtená odpověď správce — pruh v barvě značky, stejně jako novinka u účtenek. */
+.thread-unread {
+  box-shadow: inset var(--kc-space-1) 0 0 var(--kc-brand);
+  background: var(--kc-bg-subtle);
+}
+
+.thread-link {
+  display: grid;
+  gap: var(--kc-space-1);
+  min-height: 44px;
+  padding: var(--kc-space-3) var(--kc-space-2);
+  color: var(--kc-text);
+}
+
+.thread-unread .thread-link {
+  padding-left: var(--kc-space-4);
+}
+
+.thread-head {
+  display: flex;
+  align-items: center;
+  gap: var(--kc-space-2);
+  min-width: 0;
+}
+
+.thread-subject {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.thread-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-1) var(--kc-space-2);
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+}
+
+.thread-meta nz-tag {
+  margin-inline-end: 0;
+}
+
+.pagination {
+  margin-top: var(--kc-space-4);
+  text-align: right;
+}
+
+.github {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--kc-space-2);
+  margin: var(--kc-space-6) 0 0;
+  padding-top: var(--kc-space-4);
+  border-top: 1px solid var(--kc-border-split);
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+}
+
+.github-icon {
+  margin-top: var(--kc-space-1);
 }
