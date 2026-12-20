@@ -28,6 +28,29 @@
             {{ t('login.moderation') }}
           </button>
         }
+        @if (viewer()?.admin) {
+          <button
+            nz-button
+            nzType="default"
+            routerLink="/admin/feedback"
+            [attr.aria-label]="
+              adminFeedbackUnread() > 0
+                ? t('login.adminFeedbackUnread', { count: adminFeedbackUnread() })
+                : null
+            "
+          >
+            <span nz-icon nzType="message"></span>
+            {{ t('login.adminFeedback') }}
+            @if (adminFeedbackUnread() > 0) {
+              <nz-badge
+                nzSize="small"
+                [nzCount]="adminFeedbackUnread()"
+                class="account-badge"
+                aria-hidden="true"
+              />
+            }
+          </button>
+        }
         <button nz-button nzType="primary" (click)="logout()">
           <span nz-icon nzType="logout"></span>
           {{ t('login.logout') }}

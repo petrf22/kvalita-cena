@@ -54,9 +54,13 @@
   justify-content: flex-end;
 }
 
-/* Seznam hledání má víc sloupců než dřívější jednoduchý výpis — 720px bylo na tabulku úzké. */
-/* Počet účtenek s novinkou (receiptSummary.unseenCount) za popiskem položky. */
+/* Odznak za popiskem položky menu (účtenky s novinkou, nepřečtené odpovědi zpětné vazby). */
 .app-menu-badge {
+  margin-left: var(--kc-space-1);
+}
+
+/* Nepřečtené odpovědi správce u odkazu „Zpětná vazba" v patičce. */
+.app-footer-badge {
   margin-left: var(--kc-space-1);
 }
 

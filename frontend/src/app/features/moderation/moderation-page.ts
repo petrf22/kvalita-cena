@@ -22,7 +22,6 @@ import { NzTagModule } from 'ng-zorro-antd/tag';
 import { Observable } from 'rxjs';
 import { Viewer } from '../../models/auth';
 import {
-  FeedbackItem,
   FlaggedRecordItem,
   DuplicateCandidateItem,
   ModerationObservationItem,
@@ -33,12 +32,7 @@ import { AuthService } from '../../services/auth-service';
 import { ModerationService } from '../../services/moderation-service';
 import { ProductService } from '../../services/product-service';
 import { ViewerService } from '../../services/viewer-service';
-import {
-  CLIENT_KIND_KEYS,
-  FEEDBACK_CATEGORY_KEYS,
-  PRICE_KIND_KEYS,
-  RECORD_TYPE_KEYS,
-} from '../../shared/enum-labels';
+import { PRICE_KIND_KEYS, RECORD_TYPE_KEYS } from '../../shared/enum-labels';
 import { MoneyPipe } from '../../shared/money.pipe';
 import { RelativeDatePipe } from '../../shared/relative-date.pipe';
 import { translateError } from '../../shared/error-message';
@@ -175,23 +169,6 @@ export class ModerationPage {
   protected readonly suspendResult = signal<string | null>(null);
   protected readonly suspendError = signal<string | null>(null);
 
-  protected readonly feedbackCategoryKeys = FEEDBACK_CATEGORY_KEYS;
-  protected readonly clientKindKeys = CLIENT_KIND_KEYS;
-  // false = jen nevyřízené (výchozí, ať fronta začne tím, co ještě čeká), null = obojí.
-  protected readonly feedbackHandledFilter = signal<boolean | null>(false);
-  protected readonly feedback = createSection<FeedbackItem>((first, offset) =>
-    this.moderationService.feedbackItems(this.feedbackHandledFilter(), false, first, offset),
-  );
-  protected readonly feedbackActionLoading = signal<string | null>(null);
-
-  // Samostatná fronta pro FeedbackSpamDetector (docs/nasazeni.md, "obrana proti spamu") — jde
-  // vždy o VŠECHNY podezřelé zprávy bez ohledu na handled, ať se karanténa neschová za
-  // výchozí filtr běžné fronty výš.
-  protected readonly quarantinedFeedback = createSection<FeedbackItem>((first, offset) =>
-    this.moderationService.feedbackItems(null, true, first, offset),
-  );
-  protected readonly quarantinedActionLoading = signal<string | null>(null);
-
   constructor() {
     if (this.auth.isLoggedIn()) {
       this.viewerLoading.set(true);
@@ -203,8 +180,6 @@ export class ModerationPage {
             this.load(this.flagged);
             this.load(this.duplicates);
             this.load(this.observations);
-            this.load(this.feedback);
-            this.load(this.quarantinedFeedback);
           }
         },
         error: () => this.viewerLoading.set(false),
@@ -378,41 +353,6 @@ export class ModerationPage {
       error: (err: unknown) => {
         this.observationActionLoading.set(null);
         this.observations.error.set(translateError(err, this.transloco));
-      },
-    });
-  }
-
-  protected onFeedbackFilterChange(): void {
-    this.feedback.pageIndex.set(1);
-    this.load(this.feedback);
-  }
-
-  protected setFeedbackHandled(item: FeedbackItem, handled: boolean): void {
-    this.feedbackActionLoading.set(item.id);
-    this.moderationService.setFeedbackHandled(item.id, handled, null).subscribe({
-      next: () => {
-        this.feedbackActionLoading.set(null);
-        this.load(this.feedback);
-      },
-      error: (err: unknown) => {
-        this.feedbackActionLoading.set(null);
-        this.feedback.error.set(translateError(err, this.transloco));
-      },
-    });
-  }
-
-  /** Cesta zpět z karantény (falešný poplach) — stejný princip jako resolveFlags DISMISSED. */
-  protected setFeedbackQuarantined(item: FeedbackItem, quarantined: boolean): void {
-    this.quarantinedActionLoading.set(item.id);
-    this.moderationService.setFeedbackQuarantined(item.id, quarantined).subscribe({
-      next: () => {
-        this.quarantinedActionLoading.set(null);
-        this.load(this.quarantinedFeedback);
-        this.load(this.feedback);
-      },
-      error: (err: unknown) => {
-        this.quarantinedActionLoading.set(null);
-        this.quarantinedFeedback.error.set(translateError(err, this.transloco));
       },
     });
   }

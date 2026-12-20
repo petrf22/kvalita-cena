@@ -15,9 +15,27 @@ import * as types from './graphql';
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
+    "\n  fragment AdminFeedbackThreadFields on AdminFeedbackThread {\n    id\n    type\n    subject\n    status\n    authorPseudonym\n    createdAt\n    lastActivityAt\n    closedAt\n    techInfo {\n      appVersion\n      platform\n      os\n      locale\n    }\n    messages {\n      id\n      authorKind\n      body\n      createdAt\n      internal\n      hidden\n    }\n    authorBlock {\n      reason\n      until\n      createdAt\n    }\n  }\n": typeof types.AdminFeedbackThreadFieldsFragmentDoc,
+    "\n      query AdminFeedbackThreads(\n        $type: FeedbackThreadType\n        $status: FeedbackThreadStatus\n        $first: Int\n        $offset: Int\n      ) {\n        adminFeedbackThreads(type: $type, status: $status, first: $first, offset: $offset) {\n          items {\n            id\n            type\n            subject\n            status\n            authorPseudonym\n            createdAt\n            lastActivityAt\n            unreadCount\n          }\n          totalCount\n          hasMore\n          unreadTotal\n        }\n      }\n    ": typeof types.AdminFeedbackThreadsDocument,
+    "\n      query AdminFeedbackUnreadCount {\n        adminFeedbackUnreadCount\n      }\n    ": typeof types.AdminFeedbackUnreadCountDocument,
+    "\n      query AdminFeedbackThread($id: ID!) {\n        adminFeedbackThread(id: $id) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": typeof types.AdminFeedbackThreadDocument,
+    "\n      query FeedbackRatings($first: Int, $offset: Int) {\n        feedbackRatings(first: $first, offset: $offset) {\n          items {\n            id\n            value\n            comment\n            clientKind\n            appVersion\n            createdAt\n          }\n          totalCount\n          hasMore\n          upCount\n          downCount\n        }\n      }\n    ": typeof types.FeedbackRatingsDocument,
+    "\n      mutation AdminReplyFeedback($id: ID!, $body: String!) {\n        adminReplyFeedback(id: $id, body: $body) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": typeof types.AdminReplyFeedbackDocument,
+    "\n      mutation AdminAddFeedbackNote($id: ID!, $body: String!) {\n        adminAddFeedbackNote(id: $id, body: $body) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": typeof types.AdminAddFeedbackNoteDocument,
+    "\n      mutation SetFeedbackThreadStatus($id: ID!, $status: FeedbackThreadStatus!) {\n        setFeedbackThreadStatus(id: $id, status: $status) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": typeof types.SetFeedbackThreadStatusDocument,
+    "\n      mutation SetFeedbackMessageHidden($id: ID!, $hidden: Boolean!) {\n        setFeedbackMessageHidden(id: $id, hidden: $hidden) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": typeof types.SetFeedbackMessageHiddenDocument,
+    "\n      mutation BlockFeedbackUser($threadId: ID!, $reason: String!, $until: DateTime) {\n        blockFeedbackUser(threadId: $threadId, reason: $reason, until: $until) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": typeof types.BlockFeedbackUserDocument,
+    "\n      mutation UnblockFeedbackUser($threadId: ID!) {\n        unblockFeedbackUser(threadId: $threadId) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": typeof types.UnblockFeedbackUserDocument,
     "\n      query Countries {\n        countries {\n          code\n          currency\n          defaultLocale\n        }\n      }\n    ": typeof types.CountriesDocument,
-    "\n      mutation SubmitFeedback($input: FeedbackInput!) {\n        submitFeedback(input: $input) {\n          id\n        }\n      }\n    ": typeof types.SubmitFeedbackDocument,
-    "\n      query FeedbackChallenge {\n        feedbackChallenge {\n          token\n          salt\n          difficulty\n        }\n      }\n    ": typeof types.FeedbackChallengeDocument,
+    "\n  fragment FeedbackThreadDetailFields on FeedbackThreadDetail {\n    id\n    type\n    subject\n    status\n    createdAt\n    lastActivityAt\n    techInfo {\n      appVersion\n      platform\n      os\n      locale\n    }\n    messages {\n      id\n      authorKind\n      body\n      createdAt\n    }\n    canReply\n  }\n": typeof types.FeedbackThreadDetailFieldsFragmentDoc,
+    "\n      query FeedbackUnreadCount {\n        feedbackUnreadCount\n      }\n    ": typeof types.FeedbackUnreadCountDocument,
+    "\n        query FeedbackSettings {\n          feedbackSettings {\n            githubIssuesUrl\n            minSubjectLength\n            maxSubjectLength\n            maxBodyLength\n            maxRatingCommentLength\n            promptAfterUses\n            promptAfterDays\n            promptSnoozeDays\n            promptMaxDismissals\n          }\n        }\n      ": typeof types.FeedbackSettingsDocument,
+    "\n      query MyFeedbackThreads($first: Int, $offset: Int) {\n        myFeedbackThreads(first: $first, offset: $offset) {\n          items {\n            id\n            type\n            subject\n            status\n            createdAt\n            lastActivityAt\n            unreadCount\n          }\n          totalCount\n          hasMore\n          unreadCount\n          canWrite\n        }\n      }\n    ": typeof types.MyFeedbackThreadsDocument,
+    "\n      query MyFeedbackThread($id: ID!) {\n        myFeedbackThread(id: $id) {\n          ...FeedbackThreadDetailFields\n        }\n      }\n    ": typeof types.MyFeedbackThreadDocument,
+    "\n      mutation CreateFeedbackThread($input: CreateFeedbackThreadInput!) {\n        createFeedbackThread(input: $input) {\n          ...FeedbackThreadDetailFields\n        }\n      }\n    ": typeof types.CreateFeedbackThreadDocument,
+    "\n      mutation ReplyFeedbackThread($id: ID!, $body: String!) {\n        replyFeedbackThread(id: $id, body: $body) {\n          ...FeedbackThreadDetailFields\n        }\n      }\n    ": typeof types.ReplyFeedbackThreadDocument,
+    "\n      mutation DeleteFeedbackThread($id: ID!) {\n        deleteFeedbackThread(id: $id)\n      }\n    ": typeof types.DeleteFeedbackThreadDocument,
+    "\n      mutation SubmitFeedbackRating(\n        $value: FeedbackRatingValue!\n        $comment: String\n        $appVersion: String\n      ) {\n        submitFeedbackRating(value: $value, comment: $comment, appVersion: $appVersion)\n      }\n    ": typeof types.SubmitFeedbackRatingDocument,
     "\n      query FxInfo {\n        fxInfo {\n          displayCurrencies\n          latestRateDate\n          attribution\n        }\n      }\n    ": typeof types.FxInfoDocument,
     "\n  fragment StoreFields on Store {\n    id\n    name\n    street\n    city\n    postalCode\n    country\n    lat\n    lon\n    geoSource\n    ico\n    url\n    chain {\n      id\n      name\n      chainType\n    }\n    verified\n    editedByMe\n    pendingConfirmation\n  }\n": typeof types.StoreFieldsFragmentDoc,
     "\n  fragment PhotoFields on Photo {\n    id\n    url\n    thumbnailUrl\n    width\n    height\n    caption\n    mine\n    hidden\n    attribution\n    kind\n    lang\n  }\n": typeof types.PhotoFieldsFragmentDoc,
@@ -44,9 +62,6 @@ type Documents = {
     "\n      query ModerationObservations($productId: ID, $storeId: ID, $first: Int, $offset: Int) {\n        moderationObservations(\n          productId: $productId\n          storeId: $storeId\n          first: $first\n          offset: $offset\n        ) {\n          totalCount\n          items {\n            authorPublicUid\n            authorHandle\n            productPublication {\n              ...PublicationStatusFields\n            }\n            observation {\n              id\n              priceAmount\n              currency\n              priceKind\n              unitPrice\n              observedAt\n              status\n              product {\n                ...ProductSummaryFields\n              }\n              store {\n                ...StoreFields\n              }\n            }\n          }\n        }\n      }\n    ": typeof types.ModerationObservationsDocument,
     "\n      mutation SetObservationRejected($id: ID!, $rejected: Boolean!, $reason: String) {\n        setObservationRejected(id: $id, rejected: $rejected, reason: $reason) {\n          id\n          status\n        }\n      }\n    ": typeof types.SetObservationRejectedDocument,
     "\n      mutation SetUserSuspended($publicUid: ID!, $suspended: Boolean!, $reason: String) {\n        setUserSuspended(publicUid: $publicUid, suspended: $suspended, reason: $reason)\n      }\n    ": typeof types.SetUserSuspendedDocument,
-    "\n      query FeedbackItems($handled: Boolean, $quarantined: Boolean, $first: Int, $offset: Int) {\n        feedbackItems(\n          handled: $handled\n          quarantined: $quarantined\n          first: $first\n          offset: $offset\n        ) {\n          totalCount\n          items {\n            id\n            category\n            message\n            contactEmail\n            clientKind\n            appVersion\n            platformInfo\n            locale\n            country\n            pageRef\n            diagnostics\n            createdAt\n            handled\n            handledNote\n            authorPublicUid\n            authorHandle\n            spamScore\n            spamReasons\n            quarantined\n          }\n        }\n      }\n    ": typeof types.FeedbackItemsDocument,
-    "\n      mutation SetFeedbackHandled($id: ID!, $handled: Boolean!, $note: String) {\n        setFeedbackHandled(id: $id, handled: $handled, note: $note)\n      }\n    ": typeof types.SetFeedbackHandledDocument,
-    "\n      mutation SetFeedbackQuarantined($id: ID!, $quarantined: Boolean!) {\n        setFeedbackQuarantined(id: $id, quarantined: $quarantined)\n      }\n    ": typeof types.SetFeedbackQuarantinedDocument,
     "\n      query ModerationNotices(\n        $status: NoticeStatus\n        $first: Int\n        $offset: Int\n        $withSuggestedLinks: Boolean\n      ) {\n        moderationNotices(\n          status: $status\n          first: $first\n          offset: $offset\n          withSuggestedLinks: $withSuggestedLinks\n        ) {\n          totalCount\n          items {\n            ...ModerationNoticeFields\n          }\n        }\n      }\n    ": typeof types.ModerationNoticesDocument,
     "\n      query NoticeDefaultValidUntil($kind: NoticeKind!, $validFrom: Date) {\n        noticeDefaultValidUntil(kind: $kind, validFrom: $validFrom)\n      }\n    ": typeof types.NoticeDefaultValidUntilDocument,
     "\n      mutation SaveNotice($input: NoticeInput!) {\n        saveNotice(input: $input) {\n          ...ModerationNoticeFields\n        }\n      }\n    ": typeof types.SaveNoticeDocument,
@@ -107,15 +122,33 @@ type Documents = {
     "\n      query ReverseGeocode($lat: Float!, $lon: Float!) {\n        reverseGeocode(lat: $lat, lon: $lon) {\n          status\n          street\n          city\n          postalCode\n          country\n          osmRef\n          attribution\n        }\n      }\n    ": typeof types.ReverseGeocodeDocument,
     "\n      query Chains($query: String, $country: String, $first: Int) {\n        chains(query: $query, country: $country, first: $first) {\n          id\n          name\n          chainType\n        }\n      }\n    ": typeof types.ChainsDocument,
     "\n      query CompanyByIco($ico: String!) {\n        companyByIco(ico: $ico) {\n          ico\n          name\n          street\n          city\n          postalCode\n        }\n      }\n    ": typeof types.CompanyByIcoDocument,
-    "\n      query Me {\n        me {\n          publicHandle\n          displayName\n          createdAt\n          trusted\n          moderator\n          locale\n          country\n          profile {\n            ...ProfileFields\n          }\n        }\n      }\n    ": typeof types.MeDocument,
+    "\n      query Me {\n        me {\n          publicHandle\n          displayName\n          createdAt\n          trusted\n          moderator\n          admin\n          locale\n          country\n          profile {\n            ...ProfileFields\n          }\n        }\n      }\n    ": typeof types.MeDocument,
     "\n      mutation SetLocale($locale: String!, $country: String) {\n        setLocale(locale: $locale, country: $country) {\n          locale\n          country\n        }\n      }\n    ": typeof types.SetLocaleDocument,
     "\n      mutation UpdateProfile($input: UpdateProfileInput!) {\n        updateProfile(input: $input) {\n          publicHandle\n          displayName\n          profile {\n            ...ProfileFields\n          }\n        }\n      }\n    ": typeof types.UpdateProfileDocument,
     "\n      mutation DeleteAvatar {\n        deleteAvatar {\n          publicHandle\n          displayName\n          profile {\n            ...ProfileFields\n          }\n        }\n      }\n    ": typeof types.DeleteAvatarDocument,
 };
 const documents: Documents = {
+    "\n  fragment AdminFeedbackThreadFields on AdminFeedbackThread {\n    id\n    type\n    subject\n    status\n    authorPseudonym\n    createdAt\n    lastActivityAt\n    closedAt\n    techInfo {\n      appVersion\n      platform\n      os\n      locale\n    }\n    messages {\n      id\n      authorKind\n      body\n      createdAt\n      internal\n      hidden\n    }\n    authorBlock {\n      reason\n      until\n      createdAt\n    }\n  }\n": types.AdminFeedbackThreadFieldsFragmentDoc,
+    "\n      query AdminFeedbackThreads(\n        $type: FeedbackThreadType\n        $status: FeedbackThreadStatus\n        $first: Int\n        $offset: Int\n      ) {\n        adminFeedbackThreads(type: $type, status: $status, first: $first, offset: $offset) {\n          items {\n            id\n            type\n            subject\n            status\n            authorPseudonym\n            createdAt\n            lastActivityAt\n            unreadCount\n          }\n          totalCount\n          hasMore\n          unreadTotal\n        }\n      }\n    ": types.AdminFeedbackThreadsDocument,
+    "\n      query AdminFeedbackUnreadCount {\n        adminFeedbackUnreadCount\n      }\n    ": types.AdminFeedbackUnreadCountDocument,
+    "\n      query AdminFeedbackThread($id: ID!) {\n        adminFeedbackThread(id: $id) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": types.AdminFeedbackThreadDocument,
+    "\n      query FeedbackRatings($first: Int, $offset: Int) {\n        feedbackRatings(first: $first, offset: $offset) {\n          items {\n            id\n            value\n            comment\n            clientKind\n            appVersion\n            createdAt\n          }\n          totalCount\n          hasMore\n          upCount\n          downCount\n        }\n      }\n    ": types.FeedbackRatingsDocument,
+    "\n      mutation AdminReplyFeedback($id: ID!, $body: String!) {\n        adminReplyFeedback(id: $id, body: $body) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": types.AdminReplyFeedbackDocument,
+    "\n      mutation AdminAddFeedbackNote($id: ID!, $body: String!) {\n        adminAddFeedbackNote(id: $id, body: $body) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": types.AdminAddFeedbackNoteDocument,
+    "\n      mutation SetFeedbackThreadStatus($id: ID!, $status: FeedbackThreadStatus!) {\n        setFeedbackThreadStatus(id: $id, status: $status) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": types.SetFeedbackThreadStatusDocument,
+    "\n      mutation SetFeedbackMessageHidden($id: ID!, $hidden: Boolean!) {\n        setFeedbackMessageHidden(id: $id, hidden: $hidden) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": types.SetFeedbackMessageHiddenDocument,
+    "\n      mutation BlockFeedbackUser($threadId: ID!, $reason: String!, $until: DateTime) {\n        blockFeedbackUser(threadId: $threadId, reason: $reason, until: $until) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": types.BlockFeedbackUserDocument,
+    "\n      mutation UnblockFeedbackUser($threadId: ID!) {\n        unblockFeedbackUser(threadId: $threadId) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    ": types.UnblockFeedbackUserDocument,
     "\n      query Countries {\n        countries {\n          code\n          currency\n          defaultLocale\n        }\n      }\n    ": types.CountriesDocument,
-    "\n      mutation SubmitFeedback($input: FeedbackInput!) {\n        submitFeedback(input: $input) {\n          id\n        }\n      }\n    ": types.SubmitFeedbackDocument,
-    "\n      query FeedbackChallenge {\n        feedbackChallenge {\n          token\n          salt\n          difficulty\n        }\n      }\n    ": types.FeedbackChallengeDocument,
+    "\n  fragment FeedbackThreadDetailFields on FeedbackThreadDetail {\n    id\n    type\n    subject\n    status\n    createdAt\n    lastActivityAt\n    techInfo {\n      appVersion\n      platform\n      os\n      locale\n    }\n    messages {\n      id\n      authorKind\n      body\n      createdAt\n    }\n    canReply\n  }\n": types.FeedbackThreadDetailFieldsFragmentDoc,
+    "\n      query FeedbackUnreadCount {\n        feedbackUnreadCount\n      }\n    ": types.FeedbackUnreadCountDocument,
+    "\n        query FeedbackSettings {\n          feedbackSettings {\n            githubIssuesUrl\n            minSubjectLength\n            maxSubjectLength\n            maxBodyLength\n            maxRatingCommentLength\n            promptAfterUses\n            promptAfterDays\n            promptSnoozeDays\n            promptMaxDismissals\n          }\n        }\n      ": types.FeedbackSettingsDocument,
+    "\n      query MyFeedbackThreads($first: Int, $offset: Int) {\n        myFeedbackThreads(first: $first, offset: $offset) {\n          items {\n            id\n            type\n            subject\n            status\n            createdAt\n            lastActivityAt\n            unreadCount\n          }\n          totalCount\n          hasMore\n          unreadCount\n          canWrite\n        }\n      }\n    ": types.MyFeedbackThreadsDocument,
+    "\n      query MyFeedbackThread($id: ID!) {\n        myFeedbackThread(id: $id) {\n          ...FeedbackThreadDetailFields\n        }\n      }\n    ": types.MyFeedbackThreadDocument,
+    "\n      mutation CreateFeedbackThread($input: CreateFeedbackThreadInput!) {\n        createFeedbackThread(input: $input) {\n          ...FeedbackThreadDetailFields\n        }\n      }\n    ": types.CreateFeedbackThreadDocument,
+    "\n      mutation ReplyFeedbackThread($id: ID!, $body: String!) {\n        replyFeedbackThread(id: $id, body: $body) {\n          ...FeedbackThreadDetailFields\n        }\n      }\n    ": types.ReplyFeedbackThreadDocument,
+    "\n      mutation DeleteFeedbackThread($id: ID!) {\n        deleteFeedbackThread(id: $id)\n      }\n    ": types.DeleteFeedbackThreadDocument,
+    "\n      mutation SubmitFeedbackRating(\n        $value: FeedbackRatingValue!\n        $comment: String\n        $appVersion: String\n      ) {\n        submitFeedbackRating(value: $value, comment: $comment, appVersion: $appVersion)\n      }\n    ": types.SubmitFeedbackRatingDocument,
     "\n      query FxInfo {\n        fxInfo {\n          displayCurrencies\n          latestRateDate\n          attribution\n        }\n      }\n    ": types.FxInfoDocument,
     "\n  fragment StoreFields on Store {\n    id\n    name\n    street\n    city\n    postalCode\n    country\n    lat\n    lon\n    geoSource\n    ico\n    url\n    chain {\n      id\n      name\n      chainType\n    }\n    verified\n    editedByMe\n    pendingConfirmation\n  }\n": types.StoreFieldsFragmentDoc,
     "\n  fragment PhotoFields on Photo {\n    id\n    url\n    thumbnailUrl\n    width\n    height\n    caption\n    mine\n    hidden\n    attribution\n    kind\n    lang\n  }\n": types.PhotoFieldsFragmentDoc,
@@ -142,9 +175,6 @@ const documents: Documents = {
     "\n      query ModerationObservations($productId: ID, $storeId: ID, $first: Int, $offset: Int) {\n        moderationObservations(\n          productId: $productId\n          storeId: $storeId\n          first: $first\n          offset: $offset\n        ) {\n          totalCount\n          items {\n            authorPublicUid\n            authorHandle\n            productPublication {\n              ...PublicationStatusFields\n            }\n            observation {\n              id\n              priceAmount\n              currency\n              priceKind\n              unitPrice\n              observedAt\n              status\n              product {\n                ...ProductSummaryFields\n              }\n              store {\n                ...StoreFields\n              }\n            }\n          }\n        }\n      }\n    ": types.ModerationObservationsDocument,
     "\n      mutation SetObservationRejected($id: ID!, $rejected: Boolean!, $reason: String) {\n        setObservationRejected(id: $id, rejected: $rejected, reason: $reason) {\n          id\n          status\n        }\n      }\n    ": types.SetObservationRejectedDocument,
     "\n      mutation SetUserSuspended($publicUid: ID!, $suspended: Boolean!, $reason: String) {\n        setUserSuspended(publicUid: $publicUid, suspended: $suspended, reason: $reason)\n      }\n    ": types.SetUserSuspendedDocument,
-    "\n      query FeedbackItems($handled: Boolean, $quarantined: Boolean, $first: Int, $offset: Int) {\n        feedbackItems(\n          handled: $handled\n          quarantined: $quarantined\n          first: $first\n          offset: $offset\n        ) {\n          totalCount\n          items {\n            id\n            category\n            message\n            contactEmail\n            clientKind\n            appVersion\n            platformInfo\n            locale\n            country\n            pageRef\n            diagnostics\n            createdAt\n            handled\n            handledNote\n            authorPublicUid\n            authorHandle\n            spamScore\n            spamReasons\n            quarantined\n          }\n        }\n      }\n    ": types.FeedbackItemsDocument,
-    "\n      mutation SetFeedbackHandled($id: ID!, $handled: Boolean!, $note: String) {\n        setFeedbackHandled(id: $id, handled: $handled, note: $note)\n      }\n    ": types.SetFeedbackHandledDocument,
-    "\n      mutation SetFeedbackQuarantined($id: ID!, $quarantined: Boolean!) {\n        setFeedbackQuarantined(id: $id, quarantined: $quarantined)\n      }\n    ": types.SetFeedbackQuarantinedDocument,
     "\n      query ModerationNotices(\n        $status: NoticeStatus\n        $first: Int\n        $offset: Int\n        $withSuggestedLinks: Boolean\n      ) {\n        moderationNotices(\n          status: $status\n          first: $first\n          offset: $offset\n          withSuggestedLinks: $withSuggestedLinks\n        ) {\n          totalCount\n          items {\n            ...ModerationNoticeFields\n          }\n        }\n      }\n    ": types.ModerationNoticesDocument,
     "\n      query NoticeDefaultValidUntil($kind: NoticeKind!, $validFrom: Date) {\n        noticeDefaultValidUntil(kind: $kind, validFrom: $validFrom)\n      }\n    ": types.NoticeDefaultValidUntilDocument,
     "\n      mutation SaveNotice($input: NoticeInput!) {\n        saveNotice(input: $input) {\n          ...ModerationNoticeFields\n        }\n      }\n    ": types.SaveNoticeDocument,
@@ -205,7 +235,7 @@ const documents: Documents = {
     "\n      query ReverseGeocode($lat: Float!, $lon: Float!) {\n        reverseGeocode(lat: $lat, lon: $lon) {\n          status\n          street\n          city\n          postalCode\n          country\n          osmRef\n          attribution\n        }\n      }\n    ": types.ReverseGeocodeDocument,
     "\n      query Chains($query: String, $country: String, $first: Int) {\n        chains(query: $query, country: $country, first: $first) {\n          id\n          name\n          chainType\n        }\n      }\n    ": types.ChainsDocument,
     "\n      query CompanyByIco($ico: String!) {\n        companyByIco(ico: $ico) {\n          ico\n          name\n          street\n          city\n          postalCode\n        }\n      }\n    ": types.CompanyByIcoDocument,
-    "\n      query Me {\n        me {\n          publicHandle\n          displayName\n          createdAt\n          trusted\n          moderator\n          locale\n          country\n          profile {\n            ...ProfileFields\n          }\n        }\n      }\n    ": types.MeDocument,
+    "\n      query Me {\n        me {\n          publicHandle\n          displayName\n          createdAt\n          trusted\n          moderator\n          admin\n          locale\n          country\n          profile {\n            ...ProfileFields\n          }\n        }\n      }\n    ": types.MeDocument,
     "\n      mutation SetLocale($locale: String!, $country: String) {\n        setLocale(locale: $locale, country: $country) {\n          locale\n          country\n        }\n      }\n    ": types.SetLocaleDocument,
     "\n      mutation UpdateProfile($input: UpdateProfileInput!) {\n        updateProfile(input: $input) {\n          publicHandle\n          displayName\n          profile {\n            ...ProfileFields\n          }\n        }\n      }\n    ": types.UpdateProfileDocument,
     "\n      mutation DeleteAvatar {\n        deleteAvatar {\n          publicHandle\n          displayName\n          profile {\n            ...ProfileFields\n          }\n        }\n      }\n    ": types.DeleteAvatarDocument,
@@ -214,15 +244,87 @@ const documents: Documents = {
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  fragment AdminFeedbackThreadFields on AdminFeedbackThread {\n    id\n    type\n    subject\n    status\n    authorPseudonym\n    createdAt\n    lastActivityAt\n    closedAt\n    techInfo {\n      appVersion\n      platform\n      os\n      locale\n    }\n    messages {\n      id\n      authorKind\n      body\n      createdAt\n      internal\n      hidden\n    }\n    authorBlock {\n      reason\n      until\n      createdAt\n    }\n  }\n"): typeof import('./graphql').AdminFeedbackThreadFieldsFragmentDoc;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n      query AdminFeedbackThreads(\n        $type: FeedbackThreadType\n        $status: FeedbackThreadStatus\n        $first: Int\n        $offset: Int\n      ) {\n        adminFeedbackThreads(type: $type, status: $status, first: $first, offset: $offset) {\n          items {\n            id\n            type\n            subject\n            status\n            authorPseudonym\n            createdAt\n            lastActivityAt\n            unreadCount\n          }\n          totalCount\n          hasMore\n          unreadTotal\n        }\n      }\n    "): typeof import('./graphql').AdminFeedbackThreadsDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n      query AdminFeedbackUnreadCount {\n        adminFeedbackUnreadCount\n      }\n    "): typeof import('./graphql').AdminFeedbackUnreadCountDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n      query AdminFeedbackThread($id: ID!) {\n        adminFeedbackThread(id: $id) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    "): typeof import('./graphql').AdminFeedbackThreadDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n      query FeedbackRatings($first: Int, $offset: Int) {\n        feedbackRatings(first: $first, offset: $offset) {\n          items {\n            id\n            value\n            comment\n            clientKind\n            appVersion\n            createdAt\n          }\n          totalCount\n          hasMore\n          upCount\n          downCount\n        }\n      }\n    "): typeof import('./graphql').FeedbackRatingsDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n      mutation AdminReplyFeedback($id: ID!, $body: String!) {\n        adminReplyFeedback(id: $id, body: $body) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    "): typeof import('./graphql').AdminReplyFeedbackDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n      mutation AdminAddFeedbackNote($id: ID!, $body: String!) {\n        adminAddFeedbackNote(id: $id, body: $body) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    "): typeof import('./graphql').AdminAddFeedbackNoteDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n      mutation SetFeedbackThreadStatus($id: ID!, $status: FeedbackThreadStatus!) {\n        setFeedbackThreadStatus(id: $id, status: $status) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    "): typeof import('./graphql').SetFeedbackThreadStatusDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n      mutation SetFeedbackMessageHidden($id: ID!, $hidden: Boolean!) {\n        setFeedbackMessageHidden(id: $id, hidden: $hidden) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    "): typeof import('./graphql').SetFeedbackMessageHiddenDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n      mutation BlockFeedbackUser($threadId: ID!, $reason: String!, $until: DateTime) {\n        blockFeedbackUser(threadId: $threadId, reason: $reason, until: $until) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    "): typeof import('./graphql').BlockFeedbackUserDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n      mutation UnblockFeedbackUser($threadId: ID!) {\n        unblockFeedbackUser(threadId: $threadId) {\n          ...AdminFeedbackThreadFields\n        }\n      }\n    "): typeof import('./graphql').UnblockFeedbackUserDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n      query Countries {\n        countries {\n          code\n          currency\n          defaultLocale\n        }\n      }\n    "): typeof import('./graphql').CountriesDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n      mutation SubmitFeedback($input: FeedbackInput!) {\n        submitFeedback(input: $input) {\n          id\n        }\n      }\n    "): typeof import('./graphql').SubmitFeedbackDocument;
+export function graphql(source: "\n  fragment FeedbackThreadDetailFields on FeedbackThreadDetail {\n    id\n    type\n    subject\n    status\n    createdAt\n    lastActivityAt\n    techInfo {\n      appVersion\n      platform\n      os\n      locale\n    }\n    messages {\n      id\n      authorKind\n      body\n      createdAt\n    }\n    canReply\n  }\n"): typeof import('./graphql').FeedbackThreadDetailFieldsFragmentDoc;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n      query FeedbackChallenge {\n        feedbackChallenge {\n          token\n          salt\n          difficulty\n        }\n      }\n    "): typeof import('./graphql').FeedbackChallengeDocument;
+export function graphql(source: "\n      query FeedbackUnreadCount {\n        feedbackUnreadCount\n      }\n    "): typeof import('./graphql').FeedbackUnreadCountDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n        query FeedbackSettings {\n          feedbackSettings {\n            githubIssuesUrl\n            minSubjectLength\n            maxSubjectLength\n            maxBodyLength\n            maxRatingCommentLength\n            promptAfterUses\n            promptAfterDays\n            promptSnoozeDays\n            promptMaxDismissals\n          }\n        }\n      "): typeof import('./graphql').FeedbackSettingsDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n      query MyFeedbackThreads($first: Int, $offset: Int) {\n        myFeedbackThreads(first: $first, offset: $offset) {\n          items {\n            id\n            type\n            subject\n            status\n            createdAt\n            lastActivityAt\n            unreadCount\n          }\n          totalCount\n          hasMore\n          unreadCount\n          canWrite\n        }\n      }\n    "): typeof import('./graphql').MyFeedbackThreadsDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n      query MyFeedbackThread($id: ID!) {\n        myFeedbackThread(id: $id) {\n          ...FeedbackThreadDetailFields\n        }\n      }\n    "): typeof import('./graphql').MyFeedbackThreadDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n      mutation CreateFeedbackThread($input: CreateFeedbackThreadInput!) {\n        createFeedbackThread(input: $input) {\n          ...FeedbackThreadDetailFields\n        }\n      }\n    "): typeof import('./graphql').CreateFeedbackThreadDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n      mutation ReplyFeedbackThread($id: ID!, $body: String!) {\n        replyFeedbackThread(id: $id, body: $body) {\n          ...FeedbackThreadDetailFields\n        }\n      }\n    "): typeof import('./graphql').ReplyFeedbackThreadDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n      mutation DeleteFeedbackThread($id: ID!) {\n        deleteFeedbackThread(id: $id)\n      }\n    "): typeof import('./graphql').DeleteFeedbackThreadDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n      mutation SubmitFeedbackRating(\n        $value: FeedbackRatingValue!\n        $comment: String\n        $appVersion: String\n      ) {\n        submitFeedbackRating(value: $value, comment: $comment, appVersion: $appVersion)\n      }\n    "): typeof import('./graphql').SubmitFeedbackRatingDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -327,18 +429,6 @@ export function graphql(source: "\n      mutation SetObservationRejected($id: ID
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n      mutation SetUserSuspended($publicUid: ID!, $suspended: Boolean!, $reason: String) {\n        setUserSuspended(publicUid: $publicUid, suspended: $suspended, reason: $reason)\n      }\n    "): typeof import('./graphql').SetUserSuspendedDocument;
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(source: "\n      query FeedbackItems($handled: Boolean, $quarantined: Boolean, $first: Int, $offset: Int) {\n        feedbackItems(\n          handled: $handled\n          quarantined: $quarantined\n          first: $first\n          offset: $offset\n        ) {\n          totalCount\n          items {\n            id\n            category\n            message\n            contactEmail\n            clientKind\n            appVersion\n            platformInfo\n            locale\n            country\n            pageRef\n            diagnostics\n            createdAt\n            handled\n            handledNote\n            authorPublicUid\n            authorHandle\n            spamScore\n            spamReasons\n            quarantined\n          }\n        }\n      }\n    "): typeof import('./graphql').FeedbackItemsDocument;
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(source: "\n      mutation SetFeedbackHandled($id: ID!, $handled: Boolean!, $note: String) {\n        setFeedbackHandled(id: $id, handled: $handled, note: $note)\n      }\n    "): typeof import('./graphql').SetFeedbackHandledDocument;
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(source: "\n      mutation SetFeedbackQuarantined($id: ID!, $quarantined: Boolean!) {\n        setFeedbackQuarantined(id: $id, quarantined: $quarantined)\n      }\n    "): typeof import('./graphql').SetFeedbackQuarantinedDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -582,7 +672,7 @@ export function graphql(source: "\n      query CompanyByIco($ico: String!) {\n  
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n      query Me {\n        me {\n          publicHandle\n          displayName\n          createdAt\n          trusted\n          moderator\n          locale\n          country\n          profile {\n            ...ProfileFields\n          }\n        }\n      }\n    "): typeof import('./graphql').MeDocument;
+export function graphql(source: "\n      query Me {\n        me {\n          publicHandle\n          displayName\n          createdAt\n          trusted\n          moderator\n          admin\n          locale\n          country\n          profile {\n            ...ProfileFields\n          }\n        }\n      }\n    "): typeof import('./graphql').MeDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

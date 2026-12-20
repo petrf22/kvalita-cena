@@ -25,6 +25,7 @@
     "receipts": "Účtenky",
     "receiptsUnseen": "Účtenky, {count, plural, one {# s novinkou} few {# s novinkou} other {# s novinkou}}",
     "settings": "Nastavení",
+    "settingsUnread": "Nastavení, {count, plural, one {# nepřečtená odpověď na zpětnou vazbu} few {# nepřečtené odpovědi na zpětnou vazbu} other {# nepřečtených odpovědí na zpětnou vazbu}}",
     "account": "Účet",
     "login": "Přihlášení",
     "noticesNew": "Upozornění, {count, plural, one {# nové k tvému zboží} few {# nová k tvému zboží} other {# nových k tvému zboží}}"
@@ -32,6 +33,7 @@
   "footer": {
     "about": "O aplikaci",
     "feedback": "Zpětná vazba",
+    "feedbackUnread": "Zpětná vazba, {count, plural, one {# nepřečtená odpověď} few {# nepřečtené odpovědi} other {# nepřečtených odpovědí}}",
     "terms": "Podmínky užití",
     "privacy": "Zásady ochrany osobních údajů",
     "version": "Verze {{version}}"
@@ -174,12 +176,19 @@
     "NOTICE_STATE_INVALID": "V tomhle stavu upozornění tahle akce nejde",
     "NOTICE_WITHDRAW_REASON_REQUIRED": "Napiš důvod stažení upozornění",
     "ACCOUNT_SUSPENDED": "Tenhle účet je pozastavený.",
-    "FEEDBACK_MESSAGE_REQUIRED": "Napiš prosím zprávu",
-    "FEEDBACK_MESSAGE_TOO_LONG": "Zpráva smí mít nejvýš {{p0}} znaků",
-    "FEEDBACK_CONTACT_EMAIL_INVALID": "Kontaktní e-mail nemá platný tvar",
-    "FEEDBACK_NOT_FOUND": "Hlášení zpětné vazby neexistuje",
-    "FEEDBACK_CHALLENGE_REQUIRED": "Chybí ověření formuláře, zkus stránku znovu načíst",
-    "FEEDBACK_CHALLENGE_INVALID": "Ověření formuláře se nepovedlo, zkus stránku znovu načíst"
+    "FEEDBACK_REQUIRES_LOGIN": "Zpětnou vazbu může psát jen přihlášený uživatel",
+    "FEEDBACK_REQUIRES_ADMIN": "Tuhle akci smí jen správce aplikace",
+    "FEEDBACK_TYPE_REQUIRED": "Vyber typ zprávy",
+    "FEEDBACK_SUBJECT_INVALID": "Předmět musí mít {{p0}} až {{p1}} znaků",
+    "FEEDBACK_BODY_REQUIRED": "Napiš prosím zprávu",
+    "FEEDBACK_BODY_TOO_LONG": "Zpráva smí mít nejvýš {{p0}} znaků",
+    "FEEDBACK_RATING_COMMENT_TOO_LONG": "Komentář smí mít nejvýš {{p0}} znaků",
+    "FEEDBACK_BLOCK_REASON_REQUIRED": "Uveď důvod blokace",
+    "FEEDBACK_NOT_FOUND": "Vlákno zpětné vazby neexistuje",
+    "FEEDBACK_MESSAGE_NOT_FOUND": "Zpráva neexistuje",
+    "FEEDBACK_THREAD_CLOSED": "Vlákno je uzavřené, napsat do něj už nejde",
+    "FEEDBACK_UNAVAILABLE": "Zpětnou vazbu teď odeslat nejde",
+    "FEEDBACK_RATE_LIMITED": "Na dnešek je zpráv dost, zkus to prosím zítra"
   },
   "enum": {
     "priceKind": {
@@ -228,11 +237,18 @@
       "PHOTO": "Fotka",
       "REVIEW": "Recenze"
     },
-    "feedbackCategory": {
+    "feedbackThreadType": {
       "BUG": "Chyba",
       "IDEA": "Nápad",
-      "CONTENT": "Obsah (zboží/obchod)",
-      "OTHER": "Jiné"
+      "QUESTION": "Dotaz",
+      "PRAISE": "Pochvala"
+    },
+    "feedbackThreadStatus": {
+      "NEW": "Nové",
+      "READ": "Přečteno",
+      "ANSWERED": "Odpovězeno",
+      "RESOLVED": "Vyřešeno",
+      "CLOSED": "Uzavřeno"
     },
     "clientKind": {
       "WEB": "Web",

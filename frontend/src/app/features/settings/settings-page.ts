@@ -1,7 +1,11 @@
 import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService, provideTranslocoScope } from '@jsverse/transloco';
+import { NzBadgeModule } from 'ng-zorro-antd/badge';
+import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzFormModule } from 'ng-zorro-antd/form';
+import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import {
   DISPLAY_CURRENCIES,
@@ -9,6 +13,7 @@ import {
   DisplayCurrencyService,
 } from '../../services/display-currency-service';
 import { CountryService } from '../../services/country-service';
+import { FeedbackService } from '../../services/feedback-service';
 import { AppLang, LanguageService } from '../../services/language-service';
 import { KNOWN_COUNTRIES } from '../../shared/known-countries';
 
@@ -32,13 +37,25 @@ const LANGUAGE_OPTIONS: { value: AppLang; label: string }[] = [
  * Přepínač zobrazovací měny (docs/lokalizace.md, "Kurzovní lístek a zobrazovací měna") je
  * druhá, nezávislá volba — `null` (měna obchodu) je výchozí, appka pak vůbec neposílá
  * X-Display-Currency a nic nepřepočítává (DisplayCurrencyService).
- * Mobilní protějšek: mobile ui/settings/SettingsScreen.kt.
+ * Pod volbami je odkaz na zpětnou vazbu s odznakem nepřečtených odpovědí správce — stejný
+ * odznak má položka „Nastavení" v menu (app.html), ať uživatel ví, kam kliknout. Mobilní
+ * protějšek: mobile ui/settings/SettingsScreen.kt.
  */
 @Component({
   selector: 'app-settings-page',
-  imports: [FormsModule, NzFormModule, NzSelectModule, TranslocoDirective],
+  imports: [
+    FormsModule,
+    RouterLink,
+    NzBadgeModule,
+    NzButtonModule,
+    NzFormModule,
+    NzIconModule,
+    NzSelectModule,
+    TranslocoDirective,
+  ],
   providers: [provideTranslocoScope('settings')],
   templateUrl: './settings-page.html',
+  styleUrl: './settings-page.css',
 })
 export class SettingsPage {
   private readonly transloco = inject(TranslocoService);
@@ -52,6 +69,7 @@ export class SettingsPage {
   });
   protected readonly displayCurrency = inject(DisplayCurrencyService);
   protected readonly currencyOptions = DISPLAY_CURRENCIES;
+  protected readonly feedback = inject(FeedbackService);
 
   onLanguageChange(lang: AppLang): void {
     void this.language.setLang(lang);

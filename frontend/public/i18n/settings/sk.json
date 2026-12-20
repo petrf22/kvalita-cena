@@ -23,5 +23,11 @@
   },
   "currencyLabel": "Zobrazovacia mena",
   "currencyStoreDefaultOption": "Mena obchodu (predvolené)",
-  "currencyNote": "Prepočet slúži len na porovnanie — cenu vždy hlásite v mene obchodu, toto len mení, ako sa zobrazuje."
+  "currencyNote": "Prepočet slúži len na porovnanie — cenu vždy hlásiš v mene obchodu, toto len mení, ako sa zobrazuje.",
+  "feedback": {
+    "title": "Spätná väzba",
+    "text": "Napíš mi, čo ti v appke chýba alebo nefunguje. Odpoviem ti súkromne, priamo tu v appke.",
+    "open": "Otvoriť spätnú väzbu",
+    "openUnread": "Otvoriť spätnú väzbu, {count, plural, one {# neprečítaná odpoveď} few {# neprečítané odpovede} other {# neprečítaných odpovedí}}"
+  }
 }

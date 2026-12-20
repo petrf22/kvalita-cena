@@ -1,6 +1,6 @@
-import { Component, OnDestroy, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Component, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   TranslocoDirective,
   TranslocoPipe,
@@ -8,130 +8,168 @@ import {
   provideTranslocoScope,
 } from '@jsverse/transloco';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
+import { NzBadgeModule } from 'ng-zorro-antd/badge';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCardModule } from 'ng-zorro-antd/card';
-import { NzFormModule } from 'ng-zorro-antd/form';
-import { NzInputModule } from 'ng-zorro-antd/input';
-import { NzSelectModule } from 'ng-zorro-antd/select';
-import { FeedbackCategory } from '../../models/catalog';
-import { FeedbackService } from '../../services/feedback-service';
-import { NavigationHistoryService } from '../../services/navigation-history-service';
-import { FEEDBACK_CATEGORY_KEYS } from '../../shared/enum-labels';
+import { NzIconModule } from 'ng-zorro-antd/icon';
+import { NzPaginationModule } from 'ng-zorro-antd/pagination';
+import { NzSpinModule } from 'ng-zorro-antd/spin';
+import { NzTagModule } from 'ng-zorro-antd/tag';
+import { Subscription } from 'rxjs';
+import { ErrorCode } from '../../models/generated/enums';
+import { AuthService } from '../../services/auth-service';
+import { ConnectivityService, isNetworkError } from '../../services/connectivity-service';
+import {
+  FeedbackService,
+  FeedbackThreadDetail,
+  FeedbackThreadSummary,
+} from '../../services/feedback-service';
+import { FeedbackPromptService } from '../../services/feedback-prompt-service';
+import { FEEDBACK_THREAD_STATUS_KEYS, FEEDBACK_THREAD_TYPE_KEYS } from '../../shared/enum-labels';
 import { translateError } from '../../shared/error-message';
+import { GraphQlAppError } from '../../services/graphql-service';
+import { RelativeDatePipe } from '../../shared/relative-date.pipe';
+import { FeedbackCompose } from './feedback-compose';
+import { FEEDBACK_CREATED_STATE, feedbackStatusColor } from './feedback-display';
+
+const PAGE_SIZE = 20;
+
+type ListState = 'loading' | 'ready' | 'error' | 'offline';
 
 /**
- * Jediný first-party kanál zpětné vazby (core.feedback) — funguje i BEZ přihlášení, na rozdíl
- * od nahlašování záznamů (docs/nasazeni.md, "Než pozvat první lidi"; docs/soukromi.md, vědomá
- * odchylka od record_flag). Přístupná z patičky, "O aplikaci" i Nastavení, aby ji tester našel
- * odkudkoli, ne jen v jedné konkrétní situaci.
+ * Zpětná vazba (`/feedback`) — vlastní soukromá vlákna se správcem a formulář nového
+ * (docs/soukromi.md, „Zpětná vazba"). Jen pro přihlášené: nepřihlášený dostane vysvětlení,
+ * odkaz na přihlášení a na veřejné GitHub Issues (pro technicky zdatné, bez účtu v appce).
+ * Detail vlákna je podstránka `/feedback/:id` (`feedback-thread-page.ts`).
+ *
+ * `canWrite: false` = správce uživateli funkci zablokoval — stránka to řekne neutrálně, bez
+ * důvodu, a formulář nenabídne. Prošlý token tady prázdný seznam nezpůsobí: `myFeedbackThreads`
+ * anonymovi vrací chybu `FEEDBACK_REQUIRES_LOGIN`, ne prázdnou stránku, a ta vede na přihlášení.
  */
 @Component({
   selector: 'app-feedback-page',
   imports: [
-    FormsModule,
     RouterLink,
-    NzCardModule,
-    NzFormModule,
-    NzInputModule,
-    NzSelectModule,
-    NzButtonModule,
     NzAlertModule,
+    NzBadgeModule,
+    NzButtonModule,
+    NzCardModule,
+    NzIconModule,
+    NzPaginationModule,
+    NzSpinModule,
+    NzTagModule,
     TranslocoDirective,
     TranslocoPipe,
+    RelativeDatePipe,
+    FeedbackCompose,
   ],
   providers: [provideTranslocoScope('feedback')],
   templateUrl: './feedback-page.html',
-  styleUrl: './feedback-page.css',
+  styleUrls: ['../../shared/screen-states.css', './feedback-page.css'],
 })
-export class FeedbackPage implements OnDestroy {
-  private readonly feedbackService = inject(FeedbackService);
-  private readonly navigationHistory = inject(NavigationHistoryService);
+export class FeedbackPage {
+  protected readonly auth = inject(AuthService);
+  protected readonly feedbackService = inject(FeedbackService);
+  protected readonly connectivity = inject(ConnectivityService);
+  private readonly feedbackPrompt = inject(FeedbackPromptService);
   private readonly transloco = inject(TranslocoService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
-  protected readonly categoryKeys = FEEDBACK_CATEGORY_KEYS;
-  protected readonly categoryOptions = Object.values(FeedbackCategory);
+  protected readonly pageSize = PAGE_SIZE;
+  protected readonly typeKeys = FEEDBACK_THREAD_TYPE_KEYS;
+  protected readonly statusKeys = FEEDBACK_THREAD_STATUS_KEYS;
+  protected readonly statusColor = feedbackStatusColor;
 
-  protected readonly category = signal<FeedbackCategory>(FeedbackCategory.Bug);
-  protected readonly message = signal('');
-  protected readonly contactEmail = signal('');
-  // Honeypot (docs/nasazeni.md, obrana proti spamu) — appka tohle pole nikdy nevyplní, jen ho
-  // v šabloně schová CSS (ne "hidden" atributem, který by bot přeskočil). Zůstává prázdné.
-  protected readonly website = signal('');
-
-  protected readonly loading = signal(false);
+  protected readonly state = signal<ListState>('loading');
   protected readonly errorMessage = signal<string | null>(null);
-  protected readonly submitted = signal(false);
+  protected readonly items = signal<FeedbackThreadSummary[]>([]);
+  protected readonly totalCount = signal(0);
+  protected readonly pageIndex = signal(1);
+  protected readonly canWrite = signal(true);
+  protected readonly composing = signal(false);
 
-  // Zachyceno PŘI VSTUPU na stránku, ne až při odeslání — router.url v tu chvíli už ukazuje
-  // na /feedback samotnou.
-  private readonly pageRef = this.navigationHistory.previousUrl();
-
-  // Proof-of-work (docs/nasazeni.md, obrana proti spamu) — výzva se vyžádá a řeší na pozadí
-  // hned při vstupu na stránku, ať je nonce hotový dřív, než uživatel dopíše zprávu. Worker se
-  // spouští jen tady na webu (mobil má vlastní ProofOfWork.kt), appka bez PoW klidně funguje
-  // dál — required gating je na serveru (application-prod.yml vs. application-beta.yml).
-  private challengeToken: string | null = null;
-  private challengeReady: Promise<{ token: string; nonce: string } | null>;
-  private worker: Worker | null = null;
+  private loadSubscription: Subscription | null = null;
 
   constructor() {
-    this.challengeReady = new Promise((resolve) => {
-      this.feedbackService.feedbackChallenge().subscribe({
-        next: (challenge) => {
-          this.challengeToken = challenge.token;
-          this.worker = new Worker(new URL('../../shared/proof-of-work.worker', import.meta.url), {
-            type: 'module',
-          });
-          this.worker.onmessage = ({ data }: MessageEvent<{ nonce: string }>) => {
-            resolve({ token: challenge.token, nonce: data.nonce });
-            this.worker?.terminate();
-            this.worker = null;
-          };
-          this.worker.postMessage({ salt: challenge.salt, difficulty: challenge.difficulty });
-        },
-        // Appka pokračuje bez PoW — server rozhodne (required v prod, jen skóre v beta), ne
-        // klient. Formulář zůstává použitelný, i když se appce nepovede výzvu vyžádat.
-        error: () => resolve(null),
+    this.feedbackService.ensureSettings();
+    // Odkaz z nenápadné výzvy („Napsat připomínku") otevře rovnou formulář. Parametr se z URL
+    // hned smaže, ať obnovení stránky formulář neotevírá znovu.
+    if (this.route.snapshot.queryParamMap.get('new')) {
+      this.composing.set(true);
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { new: null },
+        replaceUrl: true,
+      });
+    }
+    // Přihlášení (i přepnutí účtu) seznam načte znovu; odhlášení ho zahodí.
+    effect(() => {
+      const account = this.auth.accountUid();
+      untracked(() => {
+        if (account === null) {
+          this.loadSubscription?.unsubscribe();
+          this.items.set([]);
+          return;
+        }
+        this.load();
       });
     });
+    this.connectivity.reconnected$.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.auth.isLoggedIn() && this.state() !== 'ready') this.load();
+    });
+    inject(DestroyRef).onDestroy(() => this.loadSubscription?.unsubscribe());
   }
 
-  ngOnDestroy(): void {
-    this.worker?.terminate();
-  }
-
-  submit(): void {
-    if (!this.message().trim()) return;
-
-    this.loading.set(true);
-    this.errorMessage.set(null);
-    this.challengeReady.then((solved) => {
-      this.feedbackService
-        .submitFeedback({
-          category: this.category(),
-          message: this.message().trim(),
-          contactEmail: this.contactEmail().trim() || null,
-          pageRef: this.pageRef,
-          challenge: solved?.token ?? this.challengeToken,
-          nonce: solved?.nonce ?? null,
-          website: this.website().trim() || null,
-        })
-        .subscribe({
-          next: () => {
-            this.loading.set(false);
-            this.submitted.set(true);
-          },
-          error: (err) => {
-            this.loading.set(false);
-            this.errorMessage.set(translateError(err, this.transloco));
-          },
-        });
+  protected load(): void {
+    this.state.set('loading');
+    this.loadSubscription?.unsubscribe();
+    const offset = (this.pageIndex() - 1) * PAGE_SIZE;
+    this.loadSubscription = this.feedbackService.myThreads(PAGE_SIZE, offset).subscribe({
+      next: (page) => {
+        // Stránka za koncem (smazání v jiné záložce) — na poslední, která existuje.
+        const lastPage = Math.max(1, Math.ceil(page.totalCount / PAGE_SIZE));
+        if (this.pageIndex() > lastPage) {
+          this.pageIndex.set(lastPage);
+          this.load();
+          return;
+        }
+        this.items.set(page.items);
+        this.totalCount.set(page.totalCount);
+        this.canWrite.set(page.canWrite);
+        if (!page.canWrite) this.composing.set(false);
+        this.state.set('ready');
+      },
+      error: (err: unknown) => {
+        if (err instanceof GraphQlAppError && err.code === ErrorCode.FeedbackRequiresLogin) {
+          void this.router.navigate(['/login'], { queryParams: { returnUrl: '/feedback' } });
+          return;
+        }
+        if (isNetworkError(err)) {
+          this.state.set('offline');
+          return;
+        }
+        this.errorMessage.set(translateError(err, this.transloco));
+        this.state.set('error');
+      },
     });
   }
 
-  submitAnother(): void {
-    this.submitted.set(false);
-    this.message.set('');
-    this.category.set(FeedbackCategory.Bug);
+  protected openCompose(): void {
+    this.composing.set(true);
+  }
+
+  protected onCreated(thread: FeedbackThreadDetail): void {
+    // Kdo napsal sám od sebe, toho už nenápadná výzva nemá k čemu vybízet.
+    this.feedbackPrompt.markWritingFeedback();
+    this.composing.set(false);
+    void this.router.navigate(['/feedback', thread.id], {
+      state: { [FEEDBACK_CREATED_STATE]: true },
+    });
+  }
+
+  protected onPageIndexChange(pageIndex: number): void {
+    this.pageIndex.set(pageIndex);
+    this.load();
   }
 }

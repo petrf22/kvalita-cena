@@ -8,8 +8,6 @@
     "duplicates": "Duplicity",
     "notices": "Upozornění",
     "observations": "Ceny",
-    "feedback": "Zpětná vazba",
-    "quarantinedFeedback": "Podezřelé",
     "accounts": "Účty"
   },
   "flagged": {
@@ -213,24 +211,6 @@
     "restore": "Obnovit",
     "reject": "Zamítnout",
     "awaitingConfirmations": "Zboží čeká na potvrzení: {{received}} z {{required}}"
-  },
-  "feedback": {
-    "unhandled": "Nevyřízené",
-    "handled": "Vyřízené",
-    "allStates": "Vše",
-    "empty": "Žádná zpětná vazba neodpovídá filtru.",
-    "contactEmailLabel": "Kontakt:",
-    "anonymous": "anonym",
-    "diagnosticsLabel": "Záznam o pádu appky",
-    "reopen": "Vrátit do fronty",
-    "markHandled": "Označit jako vyřízené"
-  },
-  "quarantinedFeedback": {
-    "hint": "Zprávy, které FeedbackSpamDetector označil za podezřelé — moderátor vidí PROČ (spamReasons) a může falešný poplach vrátit zpět do běžné fronty.",
-    "empty": "V karanténě nic není.",
-    "scoreLabel": "Skóre:",
-    "reasonsLabel": "Signály:",
-    "restore": "Vrátit do fronty"
   },
   "accounts": {
     "hint": "Vlož ID uživatele (authorPublicUid) zkopírované z fronty nahlášení nebo z výpisu cen.",

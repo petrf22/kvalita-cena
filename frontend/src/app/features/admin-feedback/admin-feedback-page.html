@@ -1,0 +1,253 @@
+<ng-container *transloco="let t; scope: 'admin-feedback'">
+  <h1 class="page-title">{{ t('admin-feedback.title') }}</h1>
+  <p class="intro">{{ t('admin-feedback.intro') }}</p>
+
+  @if (!connectivity.online()) {
+    <nz-alert
+      nzType="info"
+      nzShowIcon
+      [nzMessage]="t('admin-feedback.offlineStale')"
+      class="page-block"
+    />
+  }
+
+  <nz-tabs [nzSelectedIndex]="selectedTab()" (nzSelectedIndexChange)="selectedTab.set($event)">
+    <nz-tab [nzTitle]="threadsTitle">
+      <ng-template #threadsTitle>
+        {{ t('admin-feedback.tabs.threads') }}
+        @if ((threads.page()?.unreadTotal ?? 0) > 0) {
+          <nz-badge
+            nzSize="small"
+            [nzCount]="threads.page()!.unreadTotal"
+            class="tab-badge"
+            aria-hidden="true"
+          />
+        }
+      </ng-template>
+
+      <div class="filters">
+        <nz-select
+          class="filter"
+          nzAllowClear
+          [nzPlaceHolder]="t('admin-feedback.filter.allTypes')"
+          [attr.aria-label]="t('admin-feedback.filter.type')"
+          [ngModel]="typeFilter()"
+          (ngModelChange)="setTypeFilter($event ?? null)"
+        >
+          @for (option of typeOptions; track option) {
+            <nz-option [nzValue]="option" [nzLabel]="typeKeys[option] | transloco" />
+          }
+        </nz-select>
+        <nz-select
+          class="filter"
+          nzAllowClear
+          [nzPlaceHolder]="t('admin-feedback.filter.allStatuses')"
+          [attr.aria-label]="t('admin-feedback.filter.status')"
+          [ngModel]="statusFilter()"
+          (ngModelChange)="setStatusFilter($event ?? null)"
+        >
+          @for (option of statusOptions; track option) {
+            <nz-option [nzValue]="option" [nzLabel]="statusKeys[option] | transloco" />
+          }
+        </nz-select>
+      </div>
+
+      @switch (threads.state()) {
+        @case ('loading') {
+          <div class="state-block">
+            <nz-spin nzSimple [nzTip]="t('admin-feedback.loading')" />
+          </div>
+        }
+        @case ('offline') {
+          <nz-alert
+            nzType="info"
+            nzShowIcon
+            [nzMessage]="t('admin-feedback.offlineTitle')"
+            [nzDescription]="t('admin-feedback.offlineText')"
+            [nzAction]="retryThreads"
+            class="page-block"
+          />
+        }
+        @case ('error') {
+          <nz-alert
+            nzType="error"
+            nzShowIcon
+            [nzMessage]="t('admin-feedback.loadFailed')"
+            [nzDescription]="threads.error()"
+            [nzAction]="retryThreads"
+            class="page-block"
+          />
+        }
+        @default {
+          @if (threads.page(); as page) {
+            @if (page.items.length === 0) {
+              @if (typeFilter() || statusFilter()) {
+                <div class="empty empty-filter">
+                  <p class="empty-text">{{ t('admin-feedback.emptyFiltered') }}</p>
+                  <button nz-button type="button" class="tap-target" (click)="clearFilters()">
+                    {{ t('admin-feedback.clearFilters') }}
+                  </button>
+                </div>
+              } @else {
+                <div class="empty">
+                  <span nz-icon nzType="inbox" class="empty-icon"></span>
+                  <h2 class="empty-title">{{ t('admin-feedback.emptyTitle') }}</h2>
+                  <p class="empty-text">{{ t('admin-feedback.emptyText') }}</p>
+                </div>
+              }
+            } @else {
+              <ul class="thread-list">
+                @for (thread of page.items; track thread.id) {
+                  <li class="thread" [class.thread-unread]="thread.unreadCount > 0">
+                    <a [routerLink]="['/admin/feedback', thread.id]" class="thread-link">
+                      <span class="thread-head">
+                        <span class="thread-subject">{{ thread.subject }}</span>
+                        @if (thread.unreadCount > 0) {
+                          <nz-badge [nzCount]="thread.unreadCount" aria-hidden="true" />
+                          <span class="visually-hidden">{{
+                            t('admin-feedback.unread', { count: thread.unreadCount })
+                          }}</span>
+                        }
+                      </span>
+                      <span class="thread-meta">
+                        <span class="pseudonym">{{
+                          t('admin-feedback.pseudonym', { id: thread.authorPseudonym })
+                        }}</span>
+                        <nz-tag>{{ typeKeys[thread.type] | transloco }}</nz-tag>
+                        <nz-tag [nzColor]="statusColor(thread.status)">{{
+                          statusKeys[thread.status] | transloco
+                        }}</nz-tag>
+                        <span>{{
+                          t('admin-feedback.lastActivity', {
+                            date: (thread.lastActivityAt | relativeDate),
+                          })
+                        }}</span>
+                      </span>
+                    </a>
+                  </li>
+                }
+              </ul>
+              @if (page.totalCount > pageSize) {
+                <nz-pagination
+                  class="pagination"
+                  [nzPageIndex]="threads.pageIndex()"
+                  [nzPageSize]="pageSize"
+                  [nzTotal]="page.totalCount"
+                  (nzPageIndexChange)="onThreadsPage($event)"
+                />
+              }
+            }
+          }
+        }
+      }
+    </nz-tab>
+
+    <nz-tab [nzTitle]="t('admin-feedback.tabs.ratings')">
+      @switch (ratings.state()) {
+        @case ('loading') {
+          <div class="state-block">
+            <nz-spin nzSimple [nzTip]="t('admin-feedback.ratings.loading')" />
+          </div>
+        }
+        @case ('offline') {
+          <nz-alert
+            nzType="info"
+            nzShowIcon
+            [nzMessage]="t('admin-feedback.offlineTitle')"
+            [nzDescription]="t('admin-feedback.offlineText')"
+            [nzAction]="retryRatings"
+            class="page-block"
+          />
+        }
+        @case ('error') {
+          <nz-alert
+            nzType="error"
+            nzShowIcon
+            [nzMessage]="t('admin-feedback.ratings.loadFailed')"
+            [nzDescription]="ratings.error()"
+            [nzAction]="retryRatings"
+            class="page-block"
+          />
+        }
+        @default {
+          @if (ratings.page(); as page) {
+            <div class="rating-summary">
+              <div class="rating-count">
+                <span class="rating-emoji" aria-hidden="true">👍</span>
+                <span class="rating-number">{{ format.number(page.upCount, 0) }}</span>
+                <span class="rating-label">{{ t('admin-feedback.ratings.up') }}</span>
+              </div>
+              <div class="rating-count">
+                <span class="rating-emoji" aria-hidden="true">👎</span>
+                <span class="rating-number">{{ format.number(page.downCount, 0) }}</span>
+                <span class="rating-label">{{ t('admin-feedback.ratings.down') }}</span>
+              </div>
+            </div>
+            @if (page.items.length === 0) {
+              <div class="empty">
+                <span nz-icon nzType="like" class="empty-icon"></span>
+                <h2 class="empty-title">{{ t('admin-feedback.ratings.emptyTitle') }}</h2>
+                <p class="empty-text">{{ t('admin-feedback.ratings.emptyText') }}</p>
+              </div>
+            } @else {
+              <ul class="rating-list">
+                @for (rating of page.items; track rating.id) {
+                  <li class="rating">
+                    <span
+                      class="rating-emoji"
+                      [attr.aria-label]="
+                        t(
+                          rating.value === Up
+                            ? 'admin-feedback.ratings.up'
+                            : 'admin-feedback.ratings.down'
+                        )
+                      "
+                      role="img"
+                      >{{ rating.value === Up ? '👍' : '👎' }}</span
+                    >
+                    <div class="rating-main">
+                      @if (rating.comment) {
+                        <p class="rating-comment">{{ rating.comment }}</p>
+                      } @else {
+                        <p class="rating-comment rating-no-comment">
+                          {{ t('admin-feedback.ratings.noComment') }}
+                        </p>
+                      }
+                      <p class="rating-meta">
+                        {{ clientKindKeys[rating.clientKind] | transloco }}
+                        @if (rating.appVersion) {
+                          · {{ rating.appVersion }}
+                        }
+                        · {{ format.dateTime(rating.createdAt) }}
+                      </p>
+                    </div>
+                  </li>
+                }
+              </ul>
+              @if (page.totalCount > pageSize) {
+                <nz-pagination
+                  class="pagination"
+                  [nzPageIndex]="ratings.pageIndex()"
+                  [nzPageSize]="pageSize"
+                  [nzTotal]="page.totalCount"
+                  (nzPageIndexChange)="onRatingsPage($event)"
+                />
+              }
+            }
+          }
+        }
+      }
+    </nz-tab>
+  </nz-tabs>
+
+  <ng-template #retryThreads>
+    <button nz-button nzSize="small" type="button" (click)="threads.load()">
+      {{ t('admin-feedback.retry') }}
+    </button>
+  </ng-template>
+  <ng-template #retryRatings>
+    <button nz-button nzSize="small" type="button" (click)="ratings.load()">
+      {{ t('admin-feedback.retry') }}
+    </button>
+  </ng-template>
+</ng-container>

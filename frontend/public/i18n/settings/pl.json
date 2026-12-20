@@ -23,5 +23,11 @@
   },
   "currencyLabel": "Waluta wyświetlania",
   "currencyStoreDefaultOption": "Waluta sklepu (domyślnie)",
-  "currencyNote": "Przeliczenie służy tylko do porównania — cenę zawsze zgłaszasz w walucie sklepu, to tylko zmienia sposób jej wyświetlania."
+  "currencyNote": "Przeliczenie służy tylko do porównania — cenę zawsze zgłaszasz w walucie sklepu, to tylko zmienia sposób jej wyświetlania.",
+  "feedback": {
+    "title": "Opinie",
+    "text": "Napisz mi, czego brakuje w aplikacji albo co nie działa. Odpowiem ci prywatnie, tutaj w aplikacji.",
+    "open": "Otwórz opinie",
+    "openUnread": "Otwórz opinie, {count, plural, one {# nieprzeczytana odpowiedź} few {# nieprzeczytane odpowiedzi} many {# nieprzeczytanych odpowiedzi} other {# nieprzeczytanych odpowiedzi}}"
+  }
 }

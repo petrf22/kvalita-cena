@@ -1,0 +1,360 @@
+<ng-container *transloco="let t; scope: 'admin-feedback'">
+  <a routerLink="/admin/feedback" class="back-link">
+    <span nz-icon nzType="arrow-left"></span>
+    {{ t('admin-feedback.thread.back') }}
+  </a>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="state-block">
+        <nz-spin nzSimple [nzTip]="t('admin-feedback.thread.loading')" />
+      </div>
+    }
+    @case ('offline') {
+      <nz-alert
+        nzType="info"
+        nzShowIcon
+        [nzMessage]="t('admin-feedback.offlineTitle')"
+        [nzDescription]="t('admin-feedback.thread.offlineText')"
+        [nzAction]="retryAction"
+        class="page-block"
+      />
+    }
+    @case ('error') {
+      <nz-alert
+        nzType="error"
+        nzShowIcon
+        [nzMessage]="t('admin-feedback.thread.loadFailed')"
+        [nzDescription]="errorMessage()"
+        [nzAction]="retryAction"
+        class="page-block"
+      />
+    }
+    @case ('notFound') {
+      <div class="empty">
+        <span nz-icon nzType="inbox" class="empty-icon"></span>
+        <h2 class="empty-title">{{ t('admin-feedback.thread.notFoundTitle') }}</h2>
+        <p class="empty-text">{{ t('admin-feedback.thread.notFoundText') }}</p>
+        <a nz-button nzType="primary" routerLink="/admin/feedback" class="tap-target">
+          {{ t('admin-feedback.thread.back') }}
+        </a>
+      </div>
+    }
+    @default {
+      @if (thread(); as thread) {
+        <header class="thread-header">
+          <h1 class="thread-title">{{ thread.subject }}</h1>
+          <div class="thread-meta">
+            <span class="pseudonym">{{
+              t('admin-feedback.pseudonym', { id: thread.authorPseudonym })
+            }}</span>
+            <nz-tag>{{ typeKeys[thread.type] | transloco }}</nz-tag>
+            <span>{{
+              t('admin-feedback.thread.createdAt', { date: format.dateTime(thread.createdAt) })
+            }}</span>
+            @if (thread.closedAt) {
+              <span>{{
+                t('admin-feedback.thread.closedAt', { date: format.dateTime(thread.closedAt) })
+              }}</span>
+            }
+          </div>
+          <div class="status-row">
+            <label class="status-label" for="admin-feedback-status">{{
+              t('admin-feedback.thread.statusLabel')
+            }}</label>
+            <nz-select
+              nzId="admin-feedback-status"
+              class="status-select"
+              [ngModel]="selectedStatus()"
+              (ngModelChange)="setStatus($event)"
+              [nzDisabled]="busy() !== null"
+              [nzLoading]="busy() === 'status'"
+            >
+              @for (option of statusOptions; track option) {
+                <nz-option [nzValue]="option" [nzLabel]="statusKeys[option] | transloco" />
+              }
+            </nz-select>
+          </div>
+        </header>
+
+        @if (!connectivity.online()) {
+          <nz-alert
+            nzType="info"
+            nzShowIcon
+            [nzMessage]="t('admin-feedback.offlineStale')"
+            class="page-block"
+          />
+        }
+
+        @if (actionError()) {
+          <nz-alert
+            nzType="error"
+            nzShowIcon
+            nzCloseable
+            [nzMessage]="actionError()"
+            (nzOnClose)="actionError.set(null)"
+            class="page-block"
+          />
+        }
+
+        @if (thread.authorBlock; as block) {
+          <div class="block-active" role="status">
+            <p class="block-title">
+              <span nz-icon nzType="stop"></span>
+              {{
+                block.until
+                  ? t('admin-feedback.block.activeUntil', { date: format.dateTime(block.until) })
+                  : t('admin-feedback.block.activeForever')
+              }}
+            </p>
+            <p class="block-reason">
+              {{ t('admin-feedback.block.reason', { reason: block.reason }) }}
+            </p>
+            <p class="hint">
+              {{ t('admin-feedback.block.since', { date: format.dateTime(block.createdAt) }) }}
+            </p>
+            <button
+              nz-button
+              type="button"
+              class="tap-target"
+              nz-popconfirm
+              [nzPopconfirmTitle]="t('admin-feedback.block.unblockConfirm')"
+              [nzOkText]="t('admin-feedback.block.unblock')"
+              [nzCancelText]="'common.cancel' | transloco"
+              [nzLoading]="busy() === 'unblock'"
+              [disabled]="busy() !== null && busy() !== 'unblock'"
+              (nzOnConfirm)="unblock()"
+            >
+              <span nz-icon nzType="unlock"></span>
+              {{ t('admin-feedback.block.unblock') }}
+            </button>
+          </div>
+        }
+
+        <ol class="messages" [attr.aria-label]="t('admin-feedback.thread.conversation')">
+          @for (message of thread.messages; track message.id) {
+            <li
+              class="message"
+              [class.message-admin]="message.authorKind === Admin && !message.internal"
+              [class.message-internal]="message.internal"
+              [class.message-hidden]="message.hidden"
+            >
+              <div class="message-head">
+                <p class="message-author">
+                  <span>{{ t(messageLabelKey(message)) }}</span>
+                  <time class="message-time" [attr.datetime]="message.createdAt">{{
+                    format.dateTime(message.createdAt)
+                  }}</time>
+                </p>
+                <button
+                  nz-button
+                  nzType="link"
+                  nzSize="small"
+                  type="button"
+                  class="message-action"
+                  [nzLoading]="busy() === message.id"
+                  [disabled]="busy() !== null && busy() !== message.id"
+                  (click)="toggleHidden(message)"
+                >
+                  <span nz-icon [nzType]="message.hidden ? 'eye' : 'eye-invisible'"></span>
+                  {{
+                    t(
+                      message.hidden ? 'admin-feedback.thread.unhide' : 'admin-feedback.thread.hide'
+                    )
+                  }}
+                </button>
+              </div>
+              @if (message.hidden) {
+                <p class="message-flag">{{ t('admin-feedback.thread.hiddenFlag') }}</p>
+              }
+              <p class="message-body">{{ message.body }}</p>
+            </li>
+          }
+        </ol>
+
+        <form class="compose" (ngSubmit)="submitCompose()">
+          <nz-radio-group
+            class="compose-mode"
+            name="composeMode"
+            nzButtonStyle="solid"
+            [attr.aria-label]="t('admin-feedback.thread.composeMode')"
+            [ngModel]="composeMode()"
+            (ngModelChange)="composeMode.set($event)"
+          >
+            <label nz-radio-button class="mode-option" nzValue="reply">
+              {{ t('admin-feedback.thread.modeReply') }}
+            </label>
+            <label nz-radio-button class="mode-option" nzValue="note">
+              {{ t('admin-feedback.thread.modeNote') }}
+            </label>
+          </nz-radio-group>
+          <textarea
+            nz-input
+            name="composeBody"
+            rows="4"
+            [class.compose-note]="composeMode() === 'note'"
+            [attr.aria-label]="
+              t(
+                composeMode() === 'note'
+                  ? 'admin-feedback.thread.modeNote'
+                  : 'admin-feedback.thread.modeReply'
+              )
+            "
+            [attr.maxlength]="maxBody()"
+            [placeholder]="
+              t(
+                composeMode() === 'note'
+                  ? 'admin-feedback.thread.notePlaceholder'
+                  : 'admin-feedback.thread.replyPlaceholder'
+              )
+            "
+            [ngModel]="composeBody()"
+            (ngModelChange)="composeBody.set($event)"
+          ></textarea>
+          <p class="hint">
+            {{
+              composeMode() === 'note'
+                ? t('admin-feedback.thread.noteHint')
+                : t('admin-feedback.thread.replyHint')
+            }}
+            ·
+            {{ format.number(composeBody().length, 0) }} / {{ format.number(maxBody(), 0) }}
+          </p>
+          <div class="actions">
+            <button
+              nz-button
+              nzType="primary"
+              type="submit"
+              [nzLoading]="busy() === 'compose'"
+              [disabled]="!composeBody().trim() || (busy() !== null && busy() !== 'compose')"
+            >
+              <span nz-icon [nzType]="composeMode() === 'note' ? 'form' : 'send'"></span>
+              {{
+                t(
+                  composeMode() === 'note'
+                    ? 'admin-feedback.thread.saveNote'
+                    : 'admin-feedback.thread.sendReply'
+                )
+              }}
+            </button>
+          </div>
+        </form>
+
+        <section class="side-section">
+          <h2 class="section-title">{{ t('admin-feedback.thread.techInfo') }}</h2>
+          @if (thread.techInfo; as techInfo) {
+            <dl class="tech-list">
+              <dt>{{ t('admin-feedback.techInfo.appVersion') }}</dt>
+              <dd>{{ techInfo.appVersion ?? '—' }}</dd>
+              <dt>{{ t('admin-feedback.techInfo.platform') }}</dt>
+              <dd>{{ platformLabel() ?? '—' }}</dd>
+              <dt>{{ t('admin-feedback.techInfo.os') }}</dt>
+              <dd>{{ techInfo.os ?? '—' }}</dd>
+              <dt>{{ t('admin-feedback.techInfo.locale') }}</dt>
+              <dd>{{ techInfo.locale ?? '—' }}</dd>
+            </dl>
+          } @else {
+            <p class="hint">{{ t('admin-feedback.thread.techInfoNone') }}</p>
+          }
+        </section>
+
+        @if (!thread.authorBlock) {
+          <section class="side-section">
+            <h2 class="section-title">{{ t('admin-feedback.block.title') }}</h2>
+            <p class="hint">{{ t('admin-feedback.block.hint') }}</p>
+            @if (!blockFormOpen()) {
+              <button
+                nz-button
+                nzDanger
+                type="button"
+                class="tap-target"
+                (click)="blockFormOpen.set(true)"
+              >
+                <span nz-icon nzType="stop"></span>
+                {{ t('admin-feedback.block.open') }}
+              </button>
+            } @else {
+              <form class="block-form" (ngSubmit)="submitBlock()">
+                <label class="field-label" for="admin-feedback-block-reason">{{
+                  t('admin-feedback.block.reasonLabel')
+                }}</label>
+                <textarea
+                  id="admin-feedback-block-reason"
+                  nz-input
+                  name="blockReason"
+                  rows="2"
+                  [class.field-error]="blockAttempted() && blockReasonInvalid()"
+                  [ngModel]="blockReason()"
+                  (ngModelChange)="blockReason.set($event)"
+                ></textarea>
+                @if (blockAttempted() && blockReasonInvalid()) {
+                  <p class="error-text">
+                    {{ 'errors.FEEDBACK_BLOCK_REASON_REQUIRED' | transloco }}
+                  </p>
+                }
+
+                <span class="field-label" id="admin-feedback-block-duration">{{
+                  t('admin-feedback.block.durationLabel')
+                }}</span>
+                <nz-radio-group
+                  class="duration-options"
+                  name="blockDuration"
+                  aria-labelledby="admin-feedback-block-duration"
+                  [ngModel]="blockDuration()"
+                  (ngModelChange)="blockDuration.set($event)"
+                >
+                  @for (option of blockDurations; track option) {
+                    <label nz-radio class="duration-option" [nzValue]="option">
+                      {{ t('admin-feedback.block.duration.' + option) }}
+                    </label>
+                  }
+                </nz-radio-group>
+                @if (blockDuration() === 'custom') {
+                  <nz-date-picker
+                    name="blockCustomDate"
+                    [nzFormat]="format.dateInputFormat()"
+                    [nzDisabledDate]="disabledBlockDate"
+                    [nzPlaceHolder]="t('admin-feedback.block.untilLabel')"
+                    [nzStatus]="blockAttempted() && blockDateInvalid() ? 'error' : ''"
+                    [ngModel]="blockCustomDate()"
+                    (ngModelChange)="blockCustomDate.set($event)"
+                  />
+                  @if (blockAttempted() && blockDateInvalid()) {
+                    <p class="error-text">{{ t('admin-feedback.block.customRequired') }}</p>
+                  }
+                }
+
+                <div class="actions">
+                  <button
+                    nz-button
+                    nzType="primary"
+                    nzDanger
+                    type="submit"
+                    [nzLoading]="busy() === 'block'"
+                    [disabled]="busy() !== null && busy() !== 'block'"
+                  >
+                    {{ t('admin-feedback.block.submit') }}
+                  </button>
+                  <button
+                    nz-button
+                    type="button"
+                    [disabled]="busy() === 'block'"
+                    (click)="blockFormOpen.set(false)"
+                  >
+                    {{ 'common.cancel' | transloco }}
+                  </button>
+                </div>
+              </form>
+            }
+          </section>
+        }
+      }
+    }
+  }
+
+  <ng-template #retryAction>
+    <button nz-button nzSize="small" type="button" (click)="load()">
+      {{ t('admin-feedback.retry') }}
+    </button>
+  </ng-template>
+</ng-container>

@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from './func/admin-guard';
 import { authGuard } from './func/auth-guard';
 
 /**
@@ -74,8 +75,16 @@ export const routes: Routes = [
     loadComponent: () => import('./features/changelog/changelog-page').then((m) => m.ChangelogPage),
   },
   {
+    // Soukromá vlákna se správcem (docs/soukromi.md, „Zpětná vazba") — nepřihlášenému stránka
+    // sama vysvětlí proč a nabídne přihlášení, proto bez guardu. Detail už bez účtu nedává smysl.
     path: 'feedback',
     loadComponent: () => import('./features/feedback/feedback-page').then((m) => m.FeedbackPage),
+  },
+  {
+    path: 'feedback/:id',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/feedback/feedback-thread-page').then((m) => m.FeedbackThreadPage),
   },
   {
     path: 'terms',
@@ -91,6 +100,21 @@ export const routes: Routes = [
     path: 'moderation',
     loadComponent: () =>
       import('./features/moderation/moderation-page').then((m) => m.ModerationPage),
+  },
+  {
+    // Administrace zpětné vazby — jen správce (Viewer.admin), server roli vynucuje sám.
+    path: 'admin/feedback',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./features/admin-feedback/admin-feedback-page').then((m) => m.AdminFeedbackPage),
+  },
+  {
+    path: 'admin/feedback/:id',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./features/admin-feedback/admin-feedback-thread-page').then(
+        (m) => m.AdminFeedbackThreadPage,
+      ),
   },
   // Staré české cesty — zachovány kvůli existujícím odkazům/záložkám.
   { path: 'produkt/:id', redirectTo: 'product/:id' },

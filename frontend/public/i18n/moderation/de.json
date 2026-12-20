@@ -8,8 +8,6 @@
     "duplicates": "Duplikate",
     "notices": "Hinweise",
     "observations": "Preise",
-    "feedback": "Feedback",
-    "quarantinedFeedback": "Verdächtig",
     "accounts": "Konten"
   },
   "flagged": {
@@ -213,24 +211,6 @@
     "restore": "Wiederherstellen",
     "reject": "Ablehnen",
     "awaitingConfirmations": "Produkt wartet auf Bestätigung: {{received}} von {{required}}"
-  },
-  "feedback": {
-    "unhandled": "Unbearbeitet",
-    "handled": "Bearbeitet",
-    "allStates": "Alle",
-    "empty": "Kein Feedback entspricht dem Filter.",
-    "contactEmailLabel": "Kontakt:",
-    "anonymous": "anonym",
-    "diagnosticsLabel": "Absturzbericht",
-    "reopen": "Wieder öffnen",
-    "markHandled": "Als bearbeitet markieren"
-  },
-  "quarantinedFeedback": {
-    "hint": "Nachrichten, die FeedbackSpamDetector als verdächtig markiert hat — der Moderator sieht WARUM (spamReasons) und kann einen Fehlalarm zurück in die normale Warteschlange schicken.",
-    "empty": "In der Quarantäne ist nichts.",
-    "scoreLabel": "Punktzahl:",
-    "reasonsLabel": "Signale:",
-    "restore": "Zurück in die Warteschlange"
   },
   "accounts": {
     "hint": "Füge die Benutzer-ID (authorPublicUid) ein, die aus der Meldungswarteschlange oder der Preisliste kopiert wurde.",

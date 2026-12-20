@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService, provideTranslocoScope } from '@jsverse/transloco';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
+import { NzBadgeModule } from 'ng-zorro-antd/badge';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
@@ -12,6 +13,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { Observable, first, shareReplay, switchMap } from 'rxjs';
 import { OtpRequestResponse, Viewer } from '../../models/auth';
 import { safeReturnUrl } from '../../func/auth-guard';
+import { AdminFeedbackService } from '../../services/admin-feedback-service';
 import { AuthService } from '../../services/auth-service';
 import { ViewerService } from '../../services/viewer-service';
 import { translateError } from '../../shared/error-message';
@@ -39,6 +41,7 @@ import { translateError } from '../../shared/error-message';
     NzInputModule,
     NzButtonModule,
     NzAlertModule,
+    NzBadgeModule,
     NzIconModule,
     NzCheckboxModule,
     TranslocoDirective,
@@ -50,6 +53,7 @@ import { translateError } from '../../shared/error-message';
 export class LoginPage implements OnDestroy {
   protected readonly auth = inject(AuthService);
   private readonly viewerService = inject(ViewerService);
+  private readonly adminFeedback = inject(AdminFeedbackService);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
   /** Odkud sem appka poslala nepřihlášeného (`authGuard`) — po přihlášení se tam vrátí. */
@@ -74,6 +78,8 @@ export class LoginPage implements OnDestroy {
 
   protected readonly viewer = signal<Viewer | null>(null);
   protected readonly viewerLoading = signal(false);
+  /** Nepřečtené zprávy uživatelů — odznak u odkazu na administraci zpětné vazby (jen správce). */
+  protected readonly adminFeedbackUnread = signal(0);
 
   private otpRequest$: Observable<OtpRequestResponse> | null = null;
   private resendTimerId: ReturnType<typeof setInterval> | null = null;
@@ -92,6 +98,13 @@ export class LoginPage implements OnDestroy {
       next: (viewer) => {
         this.viewer.set(viewer);
         this.viewerLoading.set(false);
+        if (viewer?.admin) {
+          // Odznak je jen nápověda — chyba (offline) se tiše přejde.
+          this.adminFeedback.unreadCount().subscribe({
+            next: (count) => this.adminFeedbackUnread.set(count),
+            error: () => {},
+          });
+        }
       },
       error: () => this.viewerLoading.set(false),
     });

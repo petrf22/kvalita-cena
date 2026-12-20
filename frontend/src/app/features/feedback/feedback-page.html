@@ -1,89 +1,165 @@
 <ng-container *transloco="let t; scope: 'feedback'">
-  <nz-card class="feedback-card" [nzTitle]="t('feedback.title')">
-    @if (submitted()) {
-      <nz-alert nzType="success" [nzMessage]="t('feedback.thanks')" nzShowIcon />
-      <button nz-button nzType="default" class="feedback-again" (click)="submitAnother()">
-        {{ t('feedback.sendAnother') }}
+  <div class="page-head">
+    <h1 class="page-title">{{ t('feedback.title') }}</h1>
+    @if (auth.isLoggedIn() && state() === 'ready' && canWrite() && !composing()) {
+      <button nz-button nzType="primary" type="button" (click)="openCompose()">
+        <span nz-icon nzType="edit"></span>
+        {{ t('feedback.newThread') }}
       </button>
-    } @else {
-      <p class="feedback-intro">{{ t('feedback.intro') }}</p>
+    }
+  </div>
 
-      @if (errorMessage()) {
-        <nz-alert nzType="error" [nzMessage]="errorMessage()" class="feedback-alert" nzShowIcon />
-      }
+  @if (!auth.isLoggedIn()) {
+    <div class="empty">
+      <span nz-icon nzType="message" class="empty-icon"></span>
+      <h2 class="empty-title">{{ t('feedback.anonymous.title') }}</h2>
+      <p class="empty-text">{{ t('feedback.anonymous.text') }}</p>
+      <a
+        nz-button
+        nzType="primary"
+        routerLink="/login"
+        [queryParams]="{ returnUrl: '/feedback' }"
+        class="tap-target"
+      >
+        <span nz-icon nzType="user"></span>
+        {{ t('feedback.anonymous.login') }}
+      </a>
+    </div>
+  } @else {
+    <p class="intro">{{ t('feedback.intro') }}</p>
 
-      <form nz-form nzLayout="vertical" (ngSubmit)="submit()">
-        <nz-form-item>
-          <nz-form-label>{{ t('feedback.categoryLabel') }}</nz-form-label>
-          <nz-form-control>
-            <nz-select
-              [ngModel]="category()"
-              (ngModelChange)="category.set($event)"
-              name="category"
-            >
-              @for (value of categoryOptions; track value) {
-                <nz-option [nzValue]="value" [nzLabel]="categoryKeys[value] | transloco" />
-              }
-            </nz-select>
-          </nz-form-control>
-        </nz-form-item>
-
-        <nz-form-item>
-          <nz-form-label>{{ t('feedback.messageLabel') }}</nz-form-label>
-          <nz-form-control>
-            <textarea
-              nz-input
-              name="message"
-              rows="6"
-              [placeholder]="t('feedback.messagePlaceholder')"
-              [ngModel]="message()"
-              (ngModelChange)="message.set($event)"
-              required
-            ></textarea>
-          </nz-form-control>
-        </nz-form-item>
-
-        <nz-form-item>
-          <nz-form-label>{{ t('feedback.contactEmailLabel') }}</nz-form-label>
-          <nz-form-control>
-            <input
-              nz-input
-              type="email"
-              name="contactEmail"
-              [placeholder]="t('feedback.contactEmailPlaceholder')"
-              [ngModel]="contactEmail()"
-              (ngModelChange)="contactEmail.set($event)"
-            />
-          </nz-form-control>
-          <p class="feedback-hint">{{ t('feedback.contactEmailHint') }}</p>
-        </nz-form-item>
-
-        <div class="feedback-honeypot" aria-hidden="true">
-          <label for="website">Website</label>
-          <input
-            id="website"
-            name="website"
-            type="text"
-            tabindex="-1"
-            autocomplete="off"
-            [ngModel]="website()"
-            (ngModelChange)="website.set($event)"
-          />
-        </div>
-
-        <button
-          nz-button
-          nzType="primary"
-          nzBlock
-          [nzLoading]="loading()"
-          [disabled]="!message().trim()"
-          type="submit"
-        >
-          {{ t('feedback.send') }}
-        </button>
-      </form>
+    @if (state() === 'ready' && !canWrite()) {
+      <nz-alert
+        nzType="info"
+        nzShowIcon
+        [nzMessage]="t('feedback.unavailable')"
+        class="page-block"
+      />
     }
 
-    <a routerLink="/" class="feedback-back">{{ t('feedback.back') }}</a>
-  </nz-card>
+    @if (composing() && canWrite()) {
+      <nz-card [nzTitle]="t('feedback.compose.title')" class="page-block">
+        <app-feedback-compose
+          [settings]="feedbackService.settings()"
+          (created)="onCreated($event)"
+          (cancelled)="composing.set(false)"
+        />
+      </nz-card>
+    }
+
+    @if (state() === 'ready' && !connectivity.online()) {
+      <nz-alert
+        nzType="info"
+        nzShowIcon
+        [nzMessage]="t('feedback.offlineStale')"
+        class="page-block"
+      />
+    }
+
+    @switch (state()) {
+      @case ('loading') {
+        <div class="state-block">
+          <nz-spin nzSimple [nzTip]="t('feedback.loading')" />
+        </div>
+      }
+      @case ('offline') {
+        <nz-alert
+          nzType="info"
+          nzShowIcon
+          [nzMessage]="t('feedback.offlineTitle')"
+          [nzDescription]="t('feedback.offlineListText')"
+          [nzAction]="retryAction"
+          class="page-block"
+        />
+      }
+      @case ('error') {
+        <nz-alert
+          nzType="error"
+          nzShowIcon
+          [nzMessage]="t('feedback.loadFailed')"
+          [nzDescription]="errorMessage()"
+          [nzAction]="retryAction"
+          class="page-block"
+        />
+      }
+      @default {
+        @if (items().length === 0) {
+          @if (!composing()) {
+            <div class="empty">
+              <span nz-icon nzType="message" class="empty-icon"></span>
+              <h2 class="empty-title">{{ t('feedback.emptyTitle') }}</h2>
+              <p class="empty-text">{{ t('feedback.emptyText') }}</p>
+              @if (canWrite()) {
+                <button
+                  nz-button
+                  nzType="primary"
+                  type="button"
+                  class="tap-target"
+                  (click)="openCompose()"
+                >
+                  <span nz-icon nzType="edit"></span>
+                  {{ t('feedback.newThread') }}
+                </button>
+              }
+            </div>
+          }
+        } @else {
+          <ul class="thread-list">
+            @for (thread of items(); track thread.id) {
+              <li class="thread" [class.thread-unread]="thread.unreadCount > 0">
+                <a [routerLink]="['/feedback', thread.id]" class="thread-link">
+                  <span class="thread-head">
+                    <span class="thread-subject">{{ thread.subject }}</span>
+                    @if (thread.unreadCount > 0) {
+                      <!-- nz-badge kreslí číslice jako rolovací obrázek, čtečce dá počet text vedle. -->
+                      <nz-badge [nzCount]="thread.unreadCount" aria-hidden="true" />
+                      <span class="visually-hidden">{{
+                        t('feedback.unread', { count: thread.unreadCount })
+                      }}</span>
+                    }
+                  </span>
+                  <span class="thread-meta">
+                    <nz-tag>{{ typeKeys[thread.type] | transloco }}</nz-tag>
+                    <nz-tag [nzColor]="statusColor(thread.status)">{{
+                      statusKeys[thread.status] | transloco
+                    }}</nz-tag>
+                    <span>{{
+                      t('feedback.lastActivity', { date: (thread.lastActivityAt | relativeDate) })
+                    }}</span>
+                  </span>
+                </a>
+              </li>
+            }
+          </ul>
+          @if (totalCount() > pageSize) {
+            <nz-pagination
+              class="pagination"
+              [nzPageIndex]="pageIndex()"
+              [nzPageSize]="pageSize"
+              [nzTotal]="totalCount()"
+              (nzPageIndexChange)="onPageIndexChange($event)"
+            />
+          }
+        }
+      }
+    }
+  }
+
+  @if (feedbackService.settings()?.githubIssuesUrl; as githubUrl) {
+    <p class="github">
+      <span nz-icon nzType="github" class="github-icon"></span>
+      <span>
+        {{ t('feedback.github.text') }}
+        <a [href]="githubUrl" target="_blank" rel="noopener noreferrer">{{
+          t('feedback.github.link')
+        }}</a>
+      </span>
+    </p>
+  }
+
+  <ng-template #retryAction>
+    <button nz-button nzSize="small" type="button" (click)="load()">
+      {{ t('feedback.retry') }}
+    </button>
+  </ng-template>
 </ng-container>

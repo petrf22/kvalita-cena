@@ -25,6 +25,7 @@
     "receipts": "Kassenbons",
     "receiptsUnseen": "Kassenbons, {count, plural, one {# mit Neuigkeiten} other {# mit Neuigkeiten}}",
     "settings": "Einstellungen",
+    "settingsUnread": "Einstellungen, {count, plural, one {# ungelesene Antwort auf dein Feedback} other {# ungelesene Antworten auf dein Feedback}}",
     "account": "Konto",
     "login": "Anmeldung",
     "noticesNew": "Hinweise, {count, plural, one {# neuer zu deinen Produkten} other {# neue zu deinen Produkten}}"
@@ -32,6 +33,7 @@
   "footer": {
     "about": "Über die App",
     "feedback": "Feedback",
+    "feedbackUnread": "Feedback, {count, plural, one {# ungelesene Antwort} other {# ungelesene Antworten}}",
     "terms": "Nutzungsbedingungen",
     "privacy": "Datenschutzerklärung",
     "version": "Version {{version}}"
@@ -174,12 +176,19 @@
     "NOTICE_STATE_INVALID": "Diese Aktion ist im aktuellen Zustand des Hinweises nicht möglich",
     "NOTICE_WITHDRAW_REASON_REQUIRED": "Gib den Grund für das Zurückziehen des Hinweises an",
     "ACCOUNT_SUSPENDED": "Dieses Konto ist gesperrt.",
-    "FEEDBACK_MESSAGE_REQUIRED": "Bitte schreibe eine Nachricht",
-    "FEEDBACK_MESSAGE_TOO_LONG": "Die Nachricht darf höchstens {{p0}} Zeichen haben",
-    "FEEDBACK_CONTACT_EMAIL_INVALID": "Die Kontakt-E-Mail hat ein ungültiges Format",
-    "FEEDBACK_NOT_FOUND": "Dieses Feedback existiert nicht",
-    "FEEDBACK_CHALLENGE_REQUIRED": "Formularprüfung fehlt, bitte Seite neu laden",
-    "FEEDBACK_CHALLENGE_INVALID": "Formularprüfung fehlgeschlagen, bitte Seite neu laden"
+    "FEEDBACK_REQUIRES_LOGIN": "Feedback können nur angemeldete Nutzer senden",
+    "FEEDBACK_REQUIRES_ADMIN": "Das darf nur der Administrator der App",
+    "FEEDBACK_TYPE_REQUIRED": "Wähle die Art der Nachricht",
+    "FEEDBACK_SUBJECT_INVALID": "Der Betreff muss {{p0}} bis {{p1}} Zeichen haben",
+    "FEEDBACK_BODY_REQUIRED": "Bitte schreib eine Nachricht",
+    "FEEDBACK_BODY_TOO_LONG": "Die Nachricht darf höchstens {{p0}} Zeichen haben",
+    "FEEDBACK_RATING_COMMENT_TOO_LONG": "Der Kommentar darf höchstens {{p0}} Zeichen haben",
+    "FEEDBACK_BLOCK_REASON_REQUIRED": "Gib einen Grund für die Sperre an",
+    "FEEDBACK_NOT_FOUND": "Dieser Feedback-Verlauf existiert nicht",
+    "FEEDBACK_MESSAGE_NOT_FOUND": "Diese Nachricht existiert nicht",
+    "FEEDBACK_THREAD_CLOSED": "Der Verlauf ist geschlossen, du kannst nicht mehr hineinschreiben",
+    "FEEDBACK_UNAVAILABLE": "Feedback kann gerade nicht gesendet werden",
+    "FEEDBACK_RATE_LIMITED": "Für heute sind es genug Nachrichten, versuch es bitte morgen"
   },
   "enum": {
     "priceKind": {
@@ -228,11 +237,18 @@
       "PHOTO": "Foto",
       "REVIEW": "Rezension"
     },
-    "feedbackCategory": {
+    "feedbackThreadType": {
       "BUG": "Fehler",
       "IDEA": "Idee",
-      "CONTENT": "Inhalt (Ware/Geschäft)",
-      "OTHER": "Sonstiges"
+      "QUESTION": "Frage",
+      "PRAISE": "Lob"
+    },
+    "feedbackThreadStatus": {
+      "NEW": "Neu",
+      "READ": "Gelesen",
+      "ANSWERED": "Beantwortet",
+      "RESOLVED": "Gelöst",
+      "CLOSED": "Geschlossen"
     },
     "clientKind": {
       "WEB": "Web",

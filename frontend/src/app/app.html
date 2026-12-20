@@ -72,9 +72,27 @@
           }
         </li>
       }
-      <li nz-menu-item routerLink="/settings" routerLinkActive="ant-menu-item-selected">
+      <!-- Zpětná vazba je v Nastavení (a v patičce) — odznak nepřečtených odpovědí správce. -->
+      <li
+        nz-menu-item
+        routerLink="/settings"
+        routerLinkActive="ant-menu-item-selected"
+        [attr.aria-label]="
+          feedback.unreadCount() > 0
+            ? ('nav.settingsUnread' | transloco: { count: feedback.unreadCount() })
+            : null
+        "
+      >
         <span nz-icon nzType="setting"></span>
         <span class="app-menu-label">{{ 'nav.settings' | transloco }}</span>
+        @if (feedback.unreadCount() > 0) {
+          <nz-badge
+            nzSize="small"
+            [nzCount]="feedback.unreadCount()"
+            class="app-menu-badge"
+            aria-hidden="true"
+          />
+        }
       </li>
       <li nz-menu-item routerLink="/login" routerLinkActive="ant-menu-item-selected">
         <span nz-icon nzType="user"></span>
@@ -89,7 +107,23 @@
   </nz-content>
   <nz-footer class="app-footer">
     <a routerLink="/about">{{ 'footer.about' | transloco }}</a>
-    <a routerLink="/feedback">{{ 'footer.feedback' | transloco }}</a>
+    <a
+      routerLink="/feedback"
+      [attr.aria-label]="
+        feedback.unreadCount() > 0
+          ? ('footer.feedbackUnread' | transloco: { count: feedback.unreadCount() })
+          : null
+      "
+      >{{ 'footer.feedback' | transloco }}
+      @if (feedback.unreadCount() > 0) {
+        <nz-badge
+          nzSize="small"
+          [nzCount]="feedback.unreadCount()"
+          class="app-footer-badge"
+          aria-hidden="true"
+        />
+      }
+    </a>
     <a routerLink="/terms">{{ 'footer.terms' | transloco }}</a>
     <a routerLink="/privacy">{{ 'footer.privacy' | transloco }}</a>
     <a routerLink="/changelog">{{ 'footer.version' | transloco: { version: appVersion } }}</a>

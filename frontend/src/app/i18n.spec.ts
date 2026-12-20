@@ -3,9 +3,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  CLIENT_KIND_KEYS,
   CONFIDENCE_KEYS,
   ERROR_CODE_KEYS,
   EXTERNAL_LINK_KIND_KEYS,
+  FEEDBACK_THREAD_STATUS_KEYS,
+  FEEDBACK_THREAD_TYPE_KEYS,
   GEO_SOURCE_KEYS,
   NET_CONTENT_UOM_KEYS,
   NOTICE_KIND_KEYS,
@@ -137,6 +140,9 @@ describe('enum-labels.ts keys exist in every language bundle', () => {
     NOTICE_ORIGIN_KEYS,
     NOTICE_MATCH_METHOD_KEYS,
     NOTICE_LEAD_KEYS,
+    FEEDBACK_THREAD_TYPE_KEYS,
+    FEEDBACK_THREAD_STATUS_KEYS,
+    CLIENT_KIND_KEYS,
   };
 
   for (const [recordName, record] of Object.entries(allKeyRecords)) {

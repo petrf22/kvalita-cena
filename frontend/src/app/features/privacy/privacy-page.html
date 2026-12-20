@@ -4,7 +4,7 @@
       <p class="legal-notice">{{ t('legal.czechOnlyNotice') }}</p>
     }
 
-    <p class="legal-effective-date">Platí od 30. září 2026.</p>
+    <p class="legal-effective-date">Platí od 20. prosince 2026.</p>
 
     <div class="legal-body">
       <h2>1. Kdo je správce</h2>
@@ -155,10 +155,26 @@
 
       <h3>3.7 Technická data</h3>
       <p>
-        Appka krátkodobě loguje technická data (např. IP adresu u přihlašovacích pokusů a u
-        odesílání formuláře zpětné vazby) kvůli ochraně proti zneužití (např. hromadnému zkoušení
-        přihlašovacích kódů nebo hromadnému odesílání spamu) — tahle data neslouží k profilování ani
-        analytice a appka je neuchovává dlouhodobě, jen v paměti serveru do restartu.
+        Appka krátkodobě loguje technická data (např. IP adresu u přihlašovacích pokusů) kvůli
+        ochraně proti zneužití (např. hromadnému zkoušení přihlašovacích kódů) — tahle data neslouží
+        k profilování ani analytice. Žijí jen v paměti serveru, ne v databázi, nejvýš 1 hodinu — a
+        zmizí i dřív, restartem appky.
+      </p>
+
+      <h3>3.8 Zpětná vazba appce</h3>
+      <p>
+        Zpětnou vazbu můžeš poslat jen přihlášený/á. Uložíme typ zprávy, předmět, text tvých zpráv a
+        odpovědi provozovatele a — jen pokud to necháš zaškrtnuté — technické údaje (verze appky,
+        platforma, verze systému, jazyk appky). IP adresu ani identifikátor zařízení ke zpětné vazbě
+        neukládáme. Provozovatel tě v ní vidí jen pod pseudonymem („Uživatel #a3f9c2"), ne pod
+        e-mailem ani jménem. Na Androidu si můžeš navíc dobrovolně přiložit záznam o posledním pádu
+        appky — bez tvého výslovného zaškrtnutí ho appka nikdy neodešle. Slouží to výhradně ke
+        zlepšování appky a k odpovědi tobě. Vlákno můžeš kdykoli trvale smazat (Zpětná vazba →
+        vlákno → Smazat).
+      </p>
+      <p>
+        Pokud v appce odpovíš na krátkou výzvu 👍/👎, uloží se jen hodnocení, volitelný komentář,
+        platforma a verze appky — bez vazby na tebe nebo tvůj účet.
       </p>
 
       <h2>4. Proč údaje zpracováváme (právní základ)</h2>
@@ -170,7 +186,8 @@
         </li>
         <li>
           <strong>Oprávněný zájem</strong> (čl. 6 odst. 1 písm. f) GDPR) — ochrana appky před
-          zneužitím (podezřelé vzorce chování, rate limiting, dočasná vazba záznam→účet do 180 dnů).
+          zneužitím (podezřelé vzorce chování, rate limiting, dočasná vazba záznam→účet do 180 dnů)
+          a zpětná vazba appce (bod 3.8) — odpověď na tvou zprávu a zlepšování appky.
         </li>
         <li>
           <strong>Souhlas</strong> (čl. 6 odst. 1 písm. a) GDPR) — volitelný profil (jméno, telefon,
@@ -226,8 +243,19 @@
             <td>po dobu trvání účtu</td>
           </tr>
           <tr>
-            <td>Technická data (IP u přihlašovacích pokusů a odesílání zpětné vazby)</td>
-            <td>krátkodobě, jen pro ochranu proti zneužití</td>
+            <td>Technická data (IP u přihlašovacích pokusů)</td>
+            <td>jen v paměti serveru, nejvýš 1 hodina, zmizí i dřív restartem</td>
+          </tr>
+          <tr>
+            <td>Zpětná vazba appce (vlákna a zprávy)</td>
+            <td>
+              dokud vlákno nesmažeš; uzavřené vlákno 12 měsíců od uzavření, pak automaticky smazáno;
+              smazáno s účtem
+            </td>
+          </tr>
+          <tr>
+            <td>Hodnocení 👍/👎 z výzvy ke zpětné vazbě</td>
+            <td>trvale, bez vazby na tebe</td>
           </tr>
         </tbody>
       </table>

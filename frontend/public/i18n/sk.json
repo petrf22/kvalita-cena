@@ -25,6 +25,7 @@
     "receipts": "Bločky",
     "receiptsUnseen": "Bločky, {count, plural, one {# s novinkou} few {# s novinkou} other {# s novinkou}}",
     "settings": "Nastavenia",
+    "settingsUnread": "Nastavenia, {count, plural, one {# neprečítaná odpoveď na spätnú väzbu} few {# neprečítané odpovede na spätnú väzbu} other {# neprečítaných odpovedí na spätnú väzbu}}",
     "account": "Účet",
     "login": "Prihlásenie",
     "noticesNew": "Upozornenia, {count, plural, one {# nové k tvojmu tovaru} few {# nové k tvojmu tovaru} other {# nových k tvojmu tovaru}}"
@@ -32,6 +33,7 @@
   "footer": {
     "about": "O aplikácii",
     "feedback": "Spätná väzba",
+    "feedbackUnread": "Spätná väzba, {count, plural, one {# neprečítaná odpoveď} few {# neprečítané odpovede} other {# neprečítaných odpovedí}}",
     "terms": "Podmienky užívania",
     "privacy": "Zásady ochrany osobných údajov",
     "version": "Verzia {{version}}"
@@ -174,12 +176,19 @@
     "NOTICE_STATE_INVALID": "V tomto stave upozornenia táto akcia nejde",
     "NOTICE_WITHDRAW_REASON_REQUIRED": "Napíš dôvod stiahnutia upozornenia",
     "ACCOUNT_SUSPENDED": "Tento účet je pozastavený.",
-    "FEEDBACK_MESSAGE_REQUIRED": "Napíš prosím správu",
-    "FEEDBACK_MESSAGE_TOO_LONG": "Správa smie mať najviac {{p0}} znakov",
-    "FEEDBACK_CONTACT_EMAIL_INVALID": "Kontaktný e-mail nemá platný tvar",
-    "FEEDBACK_NOT_FOUND": "Hlásenie spätnej väzby neexistuje",
-    "FEEDBACK_CHALLENGE_REQUIRED": "Chýba overenie formulára, skús stránku znova načítať",
-    "FEEDBACK_CHALLENGE_INVALID": "Overenie formulára sa nepodarilo, skús stránku znova načítať"
+    "FEEDBACK_REQUIRES_LOGIN": "Spätnú väzbu môže písať len prihlásený používateľ",
+    "FEEDBACK_REQUIRES_ADMIN": "Túto akciu smie len správca aplikácie",
+    "FEEDBACK_TYPE_REQUIRED": "Vyber typ správy",
+    "FEEDBACK_SUBJECT_INVALID": "Predmet musí mať {{p0}} až {{p1}} znakov",
+    "FEEDBACK_BODY_REQUIRED": "Napíš prosím správu",
+    "FEEDBACK_BODY_TOO_LONG": "Správa smie mať najviac {{p0}} znakov",
+    "FEEDBACK_RATING_COMMENT_TOO_LONG": "Komentár smie mať najviac {{p0}} znakov",
+    "FEEDBACK_BLOCK_REASON_REQUIRED": "Uveď dôvod blokovania",
+    "FEEDBACK_NOT_FOUND": "Vlákno spätnej väzby neexistuje",
+    "FEEDBACK_MESSAGE_NOT_FOUND": "Správa neexistuje",
+    "FEEDBACK_THREAD_CLOSED": "Vlákno je uzavreté, písať doň sa už nedá",
+    "FEEDBACK_UNAVAILABLE": "Spätnú väzbu teraz odoslať nejde",
+    "FEEDBACK_RATE_LIMITED": "Na dnes je správ dosť, skús to prosím zajtra"
   },
   "enum": {
     "priceKind": {
@@ -228,11 +237,18 @@
       "PHOTO": "Fotka",
       "REVIEW": "Recenzia"
     },
-    "feedbackCategory": {
+    "feedbackThreadType": {
       "BUG": "Chyba",
       "IDEA": "Nápad",
-      "CONTENT": "Obsah (tovar/obchod)",
-      "OTHER": "Iné"
+      "QUESTION": "Otázka",
+      "PRAISE": "Pochvala"
+    },
+    "feedbackThreadStatus": {
+      "NEW": "Nové",
+      "READ": "Prečítané",
+      "ANSWERED": "Zodpovedané",
+      "RESOLVED": "Vyriešené",
+      "CLOSED": "Uzavreté"
     },
     "clientKind": {
       "WEB": "Web",

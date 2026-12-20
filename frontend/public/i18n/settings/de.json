@@ -23,5 +23,11 @@
   },
   "currencyLabel": "Anzeigewährung",
   "currencyStoreDefaultOption": "Währung des Geschäfts (Standard)",
-  "currencyNote": "Die Umrechnung dient nur zum Vergleich — den Preis meldest du immer in der Währung des Geschäfts, dies ändert nur die Anzeige."
+  "currencyNote": "Die Umrechnung dient nur zum Vergleich — den Preis meldest du immer in der Währung des Geschäfts, dies ändert nur die Anzeige.",
+  "feedback": {
+    "title": "Feedback",
+    "text": "Schreib mir, was dir in der App fehlt oder nicht funktioniert. Ich antworte dir privat, direkt hier in der App.",
+    "open": "Feedback öffnen",
+    "openUnread": "Feedback öffnen, {count, plural, one {# ungelesene Antwort} other {# ungelesene Antworten}}"
+  }
 }

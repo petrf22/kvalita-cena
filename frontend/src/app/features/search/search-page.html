@@ -149,6 +149,9 @@
         }
       </a>
     </p>
+    @if (feedbackPrompt.visible()) {
+      <app-feedback-prompt-card />
+    }
   }
 
   @if (items().length > 0) {

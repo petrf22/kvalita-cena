@@ -25,6 +25,7 @@
     "receipts": "Receipts",
     "receiptsUnseen": "Receipts, {count, plural, one {# with news} other {# with news}}",
     "settings": "Settings",
+    "settingsUnread": "Settings, {count, plural, one {# unread feedback reply} other {# unread feedback replies}}",
     "account": "Account",
     "login": "Sign in",
     "noticesNew": "Notices, {count, plural, one {# new for your products} other {# new for your products}}"
@@ -32,6 +33,7 @@
   "footer": {
     "about": "About the app",
     "feedback": "Feedback",
+    "feedbackUnread": "Feedback, {count, plural, one {# unread reply} other {# unread replies}}",
     "terms": "Terms of use",
     "privacy": "Privacy policy",
     "version": "Version {{version}}"
@@ -174,12 +176,19 @@
     "NOTICE_STATE_INVALID": "This action isn't possible in the notice's current state",
     "NOTICE_WITHDRAW_REASON_REQUIRED": "Give the reason for withdrawing the notice",
     "ACCOUNT_SUSPENDED": "This account is suspended.",
-    "FEEDBACK_MESSAGE_REQUIRED": "Please write a message",
-    "FEEDBACK_MESSAGE_TOO_LONG": "Message may have at most {{p0}} characters",
-    "FEEDBACK_CONTACT_EMAIL_INVALID": "Contact email has an invalid format",
-    "FEEDBACK_NOT_FOUND": "This feedback item does not exist",
-    "FEEDBACK_CHALLENGE_REQUIRED": "Form verification is missing, try reloading the page",
-    "FEEDBACK_CHALLENGE_INVALID": "Form verification failed, try reloading the page"
+    "FEEDBACK_REQUIRES_LOGIN": "Only signed-in users can send feedback",
+    "FEEDBACK_REQUIRES_ADMIN": "Only the app administrator can do this",
+    "FEEDBACK_TYPE_REQUIRED": "Choose a message type",
+    "FEEDBACK_SUBJECT_INVALID": "Subject must have {{p0}} to {{p1}} characters",
+    "FEEDBACK_BODY_REQUIRED": "Please write a message",
+    "FEEDBACK_BODY_TOO_LONG": "Message may have at most {{p0}} characters",
+    "FEEDBACK_RATING_COMMENT_TOO_LONG": "Comment may have at most {{p0}} characters",
+    "FEEDBACK_BLOCK_REASON_REQUIRED": "Give a reason for the block",
+    "FEEDBACK_NOT_FOUND": "This feedback thread does not exist",
+    "FEEDBACK_MESSAGE_NOT_FOUND": "This message does not exist",
+    "FEEDBACK_THREAD_CLOSED": "This thread is closed, you can no longer write to it",
+    "FEEDBACK_UNAVAILABLE": "Feedback cannot be sent right now",
+    "FEEDBACK_RATE_LIMITED": "That is enough messages for today, please try again tomorrow"
   },
   "enum": {
     "priceKind": {
@@ -228,11 +237,18 @@
       "PHOTO": "Photo",
       "REVIEW": "Review"
     },
-    "feedbackCategory": {
+    "feedbackThreadType": {
       "BUG": "Bug",
       "IDEA": "Idea",
-      "CONTENT": "Content (product/store)",
-      "OTHER": "Other"
+      "QUESTION": "Question",
+      "PRAISE": "Praise"
+    },
+    "feedbackThreadStatus": {
+      "NEW": "New",
+      "READ": "Read",
+      "ANSWERED": "Answered",
+      "RESOLVED": "Resolved",
+      "CLOSED": "Closed"
     },
     "clientKind": {
       "WEB": "Web",

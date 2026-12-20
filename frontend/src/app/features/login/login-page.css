@@ -4,27 +4,32 @@
 }
 
 .login-alert {
-  margin-bottom: 16px;
+  margin-bottom: var(--kc-space-4);
 }
 
 .login-hint {
-  color: rgba(0, 0, 0, 0.45);
-  margin-bottom: 16px;
+  color: var(--kc-text-muted);
+  margin-bottom: var(--kc-space-4);
 }
 
 .login-consent {
   display: flex;
-  margin-bottom: 16px;
+  margin-bottom: var(--kc-space-4);
 }
 
 .viewer-handle {
-  font-size: 16px;
+  font-size: var(--kc-font-lg);
   font-weight: 600;
 }
 
 .account-actions {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 16px;
+  gap: var(--kc-space-2);
+  margin-top: var(--kc-space-4);
+}
+
+/* Nepřečtené zprávy uživatelů u odkazu na administraci zpětné vazby. */
+.account-badge {
+  margin-left: var(--kc-space-1);
 }

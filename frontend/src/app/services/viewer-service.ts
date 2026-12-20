@@ -29,6 +29,7 @@ export class ViewerService {
           createdAt
           trusted
           moderator
+          admin
           locale
           country
           profile {

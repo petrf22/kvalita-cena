@@ -25,7 +25,7 @@ export class AboutPage {
 
   protected readonly fxInfo = signal<FxInfo | null>(null);
   // Generováno z package.json (tools/version/write-version.mjs) — dřív natvrdo v kódu,
-  // nesouhlasilo s package.json ani s tím, co appka skutečně posílá jako core.feedback.app_version.
+  // nesouhlasilo s package.json ani s verzí, kterou appka přikládá k zpětné vazbě (techInfo).
   protected readonly appVersion = APP_VERSION;
 
   constructor() {

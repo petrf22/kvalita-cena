@@ -1,0 +1,190 @@
+<ng-container *transloco="let t; scope: 'feedback'">
+  <a routerLink="/feedback" class="back-link">
+    <span nz-icon nzType="arrow-left"></span>
+    {{ t('feedback.thread.back') }}
+  </a>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="state-block">
+        <nz-spin nzSimple [nzTip]="t('feedback.thread.loading')" />
+      </div>
+    }
+    @case ('offline') {
+      <nz-alert
+        nzType="info"
+        nzShowIcon
+        [nzMessage]="t('feedback.offlineTitle')"
+        [nzDescription]="t('feedback.thread.offlineText')"
+        [nzAction]="retryAction"
+        class="page-block"
+      />
+    }
+    @case ('error') {
+      <nz-alert
+        nzType="error"
+        nzShowIcon
+        [nzMessage]="t('feedback.thread.loadFailed')"
+        [nzDescription]="errorMessage()"
+        [nzAction]="retryAction"
+        class="page-block"
+      />
+    }
+    @case ('notFound') {
+      <div class="empty">
+        <span nz-icon nzType="message" class="empty-icon"></span>
+        <h2 class="empty-title">{{ t('feedback.thread.notFoundTitle') }}</h2>
+        <p class="empty-text">{{ t('feedback.thread.notFoundText') }}</p>
+        <a nz-button nzType="primary" routerLink="/feedback" class="tap-target">
+          {{ t('feedback.thread.back') }}
+        </a>
+      </div>
+    }
+    @default {
+      @if (thread(); as thread) {
+        <header class="thread-header">
+          <h1 class="thread-title">{{ thread.subject }}</h1>
+          <div class="thread-meta">
+            <nz-tag>{{ typeKeys[thread.type] | transloco }}</nz-tag>
+            <nz-tag [nzColor]="statusColor(thread.status)">{{
+              statusKeys[thread.status] | transloco
+            }}</nz-tag>
+            <span>{{
+              t('feedback.thread.createdAt', { date: format.date(thread.createdAt) })
+            }}</span>
+          </div>
+        </header>
+
+        @if (justCreated()) {
+          <nz-alert
+            nzType="success"
+            nzShowIcon
+            nzCloseable
+            [nzMessage]="t('feedback.thread.createdTitle')"
+            [nzDescription]="t('feedback.thread.createdText')"
+            (nzOnClose)="justCreated.set(false)"
+            class="page-block"
+          />
+        }
+
+        @if (!connectivity.online()) {
+          <nz-alert
+            nzType="info"
+            nzShowIcon
+            [nzMessage]="t('feedback.thread.offlineStale')"
+            class="page-block"
+          />
+        }
+
+        <ol class="messages" [attr.aria-label]="t('feedback.thread.conversation')">
+          @for (message of thread.messages; track message.id) {
+            <li class="message" [class.message-admin]="message.authorKind === Admin">
+              <p class="message-author">
+                <span>{{
+                  t(message.authorKind === Admin ? 'feedback.thread.admin' : 'feedback.thread.you')
+                }}</span>
+                <time class="message-time" [attr.datetime]="message.createdAt">{{
+                  format.dateTime(message.createdAt)
+                }}</time>
+              </p>
+              <p class="message-body">{{ message.body }}</p>
+            </li>
+          }
+        </ol>
+
+        @if (thread.canReply) {
+          <form class="reply" (ngSubmit)="sendReply()">
+            <label class="reply-label" for="feedback-reply">{{
+              t('feedback.thread.replyLabel')
+            }}</label>
+            <textarea
+              id="feedback-reply"
+              nz-input
+              name="reply"
+              rows="4"
+              [attr.maxlength]="maxBody()"
+              [placeholder]="t('feedback.thread.replyPlaceholder')"
+              [ngModel]="reply()"
+              (ngModelChange)="reply.set($event)"
+            ></textarea>
+            <p class="hint">
+              {{
+                t('feedback.compose.counter', {
+                  count: format.number(reply().length, 0),
+                  max: format.number(maxBody(), 0),
+                })
+              }}
+            </p>
+            @if (replyError()) {
+              <nz-alert nzType="error" nzShowIcon [nzMessage]="replyError()" class="page-block" />
+            }
+            <div class="actions">
+              <button
+                nz-button
+                nzType="primary"
+                type="submit"
+                [nzLoading]="replying()"
+                [disabled]="!reply().trim()"
+              >
+                <span nz-icon nzType="send"></span>
+                {{ t('feedback.thread.send') }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          <nz-alert
+            nzType="info"
+            nzShowIcon
+            [nzMessage]="t(closed() ? 'feedback.thread.closed' : 'feedback.unavailable')"
+            class="page-block"
+          />
+        }
+
+        @if (thread.techInfo; as techInfo) {
+          <details class="tech">
+            <summary>{{ t('feedback.thread.techInfo') }}</summary>
+            <dl class="tech-list">
+              <dt>{{ t('feedback.techInfo.appVersion') }}</dt>
+              <dd>{{ techInfo.appVersion ?? '—' }}</dd>
+              <dt>{{ t('feedback.techInfo.platform') }}</dt>
+              <dd>{{ platformLabel() ?? '—' }}</dd>
+              <dt>{{ t('feedback.techInfo.os') }}</dt>
+              <dd>{{ techInfo.os ?? '—' }}</dd>
+              <dt>{{ t('feedback.techInfo.locale') }}</dt>
+              <dd>{{ techInfo.locale ?? '—' }}</dd>
+            </dl>
+          </details>
+        }
+
+        <div class="danger-zone">
+          @if (deleteError()) {
+            <nz-alert nzType="error" nzShowIcon [nzMessage]="deleteError()" class="page-block" />
+          }
+          <button
+            nz-button
+            nzDanger
+            type="button"
+            class="tap-target"
+            nz-popconfirm
+            [nzPopconfirmTitle]="t('feedback.thread.deleteConfirm')"
+            [nzOkText]="'common.delete' | transloco"
+            [nzCancelText]="'common.cancel' | transloco"
+            nzOkDanger
+            [nzLoading]="deleting()"
+            (nzOnConfirm)="deleteThread()"
+          >
+            <span nz-icon nzType="delete"></span>
+            {{ t('feedback.thread.delete') }}
+          </button>
+          <p class="hint">{{ t('feedback.thread.deleteHint') }}</p>
+        </div>
+      }
+    }
+  }
+
+  <ng-template #retryAction>
+    <button nz-button nzSize="small" type="button" (click)="load()">
+      {{ t('feedback.retry') }}
+    </button>
+  </ng-template>
+</ng-container>

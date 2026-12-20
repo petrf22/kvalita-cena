@@ -1,0 +1,80 @@
+/*
+ * Volby typu jako samostatné dlaždice s mezerou, ne spojený přepínač — na úzkém displeji se
+ * zalomí do dvou řad a nic nescrolluje do strany (stejný vzor jako filtr účtenek).
+ */
+.type-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-2);
+}
+
+/* Dotykový cíl 44 px (docs/design.md) — výchozí výška tlačítka ng-zorro je 32. */
+.type-option {
+  display: inline-flex;
+  align-items: center;
+  height: auto;
+  min-height: 44px;
+  border-inline-start-width: 1px;
+  border-radius: var(--kc-space-1);
+}
+
+.type-option::before {
+  display: none;
+}
+
+.tech {
+  display: grid;
+  gap: var(--kc-space-2);
+  margin-bottom: var(--kc-space-5);
+}
+
+/* Přesný náhled toho, co odejde — dvojice popisek/hodnota v mřížce, na úzkém displeji pod sebou. */
+.tech-preview {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--kc-space-1) var(--kc-space-3);
+  margin: 0;
+  padding: var(--kc-space-3);
+  border-radius: var(--kc-space-1);
+  background: var(--kc-bg-subtle);
+  font-size: var(--kc-font-sm);
+}
+
+.tech-preview dt {
+  color: var(--kc-text-secondary);
+}
+
+.tech-preview dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tech-hint {
+  margin: 0;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+.compose-alert {
+  margin-bottom: var(--kc-space-4);
+}
+
+.compose-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-2);
+}
+
+.compose-actions button {
+  min-height: 44px;
+}
+
+@media (max-width: 600px) {
+  .tech-preview {
+    grid-template-columns: 1fr;
+  }
+
+  .tech-preview dd + dt {
+    margin-top: var(--kc-space-1);
+  }
+}

@@ -2,7 +2,6 @@ import {
   ClientKind,
   Confidence,
   ExternalLinkKind,
-  FeedbackCategory,
   GeoSource,
   NetContentUom,
   PriceKind,
@@ -12,6 +11,8 @@ import {
 } from '../models/catalog';
 import {
   ErrorCode,
+  FeedbackThreadStatus,
+  FeedbackThreadType,
   NoticeKind,
   NoticeMatchMethod,
   NoticeOrigin,
@@ -87,15 +88,30 @@ export const RECORD_TYPE_KEYS: Record<RecordType, string> = {
   [RecordType.Review]: 'enum.recordType.REVIEW',
 };
 
-/** Kategorie zpětné vazby (core.feedback) — nabídka ve formuláři i popisek ve frontě moderace. */
-export const FEEDBACK_CATEGORY_KEYS: Record<FeedbackCategory, string> = {
-  [FeedbackCategory.Bug]: 'enum.feedbackCategory.BUG',
-  [FeedbackCategory.Idea]: 'enum.feedbackCategory.IDEA',
-  [FeedbackCategory.Content]: 'enum.feedbackCategory.CONTENT',
-  [FeedbackCategory.Other]: 'enum.feedbackCategory.OTHER',
+/** Typ vlákna zpětné vazby — jen k roztřídění (nabídka ve formuláři, štítek v seznamech). */
+export const FEEDBACK_THREAD_TYPE_KEYS: Record<FeedbackThreadType, string> = {
+  [FeedbackThreadType.Bug]: 'enum.feedbackThreadType.BUG',
+  [FeedbackThreadType.Idea]: 'enum.feedbackThreadType.IDEA',
+  [FeedbackThreadType.Question]: 'enum.feedbackThreadType.QUESTION',
+  [FeedbackThreadType.Praise]: 'enum.feedbackThreadType.PRAISE',
 };
 
-/** Odkud hlášení přišlo (core.feedback.client_kind) — jen popisek ve frontě moderace. */
+/**
+ * Stav vlákna — vidí ho uživatel i správce. NEW = správce ještě nečetl, CLOSED = do vlákna už
+ * psát nejde (a běží odpočet retence, docs/soukromi.md).
+ */
+export const FEEDBACK_THREAD_STATUS_KEYS: Record<FeedbackThreadStatus, string> = {
+  [FeedbackThreadStatus.New]: 'enum.feedbackThreadStatus.NEW',
+  [FeedbackThreadStatus.Read]: 'enum.feedbackThreadStatus.READ',
+  [FeedbackThreadStatus.Answered]: 'enum.feedbackThreadStatus.ANSWERED',
+  [FeedbackThreadStatus.Resolved]: 'enum.feedbackThreadStatus.RESOLVED',
+  [FeedbackThreadStatus.Closed]: 'enum.feedbackThreadStatus.CLOSED',
+};
+
+/**
+ * Odkud přišel záznam (server z X-Client-Kind) — popisek u hodnocení 👍/👎 a platforma
+ * v technických údajích vlákna.
+ */
 export const CLIENT_KIND_KEYS: Record<ClientKind, string> = {
   [ClientKind.Web]: 'enum.clientKind.WEB',
   [ClientKind.Android]: 'enum.clientKind.ANDROID',
@@ -324,12 +340,19 @@ export const ERROR_CODE_KEYS: Record<ErrorCode, string> = {
   [ErrorCode.NoticeLotTooLong]: 'errors.NOTICE_LOT_TOO_LONG',
   [ErrorCode.NoticeStateInvalid]: 'errors.NOTICE_STATE_INVALID',
   [ErrorCode.NoticeWithdrawReasonRequired]: 'errors.NOTICE_WITHDRAW_REASON_REQUIRED',
-  [ErrorCode.FeedbackMessageRequired]: 'errors.FEEDBACK_MESSAGE_REQUIRED',
-  [ErrorCode.FeedbackMessageTooLong]: 'errors.FEEDBACK_MESSAGE_TOO_LONG',
-  [ErrorCode.FeedbackContactEmailInvalid]: 'errors.FEEDBACK_CONTACT_EMAIL_INVALID',
+  [ErrorCode.FeedbackRequiresLogin]: 'errors.FEEDBACK_REQUIRES_LOGIN',
+  [ErrorCode.FeedbackRequiresAdmin]: 'errors.FEEDBACK_REQUIRES_ADMIN',
+  [ErrorCode.FeedbackTypeRequired]: 'errors.FEEDBACK_TYPE_REQUIRED',
+  [ErrorCode.FeedbackSubjectInvalid]: 'errors.FEEDBACK_SUBJECT_INVALID',
+  [ErrorCode.FeedbackBodyRequired]: 'errors.FEEDBACK_BODY_REQUIRED',
+  [ErrorCode.FeedbackBodyTooLong]: 'errors.FEEDBACK_BODY_TOO_LONG',
+  [ErrorCode.FeedbackRatingCommentTooLong]: 'errors.FEEDBACK_RATING_COMMENT_TOO_LONG',
+  [ErrorCode.FeedbackBlockReasonRequired]: 'errors.FEEDBACK_BLOCK_REASON_REQUIRED',
   [ErrorCode.FeedbackNotFound]: 'errors.FEEDBACK_NOT_FOUND',
-  [ErrorCode.FeedbackChallengeRequired]: 'errors.FEEDBACK_CHALLENGE_REQUIRED',
-  [ErrorCode.FeedbackChallengeInvalid]: 'errors.FEEDBACK_CHALLENGE_INVALID',
+  [ErrorCode.FeedbackMessageNotFound]: 'errors.FEEDBACK_MESSAGE_NOT_FOUND',
+  [ErrorCode.FeedbackThreadClosed]: 'errors.FEEDBACK_THREAD_CLOSED',
+  [ErrorCode.FeedbackUnavailable]: 'errors.FEEDBACK_UNAVAILABLE',
+  [ErrorCode.FeedbackRateLimited]: 'errors.FEEDBACK_RATE_LIMITED',
   [ErrorCode.InvalidChallenge]: 'errors.INVALID_CHALLENGE',
   [ErrorCode.SessionExpired]: 'errors.SESSION_EXPIRED',
   [ErrorCode.LocaleRequiresLogin]: 'errors.LOCALE_REQUIRES_LOGIN',

@@ -20,7 +20,7 @@ export const ChainType = {
 } as const;
 
 export type ChainType = typeof ChainType[keyof typeof ChainType];
-/** Odkud přišel request (core.feedback.client_kind) — odvozeno server-side z X-Client-Kind, nikdy z inputu. */
+/** Odkud přišel request — odvozeno server-side z X-Client-Kind, nikdy z inputu. */
 export const ClientKind = {
   Android: 'ANDROID',
   Web: 'WEB'
@@ -78,12 +78,19 @@ export const ErrorCode = {
   EmailChangeInvalidChallenge: 'EMAIL_CHANGE_INVALID_CHALLENGE',
   EmailChangeRequiresLogin: 'EMAIL_CHANGE_REQUIRES_LOGIN',
   EmailChangeSameAddress: 'EMAIL_CHANGE_SAME_ADDRESS',
-  FeedbackChallengeInvalid: 'FEEDBACK_CHALLENGE_INVALID',
-  FeedbackChallengeRequired: 'FEEDBACK_CHALLENGE_REQUIRED',
-  FeedbackContactEmailInvalid: 'FEEDBACK_CONTACT_EMAIL_INVALID',
-  FeedbackMessageRequired: 'FEEDBACK_MESSAGE_REQUIRED',
-  FeedbackMessageTooLong: 'FEEDBACK_MESSAGE_TOO_LONG',
+  FeedbackBlockReasonRequired: 'FEEDBACK_BLOCK_REASON_REQUIRED',
+  FeedbackBodyRequired: 'FEEDBACK_BODY_REQUIRED',
+  FeedbackBodyTooLong: 'FEEDBACK_BODY_TOO_LONG',
+  FeedbackMessageNotFound: 'FEEDBACK_MESSAGE_NOT_FOUND',
   FeedbackNotFound: 'FEEDBACK_NOT_FOUND',
+  FeedbackRateLimited: 'FEEDBACK_RATE_LIMITED',
+  FeedbackRatingCommentTooLong: 'FEEDBACK_RATING_COMMENT_TOO_LONG',
+  FeedbackRequiresAdmin: 'FEEDBACK_REQUIRES_ADMIN',
+  FeedbackRequiresLogin: 'FEEDBACK_REQUIRES_LOGIN',
+  FeedbackSubjectInvalid: 'FEEDBACK_SUBJECT_INVALID',
+  FeedbackThreadClosed: 'FEEDBACK_THREAD_CLOSED',
+  FeedbackTypeRequired: 'FEEDBACK_TYPE_REQUIRED',
+  FeedbackUnavailable: 'FEEDBACK_UNAVAILABLE',
   FlagRecordNotFound: 'FLAG_RECORD_NOT_FOUND',
   FlagRequiresLogin: 'FLAG_REQUIRES_LOGIN',
   InvalidChallenge: 'INVALID_CHALLENGE',
@@ -212,15 +219,38 @@ export const ExternalLinkKind = {
 } as const;
 
 export type ExternalLinkKind = typeof ExternalLinkKind[keyof typeof ExternalLinkKind];
-/** Kategorie zpětné vazby (core.feedback) — jen k roztřídění fronty, nemění chování. */
-export const FeedbackCategory = {
-  Bug: 'BUG',
-  Content: 'CONTENT',
-  Idea: 'IDEA',
-  Other: 'OTHER'
+/** Kdo zprávu napsal — správce vystupuje jen jako role, ne jako konkrétní účet. */
+export const FeedbackAuthorKind = {
+  Admin: 'ADMIN',
+  User: 'USER'
 } as const;
 
-export type FeedbackCategory = typeof FeedbackCategory[keyof typeof FeedbackCategory];
+export type FeedbackAuthorKind = typeof FeedbackAuthorKind[keyof typeof FeedbackAuthorKind];
+export const FeedbackRatingValue = {
+  Down: 'DOWN',
+  Up: 'UP'
+} as const;
+
+export type FeedbackRatingValue = typeof FeedbackRatingValue[keyof typeof FeedbackRatingValue];
+/** Stav vlákna: NEW (správce ještě nečetl), READ, ANSWERED, RESOLVED, CLOSED (už se nepíše). */
+export const FeedbackThreadStatus = {
+  Answered: 'ANSWERED',
+  Closed: 'CLOSED',
+  New: 'NEW',
+  Read: 'READ',
+  Resolved: 'RESOLVED'
+} as const;
+
+export type FeedbackThreadStatus = typeof FeedbackThreadStatus[keyof typeof FeedbackThreadStatus];
+/** Typ vlákna zpětné vazby — jen k roztřídění. */
+export const FeedbackThreadType = {
+  Bug: 'BUG',
+  Idea: 'IDEA',
+  Praise: 'PRAISE',
+  Question: 'QUESTION'
+} as const;
+
+export type FeedbackThreadType = typeof FeedbackThreadType[keyof typeof FeedbackThreadType];
 /** Výsledek moderátorského přezkumu nahlášeného záznamu (docs/reputace.md, 'Moderace'). */
 export const FlagResolution = {
   /** Nahlášení bylo neopodstatněné — hidden_at cíle se vrátí na NULL. */
