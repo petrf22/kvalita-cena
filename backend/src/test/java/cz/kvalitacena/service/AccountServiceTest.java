@@ -88,6 +88,10 @@ class AccountServiceTest {
   private cz.kvalitacena.db.repo.ReceiptLineRepository receiptLineRepository;
   @Mock
   private ReceiptService receiptService;
+  @Mock
+  private cz.kvalitacena.db.repo.FeedbackThreadRepository feedbackThreadRepository;
+  @Mock
+  private cz.kvalitacena.db.repo.FeedbackMessageRepository feedbackMessageRepository;
   private OtpProperties properties;
   private AccountService service;
   private AppUser currentUser;
@@ -103,7 +107,7 @@ class AccountServiceTest {
     service = new AccountService(appUserRepository, userProfileRepository, priceObservationRepository,
         reviewRepository, productUserEditRepository, storeUserEditRepository, productRepository,
         storeRepository, mediaRepository, mediaStorage, receiptRepository, receiptLineRepository, receiptService,
-        challengeRepository, emailCipher, codeEncoder,
+        feedbackThreadRepository, feedbackMessageRepository, challengeRepository, emailCipher, codeEncoder,
         rateLimiter, properties, mailSender);
     currentUser = AppUser.builder().id(USER_ID).emailHash(EMAIL_HASH).publicHandle("blue-stork-1").build();
 

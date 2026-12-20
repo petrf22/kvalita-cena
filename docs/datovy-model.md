@@ -62,12 +62,17 @@ Pravidla, která to drží čisté:
    (nebo být označené) řádky s `data_origin <> 'OWN'`, a to v `core.product` i `core.store`.
    **Pozor:**
    `core.product_review.user_id` (hodnocení kvality a text recenze, viz níže) se do „čistého"
-   exportu nesmí dostat beze změny — je to jediné místo v `core.*`, kde vazba na uživatele
-   nepodléhá pseudonymizaci po 180 dnech (na rozdíl od `price_observation.submitter_id`,
+   exportu nesmí dostat beze změny — je to jediné místo mezi exportovanými tabulkami `core.*`,
+   kde vazba na uživatele nepodléhá pseudonymizaci po 180 dnech (na rozdíl od `price_observation.submitter_id`,
    viz `docs/soukromi.md`). Export musí sloupec vynechat nebo hashovat, jinak GDPR záruka
    „starší příspěvky už o mně nikdo nedohledá" pro `pg_dump` ticho neplatí.
    Totéž platí pro `core.receipt.owner_user_id` — účtenky jsou soukromý přehled nákupu
    a do čistého exportu nepatří vůbec (`--exclude-table-data='core.receipt*'`).
+   Stejně tak zpětná vazba (`--exclude-table-data='core.feedback*'`): vlákna a zprávy jsou
+   soukromá konverzace uživatele se správcem (`user_id`, interní poznámky, důvody blokací)
+   a `feedback_rating` jen interní podnět — nic z toho není komunitní data. Úplný příkaz:
+   `pg_dump --schema=core --schema=agg --exclude-table-data='core.receipt*'
+   --exclude-table-data='core.feedback*'`.
 4. Aplikační DB uživatel má na `off`/`osm` jen `SELECT` mimo dedikovaný synchronizační job —
    technická pojistka, ne jen dohoda v hlavě. (U `osm` je to dnes bezpředmětné — schéma je
    prázdné.)
@@ -581,6 +586,11 @@ přihlášených na vlákna (jedna zpráva od uživatele) a anonymní zahodila s
 Stavy: nové vlákno je `NEW`; otevření správcem `NEW → READ`; odpověď správce `ANSWERED`;
 odpověď uživatele vrací vlákno do `NEW` (i z `RESOLVED`), aby ho správce viděl jako nepřečtené.
 `RESOLVED`/`CLOSED` nastavuje jen správce; do `CLOSED` už nikdo nepíše.
+
+Do čistého exportu nepatří žádná z tabulek `core.feedback*` (pravidlo 3 v „Oddělení
+schémat kvůli ODbL") — soukromá konverzace, ne komunitní data. GDPR export (`AccountService.exportData`)
+naopak autorovi vrací jeho vlákna tak, jak je vidí v appce (bez interních poznámek a skrytých
+zpráv).
 
 Autorizace je v kontrolerech (`FeedbackGraphQlController` — `requireLoggedIn`,
 `FeedbackAdminGraphQlController` — `requireAdmin` čte `is_admin` z DB). Uživatelská cesta

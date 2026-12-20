@@ -3,6 +3,7 @@ package cz.kvalitacena.controller;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * GDPR export vlastních dat (docs/soukromi.md, "GDPR" — {@code GET /api/me/export}). Ruční DTO,
@@ -19,7 +20,8 @@ public record AccountExportResponse(
     List<QualityRatingExport> qualityRatings,
     List<ProductEditExport> productEdits,
     List<StoreEditExport> storeEdits,
-    List<ReceiptExport> receipts) {
+    List<ReceiptExport> receipts,
+    List<FeedbackThreadExport> feedbackThreads) {
 
   public record AccountInfo(String publicHandle, String displayName, String loginEmail,
       OffsetDateTime createdAt, String locale, String country) {
@@ -65,5 +67,17 @@ public record AccountExportResponse(
 
   public record ReceiptLineExport(String label, BigDecimal quantity, String quantityUnit,
       BigDecimal unitPrice, BigDecimal lineTotal, BigDecimal discountAmount, String status) {
+  }
+
+  /**
+   * Vlastní vlákno zpětné vazby (docs/soukromi.md, „Zpětná vazba") — přesně to, co autor vidí
+   * v appce: bez interních poznámek správce a bez zpráv skrytých moderací.
+   */
+  public record FeedbackThreadExport(String type, String subject, String status, OffsetDateTime createdAt,
+      OffsetDateTime lastActivityAt, Map<String, String> techInfo, List<FeedbackMessageExport> messages) {
+  }
+
+  /** {@code authorKind} USER = uživatel sám, ADMIN = „správce" (konkrétní účet správce se neukládá). */
+  public record FeedbackMessageExport(String authorKind, String body, OffsetDateTime createdAt) {
   }
 }

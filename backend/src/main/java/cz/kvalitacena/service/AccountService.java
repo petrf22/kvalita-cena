@@ -3,6 +3,8 @@ package cz.kvalitacena.service;
 import cz.kvalitacena.config.OtpProperties;
 import cz.kvalitacena.controller.AccountExportResponse;
 import cz.kvalitacena.controller.AccountExportResponse.AccountInfo;
+import cz.kvalitacena.controller.AccountExportResponse.FeedbackMessageExport;
+import cz.kvalitacena.controller.AccountExportResponse.FeedbackThreadExport;
 import cz.kvalitacena.controller.AccountExportResponse.ObservationExport;
 import cz.kvalitacena.controller.AccountExportResponse.ProductEditExport;
 import cz.kvalitacena.controller.AccountExportResponse.ProfileExport;
@@ -13,6 +15,8 @@ import cz.kvalitacena.controller.AccountExportResponse.StoreEditExport;
 import cz.kvalitacena.db.entity.AppUser;
 import cz.kvalitacena.db.entity.ChallengePurpose;
 import cz.kvalitacena.db.entity.ClientKind;
+import cz.kvalitacena.db.entity.FeedbackMessage;
+import cz.kvalitacena.db.entity.FeedbackThread;
 import cz.kvalitacena.db.entity.LoginChallenge;
 import cz.kvalitacena.db.entity.Media;
 import cz.kvalitacena.db.entity.PriceObservation;
@@ -25,6 +29,8 @@ import cz.kvalitacena.db.entity.Store;
 import cz.kvalitacena.db.entity.StoreUserEdit;
 import cz.kvalitacena.db.entity.UserProfile;
 import cz.kvalitacena.db.repo.AppUserRepository;
+import cz.kvalitacena.db.repo.FeedbackMessageRepository;
+import cz.kvalitacena.db.repo.FeedbackThreadRepository;
 import cz.kvalitacena.db.repo.LoginChallengeRepository;
 import cz.kvalitacena.db.repo.MediaRepository;
 import cz.kvalitacena.db.repo.PriceObservationRepository;
@@ -94,6 +100,8 @@ public class AccountService {
   private final ReceiptRepository receiptRepository;
   private final ReceiptLineRepository receiptLineRepository;
   private final ReceiptService receiptService;
+  private final FeedbackThreadRepository feedbackThreadRepository;
+  private final FeedbackMessageRepository feedbackMessageRepository;
   private final LoginChallengeRepository challengeRepository;
   private final EmailCipher emailCipher;
   private final PasswordEncoder codeEncoder; // Argon2id, stejný bean jako OtpService/EmailChangeService
@@ -161,7 +169,25 @@ public class AccountService {
         .toList();
 
     return new AccountExportResponse(accountInfo, profileExport, observationExports, ratingExports,
-        productEditExports, storeEditExports, receiptExports);
+        productEditExports, storeEditExports, receiptExports, feedbackExports(user.getId()));
+  }
+
+  /** Vlastní vlákna zpětné vazby tak, jak je autor vidí v appce — bez interních poznámek a skrytých zpráv. */
+  private List<FeedbackThreadExport> feedbackExports(long userId) {
+    List<FeedbackThread> threads = feedbackThreadRepository.findByUserIdOrderByCreatedAtAscIdAsc(userId);
+    if (threads.isEmpty()) {
+      return List.of();
+    }
+    Map<Long, List<FeedbackMessage>> messagesByThread = feedbackMessageRepository
+        .findVisibleToUserIn(threads.stream().map(FeedbackThread::getId).toList()).stream()
+        .collect(Collectors.groupingBy(FeedbackMessage::getThreadId));
+    return threads.stream()
+        .map(t -> new FeedbackThreadExport(t.getType().name(), t.getSubject(), t.getStatus().name(),
+            t.getCreatedAt(), t.getLastActivityAt(), t.getTechInfo(),
+            messagesByThread.getOrDefault(t.getId(), List.of()).stream()
+                .map(m -> new FeedbackMessageExport(m.getAuthorKind().name(), m.getBody(), m.getCreatedAt()))
+                .toList()))
+        .toList();
   }
 
   public record RequestResult(UUID challengeUid, long expiresInSec, long resendAfterSec) {

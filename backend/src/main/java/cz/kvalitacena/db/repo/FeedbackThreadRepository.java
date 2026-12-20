@@ -25,6 +25,8 @@ public interface FeedbackThreadRepository extends JpaRepository<FeedbackThread, 
 
   long countByUserId(Long userId);
 
+  List<FeedbackThread> findByUserIdOrderByCreatedAtAscIdAsc(Long userId);
+
   @Query(value = "SELECT * FROM core.feedback_thread t "
       + "WHERE (CAST(:type AS varchar) IS NULL OR t.type = CAST(:type AS varchar)) "
       + "AND (CAST(:status AS varchar) IS NULL OR t.status = CAST(:status AS varchar)) "
