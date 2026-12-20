@@ -18,6 +18,11 @@ public interface FeedbackMessageRepository extends JpaRepository<FeedbackMessage
       + "AND NOT m.internal AND m.hidden_at IS NULL ORDER BY m.created_at, m.id", nativeQuery = true)
   List<FeedbackMessage> findVisibleToUser(@Param("threadId") Long threadId);
 
+  /** Totéž pro víc vláken naráz — GDPR export ({@code AccountService.exportData}). */
+  @Query(value = "SELECT * FROM core.feedback_message m WHERE m.thread_id IN (:threadIds) "
+      + "AND NOT m.internal AND m.hidden_at IS NULL ORDER BY m.created_at, m.id", nativeQuery = true)
+  List<FeedbackMessage> findVisibleToUserIn(@Param("threadIds") Collection<Long> threadIds);
+
   /**
    * Nepřečtené odpovědi správce pro uživatele, po vláknech: [thread_id, počet]. Interní poznámky
    * a skryté zprávy se nepočítají — uživatel by viděl odznak bez zprávy.

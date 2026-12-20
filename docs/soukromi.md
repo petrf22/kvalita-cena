@@ -486,6 +486,10 @@ je přihlášený, ale zpětná vazba má být co nejvíc anonymní a sbírat je
 - **Upozornění správci** (`FeedbackDigestNotifier`) nese jen počty — žádný předmět, text ani
   pseudonym, protože e-mail leží mimo appku a retence se na něj nevztahuje.
 - **Text se zobrazuje jako prostý text** (web interpolace, mobil `Text`), nikdy jako HTML.
+- **Mimo čistý export.** Tabulky `core.feedback*` leží ve schématu `core`, ale do čistého
+  exportu (`pg_dump --schema=core …`, `docs/datovy-model.md`) nepatří —
+  `--exclude-table-data='core.feedback*'`, stejně jako u účtenek. Do GDPR exportu autora naopak
+  patří (`GET /api/me/export`).
 
 ### Text do zásad v ostatních jazycích
 
@@ -590,8 +594,10 @@ Export a výmaz (`AccountService`, `AccountController`) jsou hotové — REST to
 - **Export**: `GET /api/me/export` — čitelný výpis vlastní identity (handle, e-mail, datum
   založení), volitelného profilu, cenových záznamů stále navázaných na účet (stejné okno jako
   appka sama ukazuje, tzn. posledních 180 dní — starší jsou pseudonymizované, tudíž v exportu
-  nejsou), hodnocení kvality, vlastních úprav zboží/obchodu a účtenek (hlavička a řádky,
-  bez obrázků — ty si vlastník prohlédne přímo v appce, dokud nevyprší retence). Vyžaduje jen platný access token,
+  nejsou), hodnocení kvality, vlastních úprav zboží/obchodu, účtenek (hlavička a řádky,
+  bez obrázků — ty si vlastník prohlédne přímo v appce, dokud nevyprší retence) a vláken
+  zpětné vazby (zprávy, které autor vidí v appce — bez interních poznámek správce a bez zpráv
+  skrytých moderací). Vyžaduje jen platný access token,
   žádné zvláštní potvrzení (na rozdíl od výmazu níž) — čtení vlastních dat nic nevratného
   neriskuje. `user_flag` skórovací systém z původního plánu neexistuje (implementovaná je jen
   složka `L`, viz `docs/reputace.md`) — export ho tedy neobsahuje, není co exportovat.

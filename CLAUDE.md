@@ -83,7 +83,8 @@ záznam, který si člověk vybral a potvrdil: jednotlivě zvolený geokódovan�
 zůstává `OWN` — odtud je jen BOD), a jednotlivě potvrzená provozovna z nabídky `nearbyOsmStores`
 smí přinést i název a adresu, ty se ale značí `core.store.data_origin = 'OSM_DERIVED'` a
 vypadávají z čistého exportu. UI vždy uvede zdroj. Čistý export vlastních dat je `pg_dump
---schema=core --schema=agg`, z něj musí vypadnout řádky s `data_origin <> 'OWN'`. Aplikační DB
+--schema=core --schema=agg`, z něj musí vypadnout řádky s `data_origin <> 'OWN'` a data
+soukromých tabulek (`core.receipt*`, `core.feedback*` — úplný příkaz v `docs/datovy-model.md`). Aplikační DB
 uživatel má na `off`/`osm` jen `SELECT`, zapisuje jen synchronizační job.
 
 

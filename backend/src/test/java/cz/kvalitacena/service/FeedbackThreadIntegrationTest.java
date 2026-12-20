@@ -72,6 +72,8 @@ class FeedbackThreadIntegrationTest {
   @Autowired private FeedbackAdminGraphQlController adminApi;
   @Autowired private FeedbackRetentionService retentionService;
   @Autowired private AppUserRepository appUserRepository;
+  @Autowired private AccountService accountService;
+  @Autowired private cz.kvalitacena.security.EmailCipher emailCipher;
   @Autowired private JdbcTemplate jdbcTemplate;
 
   @BeforeEach
@@ -304,6 +306,29 @@ class FeedbackThreadIntegrationTest {
     assertThat(count("core.feedback_thread", threadId)).isZero();
     assertThat(jdbcTemplate.queryForObject(
         "SELECT count(*) FROM core.feedback_block WHERE user_id = ?", Integer.class, user.getId())).isZero();
+  }
+
+  @Test
+  void gdprExportContainsOwnThreadsWithoutInternalNotesOrHiddenMessages() {
+    Authentication alice = persistUser();
+    Authentication bob = persistUser();
+    Authentication admin = persistAdmin();
+    Long threadId = create(alice, "Do exportu").id();
+    create(bob, "Cizí vlákno");
+    adminApi.adminAddFeedbackNote(threadId, "interní: neukazovat", admin);
+    AdminFeedbackThread replied = adminApi.adminReplyFeedback(threadId, "Skrytá odpověď", admin);
+    adminApi.setFeedbackMessageHidden(replied.messages().getLast().id(), true, admin);
+    adminApi.adminReplyFeedback(threadId, "Viditelná odpověď", admin);
+
+    AppUser user = appUserRepository.findByPublicUid((UUID) alice.getPrincipal()).orElseThrow();
+    user.setEmailEnc(emailCipher.encrypt("alice@example.com"));
+    var threads = accountService.exportData(user).feedbackThreads();
+
+    assertThat(threads).singleElement().satisfies(t -> {
+      assertThat(t.subject()).isEqualTo("Do exportu");
+      assertThat(t.messages()).extracting(m -> m.body())
+          .containsExactly("Popis: Do exportu", "Viditelná odpověď");
+    });
   }
 
   private void adminBlock(Long threadId) {
