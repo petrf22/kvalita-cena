@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -80,6 +82,7 @@ import cz.kvalitacena.ui.common.rememberMoneyFormatter
 import cz.kvalitacena.ui.common.storeLabel
 import cz.kvalitacena.ui.theme.Spacing
 import cz.kvalitacena.ui.common.CodeQuery
+import cz.kvalitacena.ui.feedback.FeedbackPromptCard
 
 /**
  * Záložka "Hledat" — úvodní obrazovka appky (viz zadání). Pole s lupou nahoře, pod ním filtry
@@ -93,6 +96,7 @@ fun SearchScreen(
   onAddProduct: (barcode: String?) -> Unit = {},
   onScanCode: () -> Unit = {},
   onOpenNotices: () -> Unit = {},
+  onWriteFeedback: () -> Unit = {},
 ) {
   val viewModel: SearchViewModel = viewModel(
     factory = viewModelFactory {
@@ -238,13 +242,22 @@ fun SearchScreen(
       }
 
       !viewModel.hasSearched -> {
-        Column(
-          modifier = Modifier.fillMaxSize().padding(Spacing.xl),
-          horizontalAlignment = Alignment.CenterHorizontally,
-          verticalArrangement = Arrangement.spacedBy(Spacing.xl, Alignment.CenterVertically),
-        ) {
-          Text(stringResource(R.string.search_hint), style = MaterialTheme.typography.bodyMedium)
-          NoticesEntry(onClick = onOpenNotices)
+        // Posuvné kvůli kartě výzvy ke zpětné vazbě (pole pro komentář + klávesnice), ale dokud
+        // se obsah vejde, zůstává svisle uprostřed jako dřív (min. výška = výška plochy).
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .verticalScroll(rememberScrollState())
+              .heightIn(min = maxHeight)
+              .padding(Spacing.xl),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.xl, Alignment.CenterVertically),
+          ) {
+            Text(stringResource(R.string.search_hint), style = MaterialTheme.typography.bodyMedium)
+            NoticesEntry(onClick = onOpenNotices)
+            FeedbackPromptCard(onWriteFeedback = onWriteFeedback)
+          }
         }
       }
 

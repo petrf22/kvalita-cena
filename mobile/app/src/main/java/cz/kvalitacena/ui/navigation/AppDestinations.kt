@@ -65,6 +65,8 @@ fun nestedRouteTitle(route: String?): Int = when (route) {
   ROUTE_ABOUT -> R.string.about_title
   ROUTE_CHANGELOG -> R.string.changelog_title
   ROUTE_FEEDBACK -> R.string.feedback_title
+  ROUTE_FEEDBACK_NEW -> R.string.feedback_new_thread
+  ROUTE_FEEDBACK_THREAD -> R.string.feedback_thread_title
   ROUTE_RECEIPTS -> R.string.receipts_title
   ROUTE_RECEIPT_DETAIL -> R.string.receipt_detail_title
   ROUTE_RECEIPT_CAPTURE -> R.string.receipt_capture_title
@@ -147,14 +149,18 @@ const val ROUTE_ABOUT = "about"
 const val ROUTE_CHANGELOG = "changelog"
 
 /**
- * Zpětná vazba (core.feedback, docs/nasazeni.md "Než pozvat první lidi") — z Nastavení i
- * z "O aplikaci", funguje i bez přihlášení. `source` v query je orientační popis obrazovky,
- * ze které se sem vstoupilo (core.feedback.page_ref), viz [cz.kvalitacena.ui.feedback.FeedbackScreen].
+ * Zpětná vazba — soukromá vlákna uživatel ↔ správce (docs/soukromi.md, „Zpětná vazba"), jen pro
+ * přihlášené. Seznam z Nastavení (s odznakem nepřečtených) i z „O aplikaci", nová zpráva ze
+ * seznamu a z nenápadné výzvy na úvodní obrazovce, detail vlákna ze seznamu. Viz
+ * [cz.kvalitacena.ui.feedback.FeedbackScreen].
  */
-const val ARG_FEEDBACK_SOURCE = "source"
-const val ROUTE_FEEDBACK = "feedback?$ARG_FEEDBACK_SOURCE={$ARG_FEEDBACK_SOURCE}"
+const val ROUTE_FEEDBACK = "feedback"
+const val ROUTE_FEEDBACK_NEW = "feedback_new"
 
-fun feedbackRoute(source: String) = "feedback?$ARG_FEEDBACK_SOURCE=$source"
+const val ARG_FEEDBACK_THREAD_ID = "threadId"
+const val ROUTE_FEEDBACK_THREAD = "feedback_thread/{$ARG_FEEDBACK_THREAD_ID}"
+
+fun feedbackThreadRoute(threadId: String) = "feedback_thread/$threadId"
 
 /**
  * Účtenky (docs/soukromi.md, „Účtenky") — seznam ze záložky Účet, detail s párováním řádků,

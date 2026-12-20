@@ -1,186 +1,194 @@
 package cz.kvalitacena.ui.feedback
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenu
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import cz.kvalitacena.AppContainer
 import cz.kvalitacena.R
-import cz.kvalitacena.crash.CrashReporter
-import cz.kvalitacena.ui.navigation.LocalNavigationExitGuard
-import cz.kvalitacena.ui.navigation.ReportUnsavedChanges
+import cz.kvalitacena.network.FeedbackThreadSummary
+import cz.kvalitacena.ui.common.OfflineBanner
+import cz.kvalitacena.ui.common.StateMessage
+import cz.kvalitacena.ui.common.formatRelativeDate
+import cz.kvalitacena.ui.common.openUrl
+import cz.kvalitacena.ui.theme.Spacing
 
 /**
- * Jediný first-party kanál zpětné vazby (core.feedback, docs/nasazeni.md "Než pozvat první
- * lidi") — funguje i BEZ přihlášení. [source] je orientační popis obrazovky, ze které se sem
- * vstoupilo (Nastavení/O aplikaci), appka na tom nic nerozhoduje (core.feedback.page_ref).
- * Webový protějšek: `frontend/src/app/features/feedback/feedback-page.ts`.
+ * „Zpětná vazba" — seznam vlastních soukromých vláken uživatel ↔ správce (docs/soukromi.md,
+ * „Zpětná vazba") se stavem a odznakem nepřečtených odpovědí, vstup do nové zprávy a odkaz na
+ * GitHub Issues. Jen pro přihlášené; nepřihlášený dostane vysvětlení a cestu k přihlášení.
+ * Webový protějšek: `frontend/src/app/features/feedback/`.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FeedbackScreen(source: String, onDone: () -> Unit) {
-  val context = LocalContext.current
+fun FeedbackScreen(
+  onNewThread: () -> Unit,
+  onOpenThread: (String) -> Unit,
+  onOpenAccount: () -> Unit,
+) {
   val viewModel: FeedbackViewModel = viewModel(
     factory = viewModelFactory {
-      initializer { FeedbackViewModel(AppContainer.graphQlClient, source) }
+      initializer {
+        FeedbackViewModel(AppContainer.graphQlClient, AppContainer.feedbackPrefs, AppContainer.feedbackUnread)
+      }
     },
   )
-  // Načteno JEDNOU při vstupu na obrazovku, ne při každé rekompozici — appka nemá jak zjistit,
-  // že mezitím appka spadla znovu (proces zůstává živý), takže by se stejně jen znovu přečetl
-  // ten samý soubor.
-  val pendingCrashReport = remember { CrashReporter.pendingReport(context) }
-  val exitGuard = LocalNavigationExitGuard.current
-  val hasUnsavedChanges = !viewModel.submitSuccess && (
-    viewModel.category != "BUG" || viewModel.message.isNotBlank() ||
-      viewModel.contactEmail.isNotBlank() || viewModel.attachCrashReport
-  )
-  ReportUnsavedChanges(hasUnsavedChanges)
+  val sessionKnown by AppContainer.authRepository.sessionKnown.collectAsState()
+  val isLoggedIn by AppContainer.authRepository.isLoggedIn.collectAsState()
+  val online by AppContainer.networkMonitor.online.collectAsState()
 
-  Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-    Text(stringResource(R.string.feedback_title), style = MaterialTheme.typography.headlineSmall)
-    Spacer()
+  LaunchedEffect(Unit) { viewModel.loadSettings() }
+  // Při každém vstupu (i po návratu z vlákna) — nepřečtené a stav se mezitím mění.
+  LaunchedEffect(isLoggedIn) { if (isLoggedIn) viewModel.refresh() }
+  // Po návratu signálu načíst, co offline nešlo.
+  LaunchedEffect(online) { if (online && isLoggedIn && viewModel.error != null) viewModel.refresh() }
 
-    if (viewModel.submitSuccess) {
-      Text(stringResource(R.string.feedback_thanks), style = MaterialTheme.typography.bodyMedium)
-      Spacer()
-      OutlinedButton(onClick = { viewModel.sendAnother() }) {
-        Text(stringResource(R.string.feedback_send_another))
+  when {
+    !sessionKnown -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+    !isLoggedIn -> Column(Modifier.fillMaxSize()) {
+      if (!online) OfflineBanner(stringResource(R.string.feedback_offline_banner))
+      FeedbackLoginRequired(githubUrl = viewModel.githubIssuesUrl, onOpenAccount = onOpenAccount)
+    }
+    else -> FeedbackThreadList(viewModel, online, onNewThread, onOpenThread)
+  }
+}
+
+@Composable
+private fun FeedbackThreadList(
+  viewModel: FeedbackViewModel,
+  online: Boolean,
+  onNewThread: () -> Unit,
+  onOpenThread: (String) -> Unit,
+) {
+  val context = LocalContext.current
+  val githubUrl = viewModel.githubIssuesUrl
+  val total = viewModel.totalCount
+
+  Column(Modifier.fillMaxSize()) {
+    if (!online) OfflineBanner(stringResource(R.string.feedback_offline_banner))
+    when {
+      total == null && viewModel.error == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator()
       }
-      Spacer()
-      OutlinedButton(onClick = { exitGuard.requestNavigation(onDone) }) {
-        Text(stringResource(R.string.common_back))
+      total == null -> StateMessage(
+        title = stringResource(if (online) R.string.feedback_error_title else R.string.feedback_offline_title),
+        text = if (online) viewModel.error?.asString() else stringResource(R.string.feedback_offline_text),
+        actionLabel = stringResource(R.string.common_retry),
+        onAction = { viewModel.refresh() },
+      )
+      total == 0 && viewModel.items.isEmpty() -> StateMessage(
+        title = stringResource(R.string.feedback_empty_title),
+        text = stringResource(if (viewModel.canWrite) R.string.feedback_empty_text else R.string.feedback_unavailable),
+        actionLabel = if (viewModel.canWrite) stringResource(R.string.feedback_new_thread) else null,
+        onAction = if (viewModel.canWrite) onNewThread else null,
+        secondaryLabel = githubUrl?.let { stringResource(R.string.feedback_github_link) },
+        onSecondary = githubUrl?.let { url -> { runCatching { openUrl(context, url) } } },
+      )
+      else -> LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+      ) {
+        item {
+          Text(
+            stringResource(R.string.feedback_intro),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+        item {
+          if (viewModel.canWrite) {
+            Button(onClick = onNewThread, modifier = Modifier.fillMaxWidth()) {
+              Text(stringResource(R.string.feedback_new_thread))
+            }
+          } else {
+            // Zablokovaná funkce: neutrálně, bez důvodu (zadání) — vlákna jde dál číst i smazat.
+            Text(stringResource(R.string.feedback_unavailable), style = MaterialTheme.typography.bodyMedium)
+          }
+        }
+        if (viewModel.loading) {
+          item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        }
+        viewModel.error?.let { message ->
+          item {
+            Text(message.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+          }
+        }
+        items(viewModel.items, key = { it.id }) { thread ->
+          FeedbackThreadRow(thread, onClick = { onOpenThread(thread.id) })
+        }
+        if (viewModel.hasMore) {
+          item {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+              if (viewModel.loadingMore) {
+                CircularProgressIndicator()
+              } else {
+                OutlinedButton(onClick = { viewModel.loadMore() }) {
+                  Text(stringResource(R.string.feedback_load_more))
+                }
+              }
+            }
+          }
+        }
+        githubUrl?.let { url ->
+          item { FeedbackGithubSection(url, modifier = Modifier.padding(top = Spacing.lg)) }
+        }
       }
-      return@Column
-    }
-
-    Text(
-      stringResource(R.string.feedback_intro),
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Spacer()
-
-    viewModel.submitError?.let {
-      Text(it.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-      Spacer()
-    }
-
-    CategoryDropdown(selected = viewModel.category, onSelect = { viewModel.category = it })
-    Spacer()
-
-    OutlinedTextField(
-      value = viewModel.message,
-      onValueChange = { viewModel.message = it },
-      label = { Text(stringResource(R.string.feedback_message_label)) },
-      placeholder = { Text(stringResource(R.string.feedback_message_placeholder)) },
-      minLines = 4,
-      modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer()
-
-    OutlinedTextField(
-      value = viewModel.contactEmail,
-      onValueChange = { viewModel.contactEmail = it },
-      label = { Text(stringResource(R.string.feedback_contact_email_label)) },
-      singleLine = true,
-      modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer()
-    Text(
-      stringResource(R.string.feedback_contact_email_hint),
-      style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Spacer()
-
-    if (pendingCrashReport != null) {
-      HorizontalDivider()
-      Spacer()
-      Row {
-        // Výchozí nezaškrtnuto (docs/soukromi.md) — nic se nepřiloží bez výslovné akce.
-        Checkbox(checked = viewModel.attachCrashReport, onCheckedChange = { viewModel.attachCrashReport = it })
-        Text(
-          stringResource(R.string.feedback_attach_crash_report),
-          style = MaterialTheme.typography.bodyMedium,
-          modifier = Modifier.padding(top = 12.dp),
-        )
-      }
-      Spacer()
-    }
-
-    OutlinedButton(
-      onClick = {
-        viewModel.submit(pendingCrashReport)
-        if (viewModel.attachCrashReport) CrashReporter.clearPendingReport(context)
-      },
-      enabled = viewModel.canSubmit,
-    ) {
-      Text(stringResource(if (viewModel.submitting) R.string.feedback_sending else R.string.feedback_send))
-    }
-    Spacer()
-    OutlinedButton(onClick = { exitGuard.requestNavigation(onDone) }) {
-      Text(stringResource(R.string.common_back))
     }
   }
 }
 
 @Composable
-private fun Spacer() {
-  androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(12.dp))
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CategoryDropdown(selected: String, onSelect: (String) -> Unit) {
-  var expanded by remember { mutableStateOf(false) }
-
-  ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-    OutlinedTextField(
-      value = feedbackCategoryLabel(selected),
-      onValueChange = {},
-      readOnly = true,
-      label = { Text(stringResource(R.string.feedback_category_label)) },
-      trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-      modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
-    )
-    ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-      FEEDBACK_CATEGORIES.forEach { value ->
-        DropdownMenuItem(
-          text = { Text(feedbackCategoryLabel(value)) },
-          onClick = {
-            onSelect(value)
-            expanded = false
-          },
+private fun FeedbackThreadRow(thread: FeedbackThreadSummary, onClick: () -> Unit) {
+  val unread = thread.unreadCount > 0
+  OutlinedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+      Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+        // Předmět je text od uživatele — vždy jen prostý Text, nikdy HTML (docs/soukromi.md).
+        Text(
+          thread.subject,
+          style = MaterialTheme.typography.titleSmall,
+          fontWeight = if (unread) FontWeight.SemiBold else null,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.weight(1f),
         )
+        if (unread) FeedbackUnreadBadge(thread.unreadCount)
       }
+      Text(
+        listOfNotNull(
+          feedbackTypeLabel(thread.type),
+          feedbackStatusLabel(thread.status),
+          formatRelativeDate(thread.lastActivityAt),
+        ).joinToString(" · "),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
     }
   }
 }

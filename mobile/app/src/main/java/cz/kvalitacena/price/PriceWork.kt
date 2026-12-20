@@ -146,6 +146,8 @@ class PriceUploadWorker(context: Context, params: WorkerParameters) : CoroutineW
             ),
           )
           store.delete(current.id)
+          // Práh nenápadné výzvy ke zpětné vazbě počítá ceny uložené na serveru, i ty z fronty.
+          AppContainer.feedbackPrefs.recordSavedPrice()
           return true
         } catch (e: GraphQlAppException) {
           val remaining = pricesAfterKindCollision(e, current.prices) ?: throw e

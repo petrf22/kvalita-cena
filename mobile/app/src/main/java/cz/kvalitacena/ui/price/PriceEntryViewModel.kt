@@ -50,6 +50,11 @@ class PriceEntryViewModel(
   private val currentUserUid: () -> String?,
   /** Naplánuje odeslání fronty (`PriceWork.enqueueUpload`) — potřebuje Context, proto zvenčí. */
   private val scheduleUpload: () -> Unit,
+  /**
+   * Cena se uložila na server (`FeedbackPrefs.recordSavedPrice`) — práh nenápadné výzvy ke
+   * zpětné vazbě. Zařazení do fronty se nepočítá, to započte až `PriceUploadWorker` po odeslání.
+   */
+  private val onPriceSaved: () -> Unit = {},
 ) : ViewModel() {
 
   var loading by mutableStateOf(true)
@@ -571,6 +576,7 @@ class PriceEntryViewModel(
         // Obrazovka po úspěchu mizí (návrat na sken), takže není potřeba dohánět stav
         // (obnova produktu, čištění pole) — ViewModel se zahodí spolu s ní.
         submitSuccess = true
+        onPriceSaved()
         // Uživatel právě zapsal cenu — příští sken ať sekci rovnou rozbalí (PriceEntryVisibilityStore).
         visibilityStore.select(true)
       } catch (e: Exception) {

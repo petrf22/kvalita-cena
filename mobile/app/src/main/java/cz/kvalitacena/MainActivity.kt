@@ -9,6 +9,7 @@ import androidx.activity.compose.BackHandler
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -22,6 +23,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -30,7 +32,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -47,7 +51,10 @@ import cz.kvalitacena.ui.common.UpdateRequiredScreen
 import cz.kvalitacena.ui.common.UpdateRequiredState
 import cz.kvalitacena.ui.contributions.MyContributionsScreen
 import cz.kvalitacena.ui.detail.ProductDetailScreen
+import cz.kvalitacena.ui.feedback.FeedbackNewThreadScreen
 import cz.kvalitacena.ui.feedback.FeedbackScreen
+import cz.kvalitacena.ui.feedback.FeedbackThreadScreen
+import cz.kvalitacena.ui.feedback.FeedbackUnreadBadge
 import cz.kvalitacena.ui.legal.PrivacyScreen
 import cz.kvalitacena.ui.legal.TermsScreen
 import cz.kvalitacena.receipt.ReceiptNotifications
@@ -71,7 +78,7 @@ import cz.kvalitacena.ui.receipt.capture.ReceiptCaptureScreen
 import cz.kvalitacena.ui.receipt.detail.ReceiptDetailScreen
 import cz.kvalitacena.ui.receipt.list.ReceiptListScreen
 import cz.kvalitacena.ui.receipt.review.ReceiptReviewScreen
-import cz.kvalitacena.ui.navigation.ARG_FEEDBACK_SOURCE
+import cz.kvalitacena.ui.navigation.ARG_FEEDBACK_THREAD_ID
 import cz.kvalitacena.ui.navigation.ARG_PRODUCT_ID
 import cz.kvalitacena.ui.navigation.ARG_RECEIPT_LINE_ID
 import cz.kvalitacena.ui.navigation.ARG_STORE_ID
@@ -79,6 +86,8 @@ import cz.kvalitacena.ui.navigation.ARG_WRITE_PRICE
 import cz.kvalitacena.ui.navigation.ROUTE_ABOUT
 import cz.kvalitacena.ui.navigation.ROUTE_CHANGELOG
 import cz.kvalitacena.ui.navigation.ROUTE_FEEDBACK
+import cz.kvalitacena.ui.navigation.ROUTE_FEEDBACK_NEW
+import cz.kvalitacena.ui.navigation.ROUTE_FEEDBACK_THREAD
 import cz.kvalitacena.ui.navigation.ROUTE_PRICE_ENTRY
 import cz.kvalitacena.ui.navigation.ROUTE_PRODUCT_DETAIL
 import cz.kvalitacena.ui.navigation.ROUTE_PRODUCT_FORM
@@ -89,7 +98,7 @@ import cz.kvalitacena.ui.navigation.ROUTE_TERMS
 import cz.kvalitacena.ui.navigation.ROUTE_STORE_DETAIL
 import cz.kvalitacena.ui.navigation.ROUTE_STORE_FORM
 import cz.kvalitacena.ui.navigation.TopLevelDestination
-import cz.kvalitacena.ui.navigation.feedbackRoute
+import cz.kvalitacena.ui.navigation.feedbackThreadRoute
 import cz.kvalitacena.ui.navigation.isTopLevelRoute
 import cz.kvalitacena.ui.navigation.LocalNavigationExitGuard
 import cz.kvalitacena.ui.navigation.NavigationExitGuardDialog
@@ -113,6 +122,9 @@ import cz.kvalitacena.ui.settings.SettingsScreen
 import cz.kvalitacena.ui.store.StoreDetailScreen
 import cz.kvalitacena.ui.store.StoreFormScreen
 import cz.kvalitacena.ui.theme.KvalitaACenaTheme
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 // AppCompatActivity, ne ComponentActivity — AppCompatDelegate.setApplicationLocales()
@@ -130,6 +142,19 @@ class MainActivity : AppCompatActivity() {
     // Obrazovky na to nečekají: stav přihlášení je znát z uloženého refresh tokenu hned
     // (`isLoggedIn`) a každý dotaz si platný access token obstará sám (`validAccessToken`).
     lifecycleScope.launch { AppContainer.authRepository.restoreSession() }
+
+    // Odznak nepřečtených odpovědí ve zpětné vazbě — při startu, při každém návratu do popředí
+    // (repeatOnLifecycle začne sbírat znovu a StateFlow hned vydá aktuální stav) a při přihlášení
+    // či odhlášení. Dokud appka neví, jestli je uživatel přihlášený (sessionKnown), nic.
+    lifecycleScope.launch {
+      repeatOnLifecycle(Lifecycle.State.STARTED) {
+        val auth = AppContainer.authRepository
+        combine(auth.sessionKnown, auth.isLoggedIn) { known, loggedIn -> if (known) loggedIn else null }
+          .filterNotNull()
+          .distinctUntilChanged()
+          .collect { AppContainer.feedbackUnread.refresh() }
+      }
+    }
 
     setContent {
       KvalitaACenaTheme {
@@ -303,12 +328,18 @@ private fun AppScaffold() {
           onAddProduct = { barcode -> navController.navigate(productFormRoute(barcode = barcode, writePrice = true)) },
           onScanCode = { navController.navigate(ROUTE_SCAN_CODE) },
           onOpenNotices = { navController.navigate(ROUTE_NOTICES) },
+          onWriteFeedback = {
+            // Přihlášený rovnou do nové zprávy, se seznamem pod ní (Zpět z odeslaného vlákna
+            // vede na ostatní vlákna). Nepřihlášenému vysvětlení na seznamu, ne dvakrát za sebou.
+            navController.navigate(ROUTE_FEEDBACK)
+            if (AppContainer.authRepository.isLoggedIn.value) navController.navigate(ROUTE_FEEDBACK_NEW)
+          },
         )
       }
       composable(TopLevelDestination.SETTINGS.route) {
         SettingsScreen(
           onOpenAbout = { navController.navigate(ROUTE_ABOUT) },
-          onOpenFeedback = { navController.navigate(feedbackRoute("settings")) },
+          onOpenFeedback = { navController.navigate(ROUTE_FEEDBACK) },
           onOpenTerms = { navController.navigate(ROUTE_TERMS) },
           onOpenPrivacy = { navController.navigate(ROUTE_PRIVACY) },
         )
@@ -535,7 +566,7 @@ private fun AppScaffold() {
       composable(ROUTE_ABOUT) {
         AboutScreen(
           onDone = { navController.popBackStack() },
-          onOpenFeedback = { navController.navigate(feedbackRoute("about")) },
+          onOpenFeedback = { navController.navigate(ROUTE_FEEDBACK) },
           onOpenTerms = { navController.navigate(ROUTE_TERMS) },
           onOpenPrivacy = { navController.navigate(ROUTE_PRIVACY) },
           onOpenChangelog = { navController.navigate(ROUTE_CHANGELOG) },
@@ -544,12 +575,34 @@ private fun AppScaffold() {
       composable(ROUTE_CHANGELOG) {
         ChangelogScreen(onDone = { navController.popBackStack() })
       }
+      composable(ROUTE_FEEDBACK) {
+        FeedbackScreen(
+          onNewThread = { navController.navigate(ROUTE_FEEDBACK_NEW) },
+          onOpenThread = { id -> navController.navigate(feedbackThreadRoute(id)) },
+          onOpenAccount = { navController.navigate(TopLevelDestination.ACCOUNT.route) { launchSingleTop = true } },
+        )
+      }
+      composable(ROUTE_FEEDBACK_NEW) {
+        FeedbackNewThreadScreen(
+          // Odeslaná zpráva formulář v zásobníku nahradí — Zpět z vlákna nevede na prázdný formulář.
+          onCreated = { id ->
+            navController.navigate(feedbackThreadRoute(id)) {
+              popUpTo(ROUTE_FEEDBACK_NEW) { inclusive = true }
+            }
+          },
+          onOpenAccount = { navController.navigate(TopLevelDestination.ACCOUNT.route) { launchSingleTop = true } },
+        )
+      }
       composable(
-        ROUTE_FEEDBACK,
-        arguments = listOf(navArgument(ARG_FEEDBACK_SOURCE) { type = NavType.StringType; nullable = true; defaultValue = null }),
+        ROUTE_FEEDBACK_THREAD,
+        arguments = listOf(navArgument(ARG_FEEDBACK_THREAD_ID) { type = NavType.StringType }),
       ) { backStackEntry ->
-        val source = backStackEntry.arguments?.getString(ARG_FEEDBACK_SOURCE) ?: "unknown"
-        FeedbackScreen(source = source, onDone = { navController.popBackStack() })
+        FeedbackThreadScreen(
+          threadId = backStackEntry.arguments?.getString(ARG_FEEDBACK_THREAD_ID).orEmpty(),
+          onDeleted = { navController.popBackStack() },
+          onBack = { navController.popBackStack() },
+          onOpenAccount = { navController.navigate(TopLevelDestination.ACCOUNT.route) { launchSingleTop = true } },
+        )
       }
     }
   }
@@ -573,6 +626,8 @@ private fun AppScaffold() {
 private fun AppBottomBar(navController: NavHostController, exitGuard: NavigationExitGuardState) {
   val backStackEntry by navController.currentBackStackEntryAsState()
   val currentRoute = backStackEntry?.destination?.route
+  // Nepřečtené odpovědi ve zpětné vazbě — položka je v Nastavení, odznak proto na téhle záložce.
+  val feedbackUnread by AppContainer.feedbackUnread.count.collectAsState()
 
   NavigationBar {
     TopLevelDestination.entries.forEach { destination ->
@@ -591,10 +646,20 @@ private fun AppBottomBar(navController: NavHostController, exitGuard: Navigation
           }
         } },
         icon = {
-          Icon(
-            painter = painterResource(destination.iconRes),
-            contentDescription = stringResource(destination.labelRes),
-          )
+          val badgeCount = if (destination == TopLevelDestination.SETTINGS) feedbackUnread else 0
+          if (badgeCount > 0) {
+            BadgedBox(badge = { FeedbackUnreadBadge(badgeCount) }) {
+              Icon(
+                painter = painterResource(destination.iconRes),
+                contentDescription = stringResource(destination.labelRes),
+              )
+            }
+          } else {
+            Icon(
+              painter = painterResource(destination.iconRes),
+              contentDescription = stringResource(destination.labelRes),
+            )
+          }
         },
         label = { Text(stringResource(destination.labelRes)) },
       )

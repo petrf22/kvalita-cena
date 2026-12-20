@@ -208,25 +208,85 @@
     <string name="changelog_title">Novinky v appce</string>
     <string name="changelog_czech_only_notice">Seznam změn je zatím k dispozici jen v češtině.</string>
 
-    <!-- Zpětná vazba (core.feedback, docs/nasazeni.md "Než pozvat první lidi") — z Nastavení
-         i z "O aplikaci", funguje i bez přihlášení. Webový protějšek:
+    <!-- Zpětná vazba — soukromá vlákna uživatel ↔ správce, jen pro přihlášené (docs/soukromi.md,
+         „Zpětná vazba"). Z Nastavení (s odznakem nepřečtených) a z „O aplikaci"; nenápadná výzva
+         na úvodní obrazovce Hledání (feedback_prompt_*). Webový protějšek:
          frontend/public/i18n/feedback/*.json. -->
     <string name="feedback_title">Zpětná vazba</string>
-    <string name="feedback_intro">Narazil/a jsi na chybu, nebo máš nápad na zlepšení? Napiš nám to sem — funguje to i bez přihlášení.</string>
-    <string name="feedback_category_label">Kategorie</string>
-    <string name="feedback_category_bug">Chyba</string>
-    <string name="feedback_category_idea">Nápad</string>
-    <string name="feedback_category_content">Obsah (zboží/obchod)</string>
-    <string name="feedback_category_other">Jiné</string>
-    <string name="feedback_message_label">Zpráva</string>
-    <string name="feedback_message_placeholder">Co se stalo, co jsi zkoušel/a, co jsi čekal/a…</string>
-    <string name="feedback_contact_email_label">Kontaktní e-mail (nepovinné)</string>
-    <string name="feedback_contact_email_hint">Necháš-li e-mail, můžeme se ozvat s doplňující otázkou nebo odpovědí.</string>
+    <string name="feedback_intro">Napiš, co v appce funguje a co ne — chybu, nápad, dotaz i pochvalu. Zprávy čte jen správce appky a odpověď najdeš tady.</string>
+    <string name="feedback_new_thread">Nová zpráva</string>
+    <string name="feedback_thread_title">Konverzace</string>
+    <string name="feedback_load_more">Načíst další</string>
+    <string name="feedback_type_label">Typ zprávy</string>
+    <string name="feedback_type_bug">Chyba</string>
+    <string name="feedback_type_idea">Nápad</string>
+    <string name="feedback_type_question">Dotaz</string>
+    <string name="feedback_type_praise">Pochvala</string>
+    <string name="feedback_status_new">Nové</string>
+    <string name="feedback_status_read">Přečteno</string>
+    <string name="feedback_status_answered">Odpovězeno</string>
+    <string name="feedback_status_resolved">Vyřešeno</string>
+    <string name="feedback_status_closed">Uzavřeno</string>
+    <plurals name="feedback_unread_count">
+        <item quantity="one">%d nepřečtená odpověď</item>
+        <item quantity="few">%d nepřečtené odpovědi</item>
+        <item quantity="many">%d nepřečtené odpovědi</item>
+        <item quantity="other">%d nepřečtených odpovědí</item>
+    </plurals>
+    <string name="feedback_subject_label">Předmět</string>
+    <string name="feedback_subject_hint">Krátce, o co jde</string>
+    <string name="feedback_subject_too_short">Předmět je moc krátký</string>
+    <string name="feedback_too_long">Text je delší, než je povoleno</string>
+    <string name="feedback_length_counter" translatable="false">%1$d / %2$d</string>
+    <string name="feedback_body_label">Zpráva</string>
+    <string name="feedback_body_placeholder">Co se stalo, co jsi zkoušel/a, co jsi čekal/a…</string>
+    <string name="feedback_tech_info_attach">Přiložit technické údaje</string>
+    <string name="feedback_tech_info_preview_title">Odešle se přesně tohle:</string>
+    <string name="feedback_tech_info_none">Technické údaje se nepřiloží.</string>
+    <string name="feedback_tech_info_title">Přiložené technické údaje</string>
+    <string name="feedback_tech_info_app_version">Verze appky: %1$s</string>
+    <string name="feedback_tech_info_platform">Platforma: %1$s</string>
+    <string name="feedback_tech_info_os">Systém: %1$s</string>
+    <string name="feedback_tech_info_locale">Jazyk appky: %1$s</string>
     <string name="feedback_attach_crash_report">Přiložit záznam o posledním pádu appky</string>
+    <string name="feedback_crash_report_note">Záznam se připojí na konec zprávy, zkrácený tak, aby se vešel do limitu.</string>
+    <string name="feedback_crash_report_show">Ukázat, co se připojí</string>
+    <string name="feedback_crash_report_hide">Skrýt záznam</string>
+    <string name="feedback_crash_report_header">Záznam o posledním pádu appky:</string>
     <string name="feedback_send">Odeslat</string>
     <string name="feedback_sending">Odesílám…</string>
-    <string name="feedback_send_another">Poslat další</string>
-    <string name="feedback_thanks">Díky za zpětnou vazbu, pomáhá appku zlepšit.</string>
+    <string name="feedback_github_text">Chybu nebo nápad můžeš nahlásit i veřejně na GitHubu projektu.</string>
+    <string name="feedback_github_link">Otevřít GitHub Issues</string>
+    <string name="feedback_login_title">Zpětná vazba je pro přihlášené</string>
+    <string name="feedback_login_text">Aby ti správce mohl odpovědět a zprávy zůstaly jen mezi vámi dvěma, píše se zpětná vazba po přihlášení. Správce tě uvidí jen pod pseudonymem, ne pod e-mailem ani jménem.</string>
+    <string name="feedback_login_action">Přihlásit se</string>
+    <string name="feedback_empty_title">Zatím tu nejsou žádné zprávy</string>
+    <string name="feedback_empty_text">Appku vyvíjím sám, takže pomůže každá zpráva — chyba, nápad, dotaz i pochvala. Odpověď najdeš tady.</string>
+    <string name="feedback_unavailable">Psaní zpětné vazby teď není k dispozici.</string>
+    <string name="feedback_error_title">Zprávy se nepodařilo načíst</string>
+    <string name="feedback_thread_error_title">Konverzaci se nepodařilo načíst</string>
+    <string name="feedback_offline_title">Chybí připojení</string>
+    <string name="feedback_offline_text">Zprávy se načtou, až bude signál.</string>
+    <string name="feedback_offline_banner">Chybí připojení. Rozepsaný text ti zůstane a odeslat ho půjde, až bude signál.</string>
+    <string name="feedback_created_at">založeno %1$s</string>
+    <string name="feedback_author_user">Ty</string>
+    <string name="feedback_author_admin">Správce appky</string>
+    <string name="feedback_reply_label">Odpověď</string>
+    <string name="feedback_reply_send">Odeslat odpověď</string>
+    <string name="feedback_thread_closed">Konverzace je uzavřená, odpovídat do ní už nejde. S novou věcí založ novou zprávu.</string>
+    <string name="feedback_reply_unavailable">Odpovídat teď nejde.</string>
+    <string name="feedback_delete">Smazat konverzaci</string>
+    <string name="feedback_delete_title">Smazat konverzaci?</string>
+    <string name="feedback_delete_text">Konverzace i všechny zprávy v ní se smažou natrvalo — neuvidí je už ani správce. Vrátit to nejde.</string>
+    <string name="feedback_prompt_text">Aplikaci vyvíjím sám a hodně mi pomůže, když mi napíšeš, co funguje a co ne.</string>
+    <string name="feedback_prompt_up">Líbí se mi</string>
+    <string name="feedback_prompt_down">Nelíbí se mi</string>
+    <string name="feedback_prompt_write">Napsat připomínku</string>
+    <string name="feedback_prompt_later">Teď ne</string>
+    <string name="feedback_prompt_comment_intro_up">Díky! Chceš ještě něco dodat?</string>
+    <string name="feedback_prompt_comment_intro_down">Mrzí mě to. Co by se mělo zlepšit?</string>
+    <string name="feedback_prompt_comment_label">Krátký komentář (nepovinné)</string>
+    <string name="feedback_prompt_thanks">Díky! Hodnocení se uložilo bez vazby na tvůj účet.</string>
 
     <!-- Podmínky užití a Zásady ochrany osobních údajů zrcadlí docs/podminky-uziti.md a
          docs/zasady-ochrany-osobnich-udaju.md (jeden zdroj pravdy pro znění) — obsah polí níže
@@ -238,6 +298,7 @@
     <string name="privacy_title">Zásady ochrany osobních údajů</string>
     <string name="legal_czech_only_notice">Tento dokument je zatím k dispozici jen v češtině.</string>
     <string name="legal_effective_date" translatable="false">Platí od 30. září 2026.</string>
+    <string name="privacy_effective_date" translatable="false">Platí od 20. prosince 2026.</string>
 
     <string-array name="terms_headings" translatable="false">
         <item>1. Kdo podmínky vydává</item>
@@ -286,9 +347,9 @@
     <string-array name="privacy_paragraphs" translatable="false">
         <item>Správcem osobních údajů zpracovávaných appkou Kvalita a cena je Petr Franta, soukromá osoba (dále jen „my" nebo „provozovatel").\n\nKontakt ve věci ochrany osobních údajů: kontakt@kvalitacena.cz</item>
         <item>Cílem appky je, aby co nejvíc lidí mělo přehled o cenách — ne sledovat, kdo kde nakupuje. Tenhle princip je promítnutý přímo do toho, jak appka ukládá data: appka nikdy neukládá tvoji GPS polohu, nepoužívá žádnou analytiku ani sledovací nástroje třetích stran, žádnou reklamu ani externí fonty, nemá funkci sledovat jiné uživatele ani vidět jejich historii nákupů, a nepoužívá cookies pro sledování — appka na webu nastavuje jedinou cookie, výhradně k udržení přihlášení.</item>
-        <item>Přihlašovací e-mail: e-mail, kterým se přihlašuješ, se v databázi neukládá v čitelné podobě — ukládá se jednak jako nevratný otisk (k rozpoznání stejného e-mailu při přihlášení), jednak zašifrovaný (aby ti appka mohla poslat přihlašovací kód nebo pozdější oznámení).\n\nVolitelný profil: pokud se rozhodneš appce sdělit jméno, příjmení, telefon, kontaktní e-mail nebo nahrát profilovou fotku, jsou to čistě dobrovolné údaje — appka po nich nikde nežádá a bez nich plně funguje. Textové údaje profilu jsou zašifrované stejně jako přihlašovací e-mail, výchozí viditelnost profilu je nastavená tak, že ho vidíš jen ty.\n\nCenové záznamy a hodnocení, které vložíš: cena, kterou zapíšeš, se propojí s tvým účtem, ale tahle vazba není trvalá — po 180 dnech appka automaticky vazbu na tvůj konkrétní účet zruší, záznam zůstane jen jako anonymizovaná statistika. Výjimky: hodnocení kvality zboží a tvoje vlastní úpravy existujícího zboží/obchodu zůstávají navázané na tvůj účet po celou dobu jeho trvání (jinak by šlo systém obejít nebo by ti tiše zmizely vlastní opravy) — appka navenek vždy ukazuje jen výslednou hodnotu, ne kdo ji vložil. Obě výjimky se smažou při smazání účtu.\n\nPoloha: appka nikdy neukládá tvoji GPS polohu. Když appce dovolíš najít obchody v okolí, polohu použije jen k dotazu „co je nablízku" a hned zapomene. Dotaz na OpenStreetMap kvůli adrese obchodu vždy posílá appka sama ze svého serveru, tvoje IP adresa se k OpenStreetMap nedostane — jedinou vědomou výjimkou je mapa samotná (viz níže).\n\nFotky zboží a provozoven: appka každou nahranou fotku před uložením kompletně překreslí z jednotlivých obrazových bodů do nového souboru, takže výsledek nikdy nenese skrytá data z originálu (včetně GPS). Fotky se dají kdykoli smazat (vlastní) nebo nahlásit (cizí) — u fotek stačí k dočasnému skrytí nahlášení jediného uživatele.\n\nÚčtenky: pokud naskenuješ účtenku, appka nahraje její obrázky a vytěží z nich obchod, adresu, datum a čas nákupu a seznam zboží s cenami. Účtenka je tvůj soukromý přehled nákupu — nikdy se nezveřejňuje, nevidí ji ostatní uživatelé ani moderátoři. Zpracuje ji provozovatel appky na svém počítači, ne cloudová služba třetí strany; kdyby se to mělo změnit, appka tě požádá o nový souhlas. Před odesláním ti appka nabídne zakrýt číslo platební karty, věrnostní karty a další údaje — zakrytí proběhne přímo v telefonu. Ceny z účtenky se zapíšou jako tvoje cenové záznamy, až je sám/sama potvrdíš. Označení zboží z účtenky (např. „TUK.ROHLIK“), které spojíš se zbožím v katalogu, se stane sdíleným katalogovým údajem — bez údaje o tom, kdo a kdy zboží koupil. Volitelně můžeš provozovateli dovolit ponechat si obrázky účtenky pro zlepšování rozpoznávání.\n\nMapa (vědomá výjimka): pokud si na detailu obchodu otevřeš mapu, appka mapové podklady stahuje přímo z tvého telefonu z OpenStreetMap, ne přes náš server — OpenStreetMap tak uvidí tvoji IP adresu. Appka tomu předchází tím, že se mapa nenačte, dokud si o ni výslovně neřekneš.\n\nTechnická data: appka krátkodobě loguje technická data (např. IP adresu u přihlašovacích pokusů a u odesílání formuláře zpětné vazby) kvůli ochraně proti zneužití — neslouží k profilování ani analytice a neuchovává se dlouhodobě, jen v paměti serveru do restartu.</item>
+        <item>Přihlašovací e-mail: e-mail, kterým se přihlašuješ, se v databázi neukládá v čitelné podobě — ukládá se jednak jako nevratný otisk (k rozpoznání stejného e-mailu při přihlášení), jednak zašifrovaný (aby ti appka mohla poslat přihlašovací kód nebo pozdější oznámení).\n\nVolitelný profil: pokud se rozhodneš appce sdělit jméno, příjmení, telefon, kontaktní e-mail nebo nahrát profilovou fotku, jsou to čistě dobrovolné údaje — appka po nich nikde nežádá a bez nich plně funguje. Textové údaje profilu jsou zašifrované stejně jako přihlašovací e-mail, výchozí viditelnost profilu je nastavená tak, že ho vidíš jen ty.\n\nCenové záznamy a hodnocení, které vložíš: cena, kterou zapíšeš, se propojí s tvým účtem, ale tahle vazba není trvalá — po 180 dnech appka automaticky vazbu na tvůj konkrétní účet zruší, záznam zůstane jen jako anonymizovaná statistika. Výjimky: hodnocení kvality zboží a tvoje vlastní úpravy existujícího zboží/obchodu zůstávají navázané na tvůj účet po celou dobu jeho trvání (jinak by šlo systém obejít nebo by ti tiše zmizely vlastní opravy) — appka navenek vždy ukazuje jen výslednou hodnotu, ne kdo ji vložil. Obě výjimky se smažou při smazání účtu.\n\nPoloha: appka nikdy neukládá tvoji GPS polohu. Když appce dovolíš najít obchody v okolí, polohu použije jen k dotazu „co je nablízku" a hned zapomene. Dotaz na OpenStreetMap kvůli adrese obchodu vždy posílá appka sama ze svého serveru, tvoje IP adresa se k OpenStreetMap nedostane — jedinou vědomou výjimkou je mapa samotná (viz níže).\n\nFotky zboží a provozoven: appka každou nahranou fotku před uložením kompletně překreslí z jednotlivých obrazových bodů do nového souboru, takže výsledek nikdy nenese skrytá data z originálu (včetně GPS). Fotky se dají kdykoli smazat (vlastní) nebo nahlásit (cizí) — u fotek stačí k dočasnému skrytí nahlášení jediného uživatele.\n\nÚčtenky: pokud naskenuješ účtenku, appka nahraje její obrázky a vytěží z nich obchod, adresu, datum a čas nákupu a seznam zboží s cenami. Účtenka je tvůj soukromý přehled nákupu — nikdy se nezveřejňuje, nevidí ji ostatní uživatelé ani moderátoři. Zpracuje ji provozovatel appky na svém počítači, ne cloudová služba třetí strany; kdyby se to mělo změnit, appka tě požádá o nový souhlas. Před odesláním ti appka nabídne zakrýt číslo platební karty, věrnostní karty a další údaje — zakrytí proběhne přímo v telefonu. Ceny z účtenky se zapíšou jako tvoje cenové záznamy, až je sám/sama potvrdíš. Označení zboží z účtenky (např. „TUK.ROHLIK“), které spojíš se zbožím v katalogu, se stane sdíleným katalogovým údajem — bez údaje o tom, kdo a kdy zboží koupil. Volitelně můžeš provozovateli dovolit ponechat si obrázky účtenky pro zlepšování rozpoznávání.\n\nMapa (vědomá výjimka): pokud si na detailu obchodu otevřeš mapu, appka mapové podklady stahuje přímo z tvého telefonu z OpenStreetMap, ne přes náš server — OpenStreetMap tak uvidí tvoji IP adresu. Appka tomu předchází tím, že se mapa nenačte, dokud si o ni výslovně neřekneš.\n\nTechnická data: appka krátkodobě loguje technická data (např. IP adresu u přihlašovacích pokusů) kvůli ochraně proti zneužití — neslouží k profilování ani analytice a neuchovává se dlouhodobě, jen v paměti serveru do restartu.\n\nZpětná vazba appce: zpětnou vazbu můžeš poslat jen přihlášený/á. Uložíme typ zprávy, předmět, text tvých zpráv a odpovědi provozovatele a — jen pokud to necháš zaškrtnuté — technické údaje (verze appky, platforma, verze systému, jazyk appky). IP adresu ani identifikátor zařízení ke zpětné vazbě neukládáme. Provozovatel tě v ní vidí jen pod pseudonymem, ne pod e-mailem ani jménem. Záznam o posledním pádu appky se přiloží jen po tvém výslovném zaškrtnutí. Vlákno můžeš kdykoli trvale smazat. Krátké hodnocení 👍/👎 z výzvy v appce se ukládá bez vazby na tebe.</item>
         <item>Plnění smlouvy (čl. 6 odst. 1 písm. b GDPR) — přihlašovací e-mail a vazba cenových záznamů na účet, bez kterých by appka nemohla fungovat.\n\nOprávněný zájem (čl. 6 odst. 1 písm. f GDPR) — ochrana appky před zneužitím.\n\nSouhlas (čl. 6 odst. 1 písm. a GDPR) — volitelný profil a jeho případné zveřejnění; souhlas můžeš kdykoli odvolat smazáním příslušného údaje v appce.\n\nSouhlas (čl. 6 odst. 1 písm. a GDPR) — zpracování naskenovaných účtenek a zvlášť volitelné ponechání jejich obrázků pro zlepšování rozpoznávání. Souhlas odvoláš smazáním účtenky v appce (Účet → Účtenky); další účtenky bez nového souhlasu appka neodešle.</item>
-        <item>Vazba cenového záznamu na tvůj účet: 180 dní od data ceny, pak automaticky anonymizováno.\nSamotný cenový záznam (bez vazby na účet): trvale, jako anonymizovaná statistika ve veřejném zájmu.\nHodnocení kvality zboží, vlastní úpravy zboží/obchodu: po dobu trvání účtu, smazáno s účtem.\nObrázky naskenované účtenky: 30 dní od zpracování, pak automaticky smazány (se souhlasem s ponecháním přesunuty do archivu provozovatele mimo server).\nText účtenky (obchod, datum a čas, položky): po dobu trvání účtu, dokud ji nesmažeš; smazáno s účtem.\nVolitelný profil: po dobu trvání účtu, smazáno s účtem.\nPřihlašovací e-mail (hash a šifrovaná podoba): po dobu trvání účtu.\nTechnická data (IP u přihlašovacích pokusů a odesílání zpětné vazby): krátkodobě, jen pro ochranu proti zneužití.</item>
+        <item>Vazba cenového záznamu na tvůj účet: 180 dní od data ceny, pak automaticky anonymizováno.\nSamotný cenový záznam (bez vazby na účet): trvale, jako anonymizovaná statistika ve veřejném zájmu.\nHodnocení kvality zboží, vlastní úpravy zboží/obchodu: po dobu trvání účtu, smazáno s účtem.\nObrázky naskenované účtenky: 30 dní od zpracování, pak automaticky smazány (se souhlasem s ponecháním přesunuty do archivu provozovatele mimo server).\nText účtenky (obchod, datum a čas, položky): po dobu trvání účtu, dokud ji nesmažeš; smazáno s účtem.\nVolitelný profil: po dobu trvání účtu, smazáno s účtem.\nPřihlašovací e-mail (hash a šifrovaná podoba): po dobu trvání účtu.\nTechnická data (IP u přihlašovacích pokusů): krátkodobě, jen pro ochranu proti zneužití.\nZpětná vazba appce: dokud vlákno nesmažeš; uzavřené vlákno 12 měsíců od uzavření, pak automaticky smazáno; smazáno s účtem.\nHodnocení 👍/👎: trvale, bez vazby na tebe.</item>
         <item>Osobní údaje nikomu neprodáváme ani je nepoužíváme k reklamě. Appka pracuje s těmito externími službami, u kterých se — mimo výjimku mapových dlaždic výš — appka vždy staví mezi tebe a danou službu jako prostředník: OpenStreetMap (Nominatim) pro vyhledání/ověření adresy provozovny, Open Food Facts pro veřejné údaje o zboží, ARES pro volitelné ověření IČO provozovny, Česká národní banka pro kurzovní lístek, a poskytovatel e-mailových služeb, přes kterého appka posílá přihlašovací kódy.\n\nAppka neběží na cizí analytické platformě a nemá vestavěné žádné sledovací pixely.</item>
         <item>Appka na webu používá jedinou cookie: httpOnly cookie s přihlašovacím tokenem, nutnou k udržení přihlášení. Neslouží k analytice ani reklamě, appka proto nezobrazuje cookie lištu. Mobilní appka žádné cookies nepoužívá; přihlašovací token ukládá zašifrovaný přímo v zabezpečeném úložišti telefonu.</item>
         <item>Přihlašovací e-mail i volitelné údaje profilu appka šifruje algoritmem AES-256-GCM, šifrovací klíč se nenachází v databázi. Přihlašovací kódy appka neukládá v čitelné podobě, jen jejich kryptografický otisk. Fotky appka před uložením kompletně přegeneruje, aby nikdy nenesly skrytá metadata z originálu. Přístup ke zdrojovému kódu, databázi a serveru má výhradně provozovatel.\n\nŽádný systém není stoprocentně bezpečný, ale appka je navržená tak, aby v případě úniku dat uniklá data sama o sobě neobsahovala čitelné e-maily ani jiné osobní údaje bez šifrovacího klíče, který je uložený odděleně.</item>
