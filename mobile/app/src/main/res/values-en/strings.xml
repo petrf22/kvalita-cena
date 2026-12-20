@@ -383,6 +383,16 @@
     <string name="product_reported_summary">reported %1$d× · last %2$s</string>
     <string name="product_report_hidden">Thanks for reporting — the item is now hidden and awaiting review.</string>
     <string name="product_promo_valid_until">valid until %1$s</string>
+    <string name="product_announcements_title">Leaflet deals</string>
+    <string name="product_announcements_hint">Prices announced by chains in their promotional leaflets. They aren\'t shelf prices, so they\'re not included in prices by store or in the chart.</string>
+    <string name="product_announcement_multibuy">%1$d for %2$s</string>
+    <string name="product_announcement_valid_range">valid %1$s – %2$s</string>
+    <string name="product_announcement_upcoming">from %1$s to %2$s</string>
+    <string name="product_announcement_origin_leaflet">From a leaflet</string>
+    <string name="product_announcement_regular_price">Regular price %1$s</string>
+    <string name="unit_price_per_kg">%1$s/kg</string>
+    <string name="unit_price_per_l">%1$s/l</string>
+    <string name="unit_price_per_piece">%1$s/pc</string>
 
     <string name="price_entry_code_unknown">We don\'t yet know the code %1$s in the catalog.</string>
     <string name="price_entry_off_unavailable">The Open Food Facts catalog is unavailable right now — fill in the details manually.</string>

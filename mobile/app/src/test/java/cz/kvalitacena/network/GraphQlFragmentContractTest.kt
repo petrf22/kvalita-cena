@@ -100,6 +100,7 @@ class GraphQlFragmentContractTest {
     "PHOTO_FIELDS" to PHOTO_FIELDS,
     "PROFILE_FIELDS" to PROFILE_FIELDS,
     "PRICE_CURRENT_FIELDS" to PRICE_CURRENT_FIELDS,
+    "PRICE_ANNOUNCEMENT_FIELDS" to PRICE_ANNOUNCEMENT_FIELDS,
     "CONVERTED_PRICE_FIELDS" to CONVERTED_PRICE_FIELDS,
     "PUBLICATION_STATUS_FIELDS" to PUBLICATION_STATUS_FIELDS,
     "VIEWER_FIELDS" to VIEWER_FIELDS,
@@ -164,6 +165,10 @@ class GraphQlFragmentContractTest {
   @Test
   fun priceCurrentFieldsCoverRequiredDtoFields() =
     assertContract("PRICE_CURRENT_FIELDS", PRICE_CURRENT_FIELDS, PriceCurrent.serializer().descriptor)
+
+  @Test
+  fun priceAnnouncementFieldsCoverRequiredDtoFields() =
+    assertContract("PRICE_ANNOUNCEMENT_FIELDS", PRICE_ANNOUNCEMENT_FIELDS, PriceAnnouncement.serializer().descriptor)
 
   @Test
   fun convertedPriceFieldsCoverRequiredDtoFields() =
