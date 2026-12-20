@@ -82,7 +82,7 @@ public class FeedbackAdminService {
   /** Otevření vlákna správcem: NEW → READ a přečtení zpráv uživatele. */
   @Transactional
   public AdminFeedbackThread openThread(long threadId) {
-    FeedbackThread thread = thread(threadId);
+    FeedbackThread thread = lockedThread(threadId);
     if (thread.getStatus() == FeedbackThreadStatus.NEW) {
       thread.setStatus(FeedbackThreadStatus.READ);
     }
@@ -93,7 +93,7 @@ public class FeedbackAdminService {
 
   @Transactional
   public AdminFeedbackThread reply(long threadId, String rawBody) {
-    FeedbackThread thread = thread(threadId);
+    FeedbackThread thread = lockedThread(threadId);
     if (thread.getStatus() == FeedbackThreadStatus.CLOSED) {
       throw new ValidationException(ErrorCode.FEEDBACK_THREAD_CLOSED);
     }
@@ -111,7 +111,7 @@ public class FeedbackAdminService {
   /** Interní poznámka — uživatel ji nevidí, nemění stav ani poslední aktivitu (nebyla to aktivita pro něj). */
   @Transactional
   public AdminFeedbackThread addNote(long threadId, String rawBody) {
-    FeedbackThread thread = thread(threadId);
+    FeedbackThread thread = lockedThread(threadId);
     String body = threadService.validateBody(rawBody);
     messageRepository.save(FeedbackMessage.builder()
         .threadId(threadId).authorKind(FeedbackAuthorKind.ADMIN).internal(true).body(body).build());
@@ -123,7 +123,7 @@ public class FeedbackAdminService {
     if (status == null) {
       throw new ValidationException(ErrorCode.FEEDBACK_TYPE_REQUIRED);
     }
-    FeedbackThread thread = thread(threadId);
+    FeedbackThread thread = lockedThread(threadId);
     thread.setStatus(status);
     if (status == FeedbackThreadStatus.CLOSED) {
       if (thread.getClosedAt() == null) thread.setClosedAt(OffsetDateTime.now());
@@ -183,6 +183,12 @@ public class FeedbackAdminService {
 
   private FeedbackThread thread(long threadId) {
     return threadRepository.findById(threadId)
+        .orElseThrow(() -> new NotFoundException(ErrorCode.FEEDBACK_NOT_FOUND));
+  }
+
+  /** Vlákno se zámkem řádku pro operace, které mění jeho stav (viz {@code lockByIdAndUserId}). */
+  private FeedbackThread lockedThread(long threadId) {
+    return threadRepository.lockById(threadId)
         .orElseThrow(() -> new NotFoundException(ErrorCode.FEEDBACK_NOT_FOUND));
   }
 

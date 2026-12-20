@@ -1,7 +1,9 @@
 package cz.kvalitacena.db.repo;
 
 import cz.kvalitacena.db.entity.FeedbackThread;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -17,6 +19,21 @@ public interface FeedbackThreadRepository extends JpaRepository<FeedbackThread, 
    * (FEEDBACK_NOT_FOUND), takže API neprozradí ani to, že takové id existuje.
    */
   Optional<FeedbackThread> findByIdAndUserId(Long id, Long userId);
+
+  /**
+   * Totéž se zámkem řádku ({@code SELECT … FOR UPDATE}) pro operace, které vlákno mění.
+   * Uživatel a správce mění stejný řádek (stav, přečtení, uzavření) a Hibernate při uložení
+   * přepisuje všechny sloupce — bez zámku by pozdější UPDATE vrátil starší stav nebo by odpověď
+   * prošla souběžně s uzavřením. Zámek drží jen do konce krátké transakce.
+   */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("SELECT t FROM FeedbackThread t WHERE t.id = :id AND t.userId = :userId")
+  Optional<FeedbackThread> lockByIdAndUserId(@Param("id") Long id, @Param("userId") Long userId);
+
+  /** Správcovská varianta zámku — viz {@link #lockByIdAndUserId}. */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("SELECT t FROM FeedbackThread t WHERE t.id = :id")
+  Optional<FeedbackThread> lockById(@Param("id") Long id);
 
   @Query(value = "SELECT * FROM core.feedback_thread t WHERE t.user_id = :userId "
       + "ORDER BY t.last_activity_at DESC, t.id DESC LIMIT :limit OFFSET :offset", nativeQuery = true)
