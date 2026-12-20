@@ -125,8 +125,8 @@ zápisů), a celá dávka dělá jen jednu položku `agg.recompute_queue`.
 **Platnost akce (`promo_valid_from`/`promo_valid_to`) se filtruje při čtení, ne v agregaci.**
 Obě pole jsou nepovinná a smí je mít jen `PROMO` — `promo_valid_from` nesmí být v budoucnu,
 protože se zapisuje cena, kterou uživatel VIDĚL v regále, ne cena z letáku, která ještě
-nezačala platit (ta zůstává mimo tenhle model, viz `docs/rozvoj.md`, "Ceny předem z akčního
-letáku"). `agg.price_current.promo_valid_to` drží `MAX(promo_valid_to)` napříč observacemi
+nezačala platit (ta má vlastní tabulku `core.price_announcement`, viz „Akční letáky“ níž
+a `docs/letaky.md`). `agg.price_current.promo_valid_to` drží `MAX(promo_valid_to)` napříč observacemi
 buňky (raději akci zobrazit o něco déle než skrýt ještě platnou) — `PriceAggregationService`
 ho jen dopočítává, samotné vyřazení vypršelé akce z `Product.prices` dělá až
 `ProductGraphQlController` při čtení. Žádný noční job, žádný přepočet navíc: historie v
@@ -756,6 +756,25 @@ Zdroj pravdy `docs/upozorneni.md`. Proč tabulky vypadají takhle:
   `core.product.name`).
 - **Zboží od agenta má `created_via = AGENT`** (DRAFT, bez autora) — jde ho rozlišit, doplnit
   nebo sloučit; hodnoty z OFF se ani tady do `core.product` nekopírují.
+
+## Akční letáky
+
+Zdroj pravdy `docs/letaky.md`. Proč tabulky vypadají takhle:
+
+- **Cena z letáku je `core.price_announcement`, ne `core.price_observation`.** Observace je
+  „kdy to člověk viděl“ (`observed_at` v minulosti), leták je oznámení obchodu o platnosti od–do,
+  často budoucí. Oznámení do `agg.*` nevstupuje a na observace se nepřevádí. Jedno oznámení
+  pro celý řetězec by jinak vyrobilo observaci u každé provozovny a ovládlo medián přes
+  provozovny.
+- **Oznámení je na úrovni řetězce** (`chain_id` povinné, `store_id` rezervované pro regionální
+  leták). Snapshot `net_content_base` a generovaná `unit_price` fungují stejně jako
+  u observace.
+- **Z `core` žádný cizí klíč do `ai`.** Návrhy modelu, soubory a konfigurace zdrojů
+  (`ai.leaflet*`) jsou mimo čistý export a vazbu na oznámení nese `ai.leaflet_item
+  .announcement_id`. Opačný směr by rozbil obnovu čistého exportu.
+- **Zboží z letáku má `created_via = LEAFLET`.** Je to bezkódová položka řetězce
+  (`catalog_scope = CHAIN`), `ACTIVE`, protože ho potvrdil moderátor. Spárovat ho s EAN
+  položkou jde běžným sloučením.
 
 ## Co ještě není implementováno
 

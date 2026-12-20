@@ -45,7 +45,7 @@ pracuje se souborem dané oblasti (`paths:` ve frontmatteru):
 `.claude/rules/formular-zbozi.md` (gramáž jako dvojice, odvozený `unitBase`, název v jazyce
 appky, OFF jen přes `createProductFromOff`), `.claude/rules/uctenky.md`, `.claude/rules/auth.md`
 (prošlý token = tichý anonym), `.claude/rules/obchody-geo.md`, `.claude/rules/recenze.md`,
-`.claude/rules/ikony.md`. Mobilní specifika (emulátor přes `tools/mobile/ui.py`, ne screenshot) jsou
+`.claude/rules/ikony.md`, `.claude/rules/letaky.md`. Mobilní specifika (emulátor přes `tools/mobile/ui.py`, ne screenshot) jsou
 v `mobile/CLAUDE.md`. Novou past patřící jedné oblasti zapiš tam, ne sem.
 
 **Nástroj, který `.claude/rules/` sám nenačítá (Codex — tento soubor čte přes symlink `AGENTS.md`, ten se nikdy needituje):**

@@ -24,6 +24,7 @@ sufixem jako „MVP“) — to je u dokumentů níž vyznačené.
 | [`lokalizace.md`](lokalizace.md) | rozhodnutí + živý stav | jazyky, mapa země→měna→locale, kontrakt chyb |
 | [`ai.md`](ai.md) | rozhodnutí + plán | lokální AI — žádný kód zatím neexistuje |
 | [`upozorneni.md`](upozorneni.md) | rozhodnutí + živý stav | upozornění ke zboží: druhy, prahy platnosti, právní zásady, moderace, API agenta |
+| [`letaky.md`](letaky.md) | rozhodnutí + živý stav | akční letáky: oznámení cen, stavy, zdroje, moderace, API agenta, prahy |
 | [`branding.md`](branding.md) | reference | vizuální identita, `tools/icons/generate.py` |
 | [`design.md`](design.md) | reference + rozhodnutí | rozestupy, typografie, barevné tokeny, čtyři stavy obrazovky |
 | [`rozvoj.md`](rozvoj.md) | plán / backlog | nápady mimo aktuální stadium, se stavem NÁPAD/ROZHODNOUT/PLÁNOVÁNO/ČÁSTEČNĚ |

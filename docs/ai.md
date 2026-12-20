@@ -56,6 +56,7 @@ můžou přepočítat jindy jinak.
 | Předfiltr fotek pro moderaci | **před spuštěním veřejného provozu** | `core.media` existuje už dnes. Míří přímo na to, co `docs/soukromi.md` („Otevřená rizika") označuje za reálný limit projektu — kapacitu moderace jednoho člověka. Práh `app.moderation.photo-flags-to-hide = 1` funguje jen tehdy, když závadnou fotku někdo uvidí — model ji jen posune ve frontě k přezkumu výš, neskryje ji sám (viz „AI nikdy nerozhoduje" výš). |
 | Vytěžení účtenky | **hotovo** (oddíl „Účtenky" níž) | Celá účtenka → obchod, datum a čas, řádky. Výsledek je návrh k potvrzení uživatelem; `core.price_observation.evidence_kind = RECEIPT_OCR` nastaví server u ceny potvrzené z řádku. |
 | Návrh kategorie a jednotky nového zboží | **hotovo** (oddíl „Účtenky" níž) | Z čitelného názvu řádku účtenky; jen předvyplní formulář, kontrolu dělá `accept` na workeru i serveru, deterministické zdroje (řádek, katalog) mají přednost. |
+| Rozpoznání akčního letáku | **hotovo** (`docs/letaky.md`) | Stránka letáku → řetězec, platnost, položky s výřezem. Hostovaný vision model (vědomá výjimka, oddíl „Upozornění ke zboží“ níž platí obdobně), zveřejňuje jen moderátor. |
 | OCR ceny z fotky cedulky | s dodělaným `f_evid` (zbytek MVP — fotka jako důkaz ceny) | `docs/reputace.md` s tím už počítá (`f_evid = 1,30 účtenka+OCR / 1,15 foto cedulky`); sloupec `evidence_kind` už existuje (vznikl s účtenkami), chybí jen `PRICE_TAG_PHOTO` cesta. |
 | Kontrola textů recenzí | další rozvoj | `core.product_review.text` (max 1000 znaků) už existuje a jde nahlásit (`RecordType.REVIEW`, `docs/reputace.md`) — chybí jen tenhle strojový předfiltr, nahlašování zatím řeší jen lidský hlas. |
 | Detekce anomálií u cen | další rozvoj, jako doplněk | **Statistická pravidla zůstávají primární** — `BIASED`/`IMPOSSIBLE`/`TELEPORT`/`BURST`/`CLUSTER`/`COMMERCIAL` (`docs/reputace.md`, „Detekce zneužití") jsou deterministická a laditelná, což je u reputační váhy přednost, ne nedostatek. LLM tu má smysl jen na případy, které pravidla nezachytí, a jeho výstup je vždy poradní stejně jako u ostatních úloh výš — nikdy nový vstup do `w`. |
@@ -402,6 +403,14 @@ Běhové prostředí je vždy **Claude Code v headless režimu** (`claude -p --o
 proto se JSON validuje schématem v kódu (`tools/upozorneni/schema.py`) a nevalidní výstup se
 zahodí. Položky jdou v dávkách (`KC_LLM_BATCH`), spotřeba tokenů a odhad ceny se logují za každý
 běh (řádek `USAGE`).
+
+## Akční letáky
+
+Agent `tools/letaky/` na VPS. Topologie, profily modelu a okno mimo špičku jsou stejné jako
+u upozornění výš, jen model dostává obrázek stránky (vision, `deepseek-flash`). Výjimka
+z „Proč lokálně“ platí ze stejného důvodu: leták je veřejný dokument obchodu, nic od uživatelů.
+Výstup se validuje schématem v kódu a server z něj dělá jen návrh. Zdroj pravdy je
+`docs/letaky.md`.
 
 ## Konfigurace (až přijde čas)
 

@@ -101,7 +101,13 @@ hmotnost konkrétního balení — dva balíčky téhož sýra mají jiný kód.
 formát (kolik číslic je číslo zboží, kolik cena/hmotnost) se liší podle řetězce. Pravidla
 formátu by patřila do konfigurace řetězce, ne natvrdo do kódu.
 
-## Ceny předem z akčního letáku a časově omezená nabídka (ROZHODNOUT)
+## Ceny předem z akčního letáku a časově omezená nabídka (ČÁSTEČNĚ)
+
+**Stav (2026-12-20):** leták je hotový podle doporučení níž. Je to samostatný záznam
+`core.price_announcement`, který do agregace ani do observací nevstupuje nikdy. Rozpoznává ho
+hostovaný vision model, zveřejňuje moderátor. Zdroj pravdy je `docs/letaky.md`. Zbývá časově
+omezená nabídka od majitele obchodu (ověřený provozovatel, odstavec níž) a srovnání oznámení
+s observacemi z regálu, tedy jestli obchod akci dodržel.
 
 **Zadání:** umožnit zadat akční ceny z letáku dopředu — leták obvykle platí týden (např. úterý
 až pondělí) a obsahuje ceny, které ještě nezačaly platit. Uživatelé by je viděli předem, s
@@ -401,8 +407,8 @@ dokončená úloha vytěžení ve schématu `ai`), ne klient v inputu. Klient, k
 `RECEIPT_OCR` bez účtenky, by si sám zvedl váhu vlastních zápisů — to není zobrazovací údaj,
 ale reputační útok.
 
-**Leták je zvláštní případ a má se rozhodnout spolu s oddílem „Ceny předem z akčního letáku"
-výš.** Leták není důkaz o ceně v regálu, ale oznámení o budoucí platnosti. Pokud ceny z letáku
+**Leták je zvláštní případ — rozhodnuto 2026-12-20 (`docs/letaky.md`): `LEAFLET` do
+`evidence_kind` nepatří, je to `core.price_announcement.origin`.** Leták není důkaz o ceně v regálu, ale oznámení o budoucí platnosti. Pokud ceny z letáku
 skončí jako samostatný `core.price_announcement` (doporučení tamtéž), nepatří `LEAFLET` do
 `evidence_kind` vůbec — je to původ jiného typu záznamu. Řešit obojí najednou, ať nevznikne
 hodnota enumu, kterou pak nemá kdo nastavit.
