@@ -105,6 +105,7 @@ public class ProductMergeService {
     // Upozornění ke zboží (docs/upozorneni.md) platí pro sloučené zboží dál — stažení z prodeje
     // nesmí sloučením zmizet.
     mergeNoticeLinks(sourceId, targetId);
+    mergeAnnouncements(sourceId, targetId);
     // Odmítnutý návrh zdroje je po sloučení odmítnutím cíle — je to stejné zboží.
     jdbcTemplate.update("UPDATE core.receipt_line SET rejected_product_id = ? WHERE rejected_product_id = ?",
         targetId, sourceId);
@@ -184,6 +185,25 @@ public class ProductMergeService {
    * — moderátor šarže nejdřív sjednotí v upozornění; oříznout by znamenalo tiše ztratit část
    * dotčených šarží.
    */
+  /**
+   * Akce z letáků (docs/letaky.md) přejdou na cíl. Stejná aktivní akce u cíle (týž řetězec, druh
+   * a začátek — uq_price_announcement_active) by po přepsání kolidovala; duplicitu zdroje proto
+   * stáhneme, je to táž akce téhož zboží. Položky letáků jdou s nimi, ať detail letáku ukazuje
+   * zboží, které existuje.
+   */
+  private void mergeAnnouncements(Long sourceId, Long targetId) {
+    jdbcTemplate.update("""
+        UPDATE core.price_announcement s
+        SET status = 'WITHDRAWN', withdrawn_reason = 'merged into product ' || ?, withdrawn_at = CURRENT_TIMESTAMP
+        WHERE s.product_id = ? AND s.status = 'ACTIVE'
+          AND EXISTS (SELECT 1 FROM core.price_announcement t
+                      WHERE t.product_id = ? AND t.status = 'ACTIVE' AND t.chain_id = s.chain_id
+                        AND t.price_kind = s.price_kind AND t.valid_from = s.valid_from)
+        """, targetId, sourceId, targetId);
+    jdbcTemplate.update("UPDATE core.price_announcement SET product_id = ? WHERE product_id = ?", targetId, sourceId);
+    jdbcTemplate.update("UPDATE ai.leaflet_item SET product_id = ? WHERE product_id = ?", targetId, sourceId);
+  }
+
   private boolean noticeLotsTooLongToJoin(Long sourceId, Long targetId) {
     Boolean tooLong = jdbcTemplate.queryForObject("""
         SELECT EXISTS (

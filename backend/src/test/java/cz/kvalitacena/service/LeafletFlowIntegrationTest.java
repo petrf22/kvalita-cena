@@ -87,6 +87,7 @@ class LeafletFlowIntegrationTest {
   @Autowired private LeafletService leafletService;
   @Autowired private LeafletGraphQlController api;
   @Autowired private PriceAnnouncementService announcementService;
+  @Autowired private ProductMergeService productMergeService;
   @Autowired private AppUserRepository appUserRepository;
   @Autowired private ProductRepository productRepository;
   @Autowired private JdbcTemplate jdbcTemplate;
@@ -178,6 +179,31 @@ class LeafletFlowIntegrationTest {
     assertError(() -> approveAllAsNew(second, moderator), ErrorCode.LEAFLET_ANNOUNCEMENT_DUPLICATE);
     assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM core.product WHERE name = ?", Integer.class, fresh)).isZero();
     assertThat(api.moderationLeaflet(second, moderator).status()).isEqualTo(LeafletStatus.RECOGNIZED);
+  }
+
+  @Test
+  void mergeMovesOffersToTargetAndListFiltersByStatus() throws IOException {
+    Authentication moderator = persist(b -> b.moderator(true));
+    Long chainId = czChainId();
+    String suffix = UUID.randomUUID().toString().substring(0, 8);
+    Long leafletId = recognized(chainId, "m-" + suffix, List.of(
+        item(1, "Rohlík tukový " + suffix, "43", "G", "2.90", "PROMO", null, null, 0.9),
+        item(1, "Rohlík máslový " + suffix, "43", "G", "2.90", "CLUB_CARD", null, null, 0.9)));
+    assertThat(api.moderationLeaflets(LeafletStatus.RECOGNIZED, 100, 0, moderator).items())
+        .anyMatch(l -> l.id().equals(leafletId) && l.pendingCount() == 2);
+    assertThat(api.moderationLeaflets(null, 100, 0, moderator).totalCount()).isPositive();
+    approveAllAsNew(leafletId, moderator);
+    assertThat(api.moderationLeaflets(LeafletStatus.RECOGNIZED, 100, 0, moderator).items())
+        .noneMatch(l -> l.id().equals(leafletId));
+
+    List<LeafletItemView> items = api.moderationLeaflet(leafletId, moderator).items();
+    Long source = items.get(1).product().getId();
+    Long target = items.get(0).product().getId();
+    productMergeService.merge(source, target, appUserRepository.findByPublicUid((java.util.UUID) moderator.getPrincipal())
+        .orElseThrow().getId());
+    assertThat(announcementService.currentForProducts(List.of(target)).get(target)).hasSize(2);
+    assertThat(api.moderationLeaflet(leafletId, moderator).items())
+        .allMatch(i -> i.product().getId().equals(target));
   }
 
   @Test
