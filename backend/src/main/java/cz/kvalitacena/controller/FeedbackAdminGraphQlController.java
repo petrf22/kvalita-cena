@@ -15,6 +15,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 
 /**
  * Administrace zpětné vazby — jen {@code auth.app_user.is_admin}, záměrně ne moderátor obsahu
@@ -95,6 +96,18 @@ public class FeedbackAdminGraphQlController {
   public AdminFeedbackThread unblockFeedbackUser(@Argument Long threadId, Authentication authentication) {
     requireAdmin(authentication);
     return adminService.unblockAuthor(threadId);
+  }
+
+  @QueryMapping
+  public List<AdminFeedbackBlock> adminFeedbackBlocks(Authentication authentication) {
+    requireAdmin(authentication);
+    return adminService.activeBlocks();
+  }
+
+  @MutationMapping
+  public boolean removeFeedbackBlock(@Argument Long id, Authentication authentication) {
+    requireAdmin(authentication);
+    return adminService.removeBlock(id);
   }
 
   private void requireAdmin(Authentication authentication) {

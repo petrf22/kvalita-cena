@@ -130,7 +130,9 @@ class FeedbackThreadIntegrationTest {
           () -> adminApi.setFeedbackThreadStatus(threadId, FeedbackThreadStatus.CLOSED, caller),
           () -> adminApi.setFeedbackMessageHidden(1L, true, caller),
           () -> adminApi.blockFeedbackUser(threadId, "spam", null, caller),
-          () -> adminApi.unblockFeedbackUser(threadId, caller));
+          () -> adminApi.unblockFeedbackUser(threadId, caller),
+          () -> adminApi.adminFeedbackBlocks(caller),
+          () -> adminApi.removeFeedbackBlock(1L, caller));
       for (Runnable call : calls) {
         assertThatThrownBy(call::run)
             .isInstanceOf(UnauthorizedException.class)
@@ -207,6 +209,27 @@ class FeedbackThreadIntegrationTest {
     adminApi.blockFeedbackUser(threadId, "znovu", OffsetDateTime.now().plusDays(1), admin);
     adminApi.unblockFeedbackUser(threadId, admin);
     assertThat(userApi.myFeedbackThreads(20, 0, alice).canWrite()).isTrue();
+  }
+
+  @Test
+  void blockOutlivingAllThreadsCanStillBeRemovedByItsOwnId() {
+    Authentication alice = persistUser();
+    Authentication admin = persistAdmin();
+    Long threadId = create(alice, "Poslední vlákno").id();
+    AdminFeedbackThread blocked = adminApi.blockFeedbackUser(threadId, "spam", null, admin);
+    userApi.deleteFeedbackThread(threadId, alice);
+    assertNotFound(() -> adminApi.unblockFeedbackUser(threadId, admin));
+
+    var block = adminApi.adminFeedbackBlocks(admin).stream()
+        .filter(b -> b.authorPseudonym().equals(blocked.authorPseudonym()))
+        .findFirst().orElseThrow();
+    assertThat(block.reason()).isEqualTo("spam");
+    assertThat(block.until()).isNull();
+
+    assertThat(adminApi.removeFeedbackBlock(block.id(), admin)).isTrue();
+    assertThat(adminApi.removeFeedbackBlock(block.id(), admin)).isFalse();
+    assertThat(userApi.myFeedbackThreads(20, 0, alice).canWrite()).isTrue();
+    assertThat(adminApi.adminFeedbackBlocks(admin)).noneMatch(b -> b.id().equals(block.id()));
   }
 
   @Test
