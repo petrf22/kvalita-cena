@@ -40,8 +40,10 @@ spring:
       # zvlášť hlídá app.receipt.max-image-bytes. max-request-size je ale SKUTEČNÝ strop celé
       # účtenky: 30 × 4 MB by bylo 120 MB, což nechceme pouštět přes proxy ani do paměti
       # (díly mají šířku max-width 1600 px, reálně stovky kB). Překročení vrací 413
-      # s RECEIPT_UPLOAD_TOO_LARGE (GlobalExceptionHandler).
-      max-file-size: 8MB
+      # s RECEIPT_UPLOAD_TOO_LARGE (GlobalExceptionHandler). Jeden soubor smí mít až 32 MB kvůli
+      # PDF akčního letáku (app.leaflet.max-file-mb, docs/letaky.md) — fotky a účtenky dál drží
+      # jejich vlastní limity v aplikaci.
+      max-file-size: 32MB
       max-request-size: 40MB
 
   graphql:
@@ -182,6 +184,19 @@ app:
     # draft-confirmations jiných přispěvatelů.
     min-account-age-days: 7
     min-observations: 5
+  leaflet:
+    # Akční letáky — zdůvodnění hodnot v docs/letaky.md, „Prahy a konfigurace".
+    max-file-mb: 30
+    max-pages: 60
+    lease-minutes: 30
+    max-lease-batch: 3
+    max-attempts: 3
+    max-items: 600
+    max-links-per-source: 5
+    candidates-per-item: 5
+    candidate-min-similarity: 0.35
+    bulk-approve-min-confidence: 0.85
+    file-retention-days: 30
   notice:
     # Upozornění ke zboží — zdůvodnění hodnot v docs/upozorneni.md, „Druhy a sentiment".
     default-validity-days:

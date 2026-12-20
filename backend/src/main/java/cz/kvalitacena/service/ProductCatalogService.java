@@ -10,7 +10,9 @@ import cz.kvalitacena.db.entity.Product;
 import cz.kvalitacena.db.entity.NetContentUom;
 import cz.kvalitacena.db.entity.ProductCode;
 import cz.kvalitacena.db.entity.ProductCreatedVia;
+import cz.kvalitacena.db.entity.ProductScope;
 import cz.kvalitacena.db.entity.ProductStatus;
+import cz.kvalitacena.db.entity.RetailChain;
 import cz.kvalitacena.db.entity.Store;
 import cz.kvalitacena.db.entity.UnitBase;
 import cz.kvalitacena.db.repo.AppUserRepository;
@@ -322,6 +324,67 @@ public class ProductCatalogService {
         .build());
     events.publishEvent(new ProductCreatedEvent(product.getId()));
     return product;
+  }
+
+  /**
+   * Zboží z akčního letáku (docs/letaky.md) — bezkódová položka řetězce ({@code catalog_scope =
+   * CHAIN}), {@code created_via = LEAFLET}, rovnou {@code ACTIVE}: založení výslovně potvrdil
+   * moderátor při schválení letáku. Existující bezkódová položka se stejným normalizovaným názvem
+   * v rozsahu řetězce se použije znovu (stejně jako u zboží z účtenky), ať se dva letáky téhož
+   * řetězce sbíhají na jedno zboží. Ruční stropy bezkódového zboží ({@code app.catalog.*}) se
+   * záměrně nepočítají — moderátor schvaluje celý leták najednou.
+   *
+   * <p>Název je v jazyce LETÁKU ({@code nameLang} podle země řetězce), ne v jazyce appky
+   * moderátora — polský leták dá polský primární název i českému moderátorovi.
+   *
+   * <p>Gramáž jen jako úplná dvojice ({@code .claude/rules/formular-zbozi.md}); jednotka určí
+   * {@code unitBase} stejně jako formulář, bez gramáže je cena za balení.
+   */
+  @Transactional
+  public ReceiptItem leafletItem(String name, String brandName, Category category, BigDecimal netContentValue,
+      NetContentUom netContentUom, boolean variableWeight, RetailChain chain, String nameLang, Long moderatorUserId) {
+    String trimmed = name == null ? "" : name.trim();
+    if (trimmed.isEmpty()) {
+      throw new ValidationException(ErrorCode.PRODUCT_NAME_REQUIRED);
+    }
+    if (trimmed.length() > 200) {
+      trimmed = trimmed.substring(0, 200).trim();
+    }
+    Optional<Product> existing = productRepository.findGenericInScopeByName(trimmed, chain.getId(), null);
+    if (existing.isPresent()) {
+      return new ReceiptItem(existing.get(), false);
+    }
+    boolean pair = !variableWeight && netContentValue != null && netContentValue.signum() > 0
+        && netContentUom != null && netContentUom != NetContentUom.PCS;
+    BigDecimal value = pair ? netContentValue : null;
+    NetContentUom uom = pair ? netContentUom : null;
+    boolean volume = netContentUom == NetContentUom.ML || netContentUom == NetContentUom.L;
+    UnitBase unitBase = variableWeight ? (volume ? UnitBase.VOLUME : UnitBase.MASS)
+        : uom == null ? UnitBase.COUNT
+        : volume ? UnitBase.VOLUME : UnitBase.MASS;
+    Category ownCategory = category != null ? category
+        : categoryRepository.findBySlug(ReceiptReviewService.UNCATEGORIZED_SLUG)
+            .orElseThrow(() -> new NotFoundException(ErrorCode.CATEGORY_NOT_FOUND));
+    Product product = Product.builder()
+        .name(trimmed)
+        .nameLang(productNameWriter.primaryLang(nameLang, productNameResolver.requestLanguage()))
+        .brand(brandResolutionService.resolve(brandName))
+        .category(ownCategory)
+        .unitBase(unitBase)
+        .netContentValue(value)
+        .netContentUom(uom)
+        .netContentBase(NetContentCalculator.computeNetContentBase(unitBase, value, uom, variableWeight))
+        .variableWeight(variableWeight)
+        .generic(true)
+        .catalogScope(ProductScope.CHAIN)
+        .scopeChain(chain)
+        .status(ProductStatus.ACTIVE)
+        .createdVia(ProductCreatedVia.LEAFLET)
+        .createdByUserId(moderatorUserId)
+        .build();
+    product = productRepository.saveAndFlush(product);
+    events.publishEvent(new ProductCreatedEvent(product.getId()));
+    return new ReceiptItem(product, true);
   }
 
   /**

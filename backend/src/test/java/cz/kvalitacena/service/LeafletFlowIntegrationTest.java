@@ -1,0 +1,295 @@
+package cz.kvalitacena.service;
+
+import cz.kvalitacena.controller.LeafletDetailView;
+import cz.kvalitacena.controller.LeafletGraphQlController;
+import cz.kvalitacena.controller.LeafletHeaderInput;
+import cz.kvalitacena.controller.LeafletItemInput;
+import cz.kvalitacena.controller.LeafletItemView;
+import cz.kvalitacena.controller.LeafletSourceInput;
+import cz.kvalitacena.controller.PriceAnnouncementView;
+import cz.kvalitacena.db.entity.AppUser;
+import cz.kvalitacena.db.entity.AppUserStatus;
+import cz.kvalitacena.db.entity.LeafletFetchKind;
+import cz.kvalitacena.db.entity.LeafletItemStatus;
+import cz.kvalitacena.db.entity.LeafletStatus;
+import cz.kvalitacena.db.entity.NetContentUom;
+import cz.kvalitacena.db.entity.PriceKind;
+import cz.kvalitacena.db.entity.Product;
+import cz.kvalitacena.db.entity.ProductCreatedVia;
+import cz.kvalitacena.db.entity.ProductScope;
+import cz.kvalitacena.db.repo.AppUserRepository;
+import cz.kvalitacena.db.repo.ProductRepository;
+import cz.kvalitacena.exception.AppException;
+import cz.kvalitacena.exception.ErrorCode;
+import cz.kvalitacena.exception.UnauthorizedException;
+import cz.kvalitacena.service.LeafletService.LeaseJob;
+import cz.kvalitacena.service.LeafletService.RegisterResult;
+import cz.kvalitacena.service.LeafletService.ResultItem;
+import cz.kvalitacena.service.LeafletService.ResultRequest;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Akční letáky end-to-end nad reálným PostgreSQL (docs/letaky.md): agent vrací jen návrh,
+ * zboží a oznámení vznikají až schválením moderátora v jedné transakci, oznámení nevstupuje
+ * do agregátů, zdroje spravuje jen admin.
+ */
+@Testcontainers
+@SpringBootTest
+class LeafletFlowIntegrationTest {
+
+  @Container
+  static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17");
+
+  static Path mediaRoot;
+
+  @DynamicPropertySource
+  static void registerProperties(DynamicPropertyRegistry registry) throws IOException {
+    mediaRoot = Files.createTempDirectory("leaflet-test");
+    registry.add("spring.datasource.url", postgres::getJdbcUrl);
+    registry.add("spring.datasource.username", postgres::getUsername);
+    registry.add("spring.datasource.password", postgres::getPassword);
+    registry.add("spring.docker.compose.enabled", () -> false);
+    registry.add("app.media.root", () -> mediaRoot.toString());
+  }
+
+  @Autowired private LeafletService leafletService;
+  @Autowired private LeafletGraphQlController api;
+  @Autowired private PriceAnnouncementService announcementService;
+  @Autowired private AppUserRepository appUserRepository;
+  @Autowired private ProductRepository productRepository;
+  @Autowired private JdbcTemplate jdbcTemplate;
+
+  private final LocalDate today = LocalDate.now(ZoneId.of("Europe/Prague"));
+
+  @BeforeEach
+  void bindRequest() {
+    RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
+  }
+
+  @AfterEach
+  void unbindRequest() {
+    RequestContextHolder.resetRequestAttributes();
+  }
+
+  @Test
+  void agentProposesModeratorApprovesAndAnnouncementStaysOutOfAggregates() throws IOException {
+    Authentication moderator = persist(b -> b.moderator(true));
+    Long chainId = czChainId();
+    Long leafletId = recognized(chainId, "jogurt-" + UUID.randomUUID(), List.of(
+        item(1, "Jogurt bílý selský", "150", "G", "12.90", "PROMO", null, null, 0.95),
+        item(1, "Pivo světlé výčepní", "500", "ML", null, "MULTIBUY", 3, "45.00", 0.9),
+        item(2, "Nečitelná položka", null, null, "9.90", "PROMO", null, null, 0.2)));
+
+    LeafletDetailView detail = api.moderationLeaflet(leafletId, moderator);
+    assertThat(detail.status()).isEqualTo(LeafletStatus.RECOGNIZED);
+    assertThat(detail.pages()).hasSize(2);
+    assertThat(detail.items()).hasSize(3);
+    // Model nic nepropojuje — product zůstává prázdný, dokud ho nezvolí moderátor.
+    assertThat(detail.items()).allMatch(i -> i.product() == null && !i.createProduct());
+
+    // Schválení s nerozhodnutou položkou neprojde.
+    assertError(() -> api.approveLeaflet(leafletId, moderator), ErrorCode.LEAFLET_ITEMS_PENDING);
+
+    LeafletItemView yogurt = detail.items().get(0);
+    LeafletItemView beer = detail.items().get(1);
+    api.updateLeafletItem(yogurt.id(), newProduct(yogurt, null), moderator);
+    api.updateLeafletItem(beer.id(), newProduct(beer, null), moderator);
+    api.setLeafletItemsStatus(List.of(yogurt.id(), beer.id()), LeafletItemStatus.APPROVED, moderator);
+    api.setLeafletItemsStatus(List.of(detail.items().get(2).id()), LeafletItemStatus.SKIPPED, moderator);
+
+    LeafletDetailView approved = api.approveLeaflet(leafletId, moderator);
+    assertThat(approved.status()).isEqualTo(LeafletStatus.APPROVED);
+    LeafletItemView approvedYogurt = approved.items().get(0);
+    assertThat(approvedYogurt.announcementId()).isNotNull();
+    assertThat(approved.items().get(2).announcementId()).isNull();
+
+    Product created = productRepository.findById(approvedYogurt.product().getId()).orElseThrow();
+    assertThat(created.getCreatedVia()).isEqualTo(ProductCreatedVia.LEAFLET);
+    assertThat(created.getCatalogScope()).isEqualTo(ProductScope.CHAIN);
+    assertThat(created.getScopeChain().getId()).isEqualTo(chainId);
+
+    Map<Long, List<PriceAnnouncementView>> byProduct = announcementService
+        .currentForProducts(List.of(created.getId(), approved.items().get(1).product().getId()));
+    PriceAnnouncementView yogurtOffer = byProduct.get(created.getId()).getFirst();
+    assertThat(yogurtOffer.priceAmount()).isEqualByComparingTo("12.90");
+    assertThat(yogurtOffer.unitPrice()).isEqualByComparingTo("86.0000"); // 12,90 Kč / 0,15 kg
+    assertThat(yogurtOffer.validFrom()).isEqualTo(today);
+    PriceAnnouncementView beerOffer = byProduct.get(approved.items().get(1).product().getId()).getFirst();
+    // MULTIBUY: součet za 3 kusy a gramáž × 3 → 45 / 1,5 l = 30 Kč/l (konvence observace).
+    assertThat(beerOffer.priceAmount()).isEqualByComparingTo("45.00");
+    assertThat(beerOffer.unitPrice()).isEqualByComparingTo("30.0000");
+
+    // Oznámení nikdy nevstupuje do agregátů ani do observací (docs/letaky.md, „Zásady").
+    assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM agg.price_current WHERE product_id = ?",
+        Integer.class, created.getId())).isZero();
+    assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM core.price_observation WHERE product_id = ?",
+        Integer.class, created.getId())).isZero();
+
+    // Stažení akci skryje.
+    api.withdrawPriceAnnouncement(yogurtOffer.id(), "chybná cena", moderator);
+    assertThat(announcementService.currentForProducts(List.of(created.getId()))).isEmpty();
+  }
+
+  @Test
+  void duplicateOfferRollsBackWholeApproval() throws IOException {
+    Authentication moderator = persist(b -> b.moderator(true));
+    Long chainId = czChainId();
+    String name = "Máslo " + UUID.randomUUID().toString().substring(0, 8);
+    Long first = recognized(chainId, "a-" + UUID.randomUUID(), List.of(item(1, name, "250", "G", "39.90", "PROMO", null, null, 0.9)));
+    approveAllAsNew(first, moderator);
+
+    // Druhý leták: nová položka + táž akce od stejného dne → kolize vrátí i založení nového zboží.
+    String fresh = "Sýr " + UUID.randomUUID().toString().substring(0, 8);
+    Long second = recognized(chainId, "b-" + UUID.randomUUID(), List.of(
+        item(1, fresh, "100", "G", "29.90", "PROMO", null, null, 0.9),
+        item(1, name, "250", "G", "39.90", "PROMO", null, null, 0.9)));
+    assertError(() -> approveAllAsNew(second, moderator), ErrorCode.LEAFLET_ANNOUNCEMENT_DUPLICATE);
+    assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM core.product WHERE name = ?", Integer.class, fresh)).isZero();
+    assertThat(api.moderationLeaflet(second, moderator).status()).isEqualTo(LeafletStatus.RECOGNIZED);
+  }
+
+  @Test
+  void sameFileIsDeduplicatedAndStaleLeaseResultIgnored() throws IOException {
+    Long chainId = czChainId();
+    byte[] pdf = ("%PDF-1.4 test " + UUID.randomUUID()).getBytes();
+    RegisterResult created = leafletService.register(pdf, "letak.pdf", null, null, chainId, null);
+    RegisterResult again = leafletService.register(pdf, "letak.pdf", null, null, chainId, null);
+    assertThat(created.created()).isTrue();
+    assertThat(again.created()).isFalse();
+    assertThat(again.id()).isEqualTo(created.id());
+
+    LeaseJob job = leaseUntil(created.id());
+    leafletService.submitResult(created.id(), new ResultRequest(job.leaseUntil().minusMinutes(1), null, null,
+        today, today.plusDays(6), List.of(item(1, "Cokoli", null, null, "1.00", "PROMO", null, null, 0.5)), null));
+    Authentication moderator = persist(b -> b.moderator(true));
+    assertThat(api.moderationLeaflet(created.id(), moderator).status()).isEqualTo(LeafletStatus.PROCESSING);
+  }
+
+  @Test
+  void onlyModeratorReadsLeafletsAndOnlyAdminManagesSources() {
+    Authentication user = persist(b -> { });
+    Authentication moderator = persist(b -> b.moderator(true));
+    Authentication admin = persist(b -> b.admin(true));
+    assertThatThrownBy(() -> api.moderationLeaflets(null, 20, 0, user)).isInstanceOf(UnauthorizedException.class);
+    assertThatThrownBy(() -> api.leafletSources(moderator))
+        .isInstanceOf(UnauthorizedException.class)
+        .extracting("code").isEqualTo(ErrorCode.LEAFLET_REQUIRES_ADMIN);
+
+    Long chainId = czChainId();
+    assertError(() -> api.createLeafletSource(new LeafletSourceInput(chainId, "Leták", LeafletFetchKind.DIRECT_PDF,
+        "http://example.com/a.pdf", null, true, 24, null), admin), ErrorCode.LEAFLET_SOURCE_INVALID);
+    assertError(() -> api.createLeafletSource(new LeafletSourceInput(chainId, "Leták", LeafletFetchKind.INDEX_PAGE,
+        "https://example.com/letaky", "([", true, 24, null), admin), ErrorCode.LEAFLET_SOURCE_INVALID);
+    var source = api.createLeafletSource(new LeafletSourceInput(chainId, "Týdenní leták", LeafletFetchKind.INDEX_PAGE,
+        "https://example.com/letaky", "\\.pdf$", true, 24, null), admin);
+    assertThat(leafletService.sourcesDue()).anyMatch(s -> s.id().equals(source.id()));
+    leafletService.sourceChecked(source.id(), null);
+    assertThat(leafletService.sourcesDue()).noneMatch(s -> s.id().equals(source.id()));
+    api.checkLeafletSourceNow(source.id(), admin);
+    assertThat(leafletService.sourcesDue()).anyMatch(s -> s.id().equals(source.id()));
+  }
+
+  // --- pomocné
+
+  private void approveAllAsNew(Long leafletId, Authentication moderator) {
+    LeafletDetailView detail = api.moderationLeaflet(leafletId, moderator);
+    for (LeafletItemView item : detail.items()) {
+      api.updateLeafletItem(item.id(), newProduct(item, null), moderator);
+    }
+    api.setLeafletItemsStatus(detail.items().stream().map(LeafletItemView::id).toList(), LeafletItemStatus.APPROVED,
+        moderator);
+    api.approveLeaflet(leafletId, moderator);
+  }
+
+  private Long recognized(Long chainId, String seed, List<ResultItem> items) throws IOException {
+    RegisterResult registered = leafletService.register(png(seed), "letak.png", null, null, chainId, null);
+    LeaseJob job = leaseUntil(registered.id());
+    leafletService.storePages(registered.id(), job.leaseUntil(), List.of(png(seed + "1"), png(seed + "2")));
+    leafletService.submitResult(registered.id(), new ResultRequest(job.leaseUntil(), null, "Týden", today,
+        today.plusDays(6), items, Map.of("vision", "test")));
+    return registered.id();
+  }
+
+  /** Lease vrací nejstarší letáky — vyzvedává se, dokud nepřijde ten náš. */
+  private LeaseJob leaseUntil(Long id) {
+    for (int i = 0; i < 50; i++) {
+      for (LeaseJob job : leafletService.lease(3)) {
+        if (job.id().equals(id)) return job;
+      }
+    }
+    throw new AssertionError("leták " + id + " se nevyzvedl");
+  }
+
+  private static LeafletItemInput newProduct(LeafletItemView i, Long productId) {
+    return new LeafletItemInput(i.name(), i.brand(), i.netContentValue(), i.netContentUom(), i.variableWeight(),
+        i.priceAmount(), i.regularPrice(), i.priceKind(), i.multibuyQty(), i.multibuyTotal(), null, null,
+        productId, productId == null, null, null, null);
+  }
+
+  private static ResultItem item(int page, String name, String content, String uom, String price, String kind,
+      Integer qty, String total, double confidence) {
+    return new ResultItem(page, 0.1, 0.2, 0.3, 0.25, name, name, null,
+        content == null ? null : new BigDecimal(content), uom, false, price == null ? null : new BigDecimal(price),
+        null, kind, qty, total == null ? null : new BigDecimal(total), null, null, confidence);
+  }
+
+  private static byte[] png(String seed) throws IOException {
+    BufferedImage image = new BufferedImage(60, 90, BufferedImage.TYPE_INT_RGB);
+    image.setRGB(1, 1, seed.hashCode());
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    ImageIO.write(image, "png", out);
+    return out.toByteArray();
+  }
+
+  private Long czChainId() {
+    return jdbcTemplate.queryForObject("SELECT id FROM core.retail_chain WHERE country = 'CZ' ORDER BY id LIMIT 1",
+        Long.class);
+  }
+
+  private static void assertError(Runnable call, ErrorCode code) {
+    assertThatThrownBy(call::run).isInstanceOf(AppException.class).extracting("code").isEqualTo(code);
+  }
+
+  private Authentication persist(Consumer<AppUser.AppUserBuilder> customizer) {
+    String unique = UUID.randomUUID().toString();
+    AppUser.AppUserBuilder builder = AppUser.builder()
+        .publicUid(UUID.randomUUID()).emailHash(unique.getBytes()).emailEnc(unique.getBytes())
+        .publicHandle(unique.substring(0, 30)).handleAdjective("blue").handleNoun("stork")
+        .handleNumber((short) 1).status(AppUserStatus.ACTIVE);
+    customizer.accept(builder);
+    UUID publicUid = appUserRepository.saveAndFlush(builder.build()).getPublicUid();
+    return new UsernamePasswordAuthenticationToken(publicUid, null, List.of());
+  }
+}

@@ -32,9 +32,14 @@ public class LocalFileSystemMediaStorage implements MediaStorage {
   // storageKey vzniká VÝHRADNĚ v store() níže — regex je pojistka proti path traversal,
   // kdyby se klíč z DB (nebo omylem z requestu) dostal do load()/delete() nedůvěryhodně.
   private static final Pattern KEY_PATTERN =
-      Pattern.compile("(receipts/)?\\d{4}/\\d{2}/[0-9a-f-]{36}\\.jpg");
+      Pattern.compile("(receipts/)?\\d{4}/\\d{2}/[0-9a-f-]{36}\\.jpg"
+          + "|leaflets/\\d{4}/\\d{2}/[0-9a-f-]{36}\\.(jpg|png|webp|pdf)");
+
+  private static final Pattern LEAFLET_EXTENSION = Pattern.compile("jpg|png|webp|pdf");
 
   private static final String RECEIPT_PREFIX = "receipts/";
+
+  private static final String LEAFLET_PREFIX = "leaflets/";
 
   private static final DateTimeFormatter DIR_FORMAT = DateTimeFormatter.ofPattern("yyyy/MM");
 
@@ -65,6 +70,22 @@ public class LocalFileSystemMediaStorage implements MediaStorage {
       return storageKey;
     } catch (IOException e) {
       throw new UncheckedIOException("Uložení obrázku účtenky selhalo", e);
+    }
+  }
+
+  @Override
+  public String storeLeafletFile(byte[] content, String extension) {
+    if (extension == null || !LEAFLET_EXTENSION.matcher(extension).matches()) {
+      throw new IllegalArgumentException("Nepodporovaná přípona letáku");
+    }
+    String storageKey = LEAFLET_PREFIX + OffsetDateTime.now().format(DIR_FORMAT) + "/" + UUID.randomUUID() + "." + extension;
+    try {
+      Path path = resolveValidated(storageKey);
+      Files.createDirectories(path.getParent());
+      writeAtomic(path, content);
+      return storageKey;
+    } catch (IOException e) {
+      throw new UncheckedIOException("Uložení letáku selhalo", e);
     }
   }
 

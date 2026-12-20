@@ -74,6 +74,12 @@ public class SecurityConfig {
             // nálezu leží na doméně toho úřadu (NoticeProperties.isOfficial); vše ostatní je
             // návrh do fronty moderátora.
             .requestMatchers("/api/agent/notices/**").hasRole("NOTICE_AGENT")
+            // Agent akčních letáků (tools/letaky/, docs/letaky.md, ApiTokenScope.LEAFLET_AGENT) —
+            // jen návrhy; zveřejňuje moderátor.
+            .requestMatchers("/api/agent/leaflets/**").hasRole("LEAFLET_AGENT")
+            // Ruční nahrání letáku a stránky pro moderátora — roli hlídá LeafletController sám
+            // nad Authentication (stejně jako /api/receipts/**).
+            .requestMatchers("/api/leaflets/**").permitAll()
             .requestMatchers("/actuator/health/**", "/actuator/info/**").permitAll()
             // GraphQL běží na jednom endpointu pro anonymní (T0) i přihlášené uživatele —
             // odstupňování přístupu (docs/reputace.md) řeší predikáty v resolverech/ViewerContext,
