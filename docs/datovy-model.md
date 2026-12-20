@@ -577,7 +577,10 @@ přihlášených na vlákna (jedna zpráva od uživatele) a anonymní zahodila s
   uživateli odpovídá „správce"), `internal` (interní poznámka, smí jen `ADMIN`, uživateli se
   nikdy nevrací), `body` (CHECK 1–2000 znaků), `hidden_at` (moderace — uživateli se nevrací).
 - `core.feedback_block` — `user_id` PK, `reason`, `blocked_until` (NULL = bez konce). Blokuje
-  jen zpětnou vazbu, ne účet.
+  jen zpětnou vazbu, ne účet. `id` (UNIQUE, migrace `2026-12-20/02-feedback-block-id.yaml`) je
+  neprůhledné id blokace pro správce: přehled `adminFeedbackBlocks` a zrušení
+  `removeFeedbackBlock` fungují i po smazání posledního vlákna autora (jinak by trvalá blokace
+  nešla zrušit).
 - `core.feedback_rating` — 👍/👎 z nenápadné výzvy, volitelný komentář, `client_kind`,
   `app_version`. **Záměrně bez `user_id`**.
 - `auth.app_user.is_admin` — správce zpětné vazby, oddělený od `is_moderator` (soukromé zprávy
@@ -595,8 +598,8 @@ zpráv).
 Autorizace je v kontrolerech (`FeedbackGraphQlController` — `requireLoggedIn`,
 `FeedbackAdminGraphQlController` — `requireAdmin` čte `is_admin` z DB). Uživatelská cesta
 hledá vlákno vždy `findByIdAndUserId`, takže cizí vlákno je `FEEDBACK_NOT_FOUND`, ne 403 —
-API neprozradí ani to, že id existuje. Blokace jde přes id vlákna, API nikdy nepotřebuje id
-uživatele. Pokryto `FeedbackThreadIntegrationTest`.
+API neprozradí ani to, že id existuje. Blokace jde přes id vlákna, zrušení přes id vlákna nebo
+vlastní id blokace — API nikdy nepotřebuje id uživatele. Pokryto `FeedbackThreadIntegrationTest`.
 
 Limity (`app.feedback.*`, `FeedbackRateLimiter`, jen v paměti a jen na uživatele): 5 nových
 vláken a 30 zpráv denně, hodnocení 3 denně na uživatele a 60 za hodinu dohromady pro

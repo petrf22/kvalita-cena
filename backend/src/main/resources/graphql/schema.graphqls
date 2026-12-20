@@ -325,6 +325,12 @@ type Query {
   "Detail vlákna pro správce — otevření posune NEW na READ. Jen správce."
   adminFeedbackThread(id: ID!): AdminFeedbackThread!
 
+  """
+  Platné blokace zpětné vazby, nejnovější první — i ty, jejichž autor už žádné vlákno nemá
+  (smazal ho, nebo ho smazala retence). Jen správce.
+  """
+  adminFeedbackBlocks: [AdminFeedbackBlock!]!
+
   "Anonymní hodnocení 👍/👎 z nenápadné výzvy. Jen správce."
   feedbackRatings(first: Int = 20, offset: Int = 0): FeedbackRatingPage!
 
@@ -548,6 +554,9 @@ type Mutation {
 
   "Zruší blokaci zpětné vazby autora vlákna. Jen správce."
   unblockFeedbackUser(threadId: ID!): AdminFeedbackThread!
+
+  "Zruší blokaci podle jejího id z adminFeedbackBlocks; false = už neexistuje. Jen správce."
+  removeFeedbackBlock(id: ID!): Boolean!
 
   """
   Vyřízení všech dosud nevyřízených nahlášení jednoho záznamu (docs/reputace.md, "Moderace").
@@ -1162,6 +1171,19 @@ type AdminFeedbackThreadPage {
 }
 
 type FeedbackBlockInfo {
+  reason: String!
+  "null = bez konce."
+  until: DateTime
+  createdAt: DateTime!
+}
+
+"""
+Platná blokace v přehledu správce. id je vlastní id blokace, ne účtu — autor jen pseudonymem
+jako ve frontě vláken.
+"""
+type AdminFeedbackBlock {
+  id: ID!
+  authorPseudonym: String!
   reason: String!
   "null = bez konce."
   until: DateTime

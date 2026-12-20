@@ -22,6 +22,10 @@ public class FeedbackBlock {
   @Column(name = "user_id")
   private Long userId;
 
+  // Neprůhledné id pro správce (seznam a zrušení blokace bez vlákna); plní ho databáze.
+  @Column(name = "id", insertable = false, updatable = false)
+  private Long blockId;
+
   @Column(name = "reason", nullable = false, length = 500)
   private String reason;
 

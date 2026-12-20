@@ -1,5 +1,6 @@
 package cz.kvalitacena.service;
 
+import cz.kvalitacena.controller.AdminFeedbackBlock;
 import cz.kvalitacena.controller.AdminFeedbackMessage;
 import cz.kvalitacena.controller.AdminFeedbackThread;
 import cz.kvalitacena.controller.AdminFeedbackThreadPage;
@@ -39,8 +40,9 @@ import static cz.kvalitacena.service.FeedbackThreadService.toTechInfo;
 /**
  * Správcovská strana zpětné vazby (jen role admin, kontroluje {@code FeedbackAdminGraphQlController}).
  * Autor vlákna se správci ukazuje jen pseudonymem ({@link FeedbackPseudonymizer}) — e-mail,
- * handle ani id z téhle služby nikdy neodchází. Blokace a odblokování jdou přes id vlákna, takže
- * API nepotřebuje žádný identifikátor uživatele.
+ * handle ani id z téhle služby nikdy neodchází. Blokace jde přes id vlákna, zrušení přes id vlákna
+ * nebo přes vlastní id blokace (i když autor mezitím všechna vlákna smazal) — API tak nepotřebuje
+ * žádný identifikátor uživatele.
  */
 @Service
 @RequiredArgsConstructor
@@ -165,6 +167,21 @@ public class FeedbackAdminService {
     FeedbackThread thread = thread(threadId);
     blockRepository.deleteById(thread.getUserId());
     return toDetail(thread);
+  }
+
+  /** Platné blokace — jediná cesta k blokaci, jejíž autor už nemá žádné vlákno. */
+  @Transactional(readOnly = true)
+  public List<AdminFeedbackBlock> activeBlocks() {
+    return blockRepository.findActive(OffsetDateTime.now()).stream()
+        .map(b -> new AdminFeedbackBlock(b.getBlockId(), pseudonymizer.pseudonymOf(b.getUserId()), b.getReason(),
+            b.getBlockedUntil(), b.getCreatedAt()))
+        .toList();
+  }
+
+  /** Zrušení blokace podle jejího id; false = taková blokace už neexistuje (zrušená nebo prošlá a smazaná). */
+  @Transactional
+  public boolean removeBlock(long blockId) {
+    return blockRepository.deleteByBlockId(blockId) > 0;
   }
 
   @Transactional(readOnly = true)
