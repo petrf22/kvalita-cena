@@ -20,13 +20,27 @@ ověřeno) — **aktivně nehotové jsou jen položky ze sekcí níž, shrnuté 
 - [ ] **Zapnout ostrou Content-Security-Policy** — `frontend/Caddyfile` ji od 2026-11-16 posílá
   jen jako `Content-Security-Policy-Report-Only`. Projít web s otevřenou konzolí prohlížeče
   (přihlášení, hledání, detail zboží s grafem a fotkami, mapa obchodu, zápis ceny, účtenka,
-  zpětná vazba s proof-of-work); až konzole nehlásí žádné porušení, přejmenovat hlavičku na
+  zpětná vazba); až konzole nehlásí žádné porušení, přejmenovat hlavičku na
   `Content-Security-Policy`.
 - [ ] Před veřejnou betou vrátit `SPRING_PROFILES_ACTIVE` na `prod` a povolit indexaci
-  (sekce 4) — tím se zároveň zapne `app.feedback.challenge.required` (viz níž), appka jinak
-  drží prod hodnotu `true` implicitně, jen `beta` profil ji dočasně vrací na `false`.
+  (sekce 4).
+- [ ] **Zpětná vazba jako vlákna (2026-12) — při nasazení:**
+  1. PŘED nasazením stáhnout export staré tabulky (migrace `2026-12-20/01-feedback-threads.yaml`
+     převede jen hlášení přihlášených a tabulku smaže):
+     `docker compose exec postgres psql -U postgres -d kvalitaacena -c "\copy core.feedback TO '/tmp/feedback-export.csv' CSV HEADER"`
+     (a soubor zkopírovat z kontejneru mimo server).
+  2. Označit správce zpětné vazby (oddělené od moderátora, stejná past s kanonickým handlem
+     jako u moderátora níž):
+     `UPDATE auth.app_user SET is_admin = true WHERE public_handle = '<kanonický handle>';`
+  3. Do `.env` na serveru doplnit `FEEDBACK_NOTIFY_EMAIL=<adresa správce>` pro souhrnný
+     e-mail o nových zprávách (prázdné = nic se neposílá). Nová tajemství nejsou potřeba —
+     pseudonymy se odvozují z `JWT_SECRET`.
+  4. S vydáním zvednout `app.client.min-android-version` (`docs/vydani.md`, „Mobil smí
+     zaostávat za serverem") — starší appka volá odstraněné `submitFeedback`.
 - [ ] Před veřejnou betou vyměnit SMTP Gigaserveru za dedikovaného poskytovatele (sekce 4).
-- [x] **Posílit obranu formuláře zpětné vazby proti spamu** — hotovo 2026-09-01. Čtyři vrstvy:
+- [x] **Posílit obranu formuláře zpětné vazby proti spamu** — hotovo 2026-09-01, **od 2026-12
+  nahrazeno** vlákny jen pro přihlášené (`docs/soukromi.md`, „Zpětná vazba"); body 2–4 níž už
+  v kódu nejsou, bod 1 (`ClientIpResolver`) dál slouží OTP a účtu. Původní čtyři vrstvy:
   1. **Oprava obejitelného `X-Forwarded-For`** — `FeedbackRateLimiter`/`OtpRateLimiter` a
      spol. braly první položku hlavičky, kterou si klient mohl sám dopsat, protože Caddy
      (`frontend/Caddyfile`) k ní ve výchozím nastavení jen připojuje. Opraveno na dvou
@@ -67,9 +81,9 @@ ověřeno) — **aktivně nehotové jsou jen položky ze sekcí níž, shrnuté 
   chyběl — nebyl vidět mezi ostatními blokátory.
 - [ ] **Nastavit retenci provozních/access logů** — appka dnes nemá definovanou politiku pro
   obecné logy (kontejnerový `stdout`, žádná `docker logging` konfigurace v
-  `compose.prod.yaml`, Caddy bez access logu). IP data pro rate limiting (OTP, feedback) jsou
-  jiná věc a mají krátkou životnost v paměti (`OtpRateLimiter`/`FeedbackRateLimiter`, nejvýš
-  1 hodina, nepřežije restart) — ale širší provozní logy zatím ne. Doplnit před veřejnou
+  `compose.prod.yaml`, Caddy bez access logu). IP data pro rate limiting (OTP) jsou
+  jiná věc a mají krátkou životnost v paměti (`OtpRateLimiter`, nejvýš 1 hodina, nepřežije
+  restart; zpětná vazba IP nepoužívá vůbec) — ale širší provozní logy zatím ne. Doplnit před veřejnou
   betou, ať `docs/zasady-ochrany-osobnich-udaju.md` může slíbit konkrétní číslo místo
   „krátkodobě".
 
@@ -434,9 +448,9 @@ důvěry na 0/0/1 pro OSOBNĚ pozvané lidi) jsou v repu hotové. Zbývá:
 - [x] **Kanál zpětné vazby** — appka dřív neměla žádný způsob, jak od testerů dostat hlášení,
   jen `mailto:kontakt@kvalitacena.cz` na „O aplikaci" (schránka je od 2026-08-22 zřízená,
   sekce 1 výš — pořád nutná jako záložní kanál pro GDPR žádosti, in-app formulář ji nenahrazuje).
-  In-app formulář (`core.feedback`, funguje i bez přihlášení, `docs/datovy-model.md`, „Zpětná
-  vazba") na webu i Androidu je hotový, fronta pro provozovatele je čtvrtá záložka na
-  `/moderation`. Nic dalšího tu nezbývá zapnout.
+  In-app zpětná vazba na webu i Androidu je hotová — od 2026-12 jako soukromá vlákna jen pro
+  přihlášené (`docs/datovy-model.md`, „Zpětná vazba"), správce odpovídá na `/admin/feedback`.
+  K zapnutí zbývá jen krok „Zpětná vazba jako vlákna" v sekci „Zbývá" výš.
 - [ ] **Před veřejnou betou** (veřejné spuštění): vrátit `SPRING_PROFILES_ACTIVE` zpět na jen
   `prod` a `frontend/public/robots.txt` buď smazat, nebo povolit indexaci (`Disallow:`
   prázdné) — jinak appka po zveřejnění zůstane neviditelná pro vyhledávače a prahy důvěry
@@ -446,9 +460,8 @@ důvěry na 0/0/1 pro OSOBNĚ pozvané lidi) jsou v repu hotové. Zbývá:
   pozvaných testerů, ne na veřejný provoz s neznámým objemem a bez kontroly nad doručitelností.
   Tehdy teprve přijde na řadu ověření odesílací domény u nového poskytovatele a sloučení jeho
   `include:` do stávajícího SPF záznamu (past popsaná v sekci 3 výš).
-- [x] **Posílit obranu formuláře zpětné vazby proti spamu** — hotovo 2026-09-01, viz shrnutí
-  v sekci „Zbývá" výš (oprava obejitelného `X-Forwarded-For`, vrstvené limity, proof-of-work,
-  skórování + karanténa s novou záložkou „Podezřelé" na `/moderation`).
+- [x] **Posílit obranu formuláře zpětné vazby proti spamu** — hotovo 2026-09-01, od 2026-12
+  nahrazeno vlákny jen pro přihlášené (viz sekce „Zbývá" výš).
 - [ ] **Sledovat po spuštění bety, kolik bezkódového zboží uvízne v DRAFTu.** Anonymní zápisy
   se od teď do prahu potvrzení (`app.catalog.draft-confirmations`, výchozí 3) nepočítají vůbec
   (`docs/reputace.md`, „Reputační skóre — čítače s exponenciálním útlumem") — DRAFT odemyká

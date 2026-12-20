@@ -182,12 +182,30 @@ zapsané, ať se příště nemusí dohledávat znovu z `docs/soukromi.md`.
 | E-mail | Ano | Povinné | Funkce aplikace, Správa účtu | Bez dočasného zpracování — ukládá se trvale (hash + šifrovaná podoba) po dobu trvání účtu |
 | Přibližná poloha | Ano | Volitelné | Funkce aplikace | Manifest má jen `ACCESS_COARSE_LOCATION`; souřadnice se **neukládají** — zaškrtnuto „zpracováno dočasně" |
 | Fotky | Ano | Volitelné | Funkce aplikace | EXIF včetně GPS se na serveru odstraní překódováním |
-| Jiný uživatelský obsah | Ano | Volitelné | Funkce aplikace | Text zpětné vazby, ceny, katalogové úpravy |
+| Jiný uživatelský obsah | Ano | Volitelné | Funkce aplikace, Komunikace vývojáře | Zprávy ve vláknech zpětné vazby (od 2026-12, propojené s účtem, uživatel je smaže), ceny, katalogové úpravy |
 | Adresa URL ke smazání účtu | — | — | — | `https://kvalitacena.cz/profile` (self-service smazání účtu, web) |
 
 Crash logy a fotoaparát se **nedeklarují** — crash log appka posílá jen ručně přiloženě ke
-zpětné vazbě (`crash/CrashReporter.kt`, checkbox nezaškrtnutý), fotoaparát je jen oprávnění, ne
-datový typ.
+zpětné vazbě (`crash/CrashReporter.kt`, checkbox nezaškrtnutý) jako text zprávy, který uživatel
+vidí a sám odešle, fotoaparát je jen oprávnění, ne datový typ.
+
+**Změna 2026-12 (zpětná vazba jako vlákna) — co v Play Console projít ručně:**
+
+- [ ] **App activity → Other user-generated content**: dál „Sbírá", účel přidat „Developer
+  communications" (vedle App functionality), zpracování ne dočasné, není sdíleno, uživatel může
+  požádat o smazání (smazání vlákna v appce, smazání účtu).
+- [ ] **App info and performance → Diagnostics / Crash logs**: neměnit — záznam o pádu jde jen
+  jako text zprávy po výslovném zaškrtnutí (viz výš). Kdyby se někdy posílal automaticky,
+  deklarovat jako volitelný.
+- [ ] **Device or other IDs**: dál „Nesbírá" — zpětná vazba neukládá IP, identifikátor zařízení
+  ani User-Agent.
+- [ ] **App info and performance → Other app performance data**: technické údaje u vlákna
+  (verze appky, verze Androidu, jazyk) — volitelné (zaškrtávátko), účel App functionality;
+  deklarovat, pokud Play review trvá na tom, že nejde jen o součást zprávy.
+- [ ] Data encrypted in transit: Ano. Users can request deletion: Ano (beze změny).
+- [ ] Odkaz na zásady ochrany osobních údajů: beze změny URL, obsah aktualizován (bod 3.8, platí
+  od 20. 12. 2026).
+- App Store privacy: netýká se, appka je jen pro Android.
 
 **Content rating** (IARC dotazník): kategorie Utility, žádné násilí/nahota/hazard, uživatelský
 obsah + moderace potvrzeny Ano, cílová skupina 18+, appka není vládní/finanční/zdravotní.
@@ -312,7 +330,7 @@ Appka verzi čte takto — beze změny, jen doplněno o odkaz na seznam změn:
 - **Web** — `frontend/tools/version/write-version.mjs` z `package.json` při `npm start`/`npm
   run build` (přes `pre*` npm hooky) vygeneruje `src/app/version.ts`, odkud čte
   `features/about/about-page.ts`, patička (`app.ts`, odkaz na `/changelog`) i
-  `services/feedback-service.ts` (`core.feedback.app_version`).
+  technické údaje vlákna zpětné vazby (`core.feedback_thread.tech_info`).
 - **Mobil** — appka čte `BuildConfig.VERSION_NAME` (`ui/about/AboutScreen.kt`,
   `ui/feedback/FeedbackViewModel.kt`, `crash/CrashReporter.kt`) i `BuildConfig.VERSION_CODE`
   (`ClientVersionInterceptor`, hlavička `X-Client-Version` — `ClientVersionFilter` na serveru
@@ -404,6 +422,10 @@ se v 0.5.0 přejmenovalo na `rateProduct(stars:)` a zároveň otočilo význam �
 5 = nejlepší, docs/reputace.md) — starší appka by proti novému serveru tiše zapisovala obrácené
 hodnocení, ne zjevnou chybu, takže `min-android-version` je od 0.5.0 poprvé nastavené na
 skutečný `versionCode` (`500`), ne na `0`.
+
+**Další použití: zpětná vazba jako vlákna (2026-12).** Odstraněné `submitFeedback`/`feedbackChallenge`
+nahradila vlákna — s vydáním zvednout `min-android-version` na `versionCode` té verze (např.
+`1500` pro 0.15.0). Starší appka by jinak fungovala, jen formulář zpětné vazby by končil chybou.
 
 ## Co vydání pořád blokuje
 

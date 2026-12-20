@@ -556,51 +556,50 @@ negativní hodnocení uživatelů" — nahlašování cizího avataru by tomu od
 
 ## Zpětná vazba
 
-`core.feedback` (`2026-08-20/02-feedback.yaml`) je jediný first-party kanál zpětné vazby od
-uživatelů appky (`docs/nasazeni.md`, „Než pozvat první lidi" — uzavřená beta neměla kam
-posílat hlášení, jen `mailto:` na dosud nezřízenou schránku). Funguje **i anonymně**
-(`user_id` nullable) — zrovna nepřihlášený tester narazí na nejcennější hlášení, třeba že se
-nedokázal přihlásit vůbec.
+Soukromá vlákna mezi přihlášeným uživatelem a správcem (`2026-12-20/01-feedback-threads.yaml`).
+Nahradila jednosměrný anonymní formulář `core.feedback` (2026-08 až 2026-12), který kvůli
+anonymnímu odesílání potřeboval kontaktní e-mail, proof-of-work, spam skóre a limit podle IP.
+Vlákna jsou **jen pro přihlášené**, takže nic z toho už není potřeba. Migrace převedla hlášení
+přihlášených na vlákna (jedna zpráva od uživatele) a anonymní zahodila spolu s tabulkou.
 
-**Vědomá odchylka od `core.record_flag`:** tam se `user_id` z API nikdy nevrací
-(`docs/soukromi.md`), tady se autor (je-li přihlášený) naopak vrací moderátorovi vždycky —
-jinak není komu na hlášení odpovědět. Je to jiná věc s jiným pravidlem, stejně jako dnes
-`authorPublicUid` u `FlaggedRecordItem` vs. skrytý `record_flag.user_id`
-(`docs/reputace.md`, „Moderace"). Volitelný `contact_email_enc` (`BYTEA`, šifrovaný stejným
-AES-256-GCM jako ostatní textová PII profilu, `EmailCipher.encryptValue`) dovolí i anonymnímu
-odesílateli nechat kontakt na sebe, aniž by si zakládal účet.
+- `core.feedback_thread` — `user_id` (FK, **ON DELETE CASCADE**: smazání účtu smaže vlákna),
+  `type` (`BUG/IDEA/QUESTION/PRAISE`), `subject`, `status` (`NEW/READ/ANSWERED/RESOLVED/CLOSED`),
+  `tech_info` JSONB (jen `appVersion`/`platform`/`os`/`locale`, jen se souhlasem — platformu
+  doplní server z `X-Client-Kind`), `last_activity_at` (řazení), `user_last_read_at`
+  a `admin_last_read_at` (nepřečtené = zprávy druhé strany novější než tohle), `closed_at`
+  (CHECK: vyplněné právě u `CLOSED`, odtud běží retence).
+- `core.feedback_message` — `author_kind` (`USER/ADMIN`; konkrétní účet správce se neukládá,
+  uživateli odpovídá „správce"), `internal` (interní poznámka, smí jen `ADMIN`, uživateli se
+  nikdy nevrací), `body` (CHECK 1–2000 znaků), `hidden_at` (moderace — uživateli se nevrací).
+- `core.feedback_block` — `user_id` PK, `reason`, `blocked_until` (NULL = bez konce). Blokuje
+  jen zpětnou vazbu, ne účet.
+- `core.feedback_rating` — 👍/👎 z nenápadné výzvy, volitelný komentář, `client_kind`,
+  `app_version`. **Záměrně bez `user_id`**.
+- `auth.app_user.is_admin` — správce zpětné vazby, oddělený od `is_moderator` (soukromé zprávy
+  nemá vidět každý moderátor obsahu).
 
-`client_kind`/`app_version`/`platform_info`/`locale`/`country`/`page_ref` se čtou/odvozují na
-serveru z hlaviček requestu (`X-Client-Kind`, `X-Client-Version` u mobilu — `FeedbackGraphQlController`
-stejným způsobem jako `ObservationGraphQlController.resolveSource`), ne z toho, co klient
-tvrdí v inputu — jen `appVersion` je klientem dodaná doplňková hodnota. `diagnostics`
-(volitelný stacktrace posledního pádu appky, jen Android) se přenáší v `FeedbackInput`, appka
-ho tam ale vloží JEN po výslovné akci uživatele (`ui/feedback/FeedbackScreen.kt`, checkbox
-s výchozí hodnotou nezaškrtnuto) — nikdy automaticky, viz `docs/soukromi.md`.
+Stavy: nové vlákno je `NEW`; otevření správcem `NEW → READ`; odpověď správce `ANSWERED`;
+odpověď uživatele vrací vlákno do `NEW` (i z `RESOLVED`), aby ho správce viděl jako nepřečtené.
+`RESOLVED`/`CLOSED` nastavuje jen správce; do `CLOSED` už nikdo nepíše.
 
-Fronta pro moderátora (`feedbackItems`/`setFeedbackHandled`) žije v `ModerationGraphQlController`
-vedle existující fronty nahlášení, ne jako samostatný gatovaný kontroler — logika je ve vlastní
-`FeedbackService`, jen autorizace (`requireModerator`) se sdílí. Jen web (`/moderation`, záložka
-„Zpětná vazba"), stejně jako zbytek moderace není appce, je nástroj provozovatele.
+Autorizace je v kontrolerech (`FeedbackGraphQlController` — `requireLoggedIn`,
+`FeedbackAdminGraphQlController` — `requireAdmin` čte `is_admin` z DB). Uživatelská cesta
+hledá vlákno vždy `findByIdAndUserId`, takže cizí vlákno je `FEEDBACK_NOT_FOUND`, ne 403 —
+API neprozradí ani to, že id existuje. Blokace jde přes id vlákna, API nikdy nepotřebuje id
+uživatele. Pokryto `FeedbackThreadIntegrationTest`.
 
-### Obrana proti spamu (`2026-09-01/01-feedback-spam.yaml`)
+Limity (`app.feedback.*`, `FeedbackRateLimiter`, jen v paměti a jen na uživatele): 5 nových
+vláken a 30 zpráv denně, hodnocení 3 denně na uživatele a 60 za hodinu dohromady pro
+nepřihlášené. Retence: `FeedbackRetentionService` denně maže vlákna uzavřená déle než
+`retention-closed` (365 dní) a prošlé blokace.
 
-Před veřejnou betou (`docs/nasazeni.md`, „Zbývá") přibyly čtyři sloupce, které `FeedbackSpamDetector`
-používá k odložení podezřelé zprávy stranou, aniž by ji zahodil nebo poslal moderátorovi do
-běžné fronty — vzor `hidden_at`/`resolved_at` u `core.record_flag`:
+### Výhled: veřejná nástěnka nápadů
 
-- `spam_score`/`spam_reasons` — součet skóre za jednotlivé signály (honeypot, chybějící/
-  neplatná proof-of-work výzva, duplicitní zpráva, moc odkazů) a čárkou oddělené kódy PROČ,
-  ať moderátor v záložce „Podezřelé" vidí důvod, ne jen číslo.
-- `quarantined_at` — NULL = normální fronta, vyplněné = karanténa. `setFeedbackQuarantined` je
-  cesta zpět pro falešný poplach, stejný princip jako `resolveFlags DISMISSED`.
-- `message_hash` — SHA-256 NORMALIZOVANÉ zprávy (trim + lowercase) pro dedup opakovaného spamu
-  za posledních 24 h. **Nikdy IP** — ta zůstává jen v paměti `FeedbackRateLimiter`
-  (`docs/soukromi.md`, „Zpětná vazba").
-
-Proof-of-work výzvu (`FeedbackChallengeService`, GraphQL `feedbackChallenge`) appka nepersistuje
-vůbec — token nese celou výzvu podepsanou HMAC odvozeným z `JWT_SECRET`, jen krátkodobá
-in-memory cache brání přehrání jednou vyřešeného saltu.
+Neimplementováno, model s ní počítá takto: vlastní tabulka `core.idea` (text přepsaný
+správcem, hlasy v `core.idea_vote` po vzoru `product_merge_vote`) s nullable `source_thread_id`
+→ `core.feedback_thread` `ON DELETE SET NULL`. Soukromé vlákno zůstane soukromé a ven půjde
+jen anonymizovaná kopie, kterou správce vědomě zveřejní. Smazání vlákna nápad nesmaže, jen
+přeruší vazbu. Viz `docs/rozvoj.md`.
 
 ## Účtenky
 
