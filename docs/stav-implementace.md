@@ -787,6 +787,36 @@ zdrojů a testů"):
 - Testy: `NoticeFindingsIntegrationTest` (zadání a/b/c + ověření EAN, web do fronty, ODbL,
   filtry, dry-run, idempotence), `OpenFoodFactsServiceTest`, `tools/upozorneni/test_agent.py`.
 
+## Akční letáky
+
+Zdroj pravdy `docs/letaky.md` (zásady, stavy, API agenta, prahy).
+
+- Data: migrace `2026-12-20/04-leaflets.yaml`.
+  - `ai.leaflet_source`, `ai.leaflet`, `ai.leaflet_page`, `ai.leaflet_item`;
+  - `core.price_announcement` (mimo `agg.*`, `unit_price` GENERATED, unikát aktivní akce);
+  - `created_via = LEAFLET` a scope tokenu `LEAFLET_AGENT`.
+- Server:
+  - `LeafletService`: příjem souboru (sha256), lease, stránky, výsledek, kandidáti přes pg_trgm
+    v rozsahu řetězce, noční retence souborů.
+  - `LeafletModerationService`, `LeafletApprovalService` (zboží přes
+    `ProductCatalogService.leafletItem` a oznámení v jedné transakci).
+  - `LeafletSourceAdminService`, `PriceAnnouncementService`.
+  - REST `/api/agent/leaflets/**` (`LeafletAgentController`) a `/api/leaflets` (ruční
+    nahrání, stránky pro moderátora, `LeafletController`).
+  - GraphQL `LeafletGraphQlController` (moderace, zdroje pro admina, `Product.announcements`,
+    `PriceAnnouncement.converted`).
+  - Soubory pod prefixem `leaflets/` v `MediaStorage`.
+- Agent `tools/letaky/`:
+  - zdroje (`fetch.py`), rendering přes pypdfium2 + Pillow, vision model přes Messages API
+    (`vision.py`, profily `deepseek`/`anthropic`), očištění výstupu (`schema.py`);
+  - provoz: služba `leaflet-agent` v `compose.prod.yaml`, `ops/systemd/kvalitacena-leaflet-agent.*`.
+- Testy:
+  - `LeafletFlowIntegrationTest`: návrh → schválení, kolize vrátí celé schválení, oznámení
+    mimo agregáty, deduplikace, starý lease, role;
+  - `tools/letaky/test_agent.py`.
+- Omezení: regionální leták (`store_id`) a leták jako zdroj označení pro párování účtenek zatím
+  nejsou. Srovnání oznámení s cenou z regálu (dodržel obchod akci?) je další rozvoj.
+
 ## Neimplementováno
 
 Jemnější viditelnost recenzí `PUBLIC`/`GROUPS`/`PRIVATE` a `ViewerContext` (textové recenze
