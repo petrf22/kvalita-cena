@@ -17,6 +17,10 @@ import java.util.concurrent.atomic.AtomicInteger;
  * jen globální hodinový strop.
  *
  * <p>Okna jsou klouzavá od prvního zápisu ({@code expireAfterWrite}) — pro hrubou brzdu stačí.
+ *
+ * <p>Kontrola a čerpání jsou jedna atomická operace ({@code synchronized}): samostatné „zjisti, pak
+ * přičti" by dvěma souběžným požadavkům pustilo poslední volné místo oběma. Založení vlákna čerpá
+ * oba stropy naráz, nebo žádný. Provoz zpětné vazby je malý, jeden zámek nevadí.
  */
 @Component
 @RequiredArgsConstructor
@@ -33,7 +37,7 @@ public class FeedbackRateLimiter {
       .build();
 
   /** Nové vlákno počítá do obou stropů (vlákna i zprávy) — první zpráva je taky zpráva. */
-  public boolean tryAcquireThread(long userId) {
+  public synchronized boolean tryAcquireThread(long userId) {
     if (peek(threadsDaily, userId) >= feedbackProperties.getMaxThreadsPerDay()
         || peek(messagesDaily, userId) >= feedbackProperties.getMaxMessagesPerDay()) {
       return false;
@@ -43,7 +47,7 @@ public class FeedbackRateLimiter {
     return true;
   }
 
-  public boolean tryAcquireMessage(long userId) {
+  public synchronized boolean tryAcquireMessage(long userId) {
     if (peek(messagesDaily, userId) >= feedbackProperties.getMaxMessagesPerDay()) {
       return false;
     }
@@ -51,7 +55,7 @@ public class FeedbackRateLimiter {
     return true;
   }
 
-  public boolean tryAcquireRating(Long userId) {
+  public synchronized boolean tryAcquireRating(Long userId) {
     if (userId != null) {
       if (peek(ratingsDaily, userId) >= feedbackProperties.getMaxRatingsPerDayPerUser()) return false;
       increment(ratingsDaily, userId);
