@@ -73,6 +73,7 @@ class FeedbackThreadIntegrationTest {
   @Autowired private FeedbackRetentionService retentionService;
   @Autowired private AppUserRepository appUserRepository;
   @Autowired private AccountService accountService;
+  @Autowired private cz.kvalitacena.db.repo.FeedbackMessageRepository messageRepository;
   @Autowired private cz.kvalitacena.security.EmailCipher emailCipher;
   @Autowired private JdbcTemplate jdbcTemplate;
 
@@ -333,6 +334,31 @@ class FeedbackThreadIntegrationTest {
     var beyond = adminApi.feedbackRatings(20, total, admin);
     assertThat(beyond.items()).isEmpty();
     assertThat(beyond.hasMore()).isFalse();
+  }
+
+  @Test
+  void digestMarkCountsEachUserMessageOnceAndCanBeReturned() {
+    Authentication alice = persistUser();
+    Authentication admin = persistAdmin();
+    messageRepository.markUndigested(OffsetDateTime.now()); // vyčistit, co nechaly jiné testy
+    Long threadId = create(alice, "Do souhrnu").id();
+    userApi.replyFeedbackThread(threadId, "doplnění", alice);
+    adminApi.adminReplyFeedback(threadId, "odpověď správce se nepočítá", admin);
+
+    OffsetDateTime mark = OffsetDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+    Object[] first = messageRepository.markUndigested(mark).getFirst();
+    assertThat(((Number) first[0]).longValue()).isEqualTo(2);
+    assertThat(((Number) first[1]).longValue()).isEqualTo(1);
+
+    userApi.replyFeedbackThread(threadId, "další zpráva ve starém vlákně", alice);
+    Object[] second = messageRepository.markUndigested(OffsetDateTime.now()).getFirst();
+    assertThat(((Number) second[0]).longValue()).isEqualTo(1);
+    assertThat(((Number) second[1]).longValue()).isZero();
+
+    // Neodeslaný souhrn vrátí značku — zprávy z prvního běhu se započítají znovu.
+    assertThat(messageRepository.unmarkDigested(mark)).isEqualTo(2);
+    Object[] retried = messageRepository.markUndigested(OffsetDateTime.now()).getFirst();
+    assertThat(((Number) retried[0]).longValue()).isEqualTo(2);
   }
 
   @Test

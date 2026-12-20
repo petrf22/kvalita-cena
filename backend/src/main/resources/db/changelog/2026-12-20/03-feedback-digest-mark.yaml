@@ -1,0 +1,29 @@
+# 03-feedback-digest-mark.yaml — souhrnný e-mail správci podle značky v DB, ne podle hodin appky
+# (docs/soukromi.md, „Zpětná vazba"; FeedbackDigestNotifier).
+#
+# Souhrn dřív počítal zprávy s created_at > okamžik minulé kontroly. created_at ale nastavuje
+# appka před commitem, takže zpráva uložená těsně před souhrnem a commitnutá až po jeho dotazu
+# do souhrnu nikdy nespadla; a při výpadku SMTP se okamžik posunul, i když e-mail neodešel.
+# digested_at označí přesně ty zprávy, které souhrn viděl (UPDATE vidí jen commitnuté řádky),
+# a při neúspěšném odeslání se značka vrátí.
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-20-03-feedback-digest-mark
+      author: Petr F.
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE core.feedback_message ADD COLUMN digested_at TIMESTAMPTZ;
+              -- Co existuje před nasazením, už v žádném souhrnu nebude — jinak by první souhrn
+              -- po nasazení nahlásil celou historii.
+              UPDATE core.feedback_message SET digested_at = created_at WHERE author_kind = 'USER';
+              DROP INDEX IF EXISTS core.idx_feedback_message_user_created;
+              CREATE INDEX idx_feedback_message_undigested ON core.feedback_message (thread_id)
+                WHERE author_kind = 'USER' AND digested_at IS NULL;
+      rollback:
+        - sql:
+            sql: |
+              DROP INDEX IF EXISTS core.idx_feedback_message_undigested;
+              CREATE INDEX idx_feedback_message_user_created ON core.feedback_message (created_at)
+                WHERE author_kind = 'USER';
+              ALTER TABLE core.feedback_message DROP COLUMN IF EXISTS digested_at;

@@ -484,7 +484,8 @@ je přihlášený, ale zpětná vazba má být co nejvíc anonymní a sbírat je
 - **Hodnocení 👍/👎** z nenápadné výzvy se ukládá bez vazby na uživatele; stav výzvy
   (kolikrát odmítnuta, kdy znovu) drží jen klient lokálně.
 - **Upozornění správci** (`FeedbackDigestNotifier`) nese jen počty — žádný předmět, text ani
-  pseudonym, protože e-mail leží mimo appku a retence se na něj nevztahuje.
+  pseudonym, protože e-mail leží mimo appku a retence se na něj nevztahuje. Co v souhrnu už
+  bylo, drží `core.feedback_message.digested_at`; výpadek SMTP souhrn jen odloží.
 - **Text se zobrazuje jako prostý text** (web interpolace, mobil `Text`), nikdy jako HTML.
 - **Mimo čistý export.** Tabulky `core.feedback*` leží ve schématu `core`, ale do čistého
   exportu (`pg_dump --schema=core …`, `docs/datovy-model.md`) nepatří —

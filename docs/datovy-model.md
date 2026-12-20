@@ -575,7 +575,11 @@ přihlášených na vlákna (jedna zpráva od uživatele) a anonymní zahodila s
   (CHECK: vyplněné právě u `CLOSED`, odtud běží retence).
 - `core.feedback_message` — `author_kind` (`USER/ADMIN`; konkrétní účet správce se neukládá,
   uživateli odpovídá „správce"), `internal` (interní poznámka, smí jen `ADMIN`, uživateli se
-  nikdy nevrací), `body` (CHECK 1–2000 znaků), `hidden_at` (moderace — uživateli se nevrací).
+  nikdy nevrací), `body` (CHECK 1–2000 znaků), `hidden_at` (moderace — uživateli se nevrací),
+  `digested_at` (zpráva uživatele už byla v souhrnném e-mailu správci; migrace
+  `2026-12-20/03-feedback-digest-mark.yaml`). Souhrn značí jen commitnuté zprávy a při
+  neúspěšném odeslání značku vrátí — okno podle `created_at` by zprávu commitnutou až po
+  dotazu navždy vynechalo.
 - `core.feedback_block` — `user_id` PK, `reason`, `blocked_until` (NULL = bez konce). Blokuje
   jen zpětnou vazbu, ne účet. `id` (UNIQUE, migrace `2026-12-20/02-feedback-block-id.yaml`) je
   neprůhledné id blokace pro správce: přehled `adminFeedbackBlocks` a zrušení

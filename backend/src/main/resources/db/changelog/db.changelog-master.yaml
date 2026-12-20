@@ -75,3 +75,4 @@ databaseChangeLog:
   - include: { file: 2026-12-16/03-notice-link-confirmed-at.yaml, relativeToChangelogFile: true }
   - include: { file: 2026-12-20/01-feedback-threads.yaml, relativeToChangelogFile: true }
   - include: { file: 2026-12-20/02-feedback-block-id.yaml, relativeToChangelogFile: true }
+  - include: { file: 2026-12-20/03-feedback-digest-mark.yaml, relativeToChangelogFile: true }

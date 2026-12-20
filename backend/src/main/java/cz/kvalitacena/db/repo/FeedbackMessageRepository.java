@@ -2,8 +2,10 @@ package cz.kvalitacena.db.repo;
 
 import cz.kvalitacena.db.entity.FeedbackMessage;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.Collection;
@@ -55,8 +57,24 @@ public interface FeedbackMessageRepository extends JpaRepository<FeedbackMessage
       + "AND m.created_at > COALESCE(t.admin_last_read_at, '-infinity'::timestamptz)", nativeQuery = true)
   long countUnreadTotalForAdmin();
 
-  /** Počet zpráv od uživatelů od daného okamžiku — souhrnný e-mail správci. */
-  @Query(value = "SELECT count(*) FROM core.feedback_message m WHERE m.author_kind = 'USER' "
-      + "AND m.created_at > :after", nativeQuery = true)
-  long countUserMessagesAfter(@Param("after") OffsetDateTime after);
+  /**
+   * Označí zprávy uživatelů, které ještě nebyly v žádném souhrnu, a vrátí jeden řádek
+   * [počet zpráv, počet nových vláken]. UPDATE vidí jen commitnuté řádky, takže zpráva, která se
+   * commitne až po něm, zůstane neoznačená a spadne do dalšího souhrnu. Nové vlákno = vlákno, které
+   * před tímhle během nemělo žádnou označenou zprávu (hlavní dotaz vidí stav před UPDATE).
+   */
+  @Transactional
+  @Query(value = "WITH marked AS (UPDATE core.feedback_message SET digested_at = :mark "
+      + "WHERE author_kind = 'USER' AND digested_at IS NULL RETURNING thread_id) "
+      + "SELECT count(*), count(DISTINCT m.thread_id) FILTER (WHERE NOT EXISTS ("
+      + "SELECT 1 FROM core.feedback_message o WHERE o.thread_id = m.thread_id "
+      + "AND o.author_kind = 'USER' AND o.digested_at IS NOT NULL)) FROM marked m", nativeQuery = true)
+  List<Object[]> markUndigested(@Param("mark") OffsetDateTime mark);
+
+  /** Vrátí značku po neúspěšném odeslání souhrnu — zprávy spadnou do dalšího běhu. */
+  @Modifying
+  @Transactional
+  @Query(value = "UPDATE core.feedback_message SET digested_at = NULL WHERE digested_at = :mark",
+      nativeQuery = true)
+  int unmarkDigested(@Param("mark") OffsetDateTime mark);
 }

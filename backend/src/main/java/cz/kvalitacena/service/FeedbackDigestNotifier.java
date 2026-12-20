@@ -3,7 +3,6 @@ package cz.kvalitacena.service;
 import cz.kvalitacena.config.FeedbackProperties;
 import cz.kvalitacena.config.OtpProperties;
 import cz.kvalitacena.db.repo.FeedbackMessageRepository;
-import cz.kvalitacena.db.repo.FeedbackThreadRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -14,8 +13,11 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 
 /**
  * Souhrnný e-mail správci o nových zprávách ve zpětné vazbě — nejvýš jednou za
@@ -26,53 +28,48 @@ import java.time.OffsetDateTime;
  * e-mail leží mimo appku a retence se na něj nevztahuje. Bez {@code app.feedback.notify-email}
  * se neposílá nic.
  *
- * <p>Okamžik poslední kontroly drží jen v paměti a po startu začíná o jeden interval zpátky —
- * restart tak nanejvýš pošle jeden souhrn navíc, ale zprávu z doby restartu nevynechá.
+ * <p>Co už v souhrnu bylo, drží značka {@code core.feedback_message.digested_at}, ne hodiny appky:
+ * {@code created_at} se nastavuje před commitem, takže okno „od minulé kontroly" by zprávu
+ * commitnutou až po dotazu navždy vynechalo. Značka se zapíše jen commitnutým zprávám a při
+ * neúspěšném odeslání se vrátí — výpadek SMTP souhrn jen odloží, neztratí.
  */
 @Slf4j
 @Service
 public class FeedbackDigestNotifier {
 
-  private final FeedbackThreadRepository threadRepository;
   private final FeedbackMessageRepository messageRepository;
   private final FeedbackProperties feedbackProperties;
   private final OtpProperties otpProperties;
   private final ObjectProvider<JavaMailSender> javaMailSender;
   private final TaskExecutor mailExecutor;
 
-  private OffsetDateTime lastCheckAt;
-
-  public FeedbackDigestNotifier(FeedbackThreadRepository threadRepository,
-      FeedbackMessageRepository messageRepository, FeedbackProperties feedbackProperties,
+  public FeedbackDigestNotifier(FeedbackMessageRepository messageRepository, FeedbackProperties feedbackProperties,
       OtpProperties otpProperties, ObjectProvider<JavaMailSender> javaMailSender,
       @Qualifier("mailTaskExecutor") TaskExecutor mailExecutor) {
-    this.threadRepository = threadRepository;
     this.messageRepository = messageRepository;
     this.feedbackProperties = feedbackProperties;
     this.otpProperties = otpProperties;
     this.javaMailSender = javaMailSender;
     this.mailExecutor = mailExecutor;
-    this.lastCheckAt = OffsetDateTime.now().minus(feedbackProperties.getNotifyInterval());
   }
 
   @Scheduled(fixedDelayString = "${app.feedback.notify-interval}",
       initialDelayString = "${app.feedback.notify-interval}")
-  @Transactional(readOnly = true)
+  @Transactional
   public synchronized void sendDigest() {
     if (!enabled()) {
       return;
     }
-    OffsetDateTime since = lastCheckAt;
-    OffsetDateTime now = OffsetDateTime.now();
-    long newMessages = messageRepository.countUserMessagesAfter(since);
+    // Mikrosekundy = přesnost timestamptz; značka se při vrácení porovnává rovností.
+    OffsetDateTime mark = OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS);
+    Object[] counts = messageRepository.markUndigested(mark).getFirst();
+    long newMessages = ((Number) counts[0]).longValue();
     if (newMessages == 0) {
-      lastCheckAt = now;
       return;
     }
-    long newThreads = threadRepository.countByCreatedAtAfter(since);
+    long newThreads = ((Number) counts[1]).longValue();
     long unread = messageRepository.countUnreadTotalForAdmin();
-    lastCheckAt = now;
-    send(newThreads, newMessages, unread);
+    send(newThreads, newMessages, unread, mark);
   }
 
   private boolean enabled() {
@@ -80,7 +77,7 @@ public class FeedbackDigestNotifier {
     return email != null && !email.isBlank();
   }
 
-  private void send(long newThreads, long newMessages, long unread) {
+  private void send(long newThreads, long newMessages, long unread, OffsetDateTime mark) {
     String text = "Ve zpětné vazbě přibylo od posledního souhrnu:\n"
         + "  nová vlákna: " + newThreads + "\n"
         + "  zprávy od uživatelů: " + newMessages + "\n"
@@ -98,12 +95,24 @@ public class FeedbackDigestNotifier {
     message.setTo(feedbackProperties.getNotifyEmail());
     message.setSubject("Nové zprávy ve zpětné vazbě — Kvalita a cena");
     message.setText(text);
-    mailExecutor.execute(() -> {
+    Runnable task = () -> {
       try {
         sender.send(message);
       } catch (MailException e) {
-        log.error("Souhrn zpětné vazby se neodeslal: {}", e.getMessage(), e);
+        log.error("Souhrn zpětné vazby se neodeslal, zprávy půjdou do dalšího: {}", e.getMessage(), e);
+        messageRepository.unmarkDigested(mark);
       }
-    });
+    };
+    // Až po commitu značky — jinak by vrácení značky při rychlém selhání nemělo co vracet.
+    if (TransactionSynchronizationManager.isSynchronizationActive()) {
+      TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+        @Override
+        public void afterCommit() {
+          mailExecutor.execute(task);
+        }
+      });
+    } else {
+      mailExecutor.execute(task);
+    }
   }
 }
