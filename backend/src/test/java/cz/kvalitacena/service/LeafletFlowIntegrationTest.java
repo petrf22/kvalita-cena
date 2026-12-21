@@ -224,6 +224,15 @@ class LeafletFlowIntegrationTest {
   }
 
   @Test
+  void netContentFromAgentKeepsThreeDecimals() throws IOException {
+    Authentication moderator = persist(b -> b.moderator(true));
+    Long leafletId = recognized(czChainId(), "maslo-" + UUID.randomUUID(), List.of(
+        item(1, "Máslo", "0.125", "KG", "39.90", "PROMO", null, null, 0.9)));
+    LeafletItemView butter = api.moderationLeaflet(leafletId, moderator).items().getFirst();
+    assertThat(butter.netContentValue()).isEqualByComparingTo("0.125");
+  }
+
+  @Test
   void pagesArriveInBatchesAndFailedBatchKeepsPreviousFiles() throws IOException {
     RegisterResult registered = leafletService.register(png("davky-" + UUID.randomUUID()), "letak.png", null, null,
         czChainId(), null);
