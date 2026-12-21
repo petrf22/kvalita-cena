@@ -27,8 +27,13 @@ ověřeno) — **aktivně nehotové jsou jen položky ze sekcí níž, shrnuté 
 - [ ] **Zpětná vazba jako vlákna (2026-12) — při nasazení:**
   1. PŘED nasazením stáhnout export staré tabulky (migrace `2026-12-20/01-feedback-threads.yaml`
      převede jen hlášení přihlášených a tabulku smaže):
-     `docker compose exec postgres psql -U postgres -d kvalitaacena -c "\copy core.feedback TO '/tmp/feedback-export.csv' CSV HEADER"`
-     (a soubor zkopírovat z kontejneru mimo server).
+     ```bash
+     umask 077
+     docker compose -f compose.prod.yaml exec -T postgres sh -c \
+       'psql -U "$POSTGRES_USER" -d kvalitaacena -v ON_ERROR_STOP=1 -c "COPY core.feedback TO STDOUT WITH (FORMAT csv, HEADER)"' \
+       > ~/feedback-export-$(date +%F).csv
+     ```
+     Soubor pak stáhnout mimo server (`scp`), ne do repa — mohou v něm být kontaktní e-maily.
   2. Označit správce zpětné vazby (oddělené od moderátora, stejná past s kanonickým handlem
      jako u moderátora níž):
      `UPDATE auth.app_user SET is_admin = true WHERE public_handle = '<kanonický handle>';`
