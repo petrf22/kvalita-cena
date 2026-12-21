@@ -145,10 +145,13 @@ describe('Menu „Účet"', () => {
     await settle();
     trigger.click();
     await settle();
+    me = () => of({ ...viewer(), publicHandle: 'Brhlík 7' });
     accountUid.set('b');
     await fixture.whenStable();
     late.next(viewer({ admin: true }));
     await fixture.whenStable();
+    expect(menu()?.textContent).toContain('Brhlík 7');
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(document.body.textContent).not.toContain('Sýkorka 42');
     expect(links()).not.toContain('/admin/feedback');
   });

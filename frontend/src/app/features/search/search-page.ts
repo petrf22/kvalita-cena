@@ -29,6 +29,7 @@ import { INTL_TAGS, LanguageService } from '../../services/language-service';
 import { NoticeFeedService } from '../../services/notice-feed-service';
 import { NoticeService } from '../../services/notice-service';
 import { ProductService } from '../../services/product-service';
+import { onAccountChange } from '../../shared/account-change';
 import { buildCategoryTree, categoryBreadcrumb } from '../../shared/category-tree';
 import { CodeQuery, classifyCodeQuery } from '../../shared/code-query';
 import { PRODUCT_SORT_KEYS } from '../../shared/enum-labels';
@@ -138,6 +139,7 @@ export class SearchPage {
   protected readonly searchedCode = signal<CodeQuery>({ kind: 'text' });
   /** Co o EANu bez výsledku ví katalog a Open Food Facts (`productLookupByCode`). */
   protected readonly codeLookup = signal<ProductLookupResult['status'] | null>(null);
+  private searchRequest: Subscription | null = null;
   private lookupRequest: Subscription | null = null;
   /**
    * Stažení z prodeje (HIGH) u zboží nalezeného podle EANu — ukáže se hned u výsledku, ne až
@@ -177,9 +179,11 @@ export class SearchPage {
     desktopQuery.addEventListener('change', onDesktopQueryChange);
     inject(DestroyRef).onDestroy(() => {
       desktopQuery.removeEventListener('change', onDesktopQueryChange);
-      this.lookupRequest?.unsubscribe();
-      this.recallRequest?.unsubscribe();
+      this.cancelRequests();
     });
+    // Výsledky můžou nést vlastní nepotvrzené zboží, které anonym ani jiný účet vidět nemá —
+    // a odhlášení na téhle stránce komponentu nezahodí (navigace na stejnou adresu nic neudělá).
+    onAccountChange(() => this.reset());
 
     // country jde vždy explicitně z CountryService (klient je autoritativní, docs/lokalizace.md)
     // — bez toho by appka spadla na app_user.country/Accept-Language na serveru, což by se
@@ -201,13 +205,31 @@ export class SearchPage {
   search(): void {
     const q = this.query().trim();
     if (!q) {
-      this.items.set([]);
-      this.totalCount.set(0);
-      this.hasSearched.set(false);
+      this.reset();
       return;
     }
     this.pageIndex.set(1);
     this.runSearch();
+  }
+
+  private cancelRequests(): void {
+    this.searchRequest?.unsubscribe();
+    this.lookupRequest?.unsubscribe();
+    this.recallRequest?.unsubscribe();
+  }
+
+  /** Zpět na stav před hledáním, včetně zahození odpovědí, které jsou ještě na cestě. */
+  private reset(): void {
+    this.cancelRequests();
+    this.query.set('');
+    this.pageIndex.set(1);
+    this.items.set([]);
+    this.totalCount.set(0);
+    this.loading.set(false);
+    this.hasSearched.set(false);
+    this.searchedCode.set({ kind: 'text' });
+    this.codeLookup.set(null);
+    this.recallAlerts.set([]);
   }
 
   onFilterChange(): void {
@@ -237,10 +259,9 @@ export class SearchPage {
     const searched = classifyCodeQuery(q);
     this.searchedCode.set(searched);
     this.codeLookup.set(null);
-    this.lookupRequest?.unsubscribe();
-    this.recallRequest?.unsubscribe();
+    this.cancelRequests();
     this.recallAlerts.set([]);
-    this.productService
+    this.searchRequest = this.productService
       .searchProducts({
         query: q,
         storeId: this.storeId(),

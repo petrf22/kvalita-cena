@@ -101,7 +101,7 @@ function createSection<T>(fetch: Section<T>['fetch']): Section<T> {
 /**
  * "Moje příspěvky" (docs/datovy-model.md, "Uživatelská vrstva nad globálními daty"; prahy
  * v docs/reputace.md) — jádro appky ověřitelné end-to-end: co jsem zadal/a a KDY se to
- * propaguje ostatním, se skutečnými čísly, ne jen štítkem. Dostupné z Účtu (login-page.html),
+ * propaguje ostatním, se skutečnými čísly, ne jen štítkem. Dostupné z menu „Účet" (app.html),
  * mobilní protějšek: mobile ui/contributions/MyContributionsScreen.kt.
  */
 @Component({

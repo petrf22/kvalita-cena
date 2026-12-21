@@ -51,6 +51,7 @@
   },
   "errors": {
     "generic": "Etwas ist schiefgelaufen, bitte versuch es erneut.",
+    "accountChanged": "In diesem Browser wurde inzwischen ein anderes Konto angemeldet, daher wurde nichts gesendet. Prüfe die Angaben und versuche es erneut.",
     "PRODUCT_NOT_FOUND": "Produkt mit dieser ID existiert nicht",
     "STORE_NOT_FOUND": "Geschäft mit dieser ID existiert nicht",
     "CATEGORY_NOT_FOUND": "Kategorie mit dieser ID existiert nicht",

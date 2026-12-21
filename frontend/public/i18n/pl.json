@@ -51,6 +51,7 @@
   },
   "errors": {
     "generic": "Coś poszło nie tak, spróbuj ponownie.",
+    "accountChanged": "W międzyczasie w przeglądarce zalogowano się na inne konto, dlatego nic nie wysłano. Sprawdź dane i spróbuj ponownie.",
     "PRODUCT_NOT_FOUND": "Produkt o tym id nie istnieje",
     "STORE_NOT_FOUND": "Sklep o tym id nie istnieje",
     "CATEGORY_NOT_FOUND": "Kategoria o tym id nie istnieje",

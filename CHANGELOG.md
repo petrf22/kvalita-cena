@@ -12,6 +12,10 @@ za jednoduchost skriptu.
 ### Změněno
 - Položka „Účet“ v menu rozbalí nabídku (profil, příspěvky, účtenky, administrace podle role, odhlášení) místo samostatné stránky s tlačítky; po přihlášení i odhlášení appka přejde na úvodní stránku (web)
 
+### Opraveno
+- Když se v jiné záložce přihlásí jiný účet, otevřený formulář profilu se načte znovu a údaje původního účtu se do nového neuloží (web)
+- Odhlášení platí, i když zrovna probíhá obnova přihlášení, a z hledání po něm zmizí výsledky s vlastním nepotvrzeným zbožím (web)
+
 ## [0.15.1] – 2026-12-21
 
 ### Změněno
