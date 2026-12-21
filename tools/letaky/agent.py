@@ -94,10 +94,29 @@ def read_pages(client: VisionClient, pages: list[bytes], chain_name: str | None,
     return headers, items, dropped
 
 
+def with_page_validity(items: list[dict], headers: list[dict], leaflet_validity: tuple[str | None, str | None],
+                       today: date) -> list[dict]:
+    """Prompt chce datum u položky jen tehdy, když se liší od platnosti její STRÁNKY. Leták ale
+    nese jednu (většinovou) platnost, takže položka bez vlastního data ze stránky s jinou platností
+    (víkendová nabídka v týdenním letáku) by zdědila celý týden. Takové položce se doplní
+    platnost její stránky."""
+    result = []
+    for item in items:
+        page = item.get("page") or 1
+        header = headers[page - 1] if 0 < page <= len(headers) else None
+        if header and not item.get("validFrom") and not item.get("validTo"):
+            page_validity = schema.plausible_validity(header["validFrom"], header["validTo"], today)
+            if page_validity[0] and page_validity != leaflet_validity:
+                item = {**item, "validFrom": page_validity[0], "validTo": page_validity[1]}
+        result.append(item)
+    return result
+
+
 def build_result(headers: list[dict], items: list[dict], chains: list[dict], lease_until: str | None,
                  known_chain_id: int | None, today: date, model: str) -> dict:
     valid_from, valid_to = schema.plausible_validity(
         majority([h["validFrom"] for h in headers]), majority([h["validTo"] for h in headers]), today)
+    items = with_page_validity(items, headers, (valid_from, valid_to), today)
     return {
         "leaseUntil": lease_until,
         "chainId": known_chain_id or match_chain(majority([h["chain"] for h in headers]), chains),

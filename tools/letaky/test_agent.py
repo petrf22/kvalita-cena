@@ -117,6 +117,17 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(agent.build_result(headers, [], self.chains, "L", 9, date(2026, 12, 20), "m")["chainId"], 9)
 
 
+    def test_item_inherits_differing_page_validity(self) -> None:
+        week = {"chain": "Billa", "title": None, "validFrom": "2026-12-23", "validTo": "2026-12-29"}
+        weekend = {"chain": "Billa", "title": None, "validFrom": "2026-12-26", "validTo": "2026-12-27"}
+        items = [{"page": 1, "validFrom": None, "validTo": None},
+                 {"page": 3, "validFrom": None, "validTo": None},
+                 {"page": 3, "validFrom": "2026-12-26", "validTo": "2026-12-26"}]
+        result = agent.build_result([week, week, weekend], items, self.chains, "L", None, date(2026, 12, 20), "m")
+        self.assertEqual(result["validFrom"], "2026-12-23")
+        got = [(i["validFrom"], i["validTo"]) for i in result["items"]]
+        self.assertEqual(got, [(None, None), ("2026-12-26", "2026-12-27"), ("2026-12-26", "2026-12-26")])
+
     def test_failed_source_checked_does_not_stop_queue(self) -> None:
         class Api:
             leased = False
