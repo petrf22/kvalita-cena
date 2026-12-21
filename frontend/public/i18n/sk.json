@@ -28,7 +28,18 @@
     "settingsUnread": "Nastavenia, {count, plural, one {# neprečítaná odpoveď na spätnú väzbu} few {# neprečítané odpovede na spätnú väzbu} other {# neprečítaných odpovedí na spätnú väzbu}}",
     "account": "Účet",
     "login": "Prihlásenie",
-    "noticesNew": "Upozornenia, {count, plural, one {# nové k tvojmu tovaru} few {# nové k tvojmu tovaru} other {# nových k tvojmu tovaru}}"
+    "noticesNew": "Upozornenia, {count, plural, one {# nové k tvojmu tovaru} few {# nové k tvojmu tovaru} other {# nových k tvojmu tovaru}}",
+    "accountMenu": {
+      "loading": "Načítavam…",
+      "editProfile": "Upraviť profil",
+      "myContributions": "Moje príspevky",
+      "receipts": "Bločky",
+      "moderation": "Moderácia",
+      "adminFeedback": "Správa spätnej väzby",
+      "adminFeedbackUnread": "Správa spätnej väzby, {count, plural, one {# neprečítaná správa} few {# neprečítané správy} other {# neprečítaných správ}}",
+      "adminLeafletSources": "Zdroje akciových letákov",
+      "logout": "Odhlásiť sa"
+    }
   },
   "footer": {
     "about": "O aplikácii",

@@ -68,7 +68,8 @@ potvrzeních (výchozí 2). Zakládání bezkódové položky má dva stropy nav
 
 ### Web
 
-Angular: menu Hledání/Zadat cenu/Nastavení/Účet (na mobilním prohlížeči spodní lišta), stránka
+Angular: menu Hledání/Zadat cenu/Nastavení/Účet (na mobilním prohlížeči spodní lišta; „Účet"
+přihlášenému rozbalí nabídku voleb účtu, samostatnou stránku účtu má jen mobil), stránka
 hledání s filtry a tabulkou, detail produktu s SVG grafem vývoje ceny (`price-chart-geometry.ts`,
 testováno Vitestem) a formulářem zápisu ceny přes sdílenou `shared/price-entry-form.ts`
 (pohlcuje i `shared/store-picker.ts` — nahrazuje dřívější dvě skoro identické kopie formuláře

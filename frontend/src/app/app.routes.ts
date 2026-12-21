@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './func/admin-guard';
-import { authGuard } from './func/auth-guard';
+import { anonymousGuard, authGuard } from './func/auth-guard';
 
 /**
  * Anglické, jazykově neutrální segmenty (docs/lokalizace.md) — lokalizované cesty per jazyk
@@ -31,7 +31,9 @@ export const routes: Routes = [
       import('./features/price-entry/price-entry-page').then((m) => m.PriceEntryPage),
   },
   {
+    // Jen přihlášení — přihlášený má volby účtu v menu „Účet" (app.html).
     path: 'login',
+    canActivate: [anonymousGuard],
     loadComponent: () => import('./features/login/login-page').then((m) => m.LoginPage),
   },
   {
@@ -96,7 +98,7 @@ export const routes: Routes = [
   },
   {
     // Nástroj pro T4 (docs/reputace.md, "Moderace") — jen web, appka roli sama nevynucuje,
-    // jen podle ní zobrazuje odkaz (features/login/login-page.html); server je autoritativní.
+    // jen podle ní zobrazuje odkaz (menu „Účet" v app.html); server je autoritativní.
     path: 'moderation',
     loadComponent: () =>
       import('./features/moderation/moderation-page').then((m) => m.ModerationPage),

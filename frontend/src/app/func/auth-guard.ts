@@ -16,6 +16,14 @@ export const authGuard: CanActivateFn = (_route, state) => {
 };
 
 /**
+ * Přihlašovací stránka jen pro nepřihlášené — volby účtu má menu „Účet" (app.html). Přihlášeného
+ * pošle vždy na úvod, NIKDY na `returnUrl`: `adminGuard` sem při nepovedené obnově tokenu pošle
+ * i toho, koho appka ještě považuje za přihlášeného, a návrat zpět by se zacyklil.
+ */
+export const anonymousGuard: CanActivateFn = () =>
+  inject(AuthService).isLoggedIn() ? inject(Router).createUrlTree(['/']) : true;
+
+/**
  * Cílová adresa po přihlášení — jen cesta uvnitř appky. Cokoli jiného (`//evil.example`,
  * `https://…`) se zahodí, jinak by šlo podstrčit odkaz na přihlášení, který po něm přesměruje
  * ven (open redirect).

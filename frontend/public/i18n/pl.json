@@ -28,7 +28,18 @@
     "settingsUnread": "Ustawienia, {count, plural, one {# nieprzeczytana odpowiedź na opinię} few {# nieprzeczytane odpowiedzi na opinię} many {# nieprzeczytanych odpowiedzi na opinię} other {# nieprzeczytanych odpowiedzi na opinię}}",
     "account": "Konto",
     "login": "Logowanie",
-    "noticesNew": "Ostrzeżenia, {count, plural, one {# nowe dla twoich produktów} few {# nowe dla twoich produktów} many {# nowych dla twoich produktów} other {# nowych dla twoich produktów}}"
+    "noticesNew": "Ostrzeżenia, {count, plural, one {# nowe dla twoich produktów} few {# nowe dla twoich produktów} many {# nowych dla twoich produktów} other {# nowych dla twoich produktów}}",
+    "accountMenu": {
+      "loading": "Ładowanie…",
+      "editProfile": "Edytuj profil",
+      "myContributions": "Moje wkłady",
+      "receipts": "Paragony",
+      "moderation": "Moderacja",
+      "adminFeedback": "Zarządzanie opiniami",
+      "adminFeedbackUnread": "Zarządzanie opiniami, {count, plural, one {# nieprzeczytana wiadomość} few {# nieprzeczytane wiadomości} many {# nieprzeczytanych wiadomości} other {# nieprzeczytanych wiadomości}}",
+      "adminLeafletSources": "Źródła gazetek promocyjnych",
+      "logout": "Wyloguj się"
+    }
   },
   "footer": {
     "about": "O aplikacji",

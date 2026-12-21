@@ -59,6 +59,58 @@
   margin-left: var(--kc-space-1);
 }
 
+/* Rozbalovací menu „Účet" — záhlaví s identitou, není klikací. */
+.account-menu-identity {
+  max-width: 260px;
+  padding: var(--kc-space-1) var(--kc-space-3);
+  color: var(--kc-text-muted);
+}
+
+.account-menu-handle,
+.account-menu-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-menu-handle {
+  font-weight: 600;
+  color: var(--kc-text);
+}
+
+/* Odkaz i tlačítko odhlášení vypadají stejně a klikací je celý řádek nabídky (::after). */
+.account-menu-action {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.account-menu-action::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.account-menu-action:focus-visible {
+  outline: none;
+}
+
+.account-menu-action:focus-visible::after {
+  outline: 2px solid var(--kc-brand);
+  outline-offset: -2px;
+}
+
+.account-menu-action .anticon {
+  margin-right: var(--kc-space-2);
+}
+
+.account-menu-badge {
+  margin-left: var(--kc-space-1);
+}
+
 /* Nepřečtené odpovědi správce u odkazu „Zpětná vazba" v patičce. */
 .app-footer-badge {
   margin-left: var(--kc-space-1);

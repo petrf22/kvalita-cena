@@ -1,155 +1,92 @@
 <ng-container *transloco="let t; scope: 'login'">
-  @if (auth.isLoggedIn()) {
-    <nz-card class="login-card" [nzTitle]="t('login.accountTitle')">
-      @if (viewerLoading()) {
-        <p>{{ t('login.loading') }}</p>
-      } @else {
-        <p class="viewer-handle">{{ viewer()?.publicHandle ?? t('login.loggedIn') }}</p>
-        @if (viewer()?.displayName) {
-          <p>{{ viewer()!.displayName }}</p>
-        }
-      }
-      <div class="account-actions">
-        <button nz-button nzType="default" routerLink="/profile">
-          <span nz-icon nzType="edit"></span>
-          {{ t('login.editProfile') }}
-        </button>
-        <button nz-button nzType="default" routerLink="/my">
-          <span nz-icon nzType="unordered-list"></span>
-          {{ t('login.myContributions') }}
-        </button>
-        <button nz-button nzType="default" routerLink="/receipts">
-          <span nz-icon nzType="file-text"></span>
-          {{ t('login.receipts') }}
-        </button>
-        @if (viewer()?.moderator) {
-          <button nz-button nzType="default" routerLink="/moderation">
-            <span nz-icon nzType="safety-certificate"></span>
-            {{ t('login.moderation') }}
-          </button>
-        }
-        @if (viewer()?.admin) {
-          <button
-            nz-button
-            nzType="default"
-            routerLink="/admin/feedback"
-            [attr.aria-label]="
-              adminFeedbackUnread() > 0
-                ? t('login.adminFeedbackUnread', { count: adminFeedbackUnread() })
-                : null
-            "
-          >
-            <span nz-icon nzType="message"></span>
-            {{ t('login.adminFeedback') }}
-            @if (adminFeedbackUnread() > 0) {
-              <nz-badge
-                nzSize="small"
-                [nzCount]="adminFeedbackUnread()"
-                class="account-badge"
-                aria-hidden="true"
-              />
-            }
-          </button>
-          <button nz-button nzType="default" routerLink="/admin/leaflet-sources">
-            <span nz-icon nzType="link"></span>
-            {{ t('login.adminLeafletSources') }}
-          </button>
-        }
-        <button nz-button nzType="primary" (click)="logout()">
-          <span nz-icon nzType="logout"></span>
-          {{ t('login.logout') }}
-        </button>
-      </div>
-    </nz-card>
-  } @else {
-    <nz-card class="login-card" [nzTitle]="t('login.loginTitle')">
-      @if (errorMessage()) {
-        <nz-alert nzType="error" [nzMessage]="errorMessage()" class="login-alert" nzShowIcon />
-      }
+  <nz-card class="login-card" [nzTitle]="t('login.loginTitle')">
+    @if (errorMessage()) {
+      <nz-alert nzType="error" [nzMessage]="errorMessage()" class="login-alert" nzShowIcon />
+    }
 
-      @if (step() === 'email') {
-        <form nz-form nzLayout="vertical" (ngSubmit)="requestCode()">
-          <nz-form-item>
-            <nz-form-label>{{ t('login.emailLabel') }}</nz-form-label>
-            <nz-form-control>
-              <input
-                nz-input
-                type="email"
-                name="email"
-                [placeholder]="t('login.emailPlaceholder')"
-                [ngModel]="email()"
-                (ngModelChange)="email.set($event)"
-                required
-              />
-            </nz-form-control>
-          </nz-form-item>
-          <p class="login-hint">{{ t('login.otpHint') }}</p>
-          <label
-            nz-checkbox
-            [ngModel]="consentGiven()"
-            (ngModelChange)="consentGiven.set($event)"
-            name="consent"
-            class="login-consent"
-          >
-            <span>
-              {{ t('login.consentPrefix') }}
-              <a routerLink="/terms" target="_blank">{{ t('login.consentTermsLink') }}</a>
-              {{ t('login.consentAndLabel') }}
-              <a routerLink="/privacy" target="_blank">{{ t('login.consentPrivacyLink') }}</a>.
-            </span>
-          </label>
-          <button
-            nz-button
-            nzType="primary"
-            nzBlock
-            [nzLoading]="sendingCode()"
-            [disabled]="!consentGiven()"
-            type="submit"
-          >
-            {{ t('login.sendCode') }}
-          </button>
-        </form>
-      } @else {
-        <form nz-form nzLayout="vertical" (ngSubmit)="verifyCode()">
-          <p class="login-hint">{{ t('login.codeHint', { email: email() }) }}</p>
-          <p class="login-hint">{{ t('login.codeDelayHint') }}</p>
-          <nz-form-item>
-            <nz-form-label>{{ t('login.codeLabel') }}</nz-form-label>
-            <nz-form-control>
-              <input
-                nz-input
-                inputmode="numeric"
-                name="code"
-                placeholder="123456"
-                [ngModel]="code()"
-                (ngModelChange)="code.set($event)"
-                required
-              />
-            </nz-form-control>
-          </nz-form-item>
-          <button nz-button nzType="primary" nzBlock [nzLoading]="verifying()" type="submit">
-            {{ t('login.signIn') }}
-          </button>
-          <button
-            nz-button
-            nzType="link"
-            nzBlock
-            type="button"
-            [nzLoading]="sendingCode()"
-            [disabled]="resendCooldown() > 0"
-            (click)="requestCode()"
-          >
-            {{
-              resendCooldown() > 0
-                ? t('login.resendCodeIn', { seconds: resendCooldown() })
-                : t('login.resendCode')
-            }}
-          </button>
-          <button nz-button nzType="link" nzBlock type="button" (click)="backToEmail()">
-            {{ t('login.changeEmail') }}
-          </button>
-        </form>
-      }
-    </nz-card>
-  }
+    @if (step() === 'email') {
+      <form nz-form nzLayout="vertical" (ngSubmit)="requestCode()">
+        <nz-form-item>
+          <nz-form-label>{{ t('login.emailLabel') }}</nz-form-label>
+          <nz-form-control>
+            <input
+              nz-input
+              type="email"
+              name="email"
+              [placeholder]="t('login.emailPlaceholder')"
+              [ngModel]="email()"
+              (ngModelChange)="email.set($event)"
+              required
+            />
+          </nz-form-control>
+        </nz-form-item>
+        <p class="login-hint">{{ t('login.otpHint') }}</p>
+        <label
+          nz-checkbox
+          [ngModel]="consentGiven()"
+          (ngModelChange)="consentGiven.set($event)"
+          name="consent"
+          class="login-consent"
+        >
+          <span>
+            {{ t('login.consentPrefix') }}
+            <a routerLink="/terms" target="_blank">{{ t('login.consentTermsLink') }}</a>
+            {{ t('login.consentAndLabel') }}
+            <a routerLink="/privacy" target="_blank">{{ t('login.consentPrivacyLink') }}</a
+            >.
+          </span>
+        </label>
+        <button
+          nz-button
+          nzType="primary"
+          nzBlock
+          [nzLoading]="sendingCode()"
+          [disabled]="!consentGiven()"
+          type="submit"
+        >
+          {{ t('login.sendCode') }}
+        </button>
+      </form>
+    } @else {
+      <form nz-form nzLayout="vertical" (ngSubmit)="verifyCode()">
+        <p class="login-hint">{{ t('login.codeHint', { email: email() }) }}</p>
+        <p class="login-hint">{{ t('login.codeDelayHint') }}</p>
+        <nz-form-item>
+          <nz-form-label>{{ t('login.codeLabel') }}</nz-form-label>
+          <nz-form-control>
+            <input
+              nz-input
+              inputmode="numeric"
+              name="code"
+              placeholder="123456"
+              [ngModel]="code()"
+              (ngModelChange)="code.set($event)"
+              required
+            />
+          </nz-form-control>
+        </nz-form-item>
+        <button nz-button nzType="primary" nzBlock [nzLoading]="verifying()" type="submit">
+          {{ t('login.signIn') }}
+        </button>
+        <button
+          nz-button
+          nzType="link"
+          nzBlock
+          type="button"
+          [nzLoading]="sendingCode()"
+          [disabled]="resendCooldown() > 0"
+          (click)="requestCode()"
+        >
+          {{
+            resendCooldown() > 0
+              ? t('login.resendCodeIn', { seconds: resendCooldown() })
+              : t('login.resendCode')
+          }}
+        </button>
+        <button nz-button nzType="link" nzBlock type="button" (click)="backToEmail()">
+          {{ t('login.changeEmail') }}
+        </button>
+      </form>
+    }
+  </nz-card>
 </ng-container>

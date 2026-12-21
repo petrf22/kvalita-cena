@@ -7,6 +7,11 @@ i v mobilu vznikají z něj přes `tools/version/sync.mjs`, needituj je ručně.
 být na jednom řádku** — parser víceřádkové položky neumí, dlouhý řádek je tu žádoucí kompromis
 za jednoduchost skriptu.
 
+## [Nezveřejněno]
+
+### Změněno
+- Položka „Účet“ v menu rozbalí nabídku (profil, příspěvky, účtenky, administrace podle role, odhlášení) místo samostatné stránky s tlačítky; po přihlášení i odhlášení appka přejde na úvodní stránku (web)
+
 ## [0.15.1] – 2026-12-21
 
 ### Změněno

@@ -28,7 +28,18 @@
     "settingsUnread": "Einstellungen, {count, plural, one {# ungelesene Antwort auf dein Feedback} other {# ungelesene Antworten auf dein Feedback}}",
     "account": "Konto",
     "login": "Anmeldung",
-    "noticesNew": "Hinweise, {count, plural, one {# neuer zu deinen Produkten} other {# neue zu deinen Produkten}}"
+    "noticesNew": "Hinweise, {count, plural, one {# neuer zu deinen Produkten} other {# neue zu deinen Produkten}}",
+    "accountMenu": {
+      "loading": "Wird geladen…",
+      "editProfile": "Profil bearbeiten",
+      "myContributions": "Meine Beiträge",
+      "receipts": "Kassenbons",
+      "moderation": "Moderation",
+      "adminFeedback": "Feedback verwalten",
+      "adminFeedbackUnread": "Feedback verwalten, {count, plural, one {# ungelesene Nachricht} other {# ungelesene Nachrichten}}",
+      "adminLeafletSources": "Quellen für Werbeprospekte",
+      "logout": "Abmelden"
+    }
   },
   "footer": {
     "about": "Über die App",
