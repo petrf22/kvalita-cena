@@ -32,3 +32,13 @@ paths:
 - **Gramáž položky se ukládá a posílá jako dvojice** `netContentValue`/`netContentUom` jako ve
   formuláři zboží (`.claude/rules/formular-zbozi.md`). Do `net_content_base` přepočítává jen
   server (`NetContentCalculator`).
+- **Snapshot gramáže oznámení se počítá z `applyOverlay(product, null)`**, ne z entity
+  `core.product`. Zboží z Open Food Facts tam má gramáž NULL a jednotková cena by vyšla za
+  balení místo za kg/l.
+- **Zboží položky musí smět nést akci řetězce** (`ProductScopeService.isAvailableInChain`):
+  globální, nebo zboží TÉHOŽ řetězce. `productSuggestions` bez obchodu vrací všechny rozsahy,
+  takže kontrola patří na server (výběr i schválení, řetězec se může změnit po výběru)
+  i do sloučení zboží (`ProductMergeService`, akce nemusí mít žádnou observaci).
+- **Soubory stránek se mažou až po commitu** a nově zapsané se při rollbacku uklidí
+  (`LeafletService.storePages`). Kdo maže soubory před commitem, nechá po rollbacku řádky
+  bez souborů. Totéž platí pro web: URL stránky nese `?v=` z id řádku, obrázky se drží podle URL.
