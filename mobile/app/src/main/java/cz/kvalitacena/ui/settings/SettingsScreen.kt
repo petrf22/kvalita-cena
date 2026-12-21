@@ -26,7 +26,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +39,6 @@ import cz.kvalitacena.ui.common.countryNameRes
 import cz.kvalitacena.ui.feedback.FeedbackUnreadBadge
 import cz.kvalitacena.ui.theme.Spacing
 import cz.kvalitacena.ui.receipt.capture.CaptureThresholds
-import kotlinx.coroutines.launch
 
 /**
  * Záložka "Nastavení" — jen samotné nastavování (jazyk/země/měna) + odkazy na "O aplikaci"
@@ -64,8 +62,6 @@ fun SettingsScreen(
   onOpenTerms: () -> Unit = {},
   onOpenPrivacy: () -> Unit = {},
 ) {
-  val scope = rememberCoroutineScope()
-  val isLoggedIn by AppContainer.authRepository.isLoggedIn.collectAsState()
   var countryOptions by remember { mutableStateOf<List<CountryInfo>>(emptyList()) }
   LaunchedEffect(Unit) {
     // Číselník je jen doplněk pro select options — výpadek appku nesmí zablokovat, zůstane
@@ -96,11 +92,7 @@ fun SettingsScreen(
       onSelect = { code ->
         countryStore.select(code)
         countryStore.applyCountries(countryOptions)
-        // Push na server je jen pro asynchronní OTP e-mail (docs/lokalizace.md) — appka je
-        // sama o sobě autoritativní i bez něj, chyba requestu tady nesmí nic zablokovat.
-        if (isLoggedIn) {
-          scope.launch { runCatching { AppContainer.graphQlClient.setLocale(current.tag, code) } }
-        }
+        AppContainer.countrySync.onSelected()
       },
     )
     Spacer()

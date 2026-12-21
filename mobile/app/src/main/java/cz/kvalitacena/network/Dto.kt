@@ -565,6 +565,8 @@ data class Viewer(
   val createdAt: String,
   // Práh důvěry (docs/reputace.md) — vysvětluje, proč nový obchod/zboží zatím vidí jen viewer sám.
   val trusted: Boolean = false,
+  // Země účtu, společná pro všechna zařízení (CountrySync) — null, dokud si ji uživatel nenastaví.
+  val country: String? = null,
   // Vyplněné jen v dotazech, které o něj request (viz GraphQlClient.me/updateProfile/deleteAvatar).
   val profile: Profile? = null,
 )

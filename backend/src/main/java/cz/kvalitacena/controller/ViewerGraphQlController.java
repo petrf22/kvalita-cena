@@ -54,8 +54,9 @@ public class ViewerGraphQlController {
   /**
    * Volba jazyka je autoritativně na klientovi a TLAČÍ se sem — {@code app_user.locale} slouží
    * jen asynchronnímu výstupu (OTP e-mail, později notifikace), synchronní odpovědi API se pořád
-   * řídí Accept-Language (docs/lokalizace.md). {@code country} je volitelný (řídí měnu/ARES atd.,
-   * viz CurrencyResolver) — když chybí, odvodí se z jazyka přes {@code app.i18n.country-locale}.
+   * řídí Accept-Language (docs/lokalizace.md). {@code country} je společná pro všechna zařízení
+   * účtu a klienti si ji odtud přebírají ({@code Viewer.country}). Když chybí (změna samotného
+   * jazyka), uložená země zůstane; z jazyka se odvodí jen u účtu, který ještě žádnou nemá.
    */
   @MutationMapping
   public Viewer setLocale(@Argument String locale, @Argument String country, Authentication authentication) {
@@ -65,10 +66,17 @@ public class ViewerGraphQlController {
     if (!i18nProperties.getSupportedLocales().contains(locale)) {
       throw new ValidationException(ErrorCode.LOCALE_UNSUPPORTED, locale);
     }
+    if (country != null && !countryResolver.isSupported(country)) {
+      throw new ValidationException(ErrorCode.UNSUPPORTED_COUNTRY);
+    }
     AppUser user = appUserRepository.findByPublicUid(publicUid)
         .orElseThrow(() -> new UnauthorizedException(ErrorCode.ACCOUNT_GONE));
     user.setLocale(locale);
-    user.setCountry(country != null ? country : countryFor(locale));
+    if (country != null) {
+      user.setCountry(country);
+    } else if (user.getCountry() == null) {
+      user.setCountry(countryFor(locale));
+    }
     user = appUserRepository.save(user);
     // Bez tohohle by uživatel viděl starý jazyk e-mailu až 5 minut po přepnutí (TTL cache
     // v UserAwareLocaleResolver) — synchronní odpovědi to nepostihne, ty čtou Accept-Language.

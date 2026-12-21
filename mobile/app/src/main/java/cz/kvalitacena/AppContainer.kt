@@ -18,12 +18,17 @@ import cz.kvalitacena.receipt.PendingReceiptStore
 import cz.kvalitacena.receipt.ReceiptDraftStore
 import cz.kvalitacena.receipt.ReceiptPrefs
 import cz.kvalitacena.ui.settings.CountryStore
+import cz.kvalitacena.ui.settings.CountrySync
+import cz.kvalitacena.ui.settings.currentLangTag
 import cz.kvalitacena.ui.settings.DisplayCurrencyStore
 import cz.kvalitacena.ui.settings.LastStoreStore
 import cz.kvalitacena.ui.settings.NearbyRadiusStore
 import cz.kvalitacena.ui.settings.NoticeFilterStore
 import cz.kvalitacena.ui.settings.PriceEntryVisibilityStore
 import cz.kvalitacena.ui.settings.SearchFilterStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -45,6 +50,10 @@ object AppContainer {
     private set
 
   lateinit var countryStore: CountryStore
+    private set
+
+  /** Srovnání země v zařízení se zemí účtu — volá MainActivity a Nastavení. */
+  lateinit var countrySync: CountrySync
     private set
 
   lateinit var priceEntryVisibilityStore: PriceEntryVisibilityStore
@@ -129,5 +138,15 @@ object AppContainer {
     graphQlClient = GraphQlClient(authRepository, httpClient)
     mediaClient = MediaClient(authRepository, httpClient)
     feedbackUnread = FeedbackUnreadCounter(graphQlClient, authRepository)
+    countrySync = CountrySync(
+      scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+      isLoggedIn = { authRepository.isLoggedIn.value },
+      localCountry = { countryStore.country },
+      applyCountry = { countryStore.select(it) },
+      isPending = { countryStore.pending },
+      setPending = { countryStore.pending = it },
+      loadCountry = { graphQlClient.me()?.let { CountrySync.AccountCountry(it.country) } },
+      saveCountry = { graphQlClient.setLocale(currentLangTag(), it) },
+    )
   }
 }
