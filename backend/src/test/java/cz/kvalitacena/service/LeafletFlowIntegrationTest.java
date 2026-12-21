@@ -7,6 +7,15 @@ import cz.kvalitacena.controller.LeafletItemInput;
 import cz.kvalitacena.controller.LeafletItemView;
 import cz.kvalitacena.controller.LeafletSourceInput;
 import cz.kvalitacena.controller.PriceAnnouncementView;
+import cz.kvalitacena.db.entity.CodeType;
+import cz.kvalitacena.db.entity.OffFetchStatus;
+import cz.kvalitacena.db.entity.OffProduct;
+import cz.kvalitacena.db.entity.ProductCode;
+import cz.kvalitacena.db.entity.ProductStatus;
+import cz.kvalitacena.db.entity.UnitBase;
+import cz.kvalitacena.db.repo.OffProductRepository;
+import cz.kvalitacena.db.repo.ProductCodeRepository;
+import java.time.OffsetDateTime;
 import cz.kvalitacena.db.entity.AppUser;
 import cz.kvalitacena.db.entity.AppUserStatus;
 import cz.kvalitacena.db.entity.LeafletFetchKind;
@@ -91,6 +100,8 @@ class LeafletFlowIntegrationTest {
   @Autowired private AppUserRepository appUserRepository;
   @Autowired private ProductRepository productRepository;
   @Autowired private JdbcTemplate jdbcTemplate;
+  @Autowired private OffProductRepository offProductRepository;
+  @Autowired private ProductCodeRepository productCodeRepository;
 
   private final LocalDate today = LocalDate.now(ZoneId.of("Europe/Prague"));
 
@@ -221,6 +232,60 @@ class LeafletFlowIntegrationTest {
         today, today.plusDays(6), List.of(item(1, "Cokoli", null, null, "1.00", "PROMO", null, null, 0.5)), null));
     Authentication moderator = persist(b -> b.moderator(true));
     assertThat(api.moderationLeaflet(created.id(), moderator).status()).isEqualTo(LeafletStatus.PROCESSING);
+  }
+
+  @Test
+  void offeredOpenFoodFactsProductUsesItsPublicNetContent() throws IOException {
+    Authentication moderator = persist(b -> b.moderator(true));
+    String gtin = GtinNormalization.toGtin14(NoticeFindingsIntegrationTest.randomEan());
+    offProductRepository.saveAndFlush(OffProduct.builder().gtin(gtin).fetchStatus(OffFetchStatus.FOUND)
+        .productName("Jogurt OFF").productQuantity(new BigDecimal("150")).productQuantityUnit("G")
+        .fetchedAt(OffsetDateTime.now()).build());
+    // Zboží z OFF má v core.product gramáž NULL — hodnoty OFF se do core nekopírují.
+    Product yogurt = productRepository.saveAndFlush(Product.builder().unitBase(UnitBase.COUNT)
+        .netContentBase(BigDecimal.ONE).catalogScope(ProductScope.GLOBAL).status(ProductStatus.ACTIVE).build());
+    productCodeRepository.saveAndFlush(ProductCode.builder().product(yogurt).code(gtin).codeType(CodeType.GTIN)
+        .primary(true).build());
+    Long leafletId = recognized(czChainId(), "off-" + UUID.randomUUID(), List.of(
+        item(1, "Jogurt", null, null, "15.00", "PROMO", null, null, 0.9)));
+    LeafletItemView view = api.moderationLeaflet(leafletId, moderator).items().getFirst();
+    api.updateLeafletItem(view.id(), newProduct(view, yogurt.getId()), moderator);
+    api.setLeafletItemsStatus(List.of(view.id()), LeafletItemStatus.APPROVED, moderator);
+    api.approveLeaflet(leafletId, moderator);
+
+    Map<String, Object> announcement = jdbcTemplate.queryForMap(
+        "SELECT net_content_base, unit_price FROM core.price_announcement WHERE product_id = ?", yogurt.getId());
+    assertThat((BigDecimal) announcement.get("net_content_base")).isEqualByComparingTo("0.15");
+    assertThat((BigDecimal) announcement.get("unit_price")).isEqualByComparingTo("100");
+  }
+
+  @Test
+  void productOfAnotherChainCannotCarryTheOffer() throws IOException {
+    Authentication moderator = persist(b -> b.moderator(true));
+    List<Long> chains = jdbcTemplate.queryForList(
+        "SELECT id FROM core.retail_chain WHERE country = 'CZ' ORDER BY id LIMIT 2", Long.class);
+    String suffix = UUID.randomUUID().toString().substring(0, 8);
+    Long other = recognized(chains.get(1), "jiny-" + suffix, List.of(
+        item(1, "Klobása " + suffix, "300", "G", "59.90", "PROMO", null, null, 0.9)));
+    approveAllAsNew(other, moderator);
+    Long foreignProduct = api.moderationLeaflet(other, moderator).items().getFirst().product().getId();
+
+    Long leafletId = recognized(chains.get(0), "vlastni-" + suffix, List.of(
+        item(1, "Klobása " + suffix, "300", "G", "49.90", "PROMO", null, null, 0.9)));
+    LeafletItemView view = api.moderationLeaflet(leafletId, moderator).items().getFirst();
+    // Hned při výběru…
+    assertError(() -> api.updateLeafletItem(view.id(), newProduct(view, foreignProduct), moderator),
+        ErrorCode.LEAFLET_ITEM_PRODUCT_SCOPE);
+
+    // …i při schválení, když se řetězec v hlavičce změní až po výběru zboží.
+    Long ownLeaflet = recognized(chains.get(1), "zmena-" + suffix, List.of(
+        item(1, "Klobása " + suffix, "300", "G", "45.90", "CLUB_CARD", null, null, 0.9)));
+    LeafletItemView own = api.moderationLeaflet(ownLeaflet, moderator).items().getFirst();
+    api.updateLeafletItem(own.id(), newProduct(own, foreignProduct), moderator);
+    api.setLeafletItemsStatus(List.of(own.id()), LeafletItemStatus.APPROVED, moderator);
+    api.updateLeafletHeader(ownLeaflet, new LeafletHeaderInput(chains.get(0), "Týden", today, today.plusDays(6)),
+        moderator);
+    assertError(() -> api.approveLeaflet(ownLeaflet, moderator), ErrorCode.LEAFLET_ITEM_PRODUCT_SCOPE);
   }
 
   @Test

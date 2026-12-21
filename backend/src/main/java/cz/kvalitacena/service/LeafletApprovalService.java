@@ -55,6 +55,8 @@ public class LeafletApprovalService {
   private final CurrencyResolver currencyResolver;
   private final I18nProperties i18nProperties;
   private final LeafletModerationService moderationService;
+  private final ProductScopeService productScopeService;
+  private final ProductOverlayService productOverlayService;
 
   @Transactional
   public LeafletDetailView approve(Long leafletId, Long moderatorId) {
@@ -95,6 +97,11 @@ public class LeafletApprovalService {
         while (product.getMergedInto() != null) {
           product = product.getMergedInto();
         }
+        // Akce řetězce B nesmí viset na zboží, které je jen v řetězci A nebo v jedné provozovně
+        // (výběr bez rozsahu, změna řetězce v hlavičce po výběru zboží).
+        if (!productScopeService.isAvailableInChain(product, chain)) {
+          throw new ValidationException(ErrorCode.LEAFLET_ITEM_PRODUCT_SCOPE, label);
+        }
         item.setProductId(product.getId());
       } else {
         Category category = item.getCategoryId() == null ? null : categoryRepository.findById(item.getCategoryId()).orElse(null);
@@ -113,10 +120,13 @@ public class LeafletApprovalService {
         throw new ValidationException(ErrorCode.LEAFLET_ANNOUNCEMENT_DUPLICATE, label);
       }
       // Snapshot gramáže jako u observace (docs/letaky.md, „Datový model"): váhové zboží má
-      // cenu za kg/l, ostatní za balení vydělenou net_content_base produktu.
-      QuantityBasis basis = quantityBasis(product);
-      BigDecimal netContentBase = basis == QuantityBasis.PACKAGE && product.getNetContentBase() != null
-          && product.getNetContentBase().signum() > 0 ? product.getNetContentBase() : BigDecimal.ONE;
+      // cenu za kg/l, ostatní za balení vydělenou net_content_base produktu. Gramáž z veřejné
+      // vrstvy (applyOverlay bez osobního patche) — zboží z Open Food Facts má v core.product
+      // gramáž NULL a 15 Kč za 150g jogurt by jinak vyšlo 15 Kč/kg místo 100 Kč/kg.
+      Product effective = productOverlayService.applyOverlay(product, null);
+      QuantityBasis basis = quantityBasis(effective);
+      BigDecimal netContentBase = basis == QuantityBasis.PACKAGE && effective.getNetContentBase() != null
+          && effective.getNetContentBase().signum() > 0 ? effective.getNetContentBase() : BigDecimal.ONE;
       BigDecimal priceAmount = item.getPriceAmount();
       if (item.getPriceKind() == PriceKind.MULTIBUY) {
         // Stejná konvence jako PriceObservationService: částka = součet za N kusů, gramáž × N,

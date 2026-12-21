@@ -406,18 +406,20 @@ export function leafletApproveProblems(
   return problems;
 }
 
+/** Chyby schválení vázané na jednu položku letáku. */
+const ITEM_ERROR_CODES: ReadonlySet<string> = new Set<string>([
+  ErrorCode.LeafletItemIncomplete,
+  ErrorCode.LeafletAnnouncementDuplicate,
+  ErrorCode.LeafletItemProductScope,
+]);
+
 /**
- * Číslo položky z chyby schválení (`LEAFLET_ITEM_INCOMPLETE`, `LEAFLET_ANNOUNCEMENT_DUPLICATE`
- * nesou v `params[0]` pořadí položky `seq`) — detail na ni pak umí skočit.
+ * Číslo položky z chyby schválení (`ITEM_ERROR_CODES` nesou v `params[0]` pořadí položky
+ * `seq`) — detail na ni pak umí skočit.
  */
 export function failedItemSeq(err: unknown): number | null {
   if (!(err instanceof GraphQlAppError)) return null;
-  if (
-    err.code !== ErrorCode.LeafletItemIncomplete &&
-    err.code !== ErrorCode.LeafletAnnouncementDuplicate
-  ) {
-    return null;
-  }
+  if (!ITEM_ERROR_CODES.has(err.code)) return null;
   const seq = Number(err.params[0]);
   return Number.isInteger(seq) && seq > 0 ? seq : null;
 }

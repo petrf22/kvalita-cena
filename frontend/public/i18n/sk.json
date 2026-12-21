@@ -184,6 +184,7 @@
     "LEAFLET_ITEMS_PENDING": "Pri {{p0}} položkách chýba rozhodnutie — schváľ ich alebo preskoč.",
     "LEAFLET_ITEM_INCOMPLETE": "Položka {{p0}}: vyplň cenu a vyber tovar, alebo zvoľ nový tovar s názvom.",
     "LEAFLET_ANNOUNCEMENT_DUPLICATE": "Položka {{p0}}: rovnaká akcia od rovnakého dňa už je zverejnená.",
+    "LEAFLET_ITEM_PRODUCT_SCOPE": "Položka {{p0}}: vybraný tovar nemôže mať akciu tohto reťazca (patrí inému reťazcu alebo jednej prevádzke) — vyber globálny tovar alebo tovar tohto reťazca",
     "LEAFLET_SOURCE_INVALID": "Zdroj potrebuje názov, reťazec, adresu https a pri stránke s odkazmi platný regulárny výraz.",
     "LEAFLET_SOURCE_NOT_FOUND": "Zdroj letákov neexistuje.",
     "LEAFLET_REQUIRES_ADMIN": "Zdroje letákov spravuje len administrátor.",
