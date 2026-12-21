@@ -391,7 +391,11 @@
                         (click)="startNewItem()"
                       >
                         <span nz-icon nzType="plus"></span>
-                        {{ t('moderation.leaflets.addItem') }}
+                        {{
+                          newDraft()
+                            ? t('moderation.leaflets.continueItem')
+                            : t('moderation.leaflets.addItem')
+                        }}
                       </button>
                     </div>
                     @if (settings()) {

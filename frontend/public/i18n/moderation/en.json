@@ -322,6 +322,7 @@
     "bulkHint": "Bulk approval only takes undecided items with model confidence above the threshold, with a chosen product or the New product option, with a price and without unsaved changes.",
     "bulkDone": "{count, plural, one {# item approved.} other {# items approved.}}",
     "addItem": "Add item",
+    "continueItem": "Continue the new item",
     "newItemTitle": "New item (page {{page}})",
     "itemsWaiting": "Items will appear once the agent recognises the leaflet.",
     "itemsEmpty": "The leaflet has no items.",
