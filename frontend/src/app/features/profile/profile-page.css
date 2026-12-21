@@ -3,13 +3,6 @@
   margin: 0 auto;
 }
 
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 8px;
-}
-
 .section-card {
   margin-bottom: 16px;
 }

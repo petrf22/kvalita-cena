@@ -1,9 +1,5 @@
 <ng-container *transloco="let t; scope: 'profile'">
   <div class="profile-page">
-    <a routerLink="/login" class="back-link">
-      <span nz-icon nzType="left"></span>
-      {{ t('profile.backToAccount') }}
-    </a>
     <h1>{{ t('profile.title') }}</h1>
 
     @if (loading()) {

@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService, provideTranslocoScope } from '@jsverse/transloco';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzAvatarModule } from 'ng-zorro-antd/avatar';
@@ -54,7 +54,6 @@ const VISIBILITY_FIELDS: readonly ProfileField[] = [
   selector: 'app-profile-page',
   imports: [
     FormsModule,
-    RouterLink,
     NzAlertModule,
     NzAvatarModule,
     NzButtonModule,

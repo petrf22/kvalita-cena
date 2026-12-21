@@ -5,7 +5,7 @@
         >Kvalita a cena</span
       ></a
     >
-    <ul nz-menu nzMode="horizontal" nzTheme="light" class="app-menu">
+    <ul nz-menu nzMode="horizontal" nzTheme="light" [nzSelectable]="false" class="app-menu">
       <li
         nz-menu-item
         routerLink="/"
@@ -94,13 +94,116 @@
           />
         }
       </li>
-      <li nz-menu-item routerLink="/login" routerLinkActive="ant-menu-item-selected">
-        <span nz-icon nzType="user"></span>
-        <span class="app-menu-label">{{
-          (auth.isLoggedIn() ? 'nav.account' : 'nav.login') | transloco
-        }}</span>
-      </li>
+      @if (auth.isLoggedIn()) {
+        <!-- Volby účtu se rozbalí přímo z menu; ve spodní liště se nabídka otevře nahoru. -->
+        <li
+          #accountTrigger
+          nz-menu-item
+          nz-dropdown
+          nzTrigger="click"
+          nzPlacement="bottomRight"
+          [nzDropdownMenu]="accountMenu"
+          [nzSelected]="accountSectionActive()"
+          (nzVisibleChange)="onAccountMenuVisibleChange($event)"
+          (keydown.enter)="toggleAccountMenuByKeyboard($event)"
+          (keydown.space)="toggleAccountMenuByKeyboard($event)"
+          class="app-account-trigger"
+          role="button"
+          tabindex="0"
+          aria-haspopup="true"
+          [attr.aria-expanded]="accountMenuOpen()"
+        >
+          <span nz-icon nzType="user"></span>
+          <span class="app-menu-label">{{ 'nav.account' | transloco }}</span>
+        </li>
+      } @else {
+        <li nz-menu-item routerLink="/login" routerLinkActive="ant-menu-item-selected">
+          <span nz-icon nzType="user"></span>
+          <span class="app-menu-label">{{ 'nav.login' | transloco }}</span>
+        </li>
+      }
     </ul>
+    <nz-dropdown-menu #accountMenu="nzDropdownMenu">
+      <ul nz-menu class="account-menu">
+        @if (viewer(); as viewer) {
+          <li class="account-menu-identity">
+            <div class="account-menu-handle">{{ viewer.publicHandle }}</div>
+            @if (viewer.displayName) {
+              <div class="account-menu-name">{{ viewer.displayName }}</div>
+            }
+          </li>
+          <li nz-menu-divider></li>
+        } @else if (viewerLoading()) {
+          <li class="account-menu-identity">{{ 'nav.accountMenu.loading' | transloco }}</li>
+          <li nz-menu-divider></li>
+        }
+        <li nz-menu-item>
+          <a routerLink="/profile" class="account-menu-action">
+            <span nz-icon nzType="edit"></span>
+            {{ 'nav.accountMenu.editProfile' | transloco }}
+          </a>
+        </li>
+        <li nz-menu-item>
+          <a routerLink="/my" class="account-menu-action">
+            <span nz-icon nzType="unordered-list"></span>
+            {{ 'nav.accountMenu.myContributions' | transloco }}
+          </a>
+        </li>
+        <li nz-menu-item>
+          <a routerLink="/receipts" class="account-menu-action">
+            <span nz-icon nzType="file-text"></span>
+            {{ 'nav.accountMenu.receipts' | transloco }}
+          </a>
+        </li>
+        <!-- Role jen řídí zobrazení, autoritativní je server. -->
+        @if (viewer()?.moderator) {
+          <li nz-menu-item>
+            <a routerLink="/moderation" class="account-menu-action">
+              <span nz-icon nzType="safety-certificate"></span>
+              {{ 'nav.accountMenu.moderation' | transloco }}
+            </a>
+          </li>
+        }
+        @if (viewer()?.admin) {
+          <li nz-menu-item>
+            <a
+              routerLink="/admin/feedback"
+              class="account-menu-action"
+              [attr.aria-label]="
+                adminFeedbackUnread() > 0
+                  ? ('nav.accountMenu.adminFeedbackUnread'
+                    | transloco: { count: adminFeedbackUnread() })
+                  : null
+              "
+            >
+              <span nz-icon nzType="message"></span>
+              {{ 'nav.accountMenu.adminFeedback' | transloco }}
+              @if (adminFeedbackUnread() > 0) {
+                <nz-badge
+                  nzSize="small"
+                  [nzCount]="adminFeedbackUnread()"
+                  class="account-menu-badge"
+                  aria-hidden="true"
+                />
+              }
+            </a>
+          </li>
+          <li nz-menu-item>
+            <a routerLink="/admin/leaflet-sources" class="account-menu-action">
+              <span nz-icon nzType="link"></span>
+              {{ 'nav.accountMenu.adminLeafletSources' | transloco }}
+            </a>
+          </li>
+        }
+        <li nz-menu-divider></li>
+        <li nz-menu-item>
+          <button type="button" class="account-menu-action" (click)="logout()">
+            <span nz-icon nzType="logout"></span>
+            {{ 'nav.accountMenu.logout' | transloco }}
+          </button>
+        </li>
+      </ul>
+    </nz-dropdown-menu>
   </nz-header>
   <nz-content class="app-content">
     <router-outlet />

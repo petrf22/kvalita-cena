@@ -28,7 +28,18 @@
     "settingsUnread": "Settings, {count, plural, one {# unread feedback reply} other {# unread feedback replies}}",
     "account": "Account",
     "login": "Sign in",
-    "noticesNew": "Notices, {count, plural, one {# new for your products} other {# new for your products}}"
+    "noticesNew": "Notices, {count, plural, one {# new for your products} other {# new for your products}}",
+    "accountMenu": {
+      "loading": "Loading…",
+      "editProfile": "Edit profile",
+      "myContributions": "My contributions",
+      "receipts": "Receipts",
+      "moderation": "Moderation",
+      "adminFeedback": "Manage feedback",
+      "adminFeedbackUnread": "Manage feedback, {count, plural, one {# unread message} other {# unread messages}}",
+      "adminLeafletSources": "Promo leaflet sources",
+      "logout": "Sign out"
+    }
   },
   "footer": {
     "about": "About the app",

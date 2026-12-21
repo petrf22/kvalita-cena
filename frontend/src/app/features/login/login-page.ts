@@ -3,25 +3,21 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService, provideTranslocoScope } from '@jsverse/transloco';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
-import { NzBadgeModule } from 'ng-zorro-antd/badge';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
 import { NzFormModule } from 'ng-zorro-antd/form';
-import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { Observable, first, shareReplay, switchMap } from 'rxjs';
-import { OtpRequestResponse, Viewer } from '../../models/auth';
+import { OtpRequestResponse } from '../../models/auth';
 import { safeReturnUrl } from '../../func/auth-guard';
-import { AdminFeedbackService } from '../../services/admin-feedback-service';
 import { AuthService } from '../../services/auth-service';
-import { ViewerService } from '../../services/viewer-service';
 import { translateError } from '../../shared/error-message';
 
 /**
- * Stránka "Účet"/"Přihlášení" (menu je má sloučené do jedné položky, jako mobile
- * ui/account/AccountScreen.kt) — passwordless přihlášení (e-mail → OTP kód) pro nepřihlášené,
- * veřejná identita a odhlášení pro přihlášené. V etapě 1 backend kód loguje do konzole místo
+ * Stránka "Přihlášení" — passwordless přihlášení (e-mail → OTP kód). Jen pro nepřihlášené
+ * (`anonymousGuard`); volby účtu a odhlášení jsou v rozbalovacím menu „Účet" v hlavičce (app.html),
+ * na rozdíl od mobilu, kde je má obrazovka ui/account/AccountScreen.kt. V etapě 1 backend kód loguje do konzole místo
  * posílání mailem (app.auth.otp.mail-enabled=false), viz backend/docs/soukromi.md.
  *
  * Krok se na "zadání kódu" přepíná HNED po odeslání requestu, ne až po odpovědi serveru —
@@ -41,8 +37,6 @@ import { translateError } from '../../shared/error-message';
     NzInputModule,
     NzButtonModule,
     NzAlertModule,
-    NzBadgeModule,
-    NzIconModule,
     NzCheckboxModule,
     TranslocoDirective,
   ],
@@ -51,9 +45,7 @@ import { translateError } from '../../shared/error-message';
   styleUrl: './login-page.css',
 })
 export class LoginPage implements OnDestroy {
-  protected readonly auth = inject(AuthService);
-  private readonly viewerService = inject(ViewerService);
-  private readonly adminFeedback = inject(AdminFeedbackService);
+  private readonly auth = inject(AuthService);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
   /** Odkud sem appka poslala nepřihlášeného (`authGuard`) — po přihlášení se tam vrátí. */
@@ -76,42 +68,11 @@ export class LoginPage implements OnDestroy {
    *  1 request/60s na e-mail); 0 = tlačítko "Poslat znovu" je aktivní. */
   protected readonly resendCooldown = signal(0);
 
-  protected readonly viewer = signal<Viewer | null>(null);
-  protected readonly viewerLoading = signal(false);
-  /** Nepřečtené zprávy uživatelů — odznak u odkazu na administraci zpětné vazby (jen správce). */
-  protected readonly adminFeedbackUnread = signal(0);
-
   private otpRequest$: Observable<OtpRequestResponse> | null = null;
   private resendTimerId: ReturnType<typeof setInterval> | null = null;
 
-  constructor() {
-    if (this.auth.isLoggedIn()) this.loadViewer();
-  }
-
   ngOnDestroy(): void {
     this.clearResendTimer();
-  }
-
-  private loadViewer(): void {
-    this.viewerLoading.set(true);
-    this.viewerService.me().subscribe({
-      next: (viewer) => {
-        this.viewer.set(viewer);
-        this.viewerLoading.set(false);
-        if (viewer?.admin) {
-          // Odznak je jen nápověda — chyba (offline) se tiše přejde.
-          this.adminFeedback.unreadCount().subscribe({
-            next: (count) => this.adminFeedbackUnread.set(count),
-            error: () => {},
-          });
-        }
-      },
-      error: () => this.viewerLoading.set(false),
-    });
-  }
-
-  logout(): void {
-    this.auth.logout().subscribe(() => this.viewer.set(null));
   }
 
   requestCode(): void {
@@ -164,13 +125,8 @@ export class LoginPage implements OnDestroy {
         next: () => {
           this.verifying.set(false);
           // Přišel sem ze stránky, která přihlášení vyžaduje (`authGuard`) — vrátit ho tam.
-          if (this.returnUrl) {
-            void this.router.navigateByUrl(this.returnUrl);
-            return;
-          }
-          // Jinak žádná navigace pryč — stránka se sama překreslí na účet (auth.isLoggedIn() se
-          // změní), stejný princip jako mobile AccountScreen po přihlášení.
-          this.loadViewer();
+          // Jinak na úvod, přihlášený tu nemá co dělat.
+          void this.router.navigateByUrl(this.returnUrl ?? '/');
         },
         error: (err) => {
           this.verifying.set(false);
