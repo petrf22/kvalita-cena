@@ -13,8 +13,6 @@ Poslední tagy: !`git tag --list | sort -V | tail -5`
 
 Větev a čistota stromu: !`git status -sb`
 
-Commity od posledního tagu: !`git log --oneline HEAD --not --tags`
-
 Sekce `[Nezveřejněno]` v CHANGELOG.md: !`grep -n "Nezveřejněno" CHANGELOG.md || echo "(žádná)"`
 
 Dnešní datum: !`date +%Y-%m-%d`
@@ -37,7 +35,9 @@ za skutečně spočítanou verzi (krok 1) — dosaď ji, než příkaz spustíš
 2. **Aktualizuj `CHANGELOG.md`.**
    - Pokud existuje sekce `## [Nezveřejněno]` s položkami, přejmenuj ji na
      `## [X.Y.Z] – <dnešní datum>`.
-   - Pokud neexistuje, over commity od posledního tagu (výpis výše) a navrhni položky do
+   - Pokud neexistuje, vypiš commity od posledního tagu (`git log --oneline HEAD --not --tags`;
+     do „Aktuální stav" výpis nepatří — kontrola oprávnění ho tam neuzná jako čtecí a shodí
+     celý příkaz ještě před spuštěním) a navrhni položky do
      Přidáno/Změněno/Opraveno — česky, jedna položka na řádek, se suffixem `(server, web,
      mobil)` podle toho, čeho se týkají (konvence `CLAUDE.md` a existující sekce v souboru).
      **Ukaž návrh a počkej na potvrzení/úpravu**, než ho zapíšeš — changelog čtou lidi, ne CI.
