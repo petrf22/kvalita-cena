@@ -335,9 +335,13 @@ public class LeafletModerationService {
   }
 
   LeafletDetailView toDetail(Leaflet leaflet, Long viewerId) {
+    // ?v= je id řádku stránky: nové rozpoznání (requeue) nahraje stránky znovu jako nové řádky,
+    // takže web, který drží obrázky podle URL, nenechá nové výřezy nad starým obrázkem
+    // (.claude/rules/letaky.md, bbox k vyrenderované stránce). Endpoint parametr ignoruje.
     List<LeafletPageView> pages = pageRepository.findByLeafletIdOrderByPageNoAsc(leaflet.getId()).stream()
         .map(p -> new LeafletPageView(p.getPageNo(), p.getWidth(), p.getHeight(),
-            p.getStorageKey() == null ? null : "/api/leaflets/" + leaflet.getId() + "/pages/" + p.getPageNo()))
+            p.getStorageKey() == null ? null
+                : "/api/leaflets/" + leaflet.getId() + "/pages/" + p.getPageNo() + "?v=" + p.getId()))
         .toList();
     List<LeafletItemView> items = toItemViews(itemRepository.findByLeafletIdOrderByPageNoAscSeqAsc(leaflet.getId()), viewerId);
     RetailChain chain = initialized(leaflet.getChain());
