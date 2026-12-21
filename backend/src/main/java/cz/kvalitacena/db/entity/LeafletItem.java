@@ -69,6 +69,11 @@ public class LeafletItem implements Persistable<Long> {
   @Builder.Default
   private boolean variableWeight = false;
 
+  /** Jen u váhového zboží: cena za kg ({@code PER_KG}), nebo za litr ({@code PER_L}). */
+  @Enumerated(EnumType.STRING)
+  @Column(name = "quantity_basis", length = 10)
+  private QuantityBasis quantityBasis;
+
   @Column(name = "price_amount", precision = 10, scale = 2)
   private BigDecimal priceAmount;
 

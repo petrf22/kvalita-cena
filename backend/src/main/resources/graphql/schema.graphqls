@@ -2365,6 +2365,7 @@ enum ErrorCode {
   LEAFLET_ITEM_INCOMPLETE
   LEAFLET_ANNOUNCEMENT_DUPLICATE
   LEAFLET_ITEM_PRODUCT_SCOPE
+  LEAFLET_ITEM_PRODUCT_CONFLICT
   LEAFLET_SOURCE_INVALID
   LEAFLET_SOURCE_NOT_FOUND
   LEAFLET_REQUIRES_ADMIN
@@ -2808,6 +2809,8 @@ type LeafletItem {
   category: Category
   status: LeafletItemStatus!
   announcementId: ID
+  "Jen u váhového zboží: cena za kg (PER_KG), nebo za litr (PER_L)."
+  quantityBasis: QuantityBasis
 }
 
 input LeafletHeaderInput {
@@ -2836,6 +2839,8 @@ input LeafletItemInput {
   categoryId: ID
   pageNo: Int
   bbox: LeafletBboxInput
+  "Povinné u váhového zboží (variableWeight): PER_KG, nebo PER_L."
+  quantityBasis: QuantityBasis
 }
 
 type LeafletSettings {

@@ -31,6 +31,7 @@ import {
   PriceKind,
   ProductScope,
   ProductStatus,
+  QuantityBasis,
 } from '../../models/generated/enums';
 import { isNetworkError } from '../../services/connectivity-service';
 import { FormatService } from '../../services/format-service';
@@ -152,6 +153,8 @@ export class LeafletItemEditor {
   protected readonly multibuyMin = MULTIBUY_MIN_QTY;
   protected readonly multibuyMax = MULTIBUY_MAX_QTY;
   protected readonly multibuy = PriceKind.Multibuy;
+  protected readonly perKg = QuantityBasis.PerKg;
+  protected readonly perL = QuantityBasis.PerL;
   protected readonly pending = LeafletItemStatus.Pending;
   protected readonly approvedStatus = LeafletItemStatus.Approved;
   protected readonly skippedStatus = LeafletItemStatus.Skipped;
@@ -298,8 +301,14 @@ export class LeafletItemEditor {
 
   protected netContentText(): string | null {
     const draft = this.draft();
-    if (draft.variableWeight)
-      return this.transloco.translate('moderation.leaflets.item.variableWeight');
+    if (draft.variableWeight) {
+      const basis = this.transloco.translate(
+        draft.quantityBasis === QuantityBasis.PerL
+          ? 'moderation.leaflets.item.perL'
+          : 'moderation.leaflets.item.perKg',
+      );
+      return `${this.transloco.translate('moderation.leaflets.item.variableWeight')} · ${basis}`;
+    }
     if (draft.netContentUom == null || draft.netContentValue == null) return null;
     return `${this.format.number(draft.netContentValue)} ${this.transloco.translate(
       NET_CONTENT_UOM_KEYS[draft.netContentUom],

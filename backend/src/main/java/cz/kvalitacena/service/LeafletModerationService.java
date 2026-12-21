@@ -21,6 +21,7 @@ import cz.kvalitacena.db.entity.LeafletStatus;
 import cz.kvalitacena.db.entity.NetContentUom;
 import cz.kvalitacena.db.entity.PriceAnnouncement;
 import cz.kvalitacena.db.entity.PriceKind;
+import cz.kvalitacena.db.entity.QuantityBasis;
 import cz.kvalitacena.db.entity.Product;
 import cz.kvalitacena.db.entity.RetailChain;
 import cz.kvalitacena.db.repo.CategoryRepository;
@@ -249,6 +250,11 @@ public class LeafletModerationService {
     item.setBrand(trimTo(in.brand(), 120));
     boolean variableWeight = Boolean.TRUE.equals(in.variableWeight());
     item.setVariableWeight(variableWeight);
+    // Váhové zboží nemá gramáž, základ ceny (kg/l) se proto posílá zvlášť a je povinný.
+    if (variableWeight && in.quantityBasis() != QuantityBasis.PER_KG && in.quantityBasis() != QuantityBasis.PER_L) {
+      throw new ValidationException(ErrorCode.LEAFLET_ITEM_INCOMPLETE, label);
+    }
+    item.setQuantityBasis(variableWeight ? in.quantityBasis() : null);
     NetContentUom uom = in.netContentUom() == NetContentUom.PCS ? null : in.netContentUom();
     BigDecimal content = in.netContentValue();
     if ((content == null) != (uom == null) || (content != null
@@ -375,7 +381,7 @@ public class LeafletModerationService {
             .toList(),
         item.getProductId() == null ? null : products.get(item.getProductId()),
         item.isCreateProduct(), item.getCategoryId() == null ? null : categories.get(item.getCategoryId()),
-        item.getStatus(), item.getAnnouncementId())).toList();
+        item.getStatus(), item.getAnnouncementId(), item.getQuantityBasis())).toList();
   }
 
   private List<Candidate> parseCandidates(String json) {

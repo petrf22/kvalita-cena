@@ -107,6 +107,7 @@ export const ErrorCode = {
   LeafletItemsPending: 'LEAFLET_ITEMS_PENDING',
   LeafletItemIncomplete: 'LEAFLET_ITEM_INCOMPLETE',
   LeafletItemNotFound: 'LEAFLET_ITEM_NOT_FOUND',
+  LeafletItemProductConflict: 'LEAFLET_ITEM_PRODUCT_CONFLICT',
   LeafletItemProductScope: 'LEAFLET_ITEM_PRODUCT_SCOPE',
   LeafletNotFound: 'LEAFLET_NOT_FOUND',
   LeafletReasonRequired: 'LEAFLET_REASON_REQUIRED',

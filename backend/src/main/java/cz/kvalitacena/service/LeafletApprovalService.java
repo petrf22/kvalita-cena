@@ -106,7 +106,8 @@ public class LeafletApprovalService {
       } else {
         Category category = item.getCategoryId() == null ? null : categoryRepository.findById(item.getCategoryId()).orElse(null);
         product = productCatalogService.leafletItem(item.getName(), item.getBrand(), category, item.getNetContentValue(),
-            item.getNetContentUom(), item.isVariableWeight(), chain, nameLang, moderatorId).product();
+            item.getNetContentUom(), item.isVariableWeight(), item.getQuantityBasis(), chain, nameLang, moderatorId,
+            label).product();
         item.setProductId(product.getId());
         item.setCreateProduct(false);
       }

@@ -185,6 +185,7 @@
     "LEAFLET_ITEM_INCOMPLETE": "Eintrag {{p0}}: Gib den Preis an und wähle ein Produkt oder ein neues Produkt mit Namen.",
     "LEAFLET_ANNOUNCEMENT_DUPLICATE": "Eintrag {{p0}}: Dasselbe Angebot ab demselben Tag ist bereits veröffentlicht.",
     "LEAFLET_ITEM_PRODUCT_SCOPE": "Eintrag {{p0}}: Das gewählte Produkt kann kein Angebot dieser Kette tragen (es gehört einer anderen Kette oder einer einzelnen Filiale) — wähle ein globales Produkt oder eines dieser Kette",
+    "LEAFLET_ITEM_PRODUCT_CONFLICT": "Eintrag {{p0}}: Ein Produkt mit demselben Namen existiert bereits mit anderer Packung (Menge, Gewichtsware oder Marke) — wähle das Produkt manuell oder ändere den Namen",
     "LEAFLET_SOURCE_INVALID": "Die Quelle braucht einen Namen, eine Handelskette, eine https-Adresse und bei einer Linkseite einen gültigen regulären Ausdruck.",
     "LEAFLET_SOURCE_NOT_FOUND": "Die Prospektquelle existiert nicht.",
     "LEAFLET_REQUIRES_ADMIN": "Prospektquellen verwaltet nur ein Administrator.",

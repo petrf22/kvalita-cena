@@ -10,6 +10,7 @@ import cz.kvalitacena.db.entity.LeafletSource;
 import cz.kvalitacena.db.entity.LeafletStatus;
 import cz.kvalitacena.db.entity.NetContentUom;
 import cz.kvalitacena.db.entity.PriceKind;
+import cz.kvalitacena.db.entity.QuantityBasis;
 import cz.kvalitacena.db.entity.RetailChain;
 import cz.kvalitacena.db.repo.LeafletItemRepository;
 import cz.kvalitacena.db.repo.LeafletPageRepository;
@@ -91,7 +92,7 @@ public class LeafletService {
   public record ResultItem(Integer page, Double x, Double y, Double w, Double h, String rawText, String name,
       String brand, BigDecimal netContentValue, String netContentUom, Boolean variableWeight,
       BigDecimal price, BigDecimal regularPrice, String priceKind, Integer multibuyQty, BigDecimal multibuyTotal,
-      LocalDate validFrom, LocalDate validTo, Double confidence) {
+      LocalDate validFrom, LocalDate validTo, Double confidence, String quantityBasis) {
   }
 
   public record ResultRequest(OffsetDateTime leaseUntil, Long chainId, String title, LocalDate validFrom,
@@ -455,6 +456,8 @@ public class LeafletService {
         .netContentValue(content == null ? null : content.setScale(3, RoundingMode.HALF_UP))
         .netContentUom(uom)
         .variableWeight(Boolean.TRUE.equals(item.variableWeight()))
+        .quantityBasis(Boolean.TRUE.equals(item.variableWeight())
+            ? ("PER_L".equals(item.quantityBasis()) ? QuantityBasis.PER_L : QuantityBasis.PER_KG) : null)
         .priceAmount(positive(item.price(), MAX_AMOUNT))
         .regularPrice(positive(item.regularPrice(), MAX_AMOUNT))
         .priceKind(kind)

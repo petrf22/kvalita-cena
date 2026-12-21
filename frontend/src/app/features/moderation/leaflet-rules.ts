@@ -12,6 +12,7 @@ import {
   LeafletStatus,
   NetContentUom,
   PriceKind,
+  QuantityBasis,
 } from '../../models/generated/enums';
 import { GraphQlAppError } from '../../services/graphql-service';
 
@@ -99,6 +100,8 @@ export interface LeafletItemDraft {
   name: string;
   brand: string;
   variableWeight: boolean;
+  /** Jen u váhového zboží: cena za kg, nebo za litr (gramáž váhové zboží nemá). */
+  quantityBasis: LeafletQuantityBasis;
   netContentUom: LeafletUom | null;
   netContentValue: number | null;
   priceKind: PriceKind;
@@ -116,6 +119,8 @@ export interface LeafletItemDraft {
   categoryId: string | null;
 }
 
+export type LeafletQuantityBasis = typeof QuantityBasis.PerKg | typeof QuantityBasis.PerL;
+
 function asUom(uom: NetContentUom | null): LeafletUom | null {
   return uom && (LEAFLET_UOM_CHOICES as readonly string[]).includes(uom)
     ? (uom as LeafletUom)
@@ -132,6 +137,8 @@ export function draftFromItem(item: LeafletItem): LeafletItemDraft {
     name: item.name ?? '',
     brand: item.brand ?? '',
     variableWeight: item.variableWeight,
+    quantityBasis:
+      item.quantityBasis === QuantityBasis.PerL ? QuantityBasis.PerL : QuantityBasis.PerKg,
     // Rozpojená dvojice z modelu (číslo bez jednotky) se nebere — formulář ji ukáže prázdnou.
     netContentUom: uom && item.netContentValue != null ? uom : null,
     netContentValue: uom && item.netContentValue != null ? item.netContentValue : null,
@@ -155,6 +162,7 @@ export function emptyItemDraft(): LeafletItemDraft {
     name: '',
     brand: '',
     variableWeight: false,
+    quantityBasis: QuantityBasis.PerKg,
     netContentUom: null,
     netContentValue: null,
     priceKind: PriceKind.Promo,
@@ -187,7 +195,8 @@ function trimmedOrNull(value: string): string | null {
  * nedoplňuje ze starého stavu), proto se posílají i nezměněná.
  *
  * - Gramáž jde jen jako celá dvojice; váhové zboží ji neposílá vůbec (`NetContentCalculator`
- *   ji u něj stejně ignoruje), poloviční dvojice by server odmítl.
+ *   ji u něj stejně ignoruje), poloviční dvojice by server odmítl. Váhové zboží místo ní nese
+ *   základ ceny `quantityBasis` (za kg / za l), u ostatního se neposílá.
  * - Množstevní sleva nese počet kusů a cenu za všechny; u ostatních druhů se obojí vynuluje.
  *   `priceAmount` se posílá vždy, ať se po přepnutí druhu zpátky neztratí.
  * - Zvolené zboží má přednost před „Nové zboží"; kategorie má smysl jen u nového zboží.
@@ -205,6 +214,7 @@ export function buildLeafletItemInput(
     name: trimmedOrNull(draft.name),
     brand: trimmedOrNull(draft.brand),
     variableWeight: draft.variableWeight,
+    quantityBasis: draft.variableWeight ? draft.quantityBasis : null,
     netContentValue: hasNetContent ? draft.netContentValue : null,
     netContentUom: hasNetContent ? draft.netContentUom : null,
     priceAmount: draft.priceAmount,
@@ -411,6 +421,7 @@ const ITEM_ERROR_CODES: ReadonlySet<string> = new Set<string>([
   ErrorCode.LeafletItemIncomplete,
   ErrorCode.LeafletAnnouncementDuplicate,
   ErrorCode.LeafletItemProductScope,
+  ErrorCode.LeafletItemProductConflict,
 ]);
 
 /**

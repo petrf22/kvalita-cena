@@ -186,6 +186,7 @@ public enum ErrorCode {
   LEAFLET_ITEM_INCOMPLETE("error.leaflet.itemIncomplete"),
   LEAFLET_ANNOUNCEMENT_DUPLICATE("error.leaflet.announcementDuplicate"),
   LEAFLET_ITEM_PRODUCT_SCOPE("error.leaflet.itemProductScope"),
+  LEAFLET_ITEM_PRODUCT_CONFLICT("error.leaflet.itemProductConflict"),
   LEAFLET_SOURCE_INVALID("error.leaflet.sourceInvalid"),
   LEAFLET_SOURCE_NOT_FOUND("error.leaflet.sourceNotFound"),
   LEAFLET_REQUIRES_ADMIN("error.leaflet.requiresAdmin"),

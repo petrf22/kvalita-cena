@@ -26,6 +26,7 @@ import cz.kvalitacena.db.entity.PriceKind;
 import cz.kvalitacena.db.entity.Product;
 import cz.kvalitacena.db.entity.ProductCreatedVia;
 import cz.kvalitacena.db.entity.ProductScope;
+import cz.kvalitacena.db.entity.QuantityBasis;
 import cz.kvalitacena.db.repo.AppUserRepository;
 import cz.kvalitacena.db.repo.ProductRepository;
 import cz.kvalitacena.exception.AppException;
@@ -289,6 +290,42 @@ class LeafletFlowIntegrationTest {
   }
 
   @Test
+  void samePackageReusesProductDifferentPackageNeedsModerator() throws IOException {
+    Authentication moderator = persist(b -> b.moderator(true));
+    Long chainId = czChainId();
+    String name = "Máslo " + UUID.randomUUID().toString().substring(0, 8);
+    Long first = recognized(chainId, "m1-" + UUID.randomUUID(), List.of(item(1, name, "250", "G", "49.90", "PROMO", null, null, 0.9)));
+    approveAllAsNew(first, moderator);
+    Long product = api.moderationLeaflet(first, moderator).items().getFirst().product().getId();
+
+    Long same = recognized(chainId, "m2-" + UUID.randomUUID(), List.of(item(1, name, "0.25", "KG", "45.90", "CLUB_CARD", null, null, 0.9)));
+    approveAllAsNew(same, moderator);
+    assertThat(api.moderationLeaflet(same, moderator).items().getFirst().product().getId()).isEqualTo(product);
+
+    Long smaller = recognized(chainId, "m3-" + UUID.randomUUID(), List.of(item(1, name, "125", "G", "29.90", "PROMO", null, null, 0.9)));
+    assertError(() -> approveAllAsNew(smaller, moderator), ErrorCode.LEAFLET_ITEM_PRODUCT_CONFLICT);
+  }
+
+  @Test
+  void variableWeightPerLitreCreatesVolumeProduct() throws IOException {
+    Authentication moderator = persist(b -> b.moderator(true));
+    String name = "Mléko čerstvé z automatu " + UUID.randomUUID().toString().substring(0, 8);
+    ResultItem draft = item(1, name, null, null, "24.90", "PROMO", null, null, 0.9);
+    ResultItem perLitre = new ResultItem(draft.page(), draft.x(), draft.y(), draft.w(), draft.h(), draft.rawText(),
+        draft.name(), null, null, null, true, draft.price(), null, "PROMO", null, null, null, null, 0.9, "PER_L");
+    Long leafletId = recognized(czChainId(), "litr-" + UUID.randomUUID(), List.of(perLitre));
+    LeafletItemView view = api.moderationLeaflet(leafletId, moderator).items().getFirst();
+    assertThat(view.quantityBasis()).isEqualTo(QuantityBasis.PER_L);
+    approveAllAsNew(leafletId, moderator);
+
+    Product product = productRepository.findById(api.moderationLeaflet(leafletId, moderator).items().getFirst()
+        .product().getId()).orElseThrow();
+    assertThat(product.getUnitBase()).isEqualTo(UnitBase.VOLUME);
+    assertThat(jdbcTemplate.queryForObject("SELECT quantity_basis FROM core.price_announcement WHERE product_id = ?",
+        String.class, product.getId())).isEqualTo("PER_L");
+  }
+
+  @Test
   void netContentFromAgentKeepsThreeDecimals() throws IOException {
     Authentication moderator = persist(b -> b.moderator(true));
     Long leafletId = recognized(czChainId(), "maslo-" + UUID.randomUUID(), List.of(
@@ -410,14 +447,14 @@ class LeafletFlowIntegrationTest {
   private static LeafletItemInput newProduct(LeafletItemView i, Long productId) {
     return new LeafletItemInput(i.name(), i.brand(), i.netContentValue(), i.netContentUom(), i.variableWeight(),
         i.priceAmount(), i.regularPrice(), i.priceKind(), i.multibuyQty(), i.multibuyTotal(), null, null,
-        productId, productId == null, null, null, null);
+        productId, productId == null, null, null, null, i.quantityBasis());
   }
 
   private static ResultItem item(int page, String name, String content, String uom, String price, String kind,
       Integer qty, String total, double confidence) {
     return new ResultItem(page, 0.1, 0.2, 0.3, 0.25, name, name, null,
         content == null ? null : new BigDecimal(content), uom, false, price == null ? null : new BigDecimal(price),
-        null, kind, qty, total == null ? null : new BigDecimal(total), null, null, confidence);
+        null, kind, qty, total == null ? null : new BigDecimal(total), null, null, confidence, null);
   }
 
   private static byte[] png(String seed) throws IOException {
