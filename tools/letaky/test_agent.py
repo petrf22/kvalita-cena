@@ -117,6 +117,35 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(agent.build_result(headers, [], self.chains, "L", 9, date(2026, 12, 20), "m")["chainId"], 9)
 
 
+    def test_failed_source_checked_does_not_stop_queue(self) -> None:
+        class Api:
+            leased = False
+
+            def sources_due(self):
+                return [{"id": 1, "name": "A", "fetchKind": "DIRECT_PDF", "url": "https://example.com/a.pdf"}]
+
+            def source_checked(self, source_id, error):
+                raise agent.ApiError(503, "nedostupné")
+
+            def chains(self):
+                return []
+
+            def lease(self, limit):
+                self.leased = True
+                return []
+
+        api = Api()
+        original = agent.fetch.fetch_source
+        agent.fetch.fetch_source = lambda source: []
+        try:
+            with self.assertLogs("letaky", level="ERROR"):
+                summary = agent.run(api, None)
+        finally:
+            agent.fetch.fetch_source = original
+        self.assertTrue(api.leased)
+        self.assertEqual(summary["sources"]["sources"], 1)
+
+
 class VisionTest(unittest.TestCase):
     def test_parse_json_from_fenced_answer(self) -> None:
         self.assertEqual(vision.parse_json('Tady:\n```json\n{"polozky": []}\n```'), {"polozky": []})
