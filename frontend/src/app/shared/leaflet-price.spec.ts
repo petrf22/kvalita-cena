@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isUpcoming, leafletPrice, leafletPriceText } from './leaflet-price';
+import {
+  announcementPriceUnit,
+  announcementUnitPriceUnit,
+  isUpcoming,
+  leafletPrice,
+  leafletPriceText,
+} from './leaflet-price';
 
 const money = (amount: number, currency: string) => `${amount.toFixed(2)} ${currency}`;
 const multibuy = (qty: number, total: string) => `${qty} za ${total}`;
@@ -52,5 +58,36 @@ describe('cena z letáku', () => {
     expect(isUpcoming('2026-12-21', '2026-12-20')).toBe(true);
     expect(isUpcoming('2026-12-20', '2026-12-20')).toBe(false);
     expect(isUpcoming('2026-12-01', '2026-12-20')).toBe(false);
+  });
+});
+
+describe('jednotky akce z letáku', () => {
+  const offer = {
+    priceKind: 'PROMO',
+    quantityBasis: 'PACKAGE',
+    multibuyQty: null,
+    unitPrice: 100,
+  } as const;
+
+  it('váhové zboží má cenu za kg/l a jednotkovou cenu neopakuje', () => {
+    const perL = { ...offer, quantityBasis: 'PER_L' } as const;
+    expect(announcementPriceUnit(perL)).toBe('L');
+    expect(announcementUnitPriceUnit(perL, 'VOLUME')).toBeNull();
+    expect(announcementPriceUnit({ ...offer, quantityBasis: 'PER_KG' })).toBe('KG');
+  });
+
+  it('balené zboží: cena za balení, jednotková cena za kg/l podle zboží', () => {
+    expect(announcementPriceUnit(offer)).toBeNull();
+    expect(announcementUnitPriceUnit(offer, 'MASS')).toBe('KG');
+    expect(announcementUnitPriceUnit(offer, 'VOLUME')).toBe('L');
+    // Bez gramáže je jednotková cena jen cena za balení — neukazuje se.
+    expect(announcementUnitPriceUnit(offer, 'COUNT')).toBeNull();
+  });
+
+  it('množstevní sleva bez gramáže ukáže cenu za kus', () => {
+    const multibuy = { ...offer, priceKind: 'MULTIBUY', multibuyQty: 3 } as const;
+    expect(announcementPriceUnit({ ...multibuy, quantityBasis: 'PER_KG' })).toBeNull();
+    expect(announcementUnitPriceUnit(multibuy, 'COUNT')).toBe('PIECE');
+    expect(announcementUnitPriceUnit({ ...multibuy, unitPrice: null }, 'COUNT')).toBeNull();
   });
 });

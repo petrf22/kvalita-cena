@@ -98,6 +98,11 @@
     "upcoming": "ab {{date}}",
     "regularPrice": "regulärer Preis {{price}}",
     "unitPrice": "Grundpreis {{price}}",
+    "per": {
+      "KG": "/kg",
+      "L": "/l",
+      "PIECE": "/Stk."
+    },
     "validity": "gültig {{from}} – {{to}}",
     "multibuy": "{{qty}} für {{total}}",
     "note": "Preise aus Werbeprospekten sind Ankündigungen des Geschäfts, keine Preise, die jemand im Laden erfasst hat — sie zählen weder zur Preistabelle noch zum Diagramm. Ein Angebot gilt womöglich nicht in allen Filialen der Kette."
