@@ -1,0 +1,634 @@
+<ng-container *transloco="let t; scope: 'moderation'">
+  @if (item()) {
+    <div class="editor-compare">
+      <div class="editor-crop-area">
+        @if (item()?.bbox) {
+          @if (crop(); as view) {
+            <div
+              class="editor-crop"
+              role="img"
+              [attr.aria-label]="t('moderation.leaflets.item.cropAlt', { page: item()!.pageNo })"
+              [style.background-image]="view.backgroundImage"
+              [style.background-size]="view.backgroundSize"
+              [style.background-position]="view.backgroundPosition"
+              [style.aspect-ratio]="view.aspectRatio"
+              [style.max-width]="view.maxWidth"
+            ></div>
+          } @else if (cropSlot() === null) {
+            <p class="lf-muted">{{ t('moderation.leaflets.item.cropDeleted') }}</p>
+          } @else if (cropSlot()?.state === 'loading') {
+            <div class="editor-crop-placeholder"><nz-spin nzSimple nzSize="small" /></div>
+          } @else {
+            <p class="lf-muted">{{ t('moderation.leaflets.item.cropFailed') }}</p>
+          }
+          <span class="lf-hint">{{
+            t('moderation.leaflets.item.pageLabel', { page: item()!.pageNo })
+          }}</span>
+        } @else {
+          <p class="lf-muted">{{ t('moderation.leaflets.item.noBbox') }}</p>
+        }
+      </div>
+      <div class="editor-raw">
+        <span class="lf-label">{{ t('moderation.leaflets.item.rawTextLabel') }}</span>
+        @if (item()?.rawText) {
+          <p class="editor-raw-text">{{ item()!.rawText }}</p>
+        } @else {
+          <p class="lf-muted">{{ t('moderation.leaflets.item.rawTextNone') }}</p>
+        }
+        @if (confidence(); as c) {
+          <div class="confidence">
+            <span class="lf-label">{{ t('moderation.leaflets.item.confidenceLabel') }}</span>
+            <div
+              class="confidence-track"
+              role="meter"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="c.percent"
+              [attr.aria-label]="t('moderation.leaflets.item.confidenceLabel')"
+            >
+              <div
+                class="confidence-fill"
+                [class.confidence-high]="c.level === 'high'"
+                [class.confidence-medium]="c.level === 'medium'"
+                [class.confidence-low]="c.level === 'low'"
+                [style.width.%]="c.percent"
+              ></div>
+            </div>
+            <span class="confidence-value">{{ format.number(c.percent, 0) }} %</span>
+          </div>
+        } @else {
+          <p class="lf-muted">{{ t('moderation.leaflets.item.confidenceNone') }}</p>
+        }
+      </div>
+    </div>
+  } @else {
+    <p class="lf-muted">{{ t('moderation.leaflets.item.manualItem') }}</p>
+  }
+
+  @if (editable()) {
+    <section class="editor-section" [attr.aria-label]="t('moderation.leaflets.item.detailsTitle')">
+      <div class="lf-grid">
+        <label class="lf-field lf-wide">
+          <span class="lf-label">{{ t('moderation.leaflets.item.nameLabel') }}</span>
+          <input
+            nz-input
+            [maxlength]="nameMax"
+            [disabled]="locked()"
+            [ngModel]="draft().name"
+            (ngModelChange)="patch({ name: $event })"
+          />
+        </label>
+        <label class="lf-field">
+          <span class="lf-label">{{ t('moderation.leaflets.item.brandLabel') }}</span>
+          <input
+            nz-input
+            [maxlength]="brandMax"
+            [disabled]="locked()"
+            [ngModel]="draft().brand"
+            (ngModelChange)="patch({ brand: $event })"
+          />
+        </label>
+      </div>
+
+      <label class="lf-switch">
+        <nz-switch
+          [nzDisabled]="locked()"
+          [ngModel]="draft().variableWeight"
+          (ngModelChange)="patch({ variableWeight: $event })"
+        />
+        {{ t('moderation.leaflets.item.variableWeight') }}
+      </label>
+      @if (draft().variableWeight) {
+        <p class="lf-hint">{{ t('moderation.leaflets.item.variableWeightHint') }}</p>
+      } @else {
+        <!-- Gramáž je vždy dvojice jednotka + hodnota (.claude/rules/formular-zbozi.md). -->
+        <div class="lf-field">
+          <span class="lf-label">{{ t('moderation.leaflets.item.netContentLabel') }}</span>
+          <div class="net-content-row">
+            <nz-select
+              class="net-content-uom"
+              [nzDisabled]="locked()"
+              [nzPlaceHolder]="t('moderation.leaflets.item.netContentNone')"
+              [attr.aria-label]="t('moderation.leaflets.item.netContentUomLabel')"
+              [ngModel]="draft().netContentUom"
+              (ngModelChange)="onUomChange($event)"
+            >
+              <nz-option
+                [nzValue]="null"
+                [nzLabel]="t('moderation.leaflets.item.netContentNone')"
+              />
+              @for (uom of uomChoices; track uom) {
+                <nz-option [nzValue]="uom" [nzLabel]="uomKeys[uom] | transloco" />
+              }
+            </nz-select>
+            @if (draft().netContentUom) {
+              <nz-input-number
+                class="net-content-value"
+                [nzMin]="0"
+                [nzDisabled]="locked()"
+                [nzFormatter]="format.numberFormatter"
+                [nzParser]="format.numberParser"
+                [nzStatus]="saveProblems().includes('netContent') ? 'error' : ''"
+                [attr.aria-label]="t('moderation.leaflets.item.netContentValueLabel')"
+                [ngModel]="draft().netContentValue"
+                (ngModelChange)="patch({ netContentValue: $event })"
+              />
+            }
+          </div>
+        </div>
+      }
+
+      <div class="lf-field">
+        <span class="lf-label" id="leaflet-item-kind">{{
+          t('moderation.leaflets.item.priceKindLabel')
+        }}</span>
+        <nz-radio-group
+          class="lf-tiles"
+          nzButtonStyle="solid"
+          aria-labelledby="leaflet-item-kind"
+          [nzDisabled]="locked()"
+          [ngModel]="draft().priceKind"
+          (ngModelChange)="patch({ priceKind: $event })"
+        >
+          @for (kind of priceKinds; track kind) {
+            <label nz-radio-button class="lf-tile" [nzValue]="kind">{{
+              priceKindKeys[kind] | transloco
+            }}</label>
+          }
+        </nz-radio-group>
+      </div>
+
+      <div class="lf-grid">
+        @if (draft().priceKind === multibuy) {
+          <div class="lf-field">
+            <span class="lf-label">{{ t('moderation.leaflets.item.multibuyQtyLabel') }}</span>
+            <nz-input-number
+              class="lf-full"
+              [nzMin]="multibuyMin"
+              [nzMax]="multibuyMax"
+              [nzPrecision]="0"
+              [nzDisabled]="locked()"
+              [nzStatus]="saveProblems().includes('multibuy') ? 'error' : ''"
+              [attr.aria-label]="t('moderation.leaflets.item.multibuyQtyLabel')"
+              [ngModel]="draft().multibuyQty"
+              (ngModelChange)="patch({ multibuyQty: $event })"
+            />
+          </div>
+          <div class="lf-field">
+            <span class="lf-label">{{
+              t('moderation.leaflets.item.multibuyTotalLabel', {
+                currency: format.currencySymbol(currency()),
+              })
+            }}</span>
+            <nz-input-number
+              class="lf-full"
+              [nzMin]="0"
+              [nzDisabled]="locked()"
+              [nzFormatter]="format.numberFormatter"
+              [nzParser]="format.numberParser"
+              [nzStatus]="saveProblems().includes('multibuy') ? 'error' : ''"
+              [attr.aria-label]="
+                t('moderation.leaflets.item.multibuyTotalLabel', {
+                  currency: format.currencySymbol(currency()),
+                })
+              "
+              [ngModel]="draft().multibuyTotal"
+              (ngModelChange)="patch({ multibuyTotal: $event })"
+            />
+          </div>
+        } @else {
+          <div class="lf-field">
+            <span class="lf-label">{{
+              t('moderation.leaflets.item.priceLabel', {
+                currency: format.currencySymbol(currency()),
+              })
+            }}</span>
+            <nz-input-number
+              class="lf-full"
+              [nzMin]="0"
+              [nzDisabled]="locked()"
+              [nzFormatter]="format.numberFormatter"
+              [nzParser]="format.numberParser"
+              [attr.aria-label]="
+                t('moderation.leaflets.item.priceLabel', {
+                  currency: format.currencySymbol(currency()),
+                })
+              "
+              [ngModel]="draft().priceAmount"
+              (ngModelChange)="patch({ priceAmount: $event })"
+            />
+          </div>
+        }
+        <div class="lf-field">
+          <span class="lf-label">{{
+            t('moderation.leaflets.item.regularPriceLabel', {
+              currency: format.currencySymbol(currency()),
+            })
+          }}</span>
+          <nz-input-number
+            class="lf-full"
+            [nzMin]="0"
+            [nzDisabled]="locked()"
+            [nzFormatter]="format.numberFormatter"
+            [nzParser]="format.numberParser"
+            [attr.aria-label]="
+              t('moderation.leaflets.item.regularPriceLabel', {
+                currency: format.currencySymbol(currency()),
+              })
+            "
+            [ngModel]="draft().regularPrice"
+            (ngModelChange)="patch({ regularPrice: $event })"
+          />
+        </div>
+      </div>
+      @if (draft().priceKind === multibuy) {
+        <p class="lf-hint">{{ t('moderation.leaflets.item.multibuyHint') }}</p>
+      }
+
+      <label class="lf-switch">
+        <nz-switch
+          [nzDisabled]="locked()"
+          [ngModel]="draft().ownValidity"
+          (ngModelChange)="onOwnValidityChange($event)"
+        />
+        {{ t('moderation.leaflets.item.ownValidity') }}
+      </label>
+      @if (draft().ownValidity) {
+        <div class="lf-grid">
+          <div class="lf-field">
+            <span class="lf-label">{{ t('moderation.leaflets.validFromLabel') }}</span>
+            <nz-date-picker
+              class="lf-full"
+              [nzFormat]="format.dateInputFormat()"
+              [nzDisabled]="locked()"
+              [nzStatus]="saveProblems().includes('validity') ? 'error' : ''"
+              [ngModel]="toDate(draft().validFrom)"
+              (ngModelChange)="onDateChange('validFrom', $event)"
+            />
+          </div>
+          <div class="lf-field">
+            <span class="lf-label">{{ t('moderation.leaflets.validToLabel') }}</span>
+            <nz-date-picker
+              class="lf-full"
+              [nzFormat]="format.dateInputFormat()"
+              [nzDisabled]="locked()"
+              [nzStatus]="saveProblems().includes('validity') ? 'error' : ''"
+              [ngModel]="toDate(draft().validTo)"
+              (ngModelChange)="onDateChange('validTo', $event)"
+            />
+          </div>
+        </div>
+        <p class="lf-hint">{{ t('moderation.leaflets.item.ownValidityHint') }}</p>
+      }
+    </section>
+
+    <section class="editor-section" aria-labelledby="leaflet-item-product">
+      <h3 class="editor-section-title" id="leaflet-item-product">
+        {{ t('moderation.leaflets.item.productTitle') }}
+      </h3>
+      @if (productOptions().length === 0) {
+        <p class="lf-muted">{{ t('moderation.leaflets.item.noCandidates') }}</p>
+      }
+      <ul class="choice-list">
+        @for (option of productOptions(); track option.product.id) {
+          <li>
+            <button
+              type="button"
+              class="choice"
+              [class.choice-selected]="isChosen(option.product)"
+              [attr.aria-pressed]="isChosen(option.product)"
+              [disabled]="locked()"
+              (click)="chooseProduct(option.product)"
+            >
+              <app-product-thumb
+                [name]="option.product.name"
+                [photos]="option.product.photos"
+                [externalImage]="option.product.externalImage"
+              />
+              <span class="choice-text">
+                <span class="choice-name">
+                  {{ option.product.name }}
+                  @if (isReceiptItem(option.product)) {
+                    <app-receipt-item-tag />
+                  }
+                </span>
+                <span class="choice-meta">{{ productMeta(option.product) }}</span>
+              </span>
+              @if (option.score != null) {
+                <nz-tag class="choice-tag">{{
+                  t('moderation.leaflets.item.score', { value: percent(option.score) })
+                }}</nz-tag>
+              }
+            </button>
+          </li>
+        }
+        <li>
+          <button
+            type="button"
+            class="choice"
+            [class.choice-selected]="draft().createProduct && !draft().product"
+            [attr.aria-pressed]="draft().createProduct && !draft().product"
+            [disabled]="locked()"
+            (click)="chooseNewProduct()"
+          >
+            <span class="choice-icon" aria-hidden="true"><span nz-icon nzType="plus"></span></span>
+            <span class="choice-text">
+              <span class="choice-name">{{ t('moderation.leaflets.item.newProduct') }}</span>
+              <span class="choice-meta">{{ t('moderation.leaflets.item.newProductHint') }}</span>
+            </span>
+          </button>
+        </li>
+      </ul>
+
+      @if (draft().createProduct && !draft().product) {
+        <div class="lf-field">
+          <span class="lf-label">{{ t('moderation.leaflets.item.categoryLabel') }}</span>
+          <nz-tree-select
+            class="lf-full"
+            nzAllowClear
+            [nzNodes]="categoryTree()"
+            [nzShowSearch]="true"
+            [nzDisplayWith]="categoryDisplayWith"
+            [nzDisabled]="locked()"
+            [nzPlaceHolder]="t('moderation.leaflets.item.categoryPlaceholder')"
+            [nzDropdownStyle]="{ 'max-height': '400px', 'overflow-y': 'auto' }"
+            [ngModel]="draft().categoryId"
+            (ngModelChange)="patch({ categoryId: $event ?? null })"
+          />
+        </div>
+      }
+
+      <div class="product-links">
+        @if (draft().product; as product) {
+          <a [routerLink]="['/product', product.id]" target="_blank" rel="noopener">
+            {{ t('moderation.leaflets.item.openProduct') }}
+          </a>
+        }
+        @if (draft().product || draft().createProduct) {
+          <button
+            nz-button
+            nzType="link"
+            type="button"
+            class="product-clear"
+            [disabled]="locked()"
+            (click)="clearProductChoice()"
+          >
+            {{ t('moderation.leaflets.item.clearChoice') }}
+          </button>
+        }
+      </div>
+
+      <div class="search">
+        <nz-input-wrapper class="search-input">
+          <span nzInputPrefix nz-icon nzType="search"></span>
+          <input
+            nz-input
+            type="search"
+            [placeholder]="t('moderation.leaflets.item.searchPlaceholder')"
+            [attr.aria-label]="t('moderation.leaflets.item.searchPlaceholder')"
+            [disabled]="locked()"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="onSearchChange($event)"
+            (keyup.enter)="search()"
+          />
+        </nz-input-wrapper>
+        @switch (searchState()) {
+          @case ('idle') {
+            <p class="lf-hint">{{ t('moderation.leaflets.item.searchHint') }}</p>
+          }
+          @case ('loading') {
+            <div class="search-state"><nz-spin nzSimple nzSize="small" /></div>
+          }
+          @case ('offline') {
+            <p class="lf-muted">{{ t('moderation.leaflets.item.searchOffline') }}</p>
+          }
+          @case ('error') {
+            <div class="search-state">
+              <span class="lf-muted">{{ searchError() }}</span>
+              <button nz-button nzSize="small" type="button" (click)="search()">
+                {{ t('moderation.leaflets.retry') }}
+              </button>
+            </div>
+          }
+          @default {
+            @if (searchScaleCode()) {
+              <p class="lf-muted">{{ t('moderation.leaflets.item.searchScaleCode') }}</p>
+            } @else if (searchResults().length === 0) {
+              <p class="lf-muted">{{ t('moderation.leaflets.item.searchEmpty') }}</p>
+            } @else {
+              <ul class="choice-list">
+                @for (product of searchResults(); track product.id) {
+                  <li>
+                    <button
+                      type="button"
+                      class="choice"
+                      [class.choice-selected]="isChosen(product)"
+                      [attr.aria-pressed]="isChosen(product)"
+                      [disabled]="locked()"
+                      (click)="chooseProduct(product)"
+                    >
+                      <app-product-thumb
+                        [name]="product.name"
+                        [photos]="product.photos"
+                        [externalImage]="product.externalImage"
+                      />
+                      <span class="choice-text">
+                        <span class="choice-name">
+                          {{ product.name }}
+                          @if (isReceiptItem(product)) {
+                            <app-receipt-item-tag />
+                          }
+                        </span>
+                        <span class="choice-meta">{{ productMeta(product) }}</span>
+                      </span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        }
+      </div>
+    </section>
+
+    @if (approveProblems().length > 0) {
+      <div class="lf-problems" role="status">
+        <span class="lf-label">{{ t('moderation.leaflets.item.problemsTitle') }}</span>
+        <ul>
+          @for (problem of approveProblems(); track problem) {
+            <li>{{ t('moderation.leaflets.item.problem.' + problem) }}</li>
+          }
+        </ul>
+      </div>
+    }
+  } @else {
+    <dl class="lf-summary">
+      <div>
+        <dt>{{ t('moderation.leaflets.item.nameLabel') }}</dt>
+        <dd>{{ draft().name || '—' }}</dd>
+      </div>
+      <div>
+        <dt>{{ t('moderation.leaflets.item.brandLabel') }}</dt>
+        <dd>{{ draft().brand || '—' }}</dd>
+      </div>
+      <div>
+        <dt>{{ t('moderation.leaflets.item.netContentLabel') }}</dt>
+        <dd>{{ netContentText() ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>{{ t('moderation.leaflets.item.priceKindLabel') }}</dt>
+        <dd>{{ priceKindKeys[draft().priceKind] | transloco }}</dd>
+      </div>
+      <div>
+        <dt>{{ t('moderation.leaflets.item.priceSummaryLabel') }}</dt>
+        <dd>{{ priceText() ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>
+          {{
+            t('moderation.leaflets.item.regularPriceLabel', {
+              currency: format.currencySymbol(currency()),
+            })
+          }}
+        </dt>
+        <dd>
+          {{ draft().regularPrice != null ? format.money(draft().regularPrice, currency()) : '—' }}
+        </dd>
+      </div>
+      @if (draft().ownValidity) {
+        <div>
+          <dt>{{ t('moderation.leaflets.item.ownValidity') }}</dt>
+          <dd>{{ format.date(draft().validFrom) }} – {{ format.date(draft().validTo) }}</dd>
+        </div>
+      }
+      <div>
+        <dt>{{ t('moderation.leaflets.item.productTitle') }}</dt>
+        <dd>
+          @if (draft().product; as product) {
+            <a [routerLink]="['/product', product.id]">{{ product.name }}</a>
+          } @else if (draft().createProduct) {
+            {{ t('moderation.leaflets.item.newProduct') }}
+          } @else {
+            {{ t('moderation.leaflets.item.noProduct') }}
+          }
+        </dd>
+      </div>
+    </dl>
+    @if (published() && item()?.announcementId) {
+      <div class="editor-published">
+        @if (withdrawn()) {
+          <nz-tag>{{ t('moderation.leaflets.item.withdrawn') }}</nz-tag>
+        } @else {
+          <button
+            nz-button
+            nzDanger
+            type="button"
+            class="editor-action"
+            [nzLoading]="busy() === 'withdraw'"
+            (click)="withdraw.emit()"
+          >
+            {{ t('moderation.leaflets.item.withdraw') }}
+          </button>
+        }
+      </div>
+    }
+  }
+
+  @if (error()) {
+    <nz-alert nzType="error" nzShowIcon [nzMessage]="error()" class="editor-block" />
+  }
+
+  @if (editable()) {
+    <div class="editor-actions">
+      @if (!item()) {
+        <button
+          nz-button
+          nzType="primary"
+          type="button"
+          class="editor-action"
+          [disabled]="saveProblems().length > 0 || busy() !== null"
+          [nzLoading]="busy() === 'save'"
+          (click)="save.emit()"
+        >
+          {{ t('moderation.leaflets.item.addSave') }}
+        </button>
+        <button
+          nz-button
+          type="button"
+          class="editor-action"
+          [disabled]="busy() !== null"
+          (click)="discard.emit()"
+        >
+          {{ 'common.cancel' | transloco }}
+        </button>
+      } @else {
+        @if (item()!.status !== approvedStatus) {
+          <button
+            nz-button
+            nzType="primary"
+            type="button"
+            class="editor-action"
+            [disabled]="approveProblems().length > 0 || busy() !== null"
+            [nzLoading]="busy() === 'approve'"
+            (click)="statusChange.emit(approvedStatus)"
+          >
+            <span nz-icon nzType="check"></span>
+            {{
+              dirty()
+                ? t('moderation.leaflets.item.saveAndApprove')
+                : t('moderation.leaflets.item.approve')
+            }}
+          </button>
+        }
+        @if (dirty()) {
+          <button
+            nz-button
+            type="button"
+            class="editor-action"
+            [disabled]="saveProblems().length > 0 || busy() !== null"
+            [nzLoading]="busy() === 'save'"
+            (click)="save.emit()"
+          >
+            {{ t('moderation.leaflets.item.save') }}
+          </button>
+        }
+        @if (item()!.status !== skippedStatus) {
+          <button
+            nz-button
+            type="button"
+            class="editor-action"
+            [disabled]="busy() !== null"
+            [nzLoading]="busy() === 'skip'"
+            (click)="statusChange.emit(skippedStatus)"
+          >
+            {{ t('moderation.leaflets.item.skip') }}
+          </button>
+        }
+        @if (item()!.status !== pending) {
+          <button
+            nz-button
+            type="button"
+            class="editor-action"
+            [disabled]="busy() !== null"
+            [nzLoading]="busy() === 'reset'"
+            (click)="statusChange.emit(pending)"
+          >
+            {{ t('moderation.leaflets.item.reset') }}
+          </button>
+        }
+        @if (dirty()) {
+          <button
+            nz-button
+            nzType="text"
+            type="button"
+            class="editor-action"
+            [disabled]="busy() !== null"
+            (click)="discard.emit()"
+          >
+            {{ t('moderation.leaflets.item.discard') }}
+          </button>
+        }
+      }
+    </div>
+  }
+</ng-container>

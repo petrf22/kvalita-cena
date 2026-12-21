@@ -1,0 +1,141 @@
+.leaflets-hint {
+  margin: 0 0 var(--kc-space-4);
+  max-width: 720px;
+  color: var(--kc-text-secondary);
+}
+
+.leaflets-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--kc-space-3);
+  margin-bottom: var(--kc-space-4);
+}
+
+/* Přepínač stavu jako samostatné dlaždice s mezerou — na úzkém displeji se zalomí. */
+.status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-2);
+}
+
+.status-option {
+  border-inline-start-width: 1px;
+  border-radius: var(--kc-space-1);
+}
+
+.status-option::before {
+  display: none;
+}
+
+.leaflet-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--kc-border-split);
+}
+
+.leaflet {
+  display: flex;
+  align-items: center;
+  gap: var(--kc-space-3);
+  padding: var(--kc-space-3) 0;
+  border-bottom: 1px solid var(--kc-border-split);
+}
+
+/* Selhaný leták — pruh v barvě chyby, ať ho moderátor v seznamu nepřehlédne. */
+.leaflet-failed {
+  padding-left: var(--kc-space-3);
+  box-shadow: inset var(--kc-space-1) 0 0 var(--kc-danger);
+}
+
+.leaflet-main {
+  display: grid;
+  flex: 1;
+  gap: var(--kc-space-1);
+  min-width: 0;
+}
+
+.leaflet-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-2);
+}
+
+.leaflet-tags nz-tag {
+  margin: 0;
+}
+
+.leaflet-chain {
+  font-weight: 600;
+}
+
+.leaflet-title {
+  font-size: var(--kc-font-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.leaflet-untitled {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--kc-text-muted);
+}
+
+.leaflet-meta {
+  margin: 0;
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.leaflet-error {
+  margin: 0;
+  font-size: var(--kc-font-sm);
+  color: var(--kc-danger);
+  overflow-wrap: anywhere;
+}
+
+.leaflet-open {
+  flex-shrink: 0;
+}
+
+.leaflets-pagination {
+  margin-top: var(--kc-space-4);
+  text-align: right;
+}
+
+@media (max-width: 600px) {
+  /* Minimální dotykový cíl 44 px (docs/design.md) — zvětšuje se výška, ne písmo. */
+  .status-option {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: var(--kc-space-2);
+  }
+
+  .leaflets-upload {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .leaflet {
+    flex-wrap: wrap;
+  }
+
+  .leaflet-title {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .leaflet-open {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+  }
+}

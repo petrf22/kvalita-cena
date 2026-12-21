@@ -10,6 +10,9 @@ import {
   FEEDBACK_THREAD_STATUS_KEYS,
   FEEDBACK_THREAD_TYPE_KEYS,
   GEO_SOURCE_KEYS,
+  LEAFLET_FETCH_KIND_KEYS,
+  LEAFLET_ITEM_STATUS_KEYS,
+  LEAFLET_STATUS_KEYS,
   NET_CONTENT_UOM_KEYS,
   NOTICE_KIND_KEYS,
   NOTICE_LEAD_KEYS,
@@ -143,6 +146,9 @@ describe('enum-labels.ts keys exist in every language bundle', () => {
     FEEDBACK_THREAD_TYPE_KEYS,
     FEEDBACK_THREAD_STATUS_KEYS,
     CLIENT_KIND_KEYS,
+    LEAFLET_STATUS_KEYS,
+    LEAFLET_ITEM_STATUS_KEYS,
+    LEAFLET_FETCH_KIND_KEYS,
   };
 
   for (const [recordName, record] of Object.entries(allKeyRecords)) {

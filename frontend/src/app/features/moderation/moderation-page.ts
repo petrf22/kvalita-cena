@@ -1,6 +1,6 @@
 import { Component, WritableSignal, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   TranslocoDirective,
   TranslocoPipe,
@@ -37,9 +37,16 @@ import { MoneyPipe } from '../../shared/money.pipe';
 import { RelativeDatePipe } from '../../shared/relative-date.pipe';
 import { translateError } from '../../shared/error-message';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from './moderation-paging';
+import { ModerationLeaflets } from './moderation-leaflets';
 import { ModerationNotices } from './moderation-notices';
 
 const MERGE_SEARCH_DEBOUNCE_MS = 300;
+
+/**
+ * Záložky v pořadí, jak je kreslí šablona — `?tab=` v URL drží vybranou záložku, ať návrat
+ * z detailu letáku vede zpátky na „Letáky", ne na první záložku.
+ */
+const TABS = ['flagged', 'duplicates', 'notices', 'leaflets', 'observations', 'accounts'] as const;
 
 interface PagedResult<T> {
   items: T[];
@@ -105,6 +112,7 @@ function createSection<T>(fetch: Section<T>['fetch']): Section<T> {
     NzTagModule,
     MoneyPipe,
     RelativeDatePipe,
+    ModerationLeaflets,
     ModerationNotices,
   ],
   providers: [provideTranslocoScope('moderation')],
@@ -118,8 +126,17 @@ export class ModerationPage {
   private readonly productService = inject(ProductService);
   private readonly transloco = inject(TranslocoService);
 
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
   protected readonly viewer = signal<Viewer | null>(null);
   protected readonly viewerLoading = signal(false);
+  protected readonly selectedTab = signal(
+    Math.max(
+      0,
+      TABS.indexOf(this.route.snapshot.queryParamMap.get('tab') as (typeof TABS)[number]),
+    ),
+  );
 
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
   protected readonly priceKindKeys = PRICE_KIND_KEYS;
@@ -185,6 +202,16 @@ export class ModerationPage {
         error: () => this.viewerLoading.set(false),
       });
     }
+  }
+
+  /** Přepnutí záložky jen přepíše `?tab=` (bez nové položky historie). */
+  protected onTabChange(index: number): void {
+    this.selectedTab.set(index);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: index > 0 ? TABS[index] : null },
+      replaceUrl: true,
+    });
   }
 
   protected onPageIndexChange<T>(section: Section<T>, pageIndex: number): void {

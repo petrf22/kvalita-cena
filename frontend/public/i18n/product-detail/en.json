@@ -91,5 +91,15 @@
     "pendingTitle": "Your prices have been moved",
     "pendingText": "Merging for everyone is waiting for confirmation from other people ({{votes}} of {{required}}). Your prices are now on:"
   },
-  "noticesTitle": "Product notices"
+  "noticesTitle": "Product notices",
+  "announcements": {
+    "title": "Leaflet offers",
+    "fromLeaflet": "from leaflet",
+    "upcoming": "from {{date}}",
+    "regularPrice": "regular price {{price}}",
+    "unitPrice": "unit price {{price}}",
+    "validity": "valid {{from}} – {{to}}",
+    "multibuy": "{{qty}} for {{total}}",
+    "note": "Prices from promo leaflets are the store's announcements, not prices someone recorded in a shop — they don't count towards the price table or the chart. An offer may not apply in every store of the chain."
+  }
 }

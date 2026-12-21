@@ -102,6 +102,13 @@ export const routes: Routes = [
       import('./features/moderation/moderation-page').then((m) => m.ModerationPage),
   },
   {
+    // Detail akčního letáku (docs/letaky.md, „Moderace") — jen moderátor, stejně jako
+    // /moderation bez guardu: roli ověří stránka (`me`) a autoritativně server.
+    path: 'moderation/leaflets/:id',
+    loadComponent: () =>
+      import('./features/moderation/leaflet-detail-page').then((m) => m.LeafletDetailPage),
+  },
+  {
     // Administrace zpětné vazby — jen správce (Viewer.admin), server roli vynucuje sám.
     path: 'admin/feedback',
     canActivate: [adminGuard],
@@ -114,6 +121,15 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/admin-feedback/admin-feedback-thread-page').then(
         (m) => m.AdminFeedbackThreadPage,
+      ),
+  },
+  {
+    // Zdroje akčních letáků (docs/letaky.md, „Zdroje letáků") — jen admin.
+    path: 'admin/leaflet-sources',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./features/admin-leaflet-sources/admin-leaflet-sources-page').then(
+        (m) => m.AdminLeafletSourcesPage,
       ),
   },
   // Staré české cesty — zachovány kvůli existujícím odkazům/záložkám.

@@ -233,6 +233,33 @@ export const productFieldsFragment = graphql(`
   }
 `);
 
+/**
+ * Akce z akčního letáku u zboží (docs/letaky.md) — oznámení řetězce, ne cena z regálu: do
+ * tabulky cen ani grafu nevstupuje. `converted` je přepočet `unitPrice` do zobrazovací měny.
+ */
+export const priceAnnouncementFieldsFragment = graphql(`
+  fragment PriceAnnouncementFields on PriceAnnouncement {
+    id
+    chain {
+      id
+      name
+    }
+    priceAmount
+    currency
+    priceKind
+    quantityBasis
+    multibuyQty
+    multibuyTotal
+    regularPrice
+    unitPrice
+    converted {
+      ...ConvertedPriceFields
+    }
+    validFrom
+    validTo
+  }
+`);
+
 /** Navíc oproti ProductFields — jen pro detail, aby hledání netahalo zbytečně moc. */
 export const productDetailFieldsFragment = graphql(`
   fragment ProductDetailFields on Product {

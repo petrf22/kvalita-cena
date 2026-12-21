@@ -1,0 +1,384 @@
+<ng-container *transloco="let t; scope: 'admin-leaflet-sources'">
+  <h1 class="page-title">{{ t('admin-leaflet-sources.title') }}</h1>
+  <p class="intro">{{ t('admin-leaflet-sources.intro') }}</p>
+
+  @if (!connectivity.online() && state() === 'ready') {
+    <nz-alert
+      nzType="info"
+      nzShowIcon
+      [nzMessage]="t('admin-leaflet-sources.offlineStale')"
+      class="page-block"
+    />
+  }
+  @if (message(); as text) {
+    <nz-alert
+      nzType="success"
+      nzShowIcon
+      nzCloseable
+      [nzMessage]="text"
+      (nzOnClose)="message.set(null)"
+      class="page-block"
+    />
+  }
+
+  <div class="toolbar">
+    <button nz-button nzType="primary" type="button" class="tap-target" (click)="openNew()">
+      <span nz-icon nzType="plus"></span>
+      {{ t('admin-leaflet-sources.add') }}
+    </button>
+  </div>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="state-block">
+        <nz-spin nzSimple [nzTip]="t('admin-leaflet-sources.loading')" />
+      </div>
+    }
+    @case ('offline') {
+      <nz-alert
+        nzType="info"
+        nzShowIcon
+        [nzMessage]="t('admin-leaflet-sources.offlineTitle')"
+        [nzDescription]="t('admin-leaflet-sources.offlineText')"
+        [nzAction]="retryAction"
+        class="page-block"
+      />
+    }
+    @case ('error') {
+      <nz-alert
+        nzType="error"
+        nzShowIcon
+        [nzMessage]="t('admin-leaflet-sources.loadFailed')"
+        [nzDescription]="errorMessage()"
+        [nzAction]="retryAction"
+        class="page-block"
+      />
+    }
+    @default {
+      @if (sources().length === 0) {
+        <div class="empty">
+          <span nz-icon nzType="link" class="empty-icon"></span>
+          <h2 class="empty-title">{{ t('admin-leaflet-sources.emptyTitle') }}</h2>
+          <p class="empty-text">{{ t('admin-leaflet-sources.emptyText') }}</p>
+          <button nz-button type="button" class="tap-target" (click)="openNew()">
+            <span nz-icon nzType="plus"></span>
+            {{ t('admin-leaflet-sources.add') }}
+          </button>
+        </div>
+      } @else {
+        <ul class="source-list">
+          @for (source of sources(); track source.id) {
+            <li>
+              <nz-card class="source" [class.source-error]="!!source.lastError">
+                <div class="source-body">
+                  <div class="source-head">
+                    <span class="source-name">{{ source.name }}</span>
+                    <nz-tag [nzColor]="source.enabled ? 'green' : 'default'">{{
+                      source.enabled
+                        ? t('admin-leaflet-sources.enabled')
+                        : t('admin-leaflet-sources.disabled')
+                    }}</nz-tag>
+                    <nz-tag>{{ fetchKindKeys[source.fetchKind] | transloco }}</nz-tag>
+                  </div>
+                  <dl class="source-facts">
+                    <div>
+                      <dt>{{ t('admin-leaflet-sources.chainLabel') }}</dt>
+                      <dd>{{ source.chain.name }}</dd>
+                    </div>
+                    <div class="source-fact-wide">
+                      <dt>{{ t('admin-leaflet-sources.urlLabel') }}</dt>
+                      <dd>
+                        <a
+                          [href]="source.url"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="source-url"
+                          >{{ source.url }}</a
+                        >
+                      </dd>
+                    </div>
+                    @if (source.fetchKind === indexPage && source.linkPattern) {
+                      <div class="source-fact-wide">
+                        <dt>{{ t('admin-leaflet-sources.patternLabel') }}</dt>
+                        <dd>
+                          <code class="source-code">{{ source.linkPattern }}</code>
+                        </dd>
+                      </div>
+                    }
+                    <div>
+                      <dt>{{ t('admin-leaflet-sources.intervalLabel') }}</dt>
+                      <dd>
+                        {{
+                          t('admin-leaflet-sources.intervalValue', {
+                            hours: source.checkIntervalHours,
+                          })
+                        }}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{{ t('admin-leaflet-sources.lastCheckedLabel') }}</dt>
+                      <dd>
+                        @if (source.lastCheckedAt) {
+                          <span [title]="format.dateTime(source.lastCheckedAt)">{{
+                            source.lastCheckedAt | relativeDate
+                          }}</span>
+                        } @else {
+                          {{ t('admin-leaflet-sources.neverChecked') }}
+                        }
+                      </dd>
+                    </div>
+                    @if (source.termsNote) {
+                      <div class="source-fact-wide">
+                        <dt>{{ t('admin-leaflet-sources.termsLabel') }}</dt>
+                        <dd class="source-terms">{{ source.termsNote }}</dd>
+                      </div>
+                    }
+                  </dl>
+                  @if (source.lastError) {
+                    <p class="source-last-error">
+                      <span class="source-last-error-label">{{
+                        t('admin-leaflet-sources.lastErrorLabel')
+                      }}</span>
+                      {{ source.lastError }}
+                    </p>
+                  }
+                  @if (rowError()?.id === source.id) {
+                    <nz-alert nzType="error" nzShowIcon [nzMessage]="rowError()!.message" />
+                  }
+                  <div class="source-actions">
+                    <label class="source-toggle">
+                      <!-- Řízený přepínač: ukazuje uložený stav, po chybě se sám nepřepne. -->
+                      <nz-switch
+                        [nzControl]="true"
+                        [ngModel]="source.enabled"
+                        [nzLoading]="isBusy(source, 'toggle')"
+                        [nzDisabled]="rowBusy() !== null"
+                        (click)="toggle(source, !source.enabled)"
+                      />
+                      {{ t('admin-leaflet-sources.enabledLabel') }}
+                    </label>
+                    <button
+                      nz-button
+                      type="button"
+                      class="tap-target"
+                      [disabled]="rowBusy() !== null"
+                      (click)="openEdit(source)"
+                    >
+                      <span nz-icon nzType="edit"></span>
+                      {{ 'common.edit' | transloco }}
+                    </button>
+                    <button
+                      nz-button
+                      type="button"
+                      class="tap-target"
+                      [disabled]="rowBusy() !== null"
+                      [nzLoading]="isBusy(source, 'check')"
+                      (click)="checkNow(source)"
+                    >
+                      <span nz-icon nzType="reload"></span>
+                      {{ t('admin-leaflet-sources.checkNow') }}
+                    </button>
+                    <button
+                      nz-button
+                      nzDanger
+                      type="button"
+                      class="tap-target"
+                      nz-popconfirm
+                      [nzPopconfirmTitle]="
+                        t('admin-leaflet-sources.deleteConfirm', { name: source.name })
+                      "
+                      [disabled]="rowBusy() !== null"
+                      [nzLoading]="isBusy(source, 'delete')"
+                      (nzOnConfirm)="remove(source)"
+                    >
+                      <span nz-icon nzType="delete"></span>
+                      {{ 'common.delete' | transloco }}
+                    </button>
+                  </div>
+                </div>
+              </nz-card>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+
+  @if (editing() !== undefined) {
+    <nz-modal
+      [nzVisible]="true"
+      [nzTitle]="
+        editing() ? t('admin-leaflet-sources.editTitle') : t('admin-leaflet-sources.addTitle')
+      "
+      [nzFooter]="formFooter"
+      (nzOnCancel)="closeForm()"
+    >
+      <ng-container *nzModalContent>
+        <div class="form">
+          <div class="field">
+            <span class="field-label">{{ t('admin-leaflet-sources.chainLabel') }}</span>
+            <nz-select
+              class="field-full"
+              nzShowSearch
+              nzServerSearch
+              [nzPlaceHolder]="t('admin-leaflet-sources.chainPlaceholder')"
+              [nzLoading]="chainSearching()"
+              [nzStatus]="hasProblem('chain') ? 'error' : ''"
+              [nzDisabled]="saving()"
+              [attr.aria-label]="t('admin-leaflet-sources.chainLabel')"
+              [ngModel]="form().chain?.id ?? null"
+              (ngModelChange)="setChain($event)"
+              (nzOnSearch)="onChainSearch($event)"
+            >
+              @for (chain of chainOptions(); track chain.id) {
+                <nz-option [nzValue]="chain.id" [nzLabel]="chain.name" />
+              }
+            </nz-select>
+            @if (hasProblem('chain')) {
+              <p class="field-error">{{ t('admin-leaflet-sources.problem.chain') }}</p>
+            }
+          </div>
+          <label class="field">
+            <span class="field-label">{{ t('admin-leaflet-sources.nameLabel') }}</span>
+            <input
+              nz-input
+              [maxlength]="nameMax"
+              [placeholder]="t('admin-leaflet-sources.namePlaceholder')"
+              [nzStatus]="hasProblem('name') ? 'error' : ''"
+              [disabled]="saving()"
+              [ngModel]="form().name"
+              (ngModelChange)="patch({ name: $event })"
+            />
+            @if (hasProblem('name')) {
+              <span class="field-error">{{ t('admin-leaflet-sources.problem.name') }}</span>
+            }
+          </label>
+          <div class="field">
+            <span class="field-label" id="leaflet-source-kind">{{
+              t('admin-leaflet-sources.fetchKindLabel')
+            }}</span>
+            <nz-radio-group
+              class="kind-group"
+              aria-labelledby="leaflet-source-kind"
+              [nzDisabled]="saving()"
+              [ngModel]="form().fetchKind"
+              (ngModelChange)="patch({ fetchKind: $event })"
+            >
+              @for (kind of fetchKinds; track kind) {
+                <label nz-radio [nzValue]="kind" class="kind-option">
+                  <span class="kind-name">{{ fetchKindKeys[kind] | transloco }}</span>
+                  <span class="kind-hint">{{
+                    t('admin-leaflet-sources.fetchKindHint.' + kind)
+                  }}</span>
+                </label>
+              }
+            </nz-radio-group>
+          </div>
+          <label class="field">
+            <span class="field-label">{{ t('admin-leaflet-sources.urlLabel') }}</span>
+            <input
+              nz-input
+              type="url"
+              inputmode="url"
+              [maxlength]="urlMax"
+              placeholder="https://"
+              [nzStatus]="hasProblem('url') ? 'error' : ''"
+              [disabled]="saving()"
+              [ngModel]="form().url"
+              (ngModelChange)="patch({ url: $event })"
+            />
+            @if (hasProblem('url')) {
+              <span class="field-error">{{ t('admin-leaflet-sources.problem.url') }}</span>
+            }
+          </label>
+          @if (form().fetchKind === indexPage) {
+            <label class="field">
+              <span class="field-label">{{ t('admin-leaflet-sources.patternLabel') }}</span>
+              <input
+                nz-input
+                class="field-code"
+                [maxlength]="patternMax"
+                [placeholder]="t('admin-leaflet-sources.patternPlaceholder')"
+                [nzStatus]="hasProblem('pattern') ? 'error' : ''"
+                [disabled]="saving()"
+                [ngModel]="form().linkPattern"
+                (ngModelChange)="patch({ linkPattern: $event })"
+              />
+              <span class="field-hint">{{ t('admin-leaflet-sources.patternHint') }}</span>
+              @if (hasProblem('pattern')) {
+                <span class="field-error">{{ t('admin-leaflet-sources.problem.pattern') }}</span>
+              }
+            </label>
+          }
+          <div class="field">
+            <span class="field-label">{{ t('admin-leaflet-sources.intervalLabel') }}</span>
+            <nz-input-number
+              class="field-interval"
+              [nzMin]="intervalMin"
+              [nzMax]="intervalMax"
+              [nzPrecision]="0"
+              [nzStatus]="hasProblem('interval') ? 'error' : ''"
+              [nzDisabled]="saving()"
+              [attr.aria-label]="t('admin-leaflet-sources.intervalLabel')"
+              [ngModel]="form().checkIntervalHours"
+              (ngModelChange)="patch({ checkIntervalHours: $event })"
+            />
+            <span class="field-hint">{{
+              t('admin-leaflet-sources.intervalHint', { min: intervalMin, max: intervalMax })
+            }}</span>
+            @if (hasProblem('interval')) {
+              <span class="field-error">{{
+                t('admin-leaflet-sources.problem.interval', { min: intervalMin, max: intervalMax })
+              }}</span>
+            }
+          </div>
+          <label class="field">
+            <span class="field-label">{{ t('admin-leaflet-sources.termsLabel') }}</span>
+            <textarea
+              nz-input
+              rows="3"
+              [maxlength]="termsMax"
+              [placeholder]="t('admin-leaflet-sources.termsPlaceholder')"
+              [disabled]="saving()"
+              [ngModel]="form().termsNote"
+              (ngModelChange)="patch({ termsNote: $event })"
+            ></textarea>
+          </label>
+          <label class="source-toggle">
+            <nz-switch
+              [nzDisabled]="saving()"
+              [ngModel]="form().enabled"
+              (ngModelChange)="patch({ enabled: $event })"
+            />
+            {{ t('admin-leaflet-sources.enabledLabel') }}
+          </label>
+          <p class="field-hint">{{ t('admin-leaflet-sources.enabledHint') }}</p>
+          @if (saveError(); as error) {
+            <nz-alert nzType="error" nzShowIcon [nzMessage]="error" />
+          }
+        </div>
+      </ng-container>
+    </nz-modal>
+  }
+
+  <ng-template #formFooter>
+    <button nz-button type="button" [disabled]="saving()" (click)="closeForm()">
+      {{ 'common.cancel' | transloco }}
+    </button>
+    <button
+      nz-button
+      nzType="primary"
+      type="button"
+      [disabled]="!connectivity.online()"
+      [nzLoading]="saving()"
+      (click)="save()"
+    >
+      {{ 'common.save' | transloco }}
+    </button>
+  </ng-template>
+  <ng-template #retryAction>
+    <button nz-button nzSize="small" type="button" (click)="load()">
+      {{ t('admin-leaflet-sources.retry') }}
+    </button>
+  </ng-template>
+</ng-container>

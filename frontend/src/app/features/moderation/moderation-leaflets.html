@@ -1,0 +1,199 @@
+<ng-container *transloco="let t; scope: 'moderation'">
+  <p class="leaflets-hint">{{ t('moderation.leaflets.hint') }}</p>
+
+  <div class="leaflets-toolbar">
+    <nz-radio-group
+      class="status-bar"
+      nzButtonStyle="solid"
+      name="leafletStatusFilter"
+      [attr.aria-label]="t('moderation.leaflets.statusLabel')"
+      [ngModel]="filter()"
+      (ngModelChange)="selectFilter($event)"
+    >
+      @for (option of filters; track option) {
+        <label nz-radio-button [nzValue]="option" class="status-option">
+          {{ t('moderation.leaflets.filter.' + option) }}
+        </label>
+      }
+    </nz-radio-group>
+    <button nz-button nzType="primary" type="button" class="leaflets-upload" (click)="openUpload()">
+      <span nz-icon nzType="upload"></span>
+      {{ t('moderation.leaflets.upload') }}
+    </button>
+  </div>
+
+  @if (uploaded(); as result) {
+    <nz-alert
+      [nzType]="result.created ? 'success' : 'info'"
+      nzShowIcon
+      nzCloseable
+      [nzMessage]="
+        result.created
+          ? t('moderation.leaflets.uploadedTitle')
+          : t('moderation.leaflets.uploadedDuplicateTitle')
+      "
+      [nzDescription]="
+        result.created
+          ? t('moderation.leaflets.uploadedText')
+          : t('moderation.leaflets.uploadedDuplicateText', {
+              status: (statusKeys[result.status] | transloco),
+            })
+      "
+      [nzAction]="uploadedAction"
+      (nzOnClose)="uploaded.set(null)"
+      class="page-block"
+    />
+    <ng-template #uploadedAction>
+      @if (result.created && filter() !== 'QUEUED') {
+        <button nz-button nzSize="small" type="button" (click)="selectFilter('QUEUED')">
+          {{ t('moderation.leaflets.showQueued') }}
+        </button>
+      } @else {
+        <button nz-button nzSize="small" type="button" (click)="openLeaflet(result.id)">
+          {{ t('moderation.leaflets.open') }}
+        </button>
+      }
+    </ng-template>
+  }
+
+  @if (state() === 'ready' && !connectivity.online()) {
+    <nz-alert
+      nzType="info"
+      nzShowIcon
+      [nzMessage]="t('moderation.leaflets.offlineStale')"
+      class="page-block"
+    />
+  }
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="state-block">
+        <nz-spin nzSimple [nzTip]="t('moderation.leaflets.loading')" />
+      </div>
+    }
+    @case ('offline') {
+      <nz-alert
+        nzType="info"
+        nzShowIcon
+        [nzMessage]="t('moderation.leaflets.offlineTitle')"
+        [nzDescription]="t('moderation.leaflets.offlineText')"
+        [nzAction]="retryAction"
+        class="page-block"
+      />
+    }
+    @case ('error') {
+      <nz-alert
+        nzType="error"
+        nzShowIcon
+        [nzMessage]="t('moderation.leaflets.loadFailed')"
+        [nzDescription]="errorMessage()"
+        [nzAction]="retryAction"
+        class="page-block"
+      />
+    }
+    @default {
+      @if (rows().length === 0) {
+        <div class="empty">
+          <span nz-icon nzType="file-text" class="empty-icon"></span>
+          <h2 class="empty-title">{{ t('moderation.leaflets.empty.' + filter() + '.title') }}</h2>
+          <p class="empty-text">{{ t('moderation.leaflets.empty.' + filter() + '.text') }}</p>
+          @if (filter() === 'RECOGNIZED' || filter() === 'ALL') {
+            <button nz-button type="button" class="tap-target" (click)="openUpload()">
+              <span nz-icon nzType="upload"></span>
+              {{ t('moderation.leaflets.upload') }}
+            </button>
+          } @else {
+            <button nz-button type="button" class="tap-target" (click)="selectFilter('RECOGNIZED')">
+              {{ t('moderation.leaflets.showRecognized') }}
+            </button>
+          }
+        </div>
+      } @else {
+        <ul class="leaflet-list">
+          @for (row of rows(); track row.leaflet.id) {
+            <li class="leaflet" [class.leaflet-failed]="row.leaflet.status === failed">
+              <div class="leaflet-main">
+                <div class="leaflet-tags">
+                  <nz-tag [nzColor]="statusColor(row.leaflet.status)">{{
+                    statusKeys[row.leaflet.status] | transloco
+                  }}</nz-tag>
+                  <span class="leaflet-chain">
+                    {{ row.leaflet.chain?.name ?? t('moderation.leaflets.chainUnknown') }}
+                  </span>
+                </div>
+                <a class="leaflet-title" [routerLink]="['/moderation/leaflets', row.leaflet.id]">
+                  @if (row.title) {
+                    {{ row.title }}
+                  } @else {
+                    <span class="leaflet-untitled">{{ t('moderation.leaflets.untitled') }}</span>
+                  }
+                </a>
+                <p class="leaflet-meta">
+                  {{ row.validity ?? t('moderation.leaflets.validityUnknown') }}
+                  ·
+                  {{
+                    t('moderation.leaflets.listCounts', {
+                      pending: row.leaflet.pendingCount,
+                      approved: row.leaflet.approvedCount,
+                      total: row.leaflet.itemCount,
+                    })
+                  }}
+                  · {{ t('moderation.leaflets.pageCount', { count: row.leaflet.pageCount }) }}
+                </p>
+                <p class="leaflet-meta">
+                  @if (row.leaflet.sourceName) {
+                    {{ t('moderation.leaflets.sourceLabel', { source: row.leaflet.sourceName }) }}
+                  } @else {
+                    {{
+                      t('moderation.leaflets.manualUpload', {
+                        name: row.leaflet.originalName ?? '—',
+                      })
+                    }}
+                  }
+                  ·
+                  {{
+                    t('moderation.leaflets.createdAt', {
+                      date: format.dateTime(row.leaflet.createdAt),
+                    })
+                  }}
+                </p>
+                @if (row.leaflet.status === failed && row.leaflet.lastError) {
+                  <p class="leaflet-error">{{ row.leaflet.lastError }}</p>
+                }
+              </div>
+              <a
+                nz-button
+                class="leaflet-open"
+                [routerLink]="['/moderation/leaflets', row.leaflet.id]"
+              >
+                {{ t('moderation.leaflets.open') }}
+              </a>
+            </li>
+          }
+        </ul>
+      }
+      @if (totalCount() > 0) {
+        <nz-pagination
+          class="leaflets-pagination"
+          [nzPageIndex]="pageIndex()"
+          [nzPageSize]="pageSize()"
+          [nzTotal]="totalCount()"
+          [nzShowSizeChanger]="true"
+          [nzPageSizeOptions]="pageSizeOptions"
+          (nzPageIndexChange)="onPageIndexChange($event)"
+          (nzPageSizeChange)="onPageSizeChange($event)"
+        />
+      }
+    }
+  }
+
+  @if (uploadOpen()) {
+    <app-leaflet-upload (closed)="uploadOpen.set(false)" (uploaded)="onUploaded($event)" />
+  }
+
+  <ng-template #retryAction>
+    <button nz-button nzSize="small" type="button" (click)="load()">
+      {{ t('moderation.leaflets.retry') }}
+    </button>
+  </ng-template>
+</ng-container>

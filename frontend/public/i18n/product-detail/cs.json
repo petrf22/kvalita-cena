@@ -91,5 +91,15 @@
     "pendingTitle": "Tvoje ceny jsou přesunuté",
     "pendingText": "Sloučení pro všechny čeká na potvrzení dalších lidí ({{votes}} z {{required}}). Tvoje ceny najdeš u zboží:"
   },
-  "noticesTitle": "Upozornění ke zboží"
+  "noticesTitle": "Upozornění ke zboží",
+  "announcements": {
+    "title": "Akce v letácích",
+    "fromLeaflet": "z letáku",
+    "upcoming": "od {{date}}",
+    "regularPrice": "běžná cena {{price}}",
+    "unitPrice": "jednotková cena {{price}}",
+    "validity": "platí {{from}} – {{to}}",
+    "multibuy": "{{qty}} za {{total}}",
+    "note": "Ceny z akčních letáků jsou oznámení obchodu, ne ceny, které někdo zapsal v prodejně — do tabulky cen ani grafu se nepočítají. Akce nemusí platit ve všech prodejnách řetězce."
+  }
 }

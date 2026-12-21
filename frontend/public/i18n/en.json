@@ -175,6 +175,20 @@
     "NOTICE_LOT_TOO_LONG": "The lot or best-before date can have at most {{p0}} characters",
     "NOTICE_STATE_INVALID": "This action isn't possible in the notice's current state",
     "NOTICE_WITHDRAW_REASON_REQUIRED": "Give the reason for withdrawing the notice",
+    "LEAFLET_NOT_FOUND": "The leaflet doesn't exist.",
+    "LEAFLET_ITEM_NOT_FOUND": "The leaflet item doesn't exist.",
+    "LEAFLET_STATE_INVALID": "This action isn't possible in the leaflet's current state. Reload the page — the leaflet may have changed state in the meantime.",
+    "LEAFLET_FILE_INVALID": "The leaflet must be a PDF, JPEG, PNG or WebP file of at most {{p0}} MB.",
+    "LEAFLET_HEADER_INCOMPLETE": "Fill in the chain and the leaflet's validity from–to (the start can't be after the end).",
+    "LEAFLET_EXPIRED": "The leaflet has already expired — it can only be rejected, not published.",
+    "LEAFLET_ITEMS_PENDING": "{{p0}} items still need a decision — approve or skip them.",
+    "LEAFLET_ITEM_INCOMPLETE": "Item {{p0}}: fill in the price and pick a product, or choose a new product with a name.",
+    "LEAFLET_ANNOUNCEMENT_DUPLICATE": "Item {{p0}}: the same offer starting on the same day is already published.",
+    "LEAFLET_SOURCE_INVALID": "The source needs a name, a chain, an https address and, for a link page, a valid regular expression.",
+    "LEAFLET_SOURCE_NOT_FOUND": "The leaflet source doesn't exist.",
+    "LEAFLET_REQUIRES_ADMIN": "Only an administrator can manage leaflet sources.",
+    "LEAFLET_REASON_REQUIRED": "Write a reason.",
+    "ANNOUNCEMENT_NOT_FOUND": "The leaflet offer doesn't exist.",
     "ACCOUNT_SUSPENDED": "This account is suspended.",
     "FEEDBACK_REQUIRES_LOGIN": "Only signed-in users can send feedback",
     "FEEDBACK_REQUIRES_ADMIN": "Only the app administrator can do this",
@@ -324,6 +338,23 @@
       "BRAND_MODEL": "Brand and model",
       "FUZZY": "Similar name",
       "MANUAL": "Added by a moderator"
+    },
+    "leafletStatus": {
+      "QUEUED": "Queued",
+      "PROCESSING": "Processing",
+      "RECOGNIZED": "To review",
+      "APPROVED": "Published",
+      "REJECTED": "Rejected",
+      "FAILED": "Failed"
+    },
+    "leafletItemStatus": {
+      "PENDING": "To review",
+      "APPROVED": "Approved",
+      "SKIPPED": "Skipped"
+    },
+    "leafletFetchKind": {
+      "DIRECT_PDF": "Fixed leaflet address",
+      "INDEX_PAGE": "Page with links"
     }
   },
   "receiptItem": {

@@ -810,6 +810,19 @@ Zdroj pravdy `docs/letaky.md` (zásady, stavy, API agenta, prahy).
   - zdroje (`fetch.py`), rendering přes pypdfium2 + Pillow, vision model přes Messages API
     (`vision.py`, profily `deepseek`/`anthropic`), očištění výstupu (`schema.py`);
   - provoz: služba `leaflet-agent` v `compose.prod.yaml`, `ops/systemd/kvalitacena-leaflet-agent.*`.
+- Web:
+  - `/moderation`, záložka „Letáky" (`moderation-leaflets`, `leaflet-upload`).
+  - Detail `/moderation/leaflets/:id`: `leaflet-detail-page`, `leaflet-page-viewer`
+    (stránky přes `leaflet-page-images.ts` s tokenem), `leaflet-item-editor`, logika
+    `leaflet-rules.ts`.
+  - `/admin/leaflet-sources` (`features/admin-leaflet-sources/`, `adminGuard`).
+  - Blok akcí na detailu zboží (`product-detail/leaflet-announcements.ts`,
+    `shared/leaflet-price.ts`).
+  - Omezení: stažená akce se u položky schváleného letáku ukáže až po obnovení stránky (API
+    vrací jen `announcementId`). Leták ve frontě se neobnovuje sám, je tam tlačítko „Obnovit".
+- Mobil: blok „Akce v letácích" na detailu zboží (`ui/detail/PriceAnnouncementLogic.kt`,
+  `PriceAnnouncementSection.kt`). Ostatní částky v zobrazovací měně se přepočítají kurzem
+  odvozeným z `converted` jednotkové ceny.
 - Testy:
   - `LeafletFlowIntegrationTest`: návrh → schválení, kolize vrátí celé schválení, oznámení
     mimo agregáty, deduplikace, starý lease, role;

@@ -175,6 +175,20 @@
     "NOTICE_LOT_TOO_LONG": "Šarže nebo datum trvanlivosti smí mít nejvýš {{p0}} znaků",
     "NOTICE_STATE_INVALID": "V tomhle stavu upozornění tahle akce nejde",
     "NOTICE_WITHDRAW_REASON_REQUIRED": "Napiš důvod stažení upozornění",
+    "LEAFLET_NOT_FOUND": "Leták neexistuje.",
+    "LEAFLET_ITEM_NOT_FOUND": "Položka letáku neexistuje.",
+    "LEAFLET_STATE_INVALID": "V tomhle stavu letáku tahle akce nejde. Obnov stránku — leták mezitím mohl změnit stav.",
+    "LEAFLET_FILE_INVALID": "Leták musí být PDF, JPEG, PNG nebo WebP a mít nejvýš {{p0}} MB.",
+    "LEAFLET_HEADER_INCOMPLETE": "Vyplň řetězec a platnost letáku od–do (začátek nesmí být po konci).",
+    "LEAFLET_EXPIRED": "Platnost letáku už skončila — zveřejnit ho nejde, jen zamítnout.",
+    "LEAFLET_ITEMS_PENDING": "U {{p0}} položek chybí rozhodnutí — schval je, nebo přeskoč.",
+    "LEAFLET_ITEM_INCOMPLETE": "Položka {{p0}}: vyplň cenu a vyber zboží, nebo zvol nové zboží s názvem.",
+    "LEAFLET_ANNOUNCEMENT_DUPLICATE": "Položka {{p0}}: stejná akce od stejného dne už je zveřejněná.",
+    "LEAFLET_SOURCE_INVALID": "Zdroj potřebuje název, řetězec, adresu https a u stránky s odkazy platný regulární výraz.",
+    "LEAFLET_SOURCE_NOT_FOUND": "Zdroj letáků neexistuje.",
+    "LEAFLET_REQUIRES_ADMIN": "Zdroje letáků spravuje jen administrátor.",
+    "LEAFLET_REASON_REQUIRED": "Napiš důvod.",
+    "ANNOUNCEMENT_NOT_FOUND": "Akce z letáku neexistuje.",
     "ACCOUNT_SUSPENDED": "Tenhle účet je pozastavený.",
     "FEEDBACK_REQUIRES_LOGIN": "Zpětnou vazbu může psát jen přihlášený uživatel",
     "FEEDBACK_REQUIRES_ADMIN": "Tuhle akci smí jen správce aplikace",
@@ -324,6 +338,23 @@
       "BRAND_MODEL": "Značka a model",
       "FUZZY": "Podobný název",
       "MANUAL": "Přidal moderátor"
+    },
+    "leafletStatus": {
+      "QUEUED": "Ve frontě",
+      "PROCESSING": "Zpracovává se",
+      "RECOGNIZED": "Ke kontrole",
+      "APPROVED": "Zveřejněno",
+      "REJECTED": "Zamítnuto",
+      "FAILED": "Selhalo"
+    },
+    "leafletItemStatus": {
+      "PENDING": "Ke kontrole",
+      "APPROVED": "Schváleno",
+      "SKIPPED": "Přeskočeno"
+    },
+    "leafletFetchKind": {
+      "DIRECT_PDF": "Stálá adresa letáku",
+      "INDEX_PAGE": "Stránka s odkazy"
     }
   },
   "receiptItem": {

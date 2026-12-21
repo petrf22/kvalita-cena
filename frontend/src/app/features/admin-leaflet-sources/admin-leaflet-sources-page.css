@@ -1,0 +1,193 @@
+.page-title {
+  margin: 0;
+}
+
+.intro {
+  margin: var(--kc-space-2) 0 var(--kc-space-5);
+  max-width: 720px;
+  color: var(--kc-text-secondary);
+}
+
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--kc-space-4);
+}
+
+.source-list {
+  display: grid;
+  gap: var(--kc-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.source {
+  display: block;
+}
+
+/* Obsah karty zdroje — nz-card sama mřížku nemá. */
+.source-body {
+  display: grid;
+  gap: var(--kc-space-3);
+}
+
+/* Zdroj s poslední chybou — pruh v barvě chyby, ať ho admin v seznamu nepřehlédne. */
+.source-error {
+  box-shadow: inset var(--kc-space-1) 0 0 var(--kc-danger);
+}
+
+.source-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-2);
+}
+
+.source-head nz-tag {
+  margin: 0;
+}
+
+.source-name {
+  font-size: var(--kc-font-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.source-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--kc-space-2) var(--kc-space-4);
+  margin: 0;
+}
+
+.source-fact-wide {
+  grid-column: 1 / -1;
+}
+
+.source-facts dt {
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-secondary);
+}
+
+.source-facts dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.source-url {
+  overflow-wrap: anywhere;
+}
+
+.source-code {
+  font-size: var(--kc-font-sm);
+  overflow-wrap: anywhere;
+}
+
+.source-terms {
+  white-space: pre-wrap;
+  color: var(--kc-text-secondary);
+}
+
+.source-last-error {
+  margin: 0;
+  padding: var(--kc-space-2) var(--kc-space-3);
+  border-radius: var(--kc-space-1);
+  background: var(--kc-bg-subtle);
+  color: var(--kc-danger);
+  font-size: var(--kc-font-sm);
+  overflow-wrap: anywhere;
+}
+
+.source-last-error-label {
+  font-weight: 600;
+}
+
+.source-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-2);
+}
+
+.source-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kc-space-2);
+  margin-right: auto;
+  cursor: pointer;
+}
+
+.form {
+  display: grid;
+  gap: var(--kc-space-3);
+}
+
+.field {
+  display: grid;
+  gap: var(--kc-space-1);
+}
+
+.field-label {
+  font-weight: 600;
+}
+
+.field-full {
+  width: 100%;
+}
+
+.field-code {
+  font-family: monospace;
+}
+
+.field-interval {
+  width: 160px;
+}
+
+.field-hint {
+  margin: 0;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+.field-error {
+  margin: 0;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-danger);
+}
+
+.kind-group {
+  display: grid;
+  gap: var(--kc-space-2);
+}
+
+.kind-option {
+  display: flex;
+  align-items: flex-start;
+  white-space: normal;
+}
+
+.kind-name {
+  font-weight: 600;
+}
+
+.kind-hint {
+  display: block;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+@media (max-width: 600px) {
+  .toolbar .tap-target {
+    width: 100%;
+  }
+
+  .source-toggle {
+    min-height: 44px;
+    width: 100%;
+  }
+
+  .source-actions .tap-target {
+    flex: 1 1 100%;
+  }
+}

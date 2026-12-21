@@ -1,3 +1,8 @@
+export const AnnouncementOrigin = {
+  Leaflet: 'LEAFLET'
+} as const;
+
+export type AnnouncementOrigin = typeof AnnouncementOrigin[keyof typeof AnnouncementOrigin];
 /** Publikum, kterému lze zpřístupnit konkrétní pole profilu. */
 export const Audience = {
   Friends: 'FRIENDS',
@@ -65,6 +70,7 @@ export const ErrorCode = {
   AccountDeleteRequiresLogin: 'ACCOUNT_DELETE_REQUIRES_LOGIN',
   AccountGone: 'ACCOUNT_GONE',
   AccountSuspended: 'ACCOUNT_SUSPENDED',
+  AnnouncementNotFound: 'ANNOUNCEMENT_NOT_FOUND',
   AvatarRequiresLogin: 'AVATAR_REQUIRES_LOGIN',
   CategoryNotFound: 'CATEGORY_NOT_FOUND',
   ChainNotFound: 'CHAIN_NOT_FOUND',
@@ -94,6 +100,19 @@ export const ErrorCode = {
   FlagRecordNotFound: 'FLAG_RECORD_NOT_FOUND',
   FlagRequiresLogin: 'FLAG_REQUIRES_LOGIN',
   InvalidChallenge: 'INVALID_CHALLENGE',
+  LeafletAnnouncementDuplicate: 'LEAFLET_ANNOUNCEMENT_DUPLICATE',
+  LeafletExpired: 'LEAFLET_EXPIRED',
+  LeafletFileInvalid: 'LEAFLET_FILE_INVALID',
+  LeafletHeaderIncomplete: 'LEAFLET_HEADER_INCOMPLETE',
+  LeafletItemsPending: 'LEAFLET_ITEMS_PENDING',
+  LeafletItemIncomplete: 'LEAFLET_ITEM_INCOMPLETE',
+  LeafletItemNotFound: 'LEAFLET_ITEM_NOT_FOUND',
+  LeafletNotFound: 'LEAFLET_NOT_FOUND',
+  LeafletReasonRequired: 'LEAFLET_REASON_REQUIRED',
+  LeafletRequiresAdmin: 'LEAFLET_REQUIRES_ADMIN',
+  LeafletSourceInvalid: 'LEAFLET_SOURCE_INVALID',
+  LeafletSourceNotFound: 'LEAFLET_SOURCE_NOT_FOUND',
+  LeafletStateInvalid: 'LEAFLET_STATE_INVALID',
   LocaleRequiresLogin: 'LOCALE_REQUIRES_LOGIN',
   LocaleUnsupported: 'LOCALE_UNSUPPORTED',
   ModerationObservationNotFound: 'MODERATION_OBSERVATION_NOT_FOUND',
@@ -268,6 +287,31 @@ export const GeoSource = {
 } as const;
 
 export type GeoSource = typeof GeoSource[keyof typeof GeoSource];
+export const LeafletFetchKind = {
+  /** Stálá URL aktuálního letáku. */
+  DirectPdf: 'DIRECT_PDF',
+  /** Stránka s odkazy na letáky, odkazy podle linkPattern. */
+  IndexPage: 'INDEX_PAGE'
+} as const;
+
+export type LeafletFetchKind = typeof LeafletFetchKind[keyof typeof LeafletFetchKind];
+export const LeafletItemStatus = {
+  Approved: 'APPROVED',
+  Pending: 'PENDING',
+  Skipped: 'SKIPPED'
+} as const;
+
+export type LeafletItemStatus = typeof LeafletItemStatus[keyof typeof LeafletItemStatus];
+export const LeafletStatus = {
+  Approved: 'APPROVED',
+  Failed: 'FAILED',
+  Processing: 'PROCESSING',
+  Queued: 'QUEUED',
+  Recognized: 'RECOGNIZED',
+  Rejected: 'REJECTED'
+} as const;
+
+export type LeafletStatus = typeof LeafletStatus[keyof typeof LeafletStatus];
 export const NetContentUom = {
   G: 'G',
   Kg: 'KG',
@@ -384,6 +428,10 @@ export type PriceKind = typeof PriceKind[keyof typeof PriceKind];
  * řádku účtenky, bez ověřených náležitostí — klient ji kreslí jinak a nabídne dopárování.
  */
 export const ProductCreatedVia = {
+  /** Založil agent upozornění z úředního nálezu s EAN (docs/upozorneni.md). */
+  Agent: 'AGENT',
+  /** Založil moderátor schválením akčního letáku (docs/letaky.md). */
+  Leaflet: 'LEAFLET',
   Receipt: 'RECEIPT',
   User: 'USER'
 } as const;

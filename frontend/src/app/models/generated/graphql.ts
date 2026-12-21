@@ -161,6 +161,71 @@ export type GeoSource =
   /** Souřadnice převzaté z OpenStreetMap Nominatim — jen lat/lon a osm_ref, nic dalšího z OSM. */
   | 'OSM';
 
+export type LeafletBboxInput = {
+  h: number;
+  w: number;
+  x: number;
+  y: number;
+};
+
+export type LeafletFetchKind =
+  /** Stálá URL aktuálního letáku. */
+  | 'DIRECT_PDF'
+  /** Stránka s odkazy na letáky, odkazy podle linkPattern. */
+  | 'INDEX_PAGE';
+
+export type LeafletHeaderInput = {
+  chainId?: string | null | undefined;
+  title?: string | null | undefined;
+  validFrom?: string | null | undefined;
+  validTo?: string | null | undefined;
+};
+
+/** Gramáž VŽDY jako dvojice netContentValue/netContentUom (G/KG/ML/L). */
+export type LeafletItemInput = {
+  bbox?: LeafletBboxInput | null | undefined;
+  brand?: string | null | undefined;
+  categoryId?: string | null | undefined;
+  createProduct?: boolean | null | undefined;
+  multibuyQty?: number | null | undefined;
+  multibuyTotal?: number | null | undefined;
+  name?: string | null | undefined;
+  netContentUom?: NetContentUom | null | undefined;
+  netContentValue?: number | null | undefined;
+  pageNo?: number | null | undefined;
+  priceAmount?: number | null | undefined;
+  priceKind?: PriceKind | null | undefined;
+  productId?: string | null | undefined;
+  regularPrice?: number | null | undefined;
+  validFrom?: string | null | undefined;
+  validTo?: string | null | undefined;
+  variableWeight?: boolean | null | undefined;
+};
+
+export type LeafletItemStatus =
+  | 'APPROVED'
+  | 'PENDING'
+  | 'SKIPPED';
+
+export type LeafletSourceInput = {
+  chainId: string;
+  checkIntervalHours: number;
+  enabled: boolean;
+  fetchKind: LeafletFetchKind;
+  linkPattern?: string | null | undefined;
+  name: string;
+  termsNote?: string | null | undefined;
+  url: string;
+};
+
+export type LeafletStatus =
+  | 'APPROVED'
+  | 'FAILED'
+  | 'PROCESSING'
+  | 'QUEUED'
+  | 'RECOGNIZED'
+  | 'REJECTED';
+
 export type NetContentUom =
   | 'G'
   | 'KG'
@@ -304,6 +369,10 @@ export type PriceKind =
  * řádku účtenky, bez ověřených náležitostí — klient ji kreslí jinak a nabídne dopárování.
  */
 export type ProductCreatedVia =
+  /** Založil agent upozornění z úředního nálezu s EAN (docs/upozorneni.md). */
+  | 'AGENT'
+  /** Založil moderátor schválením akčního letáku (docs/letaky.md). */
+  | 'LEAFLET'
   | 'RECEIPT'
   | 'USER';
 
@@ -749,6 +818,8 @@ export type ProductNoticeFieldsFragment = { id: string, kind: NoticeKind, sentim
 
 export type ProductFieldsFragment = { id: string, name: string, nameLang: string | null, catalogSource: CatalogDataSource, catalogAttribution: string | null, unitBase: UnitBase, netContentValue: number | null, netContentUom: NetContentUom | null, netContentBase: number, piecesInPack: number | null, isVariableWeight: boolean, status: ProductStatus, isGeneric: boolean, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, externalImage: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null, prices: Array<{ priceKind: PriceKind, unitPrice: number | null, priceAmount: number | null, currency: string, nObs: number, nEff: number, lastObservedAt: string | null, confidence: Confidence, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }> };
 
+export type PriceAnnouncementFieldsFragment = { id: string, priceAmount: number, currency: string, priceKind: PriceKind, quantityBasis: QuantityBasis, multibuyQty: number | null, multibuyTotal: number | null, regularPrice: number | null, unitPrice: number | null, validFrom: string, validTo: string, chain: { id: string, name: string }, converted: { amount: number, currency: string, rateDate: string } | null };
+
 export type ProductDetailFieldsFragment = { gtin: string | null, myQualityRating: number | null, reviewCount: number, myReviewText: string | null, id: string, name: string, nameLang: string | null, catalogSource: CatalogDataSource, catalogAttribution: string | null, unitBase: UnitBase, netContentValue: number | null, netContentUom: NetContentUom | null, netContentBase: number, piecesInPack: number | null, isVariableWeight: boolean, status: ProductStatus, isGeneric: boolean, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, names: Array<{ lang: string | null, name: string, source: CatalogDataSource, editedByMe: boolean }>, externalImages: Array<{ url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string }>, stats: { observationCount: number, storeCount: number, lastObservedAt: string | null, bestPrice: number | null, bestUnitPrice: number | null, bestPriceCurrency: string | null, bestPriceConverted: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null }, quality: { average: number | null, count: number }, externalLinks: Array<{ kind: ExternalLinkKind, label: string, url: string, attribution: string }>, myPrices: Array<{ priceKind: PriceKind, priceAmount: number, unitPrice: number | null, currency: string, observedAt: string, promoValidFrom: string | null, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }>, photos: Array<{ id: string, url: string, thumbnailUrl: string, width: number, height: number, caption: string | null, mine: boolean, hidden: boolean, attribution: string, kind: PhotoKind, lang: string | null }>, storeLabels: Array<{ label: string, chainName: string | null, storeName: string | null, lastSeenAt: string }>, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourceLang: string | null, country: string, official: boolean, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, hasProduct: boolean, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }>, externalImage: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null, prices: Array<{ priceKind: PriceKind, unitPrice: number | null, priceAmount: number | null, currency: string, nObs: number, nEff: number, lastObservedAt: string | null, confidence: Confidence, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }> };
 
 export type ProductSummaryFieldsFragment = { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null };
@@ -760,6 +831,139 @@ export type ProductReviewFieldsFragment = { id: string, stars: number, text: str
 export type SearchItemFieldsFragment = { observationCount: number, bestPrice: number | null, bestUnitPrice: number | null, currency: string | null, bestPriceObservations: number | null, lastObservedAt: string | null, qualityAverage: number | null, qualityCount: number, product: { id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null }, converted: { amount: number, currency: string, rateDate: string } | null, convertedUnit: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null };
 
 export type ModerationNoticeFieldsFragment = { id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, status: NoticeStatus, origin: NoticeOrigin, lang: string, title: string, body: string, sourceUrl: string | null, sourceName: string | null, sourceLang: string | null, sourcePublishedAt: string | null, country: string, official: boolean, autoPublished: boolean, validFrom: string, validUntil: string | null, moderatorNote: string | null, createdAt: string, updatedAt: string, publishedAt: string | null, withdrawnAt: string | null, withdrawReason: string | null, category: { id: string, name: string } | null, translations: Array<{ lang: string, title: string, body: string, machineTranslated: boolean }>, links: Array<{ id: string, status: NoticeLinkStatus, confidence: number | null, reason: string | null, matchMethod: NoticeMatchMethod | null, lotText: string | null, chain: { id: string, name: string, chainType: ChainType } | null, product: { gtin: string | null, netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null }> };
+
+export type LeafletSummaryFieldsFragment = { id: string, title: string | null, validFrom: string | null, validTo: string | null, status: LeafletStatus, pageCount: number, itemCount: number, pendingCount: number, approvedCount: number, sourceName: string | null, originalName: string | null, createdAt: string, lastError: string | null, chain: { id: string, name: string, chainType: ChainType } | null };
+
+export type LeafletItemFieldsFragment = { id: string, pageNo: number, seq: number, rawText: string | null, name: string | null, brand: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, variableWeight: boolean, priceAmount: number | null, regularPrice: number | null, priceKind: PriceKind, multibuyQty: number | null, multibuyTotal: number | null, validFrom: string | null, validTo: string | null, confidence: number | null, createProduct: boolean, status: LeafletItemStatus, announcementId: string | null, bbox: { x: number, y: number, w: number, h: number } | null, candidates: Array<{ score: number, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } }>, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, category: { id: string, name: string } | null };
+
+export type LeafletDetailFieldsFragment = { id: string, title: string | null, validFrom: string | null, validTo: string | null, status: LeafletStatus, currency: string, sourceName: string | null, originalName: string | null, originalUrl: string | null, createdAt: string, processedAt: string | null, rejectReason: string | null, lastError: string | null, attempts: number, chain: { id: string, name: string, chainType: ChainType } | null, pages: Array<{ pageNo: number, width: number, height: number, url: string | null }>, items: Array<{ id: string, pageNo: number, seq: number, rawText: string | null, name: string | null, brand: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, variableWeight: boolean, priceAmount: number | null, regularPrice: number | null, priceKind: PriceKind, multibuyQty: number | null, multibuyTotal: number | null, validFrom: string | null, validTo: string | null, confidence: number | null, createProduct: boolean, status: LeafletItemStatus, announcementId: string | null, bbox: { x: number, y: number, w: number, h: number } | null, candidates: Array<{ score: number, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } }>, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, category: { id: string, name: string } | null }> };
+
+export type ModerationLeafletsQueryVariables = Exact<{
+  status?: LeafletStatus | null | undefined;
+  first?: number | null | undefined;
+  offset?: number | null | undefined;
+}>;
+
+
+export type ModerationLeafletsQuery = { moderationLeaflets: { totalCount: number, items: Array<{ id: string, title: string | null, validFrom: string | null, validTo: string | null, status: LeafletStatus, pageCount: number, itemCount: number, pendingCount: number, approvedCount: number, sourceName: string | null, originalName: string | null, createdAt: string, lastError: string | null, chain: { id: string, name: string, chainType: ChainType } | null }> } };
+
+export type ModerationLeafletQueryVariables = Exact<{
+  id: string;
+}>;
+
+
+export type ModerationLeafletQuery = { moderationLeaflet: { id: string, title: string | null, validFrom: string | null, validTo: string | null, status: LeafletStatus, currency: string, sourceName: string | null, originalName: string | null, originalUrl: string | null, createdAt: string, processedAt: string | null, rejectReason: string | null, lastError: string | null, attempts: number, chain: { id: string, name: string, chainType: ChainType } | null, pages: Array<{ pageNo: number, width: number, height: number, url: string | null }>, items: Array<{ id: string, pageNo: number, seq: number, rawText: string | null, name: string | null, brand: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, variableWeight: boolean, priceAmount: number | null, regularPrice: number | null, priceKind: PriceKind, multibuyQty: number | null, multibuyTotal: number | null, validFrom: string | null, validTo: string | null, confidence: number | null, createProduct: boolean, status: LeafletItemStatus, announcementId: string | null, bbox: { x: number, y: number, w: number, h: number } | null, candidates: Array<{ score: number, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } }>, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, category: { id: string, name: string } | null }> } };
+
+export type LeafletSettingsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type LeafletSettingsQuery = { leafletSettings: { bulkApproveMinConfidence: number, maxFileMb: number } };
+
+export type UpdateLeafletHeaderMutationVariables = Exact<{
+  id: string;
+  input: LeafletHeaderInput;
+}>;
+
+
+export type UpdateLeafletHeaderMutation = { updateLeafletHeader: { id: string, title: string | null, validFrom: string | null, validTo: string | null, status: LeafletStatus, currency: string, sourceName: string | null, originalName: string | null, originalUrl: string | null, createdAt: string, processedAt: string | null, rejectReason: string | null, lastError: string | null, attempts: number, chain: { id: string, name: string, chainType: ChainType } | null, pages: Array<{ pageNo: number, width: number, height: number, url: string | null }>, items: Array<{ id: string, pageNo: number, seq: number, rawText: string | null, name: string | null, brand: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, variableWeight: boolean, priceAmount: number | null, regularPrice: number | null, priceKind: PriceKind, multibuyQty: number | null, multibuyTotal: number | null, validFrom: string | null, validTo: string | null, confidence: number | null, createProduct: boolean, status: LeafletItemStatus, announcementId: string | null, bbox: { x: number, y: number, w: number, h: number } | null, candidates: Array<{ score: number, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } }>, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, category: { id: string, name: string } | null }> } };
+
+export type UpdateLeafletItemMutationVariables = Exact<{
+  id: string;
+  input: LeafletItemInput;
+}>;
+
+
+export type UpdateLeafletItemMutation = { updateLeafletItem: { id: string, pageNo: number, seq: number, rawText: string | null, name: string | null, brand: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, variableWeight: boolean, priceAmount: number | null, regularPrice: number | null, priceKind: PriceKind, multibuyQty: number | null, multibuyTotal: number | null, validFrom: string | null, validTo: string | null, confidence: number | null, createProduct: boolean, status: LeafletItemStatus, announcementId: string | null, bbox: { x: number, y: number, w: number, h: number } | null, candidates: Array<{ score: number, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } }>, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, category: { id: string, name: string } | null } };
+
+export type AddLeafletItemMutationVariables = Exact<{
+  leafletId: string;
+  input: LeafletItemInput;
+}>;
+
+
+export type AddLeafletItemMutation = { addLeafletItem: { id: string, pageNo: number, seq: number, rawText: string | null, name: string | null, brand: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, variableWeight: boolean, priceAmount: number | null, regularPrice: number | null, priceKind: PriceKind, multibuyQty: number | null, multibuyTotal: number | null, validFrom: string | null, validTo: string | null, confidence: number | null, createProduct: boolean, status: LeafletItemStatus, announcementId: string | null, bbox: { x: number, y: number, w: number, h: number } | null, candidates: Array<{ score: number, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } }>, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, category: { id: string, name: string } | null } };
+
+export type SetLeafletItemsStatusMutationVariables = Exact<{
+  ids: Array<string> | string;
+  status: LeafletItemStatus;
+}>;
+
+
+export type SetLeafletItemsStatusMutation = { setLeafletItemsStatus: Array<{ id: string, pageNo: number, seq: number, rawText: string | null, name: string | null, brand: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, variableWeight: boolean, priceAmount: number | null, regularPrice: number | null, priceKind: PriceKind, multibuyQty: number | null, multibuyTotal: number | null, validFrom: string | null, validTo: string | null, confidence: number | null, createProduct: boolean, status: LeafletItemStatus, announcementId: string | null, bbox: { x: number, y: number, w: number, h: number } | null, candidates: Array<{ score: number, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } }>, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, category: { id: string, name: string } | null }> };
+
+export type ApproveLeafletMutationVariables = Exact<{
+  id: string;
+}>;
+
+
+export type ApproveLeafletMutation = { approveLeaflet: { id: string, title: string | null, validFrom: string | null, validTo: string | null, status: LeafletStatus, currency: string, sourceName: string | null, originalName: string | null, originalUrl: string | null, createdAt: string, processedAt: string | null, rejectReason: string | null, lastError: string | null, attempts: number, chain: { id: string, name: string, chainType: ChainType } | null, pages: Array<{ pageNo: number, width: number, height: number, url: string | null }>, items: Array<{ id: string, pageNo: number, seq: number, rawText: string | null, name: string | null, brand: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, variableWeight: boolean, priceAmount: number | null, regularPrice: number | null, priceKind: PriceKind, multibuyQty: number | null, multibuyTotal: number | null, validFrom: string | null, validTo: string | null, confidence: number | null, createProduct: boolean, status: LeafletItemStatus, announcementId: string | null, bbox: { x: number, y: number, w: number, h: number } | null, candidates: Array<{ score: number, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } }>, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, category: { id: string, name: string } | null }> } };
+
+export type RejectLeafletMutationVariables = Exact<{
+  id: string;
+  reason: string;
+}>;
+
+
+export type RejectLeafletMutation = { rejectLeaflet: { id: string, title: string | null, validFrom: string | null, validTo: string | null, status: LeafletStatus, currency: string, sourceName: string | null, originalName: string | null, originalUrl: string | null, createdAt: string, processedAt: string | null, rejectReason: string | null, lastError: string | null, attempts: number, chain: { id: string, name: string, chainType: ChainType } | null, pages: Array<{ pageNo: number, width: number, height: number, url: string | null }>, items: Array<{ id: string, pageNo: number, seq: number, rawText: string | null, name: string | null, brand: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, variableWeight: boolean, priceAmount: number | null, regularPrice: number | null, priceKind: PriceKind, multibuyQty: number | null, multibuyTotal: number | null, validFrom: string | null, validTo: string | null, confidence: number | null, createProduct: boolean, status: LeafletItemStatus, announcementId: string | null, bbox: { x: number, y: number, w: number, h: number } | null, candidates: Array<{ score: number, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } }>, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, category: { id: string, name: string } | null }> } };
+
+export type RequeueLeafletMutationVariables = Exact<{
+  id: string;
+}>;
+
+
+export type RequeueLeafletMutation = { requeueLeaflet: { id: string, title: string | null, validFrom: string | null, validTo: string | null, status: LeafletStatus, currency: string, sourceName: string | null, originalName: string | null, originalUrl: string | null, createdAt: string, processedAt: string | null, rejectReason: string | null, lastError: string | null, attempts: number, chain: { id: string, name: string, chainType: ChainType } | null, pages: Array<{ pageNo: number, width: number, height: number, url: string | null }>, items: Array<{ id: string, pageNo: number, seq: number, rawText: string | null, name: string | null, brand: string | null, netContentValue: number | null, netContentUom: NetContentUom | null, variableWeight: boolean, priceAmount: number | null, regularPrice: number | null, priceKind: PriceKind, multibuyQty: number | null, multibuyTotal: number | null, validFrom: string | null, validTo: string | null, confidence: number | null, createProduct: boolean, status: LeafletItemStatus, announcementId: string | null, bbox: { x: number, y: number, w: number, h: number } | null, candidates: Array<{ score: number, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } }>, product: { netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null } | null, category: { id: string, name: string } | null }> } };
+
+export type WithdrawPriceAnnouncementMutationVariables = Exact<{
+  id: string;
+  reason: string;
+}>;
+
+
+export type WithdrawPriceAnnouncementMutation = { withdrawPriceAnnouncement: boolean };
+
+export type LeafletProductSuggestionsQueryVariables = Exact<{
+  name?: string | null | undefined;
+  first?: number | null | undefined;
+}>;
+
+
+export type LeafletProductSuggestionsQuery = { productSuggestions: Array<{ netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null }> };
+
+export type LeafletSourceFieldsFragment = { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } };
+
+export type LeafletSourcesQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type LeafletSourcesQuery = { leafletSources: Array<{ id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } }> };
+
+export type CreateLeafletSourceMutationVariables = Exact<{
+  input: LeafletSourceInput;
+}>;
+
+
+export type CreateLeafletSourceMutation = { createLeafletSource: { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } } };
+
+export type UpdateLeafletSourceMutationVariables = Exact<{
+  id: string;
+  input: LeafletSourceInput;
+}>;
+
+
+export type UpdateLeafletSourceMutation = { updateLeafletSource: { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } } };
+
+export type DeleteLeafletSourceMutationVariables = Exact<{
+  id: string;
+}>;
+
+
+export type DeleteLeafletSourceMutation = { deleteLeafletSource: boolean };
+
+export type CheckLeafletSourceNowMutationVariables = Exact<{
+  id: string;
+}>;
+
+
+export type CheckLeafletSourceNowMutation = { checkLeafletSourceNow: { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } } };
 
 export type UpdatePhotoMutationVariables = Exact<{
   id: string;
@@ -1004,7 +1208,7 @@ export type ProductQueryVariables = Exact<{
 }>;
 
 
-export type ProductQuery = { product: { gtin: string | null, myQualityRating: number | null, reviewCount: number, myReviewText: string | null, id: string, name: string, nameLang: string | null, catalogSource: CatalogDataSource, catalogAttribution: string | null, unitBase: UnitBase, netContentValue: number | null, netContentUom: NetContentUom | null, netContentBase: number, piecesInPack: number | null, isVariableWeight: boolean, status: ProductStatus, isGeneric: boolean, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, names: Array<{ lang: string | null, name: string, source: CatalogDataSource, editedByMe: boolean }>, externalImages: Array<{ url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string }>, stats: { observationCount: number, storeCount: number, lastObservedAt: string | null, bestPrice: number | null, bestUnitPrice: number | null, bestPriceCurrency: string | null, bestPriceConverted: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null }, quality: { average: number | null, count: number }, externalLinks: Array<{ kind: ExternalLinkKind, label: string, url: string, attribution: string }>, myPrices: Array<{ priceKind: PriceKind, priceAmount: number, unitPrice: number | null, currency: string, observedAt: string, promoValidFrom: string | null, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }>, photos: Array<{ id: string, url: string, thumbnailUrl: string, width: number, height: number, caption: string | null, mine: boolean, hidden: boolean, attribution: string, kind: PhotoKind, lang: string | null }>, storeLabels: Array<{ label: string, chainName: string | null, storeName: string | null, lastSeenAt: string }>, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourceLang: string | null, country: string, official: boolean, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, hasProduct: boolean, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }>, externalImage: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null, prices: Array<{ priceKind: PriceKind, unitPrice: number | null, priceAmount: number | null, currency: string, nObs: number, nEff: number, lastObservedAt: string | null, confidence: Confidence, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }> } | null };
+export type ProductQuery = { product: { gtin: string | null, myQualityRating: number | null, reviewCount: number, myReviewText: string | null, id: string, name: string, nameLang: string | null, catalogSource: CatalogDataSource, catalogAttribution: string | null, unitBase: UnitBase, netContentValue: number | null, netContentUom: NetContentUom | null, netContentBase: number, piecesInPack: number | null, isVariableWeight: boolean, status: ProductStatus, isGeneric: boolean, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, announcements: Array<{ id: string, priceAmount: number, currency: string, priceKind: PriceKind, quantityBasis: QuantityBasis, multibuyQty: number | null, multibuyTotal: number | null, regularPrice: number | null, unitPrice: number | null, validFrom: string, validTo: string, chain: { id: string, name: string }, converted: { amount: number, currency: string, rateDate: string } | null }>, names: Array<{ lang: string | null, name: string, source: CatalogDataSource, editedByMe: boolean }>, externalImages: Array<{ url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string }>, stats: { observationCount: number, storeCount: number, lastObservedAt: string | null, bestPrice: number | null, bestUnitPrice: number | null, bestPriceCurrency: string | null, bestPriceConverted: { amount: number, currency: string, rateDate: string } | null, cheapestStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null }, quality: { average: number | null, count: number }, externalLinks: Array<{ kind: ExternalLinkKind, label: string, url: string, attribution: string }>, myPrices: Array<{ priceKind: PriceKind, priceAmount: number, unitPrice: number | null, currency: string, observedAt: string, promoValidFrom: string | null, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }>, photos: Array<{ id: string, url: string, thumbnailUrl: string, width: number, height: number, caption: string | null, mine: boolean, hidden: boolean, attribution: string, kind: PhotoKind, lang: string | null }>, storeLabels: Array<{ label: string, chainName: string | null, storeName: string | null, lastSeenAt: string }>, notices: Array<{ id: string, kind: NoticeKind, sentiment: NoticeSentiment, severity: NoticeSeverity, lang: string, title: string, body: string, sourceUrl: string, sourceName: string | null, sourceLang: string | null, country: string, official: boolean, sourcePublishedAt: string | null, validFrom: string, validUntil: string | null, publishedAt: string, links: Array<{ id: string, lotText: string | null, hasProduct: boolean, chain: { id: string, name: string } | null, product: { id: string, name: string, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null } | null }> }>, externalImage: { url: string, thumbnailUrl: string, kind: PhotoKind, lang: string | null, attribution: string } | null, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null, prices: Array<{ priceKind: PriceKind, unitPrice: number | null, priceAmount: number | null, currency: string, nObs: number, nEff: number, lastObservedAt: string | null, confidence: Confidence, promoValidTo: string | null, store: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null }, converted: { amount: number, currency: string, rateDate: string } | null }> } | null };
 
 export type ProductLookupByCodeQueryVariables = Exact<{
   code: string;
@@ -1532,6 +1736,32 @@ export const ConvertedPriceFieldsFragmentDoc = new TypedDocumentString(`
   rateDate
 }
     `, {"fragmentName":"ConvertedPriceFields"}) as unknown as TypedDocumentString<ConvertedPriceFieldsFragment, unknown>;
+export const PriceAnnouncementFieldsFragmentDoc = new TypedDocumentString(`
+    fragment PriceAnnouncementFields on PriceAnnouncement {
+  id
+  chain {
+    id
+    name
+  }
+  priceAmount
+  currency
+  priceKind
+  quantityBasis
+  multibuyQty
+  multibuyTotal
+  regularPrice
+  unitPrice
+  converted {
+    ...ConvertedPriceFields
+  }
+  validFrom
+  validTo
+}
+    fragment ConvertedPriceFields on ConvertedPrice {
+  amount
+  currency
+  rateDate
+}`, {"fragmentName":"PriceAnnouncementFields"}) as unknown as TypedDocumentString<PriceAnnouncementFieldsFragment, unknown>;
 export const PriceCurrentFieldsFragmentDoc = new TypedDocumentString(`
     fragment PriceCurrentFields on PriceCurrent {
   store {
@@ -2234,6 +2464,297 @@ fragment ProductSummaryFields on Product {
     severity
   }
 }`, {"fragmentName":"ModerationNoticeFields"}) as unknown as TypedDocumentString<ModerationNoticeFieldsFragment, unknown>;
+export const LeafletSummaryFieldsFragmentDoc = new TypedDocumentString(`
+    fragment LeafletSummaryFields on LeafletSummary {
+  id
+  chain {
+    id
+    name
+    chainType
+  }
+  title
+  validFrom
+  validTo
+  status
+  pageCount
+  itemCount
+  pendingCount
+  approvedCount
+  sourceName
+  originalName
+  createdAt
+  lastError
+}
+    `, {"fragmentName":"LeafletSummaryFields"}) as unknown as TypedDocumentString<LeafletSummaryFieldsFragment, unknown>;
+export const LeafletItemFieldsFragmentDoc = new TypedDocumentString(`
+    fragment LeafletItemFields on LeafletItem {
+  id
+  pageNo
+  seq
+  bbox {
+    x
+    y
+    w
+    h
+  }
+  rawText
+  name
+  brand
+  netContentValue
+  netContentUom
+  variableWeight
+  priceAmount
+  regularPrice
+  priceKind
+  multibuyQty
+  multibuyTotal
+  validFrom
+  validTo
+  confidence
+  candidates {
+    score
+    product {
+      ...ProductSummaryFields
+      netContentUom
+    }
+  }
+  product {
+    ...ProductSummaryFields
+    netContentUom
+  }
+  createProduct
+  category {
+    id
+    name
+  }
+  status
+  announcementId
+}
+    fragment StoreFields on Store {
+  id
+  name
+  street
+  city
+  postalCode
+  country
+  lat
+  lon
+  geoSource
+  ico
+  url
+  chain {
+    id
+    name
+    chainType
+  }
+  verified
+  editedByMe
+  pendingConfirmation
+}
+fragment ProductSummaryFields on Product {
+  id
+  name
+  nameLang
+  brand {
+    id
+    name
+    slug
+  }
+  category {
+    id
+    name
+    slug
+    path
+  }
+  unitBase
+  netContentValue
+  isVariableWeight
+  isGeneric
+  status
+  catalogScope
+  createdVia
+  scopeChain {
+    id
+    name
+    chainType
+  }
+  scopeStore {
+    ...StoreFields
+  }
+  verified
+  editedByMe
+  photos {
+    id
+    thumbnailUrl
+  }
+  externalImage {
+    thumbnailUrl
+    attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
+  }
+}`, {"fragmentName":"LeafletItemFields"}) as unknown as TypedDocumentString<LeafletItemFieldsFragment, unknown>;
+export const LeafletDetailFieldsFragmentDoc = new TypedDocumentString(`
+    fragment LeafletDetailFields on LeafletDetail {
+  id
+  chain {
+    id
+    name
+    chainType
+  }
+  title
+  validFrom
+  validTo
+  status
+  currency
+  pages {
+    pageNo
+    width
+    height
+    url
+  }
+  items {
+    ...LeafletItemFields
+  }
+  sourceName
+  originalName
+  originalUrl
+  createdAt
+  processedAt
+  rejectReason
+  lastError
+  attempts
+}
+    fragment StoreFields on Store {
+  id
+  name
+  street
+  city
+  postalCode
+  country
+  lat
+  lon
+  geoSource
+  ico
+  url
+  chain {
+    id
+    name
+    chainType
+  }
+  verified
+  editedByMe
+  pendingConfirmation
+}
+fragment ProductSummaryFields on Product {
+  id
+  name
+  nameLang
+  brand {
+    id
+    name
+    slug
+  }
+  category {
+    id
+    name
+    slug
+    path
+  }
+  unitBase
+  netContentValue
+  isVariableWeight
+  isGeneric
+  status
+  catalogScope
+  createdVia
+  scopeChain {
+    id
+    name
+    chainType
+  }
+  scopeStore {
+    ...StoreFields
+  }
+  verified
+  editedByMe
+  photos {
+    id
+    thumbnailUrl
+  }
+  externalImage {
+    thumbnailUrl
+    attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
+  }
+}
+fragment LeafletItemFields on LeafletItem {
+  id
+  pageNo
+  seq
+  bbox {
+    x
+    y
+    w
+    h
+  }
+  rawText
+  name
+  brand
+  netContentValue
+  netContentUom
+  variableWeight
+  priceAmount
+  regularPrice
+  priceKind
+  multibuyQty
+  multibuyTotal
+  validFrom
+  validTo
+  confidence
+  candidates {
+    score
+    product {
+      ...ProductSummaryFields
+      netContentUom
+    }
+  }
+  product {
+    ...ProductSummaryFields
+    netContentUom
+  }
+  createProduct
+  category {
+    id
+    name
+  }
+  status
+  announcementId
+}`, {"fragmentName":"LeafletDetailFields"}) as unknown as TypedDocumentString<LeafletDetailFieldsFragment, unknown>;
+export const LeafletSourceFieldsFragmentDoc = new TypedDocumentString(`
+    fragment LeafletSourceFields on LeafletSource {
+  id
+  chain {
+    id
+    name
+    chainType
+  }
+  name
+  fetchKind
+  url
+  linkPattern
+  enabled
+  checkIntervalHours
+  lastCheckedAt
+  lastError
+  termsNote
+}
+    `, {"fragmentName":"LeafletSourceFields"}) as unknown as TypedDocumentString<LeafletSourceFieldsFragment, unknown>;
 export const ReceiptListFieldsFragmentDoc = new TypedDocumentString(`
     fragment ReceiptListFields on Receipt {
   id
@@ -3073,6 +3594,1288 @@ export const FxInfoDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<FxInfoQuery, FxInfoQueryVariables>;
+export const ModerationLeafletsDocument = new TypedDocumentString(`
+    query ModerationLeaflets($status: LeafletStatus, $first: Int, $offset: Int) {
+  moderationLeaflets(status: $status, first: $first, offset: $offset) {
+    totalCount
+    items {
+      ...LeafletSummaryFields
+    }
+  }
+}
+    fragment LeafletSummaryFields on LeafletSummary {
+  id
+  chain {
+    id
+    name
+    chainType
+  }
+  title
+  validFrom
+  validTo
+  status
+  pageCount
+  itemCount
+  pendingCount
+  approvedCount
+  sourceName
+  originalName
+  createdAt
+  lastError
+}`) as unknown as TypedDocumentString<ModerationLeafletsQuery, ModerationLeafletsQueryVariables>;
+export const ModerationLeafletDocument = new TypedDocumentString(`
+    query ModerationLeaflet($id: ID!) {
+  moderationLeaflet(id: $id) {
+    ...LeafletDetailFields
+  }
+}
+    fragment StoreFields on Store {
+  id
+  name
+  street
+  city
+  postalCode
+  country
+  lat
+  lon
+  geoSource
+  ico
+  url
+  chain {
+    id
+    name
+    chainType
+  }
+  verified
+  editedByMe
+  pendingConfirmation
+}
+fragment ProductSummaryFields on Product {
+  id
+  name
+  nameLang
+  brand {
+    id
+    name
+    slug
+  }
+  category {
+    id
+    name
+    slug
+    path
+  }
+  unitBase
+  netContentValue
+  isVariableWeight
+  isGeneric
+  status
+  catalogScope
+  createdVia
+  scopeChain {
+    id
+    name
+    chainType
+  }
+  scopeStore {
+    ...StoreFields
+  }
+  verified
+  editedByMe
+  photos {
+    id
+    thumbnailUrl
+  }
+  externalImage {
+    thumbnailUrl
+    attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
+  }
+}
+fragment LeafletItemFields on LeafletItem {
+  id
+  pageNo
+  seq
+  bbox {
+    x
+    y
+    w
+    h
+  }
+  rawText
+  name
+  brand
+  netContentValue
+  netContentUom
+  variableWeight
+  priceAmount
+  regularPrice
+  priceKind
+  multibuyQty
+  multibuyTotal
+  validFrom
+  validTo
+  confidence
+  candidates {
+    score
+    product {
+      ...ProductSummaryFields
+      netContentUom
+    }
+  }
+  product {
+    ...ProductSummaryFields
+    netContentUom
+  }
+  createProduct
+  category {
+    id
+    name
+  }
+  status
+  announcementId
+}
+fragment LeafletDetailFields on LeafletDetail {
+  id
+  chain {
+    id
+    name
+    chainType
+  }
+  title
+  validFrom
+  validTo
+  status
+  currency
+  pages {
+    pageNo
+    width
+    height
+    url
+  }
+  items {
+    ...LeafletItemFields
+  }
+  sourceName
+  originalName
+  originalUrl
+  createdAt
+  processedAt
+  rejectReason
+  lastError
+  attempts
+}`) as unknown as TypedDocumentString<ModerationLeafletQuery, ModerationLeafletQueryVariables>;
+export const LeafletSettingsDocument = new TypedDocumentString(`
+    query LeafletSettings {
+  leafletSettings {
+    bulkApproveMinConfidence
+    maxFileMb
+  }
+}
+    `) as unknown as TypedDocumentString<LeafletSettingsQuery, LeafletSettingsQueryVariables>;
+export const UpdateLeafletHeaderDocument = new TypedDocumentString(`
+    mutation UpdateLeafletHeader($id: ID!, $input: LeafletHeaderInput!) {
+  updateLeafletHeader(id: $id, input: $input) {
+    ...LeafletDetailFields
+  }
+}
+    fragment StoreFields on Store {
+  id
+  name
+  street
+  city
+  postalCode
+  country
+  lat
+  lon
+  geoSource
+  ico
+  url
+  chain {
+    id
+    name
+    chainType
+  }
+  verified
+  editedByMe
+  pendingConfirmation
+}
+fragment ProductSummaryFields on Product {
+  id
+  name
+  nameLang
+  brand {
+    id
+    name
+    slug
+  }
+  category {
+    id
+    name
+    slug
+    path
+  }
+  unitBase
+  netContentValue
+  isVariableWeight
+  isGeneric
+  status
+  catalogScope
+  createdVia
+  scopeChain {
+    id
+    name
+    chainType
+  }
+  scopeStore {
+    ...StoreFields
+  }
+  verified
+  editedByMe
+  photos {
+    id
+    thumbnailUrl
+  }
+  externalImage {
+    thumbnailUrl
+    attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
+  }
+}
+fragment LeafletItemFields on LeafletItem {
+  id
+  pageNo
+  seq
+  bbox {
+    x
+    y
+    w
+    h
+  }
+  rawText
+  name
+  brand
+  netContentValue
+  netContentUom
+  variableWeight
+  priceAmount
+  regularPrice
+  priceKind
+  multibuyQty
+  multibuyTotal
+  validFrom
+  validTo
+  confidence
+  candidates {
+    score
+    product {
+      ...ProductSummaryFields
+      netContentUom
+    }
+  }
+  product {
+    ...ProductSummaryFields
+    netContentUom
+  }
+  createProduct
+  category {
+    id
+    name
+  }
+  status
+  announcementId
+}
+fragment LeafletDetailFields on LeafletDetail {
+  id
+  chain {
+    id
+    name
+    chainType
+  }
+  title
+  validFrom
+  validTo
+  status
+  currency
+  pages {
+    pageNo
+    width
+    height
+    url
+  }
+  items {
+    ...LeafletItemFields
+  }
+  sourceName
+  originalName
+  originalUrl
+  createdAt
+  processedAt
+  rejectReason
+  lastError
+  attempts
+}`) as unknown as TypedDocumentString<UpdateLeafletHeaderMutation, UpdateLeafletHeaderMutationVariables>;
+export const UpdateLeafletItemDocument = new TypedDocumentString(`
+    mutation UpdateLeafletItem($id: ID!, $input: LeafletItemInput!) {
+  updateLeafletItem(id: $id, input: $input) {
+    ...LeafletItemFields
+  }
+}
+    fragment StoreFields on Store {
+  id
+  name
+  street
+  city
+  postalCode
+  country
+  lat
+  lon
+  geoSource
+  ico
+  url
+  chain {
+    id
+    name
+    chainType
+  }
+  verified
+  editedByMe
+  pendingConfirmation
+}
+fragment ProductSummaryFields on Product {
+  id
+  name
+  nameLang
+  brand {
+    id
+    name
+    slug
+  }
+  category {
+    id
+    name
+    slug
+    path
+  }
+  unitBase
+  netContentValue
+  isVariableWeight
+  isGeneric
+  status
+  catalogScope
+  createdVia
+  scopeChain {
+    id
+    name
+    chainType
+  }
+  scopeStore {
+    ...StoreFields
+  }
+  verified
+  editedByMe
+  photos {
+    id
+    thumbnailUrl
+  }
+  externalImage {
+    thumbnailUrl
+    attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
+  }
+}
+fragment LeafletItemFields on LeafletItem {
+  id
+  pageNo
+  seq
+  bbox {
+    x
+    y
+    w
+    h
+  }
+  rawText
+  name
+  brand
+  netContentValue
+  netContentUom
+  variableWeight
+  priceAmount
+  regularPrice
+  priceKind
+  multibuyQty
+  multibuyTotal
+  validFrom
+  validTo
+  confidence
+  candidates {
+    score
+    product {
+      ...ProductSummaryFields
+      netContentUom
+    }
+  }
+  product {
+    ...ProductSummaryFields
+    netContentUom
+  }
+  createProduct
+  category {
+    id
+    name
+  }
+  status
+  announcementId
+}`) as unknown as TypedDocumentString<UpdateLeafletItemMutation, UpdateLeafletItemMutationVariables>;
+export const AddLeafletItemDocument = new TypedDocumentString(`
+    mutation AddLeafletItem($leafletId: ID!, $input: LeafletItemInput!) {
+  addLeafletItem(leafletId: $leafletId, input: $input) {
+    ...LeafletItemFields
+  }
+}
+    fragment StoreFields on Store {
+  id
+  name
+  street
+  city
+  postalCode
+  country
+  lat
+  lon
+  geoSource
+  ico
+  url
+  chain {
+    id
+    name
+    chainType
+  }
+  verified
+  editedByMe
+  pendingConfirmation
+}
+fragment ProductSummaryFields on Product {
+  id
+  name
+  nameLang
+  brand {
+    id
+    name
+    slug
+  }
+  category {
+    id
+    name
+    slug
+    path
+  }
+  unitBase
+  netContentValue
+  isVariableWeight
+  isGeneric
+  status
+  catalogScope
+  createdVia
+  scopeChain {
+    id
+    name
+    chainType
+  }
+  scopeStore {
+    ...StoreFields
+  }
+  verified
+  editedByMe
+  photos {
+    id
+    thumbnailUrl
+  }
+  externalImage {
+    thumbnailUrl
+    attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
+  }
+}
+fragment LeafletItemFields on LeafletItem {
+  id
+  pageNo
+  seq
+  bbox {
+    x
+    y
+    w
+    h
+  }
+  rawText
+  name
+  brand
+  netContentValue
+  netContentUom
+  variableWeight
+  priceAmount
+  regularPrice
+  priceKind
+  multibuyQty
+  multibuyTotal
+  validFrom
+  validTo
+  confidence
+  candidates {
+    score
+    product {
+      ...ProductSummaryFields
+      netContentUom
+    }
+  }
+  product {
+    ...ProductSummaryFields
+    netContentUom
+  }
+  createProduct
+  category {
+    id
+    name
+  }
+  status
+  announcementId
+}`) as unknown as TypedDocumentString<AddLeafletItemMutation, AddLeafletItemMutationVariables>;
+export const SetLeafletItemsStatusDocument = new TypedDocumentString(`
+    mutation SetLeafletItemsStatus($ids: [ID!]!, $status: LeafletItemStatus!) {
+  setLeafletItemsStatus(ids: $ids, status: $status) {
+    ...LeafletItemFields
+  }
+}
+    fragment StoreFields on Store {
+  id
+  name
+  street
+  city
+  postalCode
+  country
+  lat
+  lon
+  geoSource
+  ico
+  url
+  chain {
+    id
+    name
+    chainType
+  }
+  verified
+  editedByMe
+  pendingConfirmation
+}
+fragment ProductSummaryFields on Product {
+  id
+  name
+  nameLang
+  brand {
+    id
+    name
+    slug
+  }
+  category {
+    id
+    name
+    slug
+    path
+  }
+  unitBase
+  netContentValue
+  isVariableWeight
+  isGeneric
+  status
+  catalogScope
+  createdVia
+  scopeChain {
+    id
+    name
+    chainType
+  }
+  scopeStore {
+    ...StoreFields
+  }
+  verified
+  editedByMe
+  photos {
+    id
+    thumbnailUrl
+  }
+  externalImage {
+    thumbnailUrl
+    attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
+  }
+}
+fragment LeafletItemFields on LeafletItem {
+  id
+  pageNo
+  seq
+  bbox {
+    x
+    y
+    w
+    h
+  }
+  rawText
+  name
+  brand
+  netContentValue
+  netContentUom
+  variableWeight
+  priceAmount
+  regularPrice
+  priceKind
+  multibuyQty
+  multibuyTotal
+  validFrom
+  validTo
+  confidence
+  candidates {
+    score
+    product {
+      ...ProductSummaryFields
+      netContentUom
+    }
+  }
+  product {
+    ...ProductSummaryFields
+    netContentUom
+  }
+  createProduct
+  category {
+    id
+    name
+  }
+  status
+  announcementId
+}`) as unknown as TypedDocumentString<SetLeafletItemsStatusMutation, SetLeafletItemsStatusMutationVariables>;
+export const ApproveLeafletDocument = new TypedDocumentString(`
+    mutation ApproveLeaflet($id: ID!) {
+  approveLeaflet(id: $id) {
+    ...LeafletDetailFields
+  }
+}
+    fragment StoreFields on Store {
+  id
+  name
+  street
+  city
+  postalCode
+  country
+  lat
+  lon
+  geoSource
+  ico
+  url
+  chain {
+    id
+    name
+    chainType
+  }
+  verified
+  editedByMe
+  pendingConfirmation
+}
+fragment ProductSummaryFields on Product {
+  id
+  name
+  nameLang
+  brand {
+    id
+    name
+    slug
+  }
+  category {
+    id
+    name
+    slug
+    path
+  }
+  unitBase
+  netContentValue
+  isVariableWeight
+  isGeneric
+  status
+  catalogScope
+  createdVia
+  scopeChain {
+    id
+    name
+    chainType
+  }
+  scopeStore {
+    ...StoreFields
+  }
+  verified
+  editedByMe
+  photos {
+    id
+    thumbnailUrl
+  }
+  externalImage {
+    thumbnailUrl
+    attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
+  }
+}
+fragment LeafletItemFields on LeafletItem {
+  id
+  pageNo
+  seq
+  bbox {
+    x
+    y
+    w
+    h
+  }
+  rawText
+  name
+  brand
+  netContentValue
+  netContentUom
+  variableWeight
+  priceAmount
+  regularPrice
+  priceKind
+  multibuyQty
+  multibuyTotal
+  validFrom
+  validTo
+  confidence
+  candidates {
+    score
+    product {
+      ...ProductSummaryFields
+      netContentUom
+    }
+  }
+  product {
+    ...ProductSummaryFields
+    netContentUom
+  }
+  createProduct
+  category {
+    id
+    name
+  }
+  status
+  announcementId
+}
+fragment LeafletDetailFields on LeafletDetail {
+  id
+  chain {
+    id
+    name
+    chainType
+  }
+  title
+  validFrom
+  validTo
+  status
+  currency
+  pages {
+    pageNo
+    width
+    height
+    url
+  }
+  items {
+    ...LeafletItemFields
+  }
+  sourceName
+  originalName
+  originalUrl
+  createdAt
+  processedAt
+  rejectReason
+  lastError
+  attempts
+}`) as unknown as TypedDocumentString<ApproveLeafletMutation, ApproveLeafletMutationVariables>;
+export const RejectLeafletDocument = new TypedDocumentString(`
+    mutation RejectLeaflet($id: ID!, $reason: String!) {
+  rejectLeaflet(id: $id, reason: $reason) {
+    ...LeafletDetailFields
+  }
+}
+    fragment StoreFields on Store {
+  id
+  name
+  street
+  city
+  postalCode
+  country
+  lat
+  lon
+  geoSource
+  ico
+  url
+  chain {
+    id
+    name
+    chainType
+  }
+  verified
+  editedByMe
+  pendingConfirmation
+}
+fragment ProductSummaryFields on Product {
+  id
+  name
+  nameLang
+  brand {
+    id
+    name
+    slug
+  }
+  category {
+    id
+    name
+    slug
+    path
+  }
+  unitBase
+  netContentValue
+  isVariableWeight
+  isGeneric
+  status
+  catalogScope
+  createdVia
+  scopeChain {
+    id
+    name
+    chainType
+  }
+  scopeStore {
+    ...StoreFields
+  }
+  verified
+  editedByMe
+  photos {
+    id
+    thumbnailUrl
+  }
+  externalImage {
+    thumbnailUrl
+    attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
+  }
+}
+fragment LeafletItemFields on LeafletItem {
+  id
+  pageNo
+  seq
+  bbox {
+    x
+    y
+    w
+    h
+  }
+  rawText
+  name
+  brand
+  netContentValue
+  netContentUom
+  variableWeight
+  priceAmount
+  regularPrice
+  priceKind
+  multibuyQty
+  multibuyTotal
+  validFrom
+  validTo
+  confidence
+  candidates {
+    score
+    product {
+      ...ProductSummaryFields
+      netContentUom
+    }
+  }
+  product {
+    ...ProductSummaryFields
+    netContentUom
+  }
+  createProduct
+  category {
+    id
+    name
+  }
+  status
+  announcementId
+}
+fragment LeafletDetailFields on LeafletDetail {
+  id
+  chain {
+    id
+    name
+    chainType
+  }
+  title
+  validFrom
+  validTo
+  status
+  currency
+  pages {
+    pageNo
+    width
+    height
+    url
+  }
+  items {
+    ...LeafletItemFields
+  }
+  sourceName
+  originalName
+  originalUrl
+  createdAt
+  processedAt
+  rejectReason
+  lastError
+  attempts
+}`) as unknown as TypedDocumentString<RejectLeafletMutation, RejectLeafletMutationVariables>;
+export const RequeueLeafletDocument = new TypedDocumentString(`
+    mutation RequeueLeaflet($id: ID!) {
+  requeueLeaflet(id: $id) {
+    ...LeafletDetailFields
+  }
+}
+    fragment StoreFields on Store {
+  id
+  name
+  street
+  city
+  postalCode
+  country
+  lat
+  lon
+  geoSource
+  ico
+  url
+  chain {
+    id
+    name
+    chainType
+  }
+  verified
+  editedByMe
+  pendingConfirmation
+}
+fragment ProductSummaryFields on Product {
+  id
+  name
+  nameLang
+  brand {
+    id
+    name
+    slug
+  }
+  category {
+    id
+    name
+    slug
+    path
+  }
+  unitBase
+  netContentValue
+  isVariableWeight
+  isGeneric
+  status
+  catalogScope
+  createdVia
+  scopeChain {
+    id
+    name
+    chainType
+  }
+  scopeStore {
+    ...StoreFields
+  }
+  verified
+  editedByMe
+  photos {
+    id
+    thumbnailUrl
+  }
+  externalImage {
+    thumbnailUrl
+    attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
+  }
+}
+fragment LeafletItemFields on LeafletItem {
+  id
+  pageNo
+  seq
+  bbox {
+    x
+    y
+    w
+    h
+  }
+  rawText
+  name
+  brand
+  netContentValue
+  netContentUom
+  variableWeight
+  priceAmount
+  regularPrice
+  priceKind
+  multibuyQty
+  multibuyTotal
+  validFrom
+  validTo
+  confidence
+  candidates {
+    score
+    product {
+      ...ProductSummaryFields
+      netContentUom
+    }
+  }
+  product {
+    ...ProductSummaryFields
+    netContentUom
+  }
+  createProduct
+  category {
+    id
+    name
+  }
+  status
+  announcementId
+}
+fragment LeafletDetailFields on LeafletDetail {
+  id
+  chain {
+    id
+    name
+    chainType
+  }
+  title
+  validFrom
+  validTo
+  status
+  currency
+  pages {
+    pageNo
+    width
+    height
+    url
+  }
+  items {
+    ...LeafletItemFields
+  }
+  sourceName
+  originalName
+  originalUrl
+  createdAt
+  processedAt
+  rejectReason
+  lastError
+  attempts
+}`) as unknown as TypedDocumentString<RequeueLeafletMutation, RequeueLeafletMutationVariables>;
+export const WithdrawPriceAnnouncementDocument = new TypedDocumentString(`
+    mutation WithdrawPriceAnnouncement($id: ID!, $reason: String!) {
+  withdrawPriceAnnouncement(id: $id, reason: $reason)
+}
+    `) as unknown as TypedDocumentString<WithdrawPriceAnnouncementMutation, WithdrawPriceAnnouncementMutationVariables>;
+export const LeafletProductSuggestionsDocument = new TypedDocumentString(`
+    query LeafletProductSuggestions($name: String, $first: Int) {
+  productSuggestions(name: $name, first: $first) {
+    ...ProductSummaryFields
+    netContentUom
+  }
+}
+    fragment StoreFields on Store {
+  id
+  name
+  street
+  city
+  postalCode
+  country
+  lat
+  lon
+  geoSource
+  ico
+  url
+  chain {
+    id
+    name
+    chainType
+  }
+  verified
+  editedByMe
+  pendingConfirmation
+}
+fragment ProductSummaryFields on Product {
+  id
+  name
+  nameLang
+  brand {
+    id
+    name
+    slug
+  }
+  category {
+    id
+    name
+    slug
+    path
+  }
+  unitBase
+  netContentValue
+  isVariableWeight
+  isGeneric
+  status
+  catalogScope
+  createdVia
+  scopeChain {
+    id
+    name
+    chainType
+  }
+  scopeStore {
+    ...StoreFields
+  }
+  verified
+  editedByMe
+  photos {
+    id
+    thumbnailUrl
+  }
+  externalImage {
+    thumbnailUrl
+    attribution
+  }
+  noticeBadge {
+    sentiment
+    severity
+  }
+}`) as unknown as TypedDocumentString<LeafletProductSuggestionsQuery, LeafletProductSuggestionsQueryVariables>;
+export const LeafletSourcesDocument = new TypedDocumentString(`
+    query LeafletSources {
+  leafletSources {
+    ...LeafletSourceFields
+  }
+}
+    fragment LeafletSourceFields on LeafletSource {
+  id
+  chain {
+    id
+    name
+    chainType
+  }
+  name
+  fetchKind
+  url
+  linkPattern
+  enabled
+  checkIntervalHours
+  lastCheckedAt
+  lastError
+  termsNote
+}`) as unknown as TypedDocumentString<LeafletSourcesQuery, LeafletSourcesQueryVariables>;
+export const CreateLeafletSourceDocument = new TypedDocumentString(`
+    mutation CreateLeafletSource($input: LeafletSourceInput!) {
+  createLeafletSource(input: $input) {
+    ...LeafletSourceFields
+  }
+}
+    fragment LeafletSourceFields on LeafletSource {
+  id
+  chain {
+    id
+    name
+    chainType
+  }
+  name
+  fetchKind
+  url
+  linkPattern
+  enabled
+  checkIntervalHours
+  lastCheckedAt
+  lastError
+  termsNote
+}`) as unknown as TypedDocumentString<CreateLeafletSourceMutation, CreateLeafletSourceMutationVariables>;
+export const UpdateLeafletSourceDocument = new TypedDocumentString(`
+    mutation UpdateLeafletSource($id: ID!, $input: LeafletSourceInput!) {
+  updateLeafletSource(id: $id, input: $input) {
+    ...LeafletSourceFields
+  }
+}
+    fragment LeafletSourceFields on LeafletSource {
+  id
+  chain {
+    id
+    name
+    chainType
+  }
+  name
+  fetchKind
+  url
+  linkPattern
+  enabled
+  checkIntervalHours
+  lastCheckedAt
+  lastError
+  termsNote
+}`) as unknown as TypedDocumentString<UpdateLeafletSourceMutation, UpdateLeafletSourceMutationVariables>;
+export const DeleteLeafletSourceDocument = new TypedDocumentString(`
+    mutation DeleteLeafletSource($id: ID!) {
+  deleteLeafletSource(id: $id)
+}
+    `) as unknown as TypedDocumentString<DeleteLeafletSourceMutation, DeleteLeafletSourceMutationVariables>;
+export const CheckLeafletSourceNowDocument = new TypedDocumentString(`
+    mutation CheckLeafletSourceNow($id: ID!) {
+  checkLeafletSourceNow(id: $id) {
+    ...LeafletSourceFields
+  }
+}
+    fragment LeafletSourceFields on LeafletSource {
+  id
+  chain {
+    id
+    name
+    chainType
+  }
+  name
+  fetchKind
+  url
+  linkPattern
+  enabled
+  checkIntervalHours
+  lastCheckedAt
+  lastError
+  termsNote
+}`) as unknown as TypedDocumentString<CheckLeafletSourceNowMutation, CheckLeafletSourceNowMutationVariables>;
 export const UpdatePhotoDocument = new TypedDocumentString(`
     mutation UpdatePhoto($id: ID!, $caption: String, $sortOrder: Int, $kind: PhotoKind, $lang: String) {
   updatePhoto(
@@ -4940,6 +6743,9 @@ export const ProductDocument = new TypedDocumentString(`
     query Product($id: ID!) {
   product(id: $id) {
     ...ProductDetailFields
+    announcements {
+      ...PriceAnnouncementFields
+    }
   }
 }
     fragment StoreFields on Store {
@@ -5088,6 +6894,26 @@ fragment ProductFields on Product {
   prices {
     ...PriceCurrentFields
   }
+}
+fragment PriceAnnouncementFields on PriceAnnouncement {
+  id
+  chain {
+    id
+    name
+  }
+  priceAmount
+  currency
+  priceKind
+  quantityBasis
+  multibuyQty
+  multibuyTotal
+  regularPrice
+  unitPrice
+  converted {
+    ...ConvertedPriceFields
+  }
+  validFrom
+  validTo
 }
 fragment ProductDetailFields on Product {
   ...ProductFields
