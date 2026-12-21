@@ -98,6 +98,11 @@
     "upcoming": "od {{date}}",
     "regularPrice": "bežná cena {{price}}",
     "unitPrice": "jednotková cena {{price}}",
+    "per": {
+      "KG": "/kg",
+      "L": "/l",
+      "PIECE": "/ks"
+    },
     "validity": "platí {{from}} – {{to}}",
     "multibuy": "{{qty}} za {{total}}",
     "note": "Ceny z akciových letákov sú oznámenia obchodu, nie ceny, ktoré niekto zapísal v predajni — do tabuľky cien ani grafu sa nezapočítavajú. Akcia nemusí platiť vo všetkých predajniach reťazca."

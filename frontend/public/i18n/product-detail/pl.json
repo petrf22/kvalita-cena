@@ -98,6 +98,11 @@
     "upcoming": "od {{date}}",
     "regularPrice": "cena regularna {{price}}",
     "unitPrice": "cena jednostkowa {{price}}",
+    "per": {
+      "KG": "/kg",
+      "L": "/l",
+      "PIECE": "/szt."
+    },
     "validity": "ważna {{from}} – {{to}}",
     "multibuy": "{{qty}} za {{total}}",
     "note": "Ceny z gazetek promocyjnych to zapowiedzi sklepu, a nie ceny zapisane przez kogoś w sklepie — nie wliczają się do tabeli cen ani wykresu. Promocja może nie obowiązywać we wszystkich sklepach sieci."

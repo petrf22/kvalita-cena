@@ -231,7 +231,10 @@
       Akce z letáků jsou oznámení obchodu, ne ceny z regálu — vlastní blok, nikdy v tabulce cen
       ani v grafu (docs/letaky.md, „Zásady"). Prázdný seznam blok nevykreslí.
     -->
-    <app-leaflet-announcements [announcements]="announcements()" />
+    <app-leaflet-announcements
+      [announcements]="announcements()"
+      [unitBase]="product()?.unitBase ?? null"
+    />
 
     <nz-card [nzTitle]="t('product-detail.currentPricesTitle')" class="prices-card">
       @if (product()!.prices.length === 0) {

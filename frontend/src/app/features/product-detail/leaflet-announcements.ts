@@ -3,10 +3,17 @@ import { TranslocoDirective, TranslocoPipe, TranslocoService } from '@jsverse/tr
 import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import type { PriceAnnouncement } from '../../models/catalog';
+import type { UnitBase } from '../../models/generated/enums';
 import { FormatService } from '../../services/format-service';
 import { LanguageService } from '../../services/language-service';
 import { PRICE_KIND_KEYS } from '../../shared/enum-labels';
-import { isUpcoming, leafletPriceText } from '../../shared/leaflet-price';
+import {
+  AnnouncementUnit,
+  announcementPriceUnit,
+  announcementUnitPriceUnit,
+  isUpcoming,
+  leafletPriceText,
+} from '../../shared/leaflet-price';
 import { toIsoDate } from '../../shared/price-rows';
 
 /**
@@ -17,6 +24,8 @@ import { toIsoDate } from '../../shared/price-rows';
  *
  * `converted` je přepočet jednotkové ceny do zobrazovací měny (kurz k začátku platnosti,
  * u budoucí akce k dnešku) — ukazuje se stejně jako u ostatních cen: přepočet, originál v title.
+ * Jednotky (za kg/l, za kus) podle `quantityBasis` a veličiny zboží jako na mobilu
+ * (`announcementDisplay`) — bez nich by „99 Kč" u váhového zboží nešlo odlišit od ceny za balení.
  */
 @Component({
   selector: 'app-leaflet-announcements',
@@ -45,7 +54,7 @@ import { toIsoDate } from '../../shared/price-rows';
                   }
                 </div>
                 <p class="announcement-price">
-                  <span class="announcement-amount">{{ row.price }}</span>
+                  <span class="announcement-amount">{{ row.price }}{{ row.priceUnit }}</span>
                   @if (row.announcement.regularPrice != null) {
                     <s
                       class="announcement-regular"
@@ -57,28 +66,10 @@ import { toIsoDate } from '../../shared/price-rows';
                   }
                 </p>
                 <p class="announcement-meta">
-                  @if (row.announcement.unitPrice != null) {
-                    @if (row.announcement.converted; as converted) {
-                      <span
-                        [title]="
-                          format.money(row.announcement.unitPrice, row.announcement.currency)
-                        "
-                        >{{
-                          t('product-detail.announcements.unitPrice', {
-                            price: format.money(converted.amount, converted.currency),
-                          })
-                        }}</span
-                      >
-                    } @else {
-                      {{
-                        t('product-detail.announcements.unitPrice', {
-                          price: format.money(
-                            row.announcement.unitPrice,
-                            row.announcement.currency
-                          ),
-                        })
-                      }}
-                    }
+                  @if (row.unitPrice; as unitPrice) {
+                    <span [attr.title]="unitPrice.original">{{
+                      t('product-detail.announcements.unitPrice', { price: unitPrice.shown })
+                    }}</span>
                     ·
                   }
                   {{
@@ -163,6 +154,8 @@ export class LeafletAnnouncements {
   protected readonly format = inject(FormatService);
 
   readonly announcements = input<readonly PriceAnnouncement[]>([]);
+  /** Veličina zboží — určí jednotku přepočtené ceny (za kg/l) u baleného zboží. */
+  readonly unitBase = input<UnitBase | null>(null);
 
   protected readonly priceKindKeys = PRICE_KIND_KEYS;
 
@@ -181,10 +174,34 @@ export class LeafletAnnouncements {
           (qty, total) =>
             this.transloco.translate('product-detail.announcements.multibuy', { qty, total }),
         ) ?? '—',
+      priceUnit: this.unitSuffix(announcementPriceUnit(announcement)),
+      unitPrice: this.unitPriceText(announcement),
       regular:
         announcement.regularPrice != null
-          ? this.format.money(announcement.regularPrice, announcement.currency)
+          ? this.format.money(announcement.regularPrice, announcement.currency) +
+            this.unitSuffix(announcementPriceUnit(announcement))
           : null,
     }));
   });
+
+  private unitSuffix(unit: AnnouncementUnit | null): string {
+    return unit ? this.transloco.translate(`product-detail.announcements.per.${unit}`) : '';
+  }
+
+  /**
+   * Jednotková cena s jednotkou, nebo null, když by jen opakovala cenu z letáku. Přepočet do
+   * zobrazovací měny (`converted`) se ukáže, originál jde do title — jako u ostatních cen.
+   */
+  private unitPriceText(
+    announcement: PriceAnnouncement,
+  ): { shown: string; original: string | null } | null {
+    const unit = announcementUnitPriceUnit(announcement, this.unitBase());
+    if (!unit || announcement.unitPrice == null) return null;
+    const suffix = this.unitSuffix(unit);
+    const original = this.format.money(announcement.unitPrice, announcement.currency) + suffix;
+    const converted = announcement.converted;
+    return converted
+      ? { shown: this.format.money(converted.amount, converted.currency) + suffix, original }
+      : { shown: original, original: null };
+  }
 }
