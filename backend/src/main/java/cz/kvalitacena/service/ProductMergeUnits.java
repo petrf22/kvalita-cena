@@ -140,6 +140,51 @@ class ProductMergeUnits {
   }
 
   /**
+   * Totéž pro akce z letáků ({@code core.price_announcement}, docs/letaky.md) — jen při sloučení
+   * duplicit, dopárování z účtenky akce nestěhuje. Oznámení nese vlastní {@code quantity_basis}
+   * a snapshot gramáže, který schválení spočítalo z VEŘEJNÉ vrstvy zboží
+   * ({@code applyOverlay(product, null)}), proto se zdroj posuzuje bez osobního patche. Zboží
+   * založené z letáku nemusí mít jedinou observaci, takže kontrola observací ho nepokryje.
+   *
+   * @return {@code true}, když akce za balení neznámé velikosti musí převzít gramáž cíle
+   *     ({@link #adoptAnnouncementNetContent})
+   */
+  boolean requireAnnouncementsCompatible(Product source, Product target, ErrorCode mismatch) {
+    Product effectiveTarget = productOverlayService.applyOverlay(target, null);
+    Product effectiveSource = productOverlayService.applyOverlay(source, null);
+    PriceUnit targetUnit = unitOf(effectiveTarget);
+    boolean adopt = false;
+    List<Map<String, Object>> groups = jdbcTemplate.queryForList(
+        "SELECT DISTINCT quantity_basis, net_content_base = " + packageBaseSql()
+            + " AS unknown_package FROM core.price_announcement WHERE product_id = ?", source.getId());
+    for (Map<String, Object> group : groups) {
+      PriceUnit unit = switch ((String) group.get("quantity_basis")) {
+        case "PER_KG" -> PriceUnit.MASS;
+        case "PER_L" -> PriceUnit.VOLUME;
+        default -> Boolean.TRUE.equals(group.get("unknown_package"))
+            ? unitOf(effectiveSource) : knownUnit(effectiveSource);
+      };
+      if (unit == targetUnit) {
+        continue;
+      }
+      if (unit == PriceUnit.PACKAGE && !effectiveTarget.isVariableWeight() && targetUnit != PriceUnit.PACKAGE) {
+        adopt = true;
+        continue;
+      }
+      throw new ValidationException(mismatch);
+    }
+    return adopt;
+  }
+
+  /** Akce za balení neznámé velikosti převezmou gramáž cíle (u MULTIBUY krát počet kusů). */
+  void adoptAnnouncementNetContent(Long sourceId, Product target) {
+    BigDecimal base = productOverlayService.applyOverlay(target, null).getNetContentBase();
+    jdbcTemplate.update("UPDATE core.price_announcement SET net_content_base = ? * " + packageBaseSql()
+        + " WHERE product_id = ? AND quantity_basis = 'PACKAGE' AND net_content_base = " + packageBaseSql(),
+        base, sourceId);
+  }
+
+  /**
    * Snapshot ceny za balení neznámé velikosti — {@code net_content_base = 1} (u MULTIBUY počet
    * kusů), stejně jako ho zapíše {@code PriceObservationService} pro zboží bez gramáže.
    */
