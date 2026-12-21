@@ -16,6 +16,7 @@ export const leafletSourceFieldsFragment = graphql(`
     fetchKind
     url
     linkPattern
+    allowedHosts
     enabled
     checkIntervalHours
     lastCheckedAt

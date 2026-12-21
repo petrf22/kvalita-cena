@@ -30,6 +30,9 @@
   "patternLabel": "Wyrażenie regularne linków",
   "patternPlaceholder": "Np. \\.pdf$",
   "patternHint": "Agent przetwarza je w Javie — bardziej złożone konstrukcje sprawdź.",
+  "hostsLabel": "Dozwolone domeny poza źródłem",
+  "hostsPlaceholder": "Np. cdn.siec.net",
+  "hostsHint": "Skąd agent może pobierać poza domeną adresu źródła (zwykle CDN sieci), łącznie z subdomenami. Każda domena w nowej linii lub po przecinku.",
   "intervalLabel": "Interwał sprawdzania (godziny)",
   "intervalValue": "{{hours}} h",
   "intervalHint": "Od {{min}} do {{max}} godzin.",
@@ -49,6 +52,7 @@
     "name": "Uzupełnij nazwę źródła.",
     "url": "Podaj pełny adres zaczynający się od https://.",
     "interval": "Interwał musi być liczbą całkowitą od {{min}} do {{max}} godzin.",
-    "pattern": "Strona z linkami wymaga poprawnego wyrażenia regularnego."
+    "pattern": "Strona z linkami wymaga poprawnego wyrażenia regularnego.",
+    "hosts": "Podaj najwyżej {{max}} samych domen (bez https:// i ścieżki), nie adres IP ani localhost."
   }
 }

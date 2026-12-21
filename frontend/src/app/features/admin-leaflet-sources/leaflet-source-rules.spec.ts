@@ -4,6 +4,7 @@ import {
   buildSourceInput,
   emptySourceForm,
   isHttpsUrl,
+  parseAllowedHosts,
   sourceFormFrom,
   sourceFormProblems,
 } from './leaflet-source-rules';
@@ -84,6 +85,7 @@ describe('formulář zdroje letáků', () => {
       lastCheckedAt: null,
       lastError: null,
       termsNote: null,
+      allowedHosts: ['cdn.example.net', 'img.example.org'],
     } as LeafletSource;
     expect(sourceFormFrom(source)).toEqual({
       chain: { id: '7', name: 'Albert' },
@@ -94,6 +96,21 @@ describe('formulář zdroje letáků', () => {
       enabled: true,
       checkIntervalHours: 12,
       termsNote: '',
+      allowedHosts: 'cdn.example.net\nimg.example.org',
     });
+  });
+
+  it('povolené domény: holá jména, malými písmeny, bez duplicit, nejvýš deset', () => {
+    expect(parseAllowedHosts(' CDN.Example.net.,\nimg.example.org  cdn.example.net ')).toEqual([
+      'cdn.example.net',
+      'img.example.org',
+    ]);
+    expect(sourceFormProblems({ ...valid, allowedHosts: 'cdn.example.net' })).toEqual([]);
+    for (const bad of ['https://cdn.example.net', 'localhost', '10.0.0.1', 'cdn.example.net/x']) {
+      expect(sourceFormProblems({ ...valid, allowedHosts: bad })).toEqual(['hosts']);
+    }
+    const eleven = Array.from({ length: 11 }, (_, i) => `h${i}.example.net`).join(',');
+    expect(sourceFormProblems({ ...valid, allowedHosts: eleven })).toEqual(['hosts']);
+    expect(buildSourceInput({ ...valid, allowedHosts: '' }).allowedHosts).toEqual([]);
   });
 });

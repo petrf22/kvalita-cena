@@ -17,6 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.net.URI;
 import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -24,6 +27,11 @@ import java.util.regex.PatternSyntaxException;
 @Service
 @RequiredArgsConstructor
 public class LeafletSourceAdminService {
+
+  static final int MAX_ALLOWED_HOSTS = 10;
+  private static final Pattern HOST =
+      Pattern.compile("^(?=.*[a-z])([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$");
+
 
   private final LeafletSourceRepository repository;
   private final RetailChainRepository chainRepository;
@@ -91,6 +99,32 @@ public class LeafletSourceAdminService {
     source.setEnabled(in.enabled());
     source.setCheckIntervalHours(in.checkIntervalHours());
     source.setTermsNote(LeafletModerationService.trimTo(in.termsNote(), 1000));
+    source.setAllowedHosts(allowedHosts(in.allowedHosts()));
+  }
+
+  /**
+   * Hostitelé mimo doménu zdroje — jen holé doménové jméno (bez schématu, cesty a portu), nejvýš
+   * {@value #MAX_ALLOWED_HOSTS}. Agent je pustí i se subdoménami, proto žádná IP ani jednoslovný
+   * název (localhost).
+   */
+  static String allowedHosts(List<String> hosts) {
+    if (hosts == null) return null;
+    Set<String> clean = new LinkedHashSet<>();
+    for (String host : hosts) {
+      String value = host == null ? "" : host.trim().toLowerCase(Locale.ROOT);
+      if (value.endsWith(".")) value = value.substring(0, value.length() - 1);
+      if (value.isEmpty()) continue;
+      if (value.length() > 253 || !HOST.matcher(value).matches()) {
+        throw new ValidationException(ErrorCode.LEAFLET_SOURCE_INVALID);
+      }
+      clean.add(value);
+    }
+    if (clean.size() > MAX_ALLOWED_HOSTS) throw new ValidationException(ErrorCode.LEAFLET_SOURCE_INVALID);
+    return clean.isEmpty() ? null : String.join(",", clean);
+  }
+
+  static List<String> allowedHostList(String stored) {
+    return stored == null || stored.isBlank() ? List.of() : List.of(stored.split(","));
   }
 
   private static boolean isHttps(String url) {
@@ -106,6 +140,7 @@ public class LeafletSourceAdminService {
   private static LeafletSourceView toView(LeafletSource s) {
     Hibernate.initialize(s.getChain());
     return new LeafletSourceView(s.getId(), s.getChain(), s.getName(), s.getFetchKind(), s.getUrl(), s.getLinkPattern(),
-        s.isEnabled(), s.getCheckIntervalHours(), s.getLastCheckedAt(), s.getLastError(), s.getTermsNote());
+        s.isEnabled(), s.getCheckIntervalHours(), s.getLastCheckedAt(), s.getLastError(), s.getTermsNote(),
+        allowedHostList(s.getAllowedHosts()));
   }
 }

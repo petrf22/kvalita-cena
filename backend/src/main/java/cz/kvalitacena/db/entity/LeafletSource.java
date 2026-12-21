@@ -37,6 +37,10 @@ public class LeafletSource implements Persistable<Long> {
   @Column(name = "link_pattern", length = 500)
   private String linkPattern;
 
+  /** Hostitelé mimo doménu zdroje (CDN), oddělení čárkou — tools/letaky/fetch.py. */
+  @Column(name = "allowed_hosts", length = 1000)
+  private String allowedHosts;
+
   @Column(name = "enabled", nullable = false)
   @Builder.Default
   private boolean enabled = false;

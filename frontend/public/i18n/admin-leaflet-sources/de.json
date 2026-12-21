@@ -30,6 +30,9 @@
   "patternLabel": "Regulärer Ausdruck für Links",
   "patternPlaceholder": "Z. B. \\.pdf$",
   "patternHint": "Der Agent wertet ihn in Java aus — prüfe komplexere Konstrukte.",
+  "hostsLabel": "Erlaubte Domains außerhalb der Quelle",
+  "hostsPlaceholder": "z. B. cdn.kette.net",
+  "hostsHint": "Woher der Agent außer der Domain der Quell-URL herunterladen darf (typisch das CDN der Kette), inklusive Subdomains. Eine Domain pro Zeile oder durch Komma getrennt.",
   "intervalLabel": "Prüfabstand (Stunden)",
   "intervalValue": "{{hours}} h",
   "intervalHint": "Von {{min}} bis {{max}} Stunden.",
@@ -49,6 +52,7 @@
     "name": "Gib den Namen der Quelle an.",
     "url": "Gib die vollständige Adresse ein, die mit https:// beginnt.",
     "interval": "Der Abstand muss eine ganze Zahl von {{min}} bis {{max}} Stunden sein.",
-    "pattern": "Eine Linkseite braucht einen gültigen regulären Ausdruck."
+    "pattern": "Eine Linkseite braucht einen gültigen regulären Ausdruck.",
+    "hosts": "Gib höchstens {{max}} reine Domains an (ohne https:// und Pfad), keine IP-Adresse und nicht localhost."
   }
 }
