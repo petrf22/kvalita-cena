@@ -20,6 +20,11 @@ export interface ChangelogRelease {
 
 // Nejnovější vydání první.
 export const CHANGELOG: ChangelogRelease[] = [
+  { version: "0.15.1", date: "2026-12-21", sections: [
+      { title: "Změněno", items: [
+        { text: "Appka starší než 0.15.0 se už k serveru nepřipojí a vyzve k aktualizaci, protože by v ní nefungovala zpětná vazba", parts: ["server", "mobil"] },
+      ] },
+  ] },
   { version: "0.15.0", date: "2026-12-21", sections: [
       { title: "Přidáno", items: [
         { text: "Zpětná vazba jako soukromá konverzace se správcem: založíš vlákno (chyba, nápad, dotaz, pochvala), správce ti v appce odpoví a nepřečtenou odpověď uvidíš na odznaku; vlákno můžeš kdykoli smazat", parts: ["web", "mobil", "server"] },
