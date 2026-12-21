@@ -7,6 +7,11 @@ i v mobilu vznikají z něj přes `tools/version/sync.mjs`, needituj je ručně.
 být na jednom řádku** — parser víceřádkové položky neumí, dlouhý řádek je tu žádoucí kompromis
 za jednoduchost skriptu.
 
+## [Nezveřejněno]
+
+### Změněno
+- Appka starší než 0.15.0 se už k serveru nepřipojí a vyzve k aktualizaci, protože by v ní nefungovala zpětná vazba (server, mobil)
+
 ## [0.15.0] – 2026-12-21
 
 ### Přidáno

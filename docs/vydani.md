@@ -424,8 +424,9 @@ hodnocení, ne zjevnou chybu, takže `min-android-version` je od 0.5.0 poprvé n
 skutečný `versionCode` (`500`), ne na `0`.
 
 **Další použití: zpětná vazba jako vlákna (2026-12).** Odstraněné `submitFeedback`/`feedbackChallenge`
-nahradila vlákna — s vydáním zvednout `min-android-version` na `versionCode` té verze (např.
-`1500` pro 0.15.0). Starší appka by jinak fungovala, jen formulář zpětné vazby by končil chybou.
+nahradila vlákna, proto je `min-android-version` zvednuté na `1500` (0.15.0). Starší appka by jinak
+fungovala, jen formulář zpětné vazby by končil chybou. Tag `v0.15.0` má ještě `500`, změna přišla
+až po něm.
 
 ## Co vydání pořád blokuje
 
