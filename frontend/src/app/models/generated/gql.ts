@@ -69,7 +69,7 @@ type Documents = {
     "\n      mutation RequeueLeaflet($id: ID!) {\n        requeueLeaflet(id: $id) {\n          ...LeafletDetailFields\n        }\n      }\n    ": typeof types.RequeueLeafletDocument,
     "\n      mutation WithdrawPriceAnnouncement($id: ID!, $reason: String!) {\n        withdrawPriceAnnouncement(id: $id, reason: $reason)\n      }\n    ": typeof types.WithdrawPriceAnnouncementDocument,
     "\n      query LeafletProductSuggestions($name: String, $first: Int) {\n        productSuggestions(name: $name, first: $first) {\n          ...ProductSummaryFields\n          netContentUom\n        }\n      }\n    ": typeof types.LeafletProductSuggestionsDocument,
-    "\n  fragment LeafletSourceFields on LeafletSource {\n    id\n    chain {\n      id\n      name\n      chainType\n    }\n    name\n    fetchKind\n    url\n    linkPattern\n    enabled\n    checkIntervalHours\n    lastCheckedAt\n    lastError\n    termsNote\n  }\n": typeof types.LeafletSourceFieldsFragmentDoc,
+    "\n  fragment LeafletSourceFields on LeafletSource {\n    id\n    chain {\n      id\n      name\n      chainType\n    }\n    name\n    fetchKind\n    url\n    linkPattern\n    allowedHosts\n    enabled\n    checkIntervalHours\n    lastCheckedAt\n    lastError\n    termsNote\n  }\n": typeof types.LeafletSourceFieldsFragmentDoc,
     "\n      query LeafletSources {\n        leafletSources {\n          ...LeafletSourceFields\n        }\n      }\n    ": typeof types.LeafletSourcesDocument,
     "\n      mutation CreateLeafletSource($input: LeafletSourceInput!) {\n        createLeafletSource(input: $input) {\n          ...LeafletSourceFields\n        }\n      }\n    ": typeof types.CreateLeafletSourceDocument,
     "\n      mutation UpdateLeafletSource($id: ID!, $input: LeafletSourceInput!) {\n        updateLeafletSource(id: $id, input: $input) {\n          ...LeafletSourceFields\n        }\n      }\n    ": typeof types.UpdateLeafletSourceDocument,
@@ -206,7 +206,7 @@ const documents: Documents = {
     "\n      mutation RequeueLeaflet($id: ID!) {\n        requeueLeaflet(id: $id) {\n          ...LeafletDetailFields\n        }\n      }\n    ": types.RequeueLeafletDocument,
     "\n      mutation WithdrawPriceAnnouncement($id: ID!, $reason: String!) {\n        withdrawPriceAnnouncement(id: $id, reason: $reason)\n      }\n    ": types.WithdrawPriceAnnouncementDocument,
     "\n      query LeafletProductSuggestions($name: String, $first: Int) {\n        productSuggestions(name: $name, first: $first) {\n          ...ProductSummaryFields\n          netContentUom\n        }\n      }\n    ": types.LeafletProductSuggestionsDocument,
-    "\n  fragment LeafletSourceFields on LeafletSource {\n    id\n    chain {\n      id\n      name\n      chainType\n    }\n    name\n    fetchKind\n    url\n    linkPattern\n    enabled\n    checkIntervalHours\n    lastCheckedAt\n    lastError\n    termsNote\n  }\n": types.LeafletSourceFieldsFragmentDoc,
+    "\n  fragment LeafletSourceFields on LeafletSource {\n    id\n    chain {\n      id\n      name\n      chainType\n    }\n    name\n    fetchKind\n    url\n    linkPattern\n    allowedHosts\n    enabled\n    checkIntervalHours\n    lastCheckedAt\n    lastError\n    termsNote\n  }\n": types.LeafletSourceFieldsFragmentDoc,
     "\n      query LeafletSources {\n        leafletSources {\n          ...LeafletSourceFields\n        }\n      }\n    ": types.LeafletSourcesDocument,
     "\n      mutation CreateLeafletSource($input: LeafletSourceInput!) {\n        createLeafletSource(input: $input) {\n          ...LeafletSourceFields\n        }\n      }\n    ": types.CreateLeafletSourceDocument,
     "\n      mutation UpdateLeafletSource($id: ID!, $input: LeafletSourceInput!) {\n        updateLeafletSource(id: $id, input: $input) {\n          ...LeafletSourceFields\n        }\n      }\n    ": types.UpdateLeafletSourceDocument,
@@ -508,7 +508,7 @@ export function graphql(source: "\n      query LeafletProductSuggestions($name: 
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment LeafletSourceFields on LeafletSource {\n    id\n    chain {\n      id\n      name\n      chainType\n    }\n    name\n    fetchKind\n    url\n    linkPattern\n    enabled\n    checkIntervalHours\n    lastCheckedAt\n    lastError\n    termsNote\n  }\n"): typeof import('./graphql').LeafletSourceFieldsFragmentDoc;
+export function graphql(source: "\n  fragment LeafletSourceFields on LeafletSource {\n    id\n    chain {\n      id\n      name\n      chainType\n    }\n    name\n    fetchKind\n    url\n    linkPattern\n    allowedHosts\n    enabled\n    checkIntervalHours\n    lastCheckedAt\n    lastError\n    termsNote\n  }\n"): typeof import('./graphql').LeafletSourceFieldsFragmentDoc;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

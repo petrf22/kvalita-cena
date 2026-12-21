@@ -77,3 +77,4 @@ databaseChangeLog:
   - include: { file: 2026-12-20/02-feedback-block-id.yaml, relativeToChangelogFile: true }
   - include: { file: 2026-12-20/03-feedback-digest-mark.yaml, relativeToChangelogFile: true }
   - include: { file: 2026-12-20/04-leaflets.yaml, relativeToChangelogFile: true }
+  - include: { file: 2026-12-21/01-leaflet-source-allowed-hosts.yaml, relativeToChangelogFile: true }

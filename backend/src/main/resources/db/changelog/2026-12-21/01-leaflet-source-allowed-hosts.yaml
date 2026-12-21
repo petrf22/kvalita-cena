@@ -1,0 +1,14 @@
+# 01-leaflet-source-allowed-hosts.yaml — hostitelé, odkud smí agent letáků stahovat mimo doménu
+# zdroje (typicky CDN řetězce). Obsah cizí stránky nesmí řídit síťové požadavky agenta na VPS
+# (tools/letaky/fetch.py, docs/letaky.md, „Zdroje letáků“). Seznam oddělený čárkou, bez schématu.
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-21-01-leaflet-source-allowed-hosts
+      author: Petr F.
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE ai.leaflet_source ADD COLUMN allowed_hosts VARCHAR(1000);
+      rollback:
+        - sql:
+            sql: ALTER TABLE ai.leaflet_source DROP COLUMN allowed_hosts;

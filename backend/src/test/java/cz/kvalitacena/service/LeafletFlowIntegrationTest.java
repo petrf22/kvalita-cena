@@ -356,12 +356,20 @@ class LeafletFlowIntegrationTest {
 
     Long chainId = czChainId();
     assertError(() -> api.createLeafletSource(new LeafletSourceInput(chainId, "Leták", LeafletFetchKind.DIRECT_PDF,
-        "http://example.com/a.pdf", null, true, 24, null), admin), ErrorCode.LEAFLET_SOURCE_INVALID);
+        "http://example.com/a.pdf", null, true, 24, null, null), admin), ErrorCode.LEAFLET_SOURCE_INVALID);
     assertError(() -> api.createLeafletSource(new LeafletSourceInput(chainId, "Leták", LeafletFetchKind.INDEX_PAGE,
-        "https://example.com/letaky", "([", true, 24, null), admin), ErrorCode.LEAFLET_SOURCE_INVALID);
+        "https://example.com/letaky", "([", true, 24, null, null), admin), ErrorCode.LEAFLET_SOURCE_INVALID);
+    assertError(() -> api.createLeafletSource(new LeafletSourceInput(chainId, "Leták", LeafletFetchKind.DIRECT_PDF,
+        "https://example.com/a.pdf", null, true, 24, null, List.of("http://cdn.example.net/x")), admin),
+        ErrorCode.LEAFLET_SOURCE_INVALID);
+    assertError(() -> api.createLeafletSource(new LeafletSourceInput(chainId, "Leták", LeafletFetchKind.DIRECT_PDF,
+        "https://example.com/a.pdf", null, true, 24, null, List.of("localhost")), admin),
+        ErrorCode.LEAFLET_SOURCE_INVALID);
     var source = api.createLeafletSource(new LeafletSourceInput(chainId, "Týdenní leták", LeafletFetchKind.INDEX_PAGE,
-        "https://example.com/letaky", "\\.pdf$", true, 24, null), admin);
-    assertThat(leafletService.sourcesDue()).anyMatch(s -> s.id().equals(source.id()));
+        "https://example.com/letaky", "\\.pdf$", true, 24, null, List.of(" CDN.Example.net. ", "")), admin);
+    assertThat(source.allowedHosts()).containsExactly("cdn.example.net");
+    assertThat(leafletService.sourcesDue()).anyMatch(s -> s.id().equals(source.id())
+        && s.allowedHosts().equals(List.of("cdn.example.net")));
     leafletService.sourceChecked(source.id(), null);
     assertThat(leafletService.sourcesDue()).noneMatch(s -> s.id().equals(source.id()));
     api.checkLeafletSourceNow(source.id(), admin);

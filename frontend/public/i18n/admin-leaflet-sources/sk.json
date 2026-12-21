@@ -30,6 +30,9 @@
   "patternLabel": "Regulárny výraz odkazov",
   "patternPlaceholder": "Napr. \\.pdf$",
   "patternHint": "Agent ho vyhodnocuje v Jave — zložitejšie konštrukcie si over.",
+  "hostsLabel": "Povolené domény mimo zdroj",
+  "hostsPlaceholder": "Napr. cdn.retazec.net",
+  "hostsHint": "Odkiaľ smie agent sťahovať okrem domény adresy zdroja (typicky CDN reťazca) — aj so subdoménami. Každú doménu na nový riadok alebo za čiarku.",
   "intervalLabel": "Interval kontroly (hodiny)",
   "intervalValue": "{{hours}} h",
   "intervalHint": "Od {{min}} do {{max}} hodín.",
@@ -49,6 +52,7 @@
     "name": "Vyplň názov zdroja.",
     "url": "Zadaj celú adresu začínajúcu https://.",
     "interval": "Interval musí byť celé číslo od {{min}} do {{max}} hodín.",
-    "pattern": "Stránka s odkazmi potrebuje platný regulárny výraz."
+    "pattern": "Stránka s odkazmi potrebuje platný regulárny výraz.",
+    "hosts": "Zadaj najviac {{max}} holých domén (bez https:// a cesty), nie IP adresu ani localhost."
   }
 }

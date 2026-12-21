@@ -81,7 +81,7 @@ public class LeafletService {
   }
 
   public record SourceDue(Long id, Long chainId, String chainName, String name, String fetchKind, String url,
-      String linkPattern, int maxLinks) {
+      String linkPattern, int maxLinks, List<String> allowedHosts) {
   }
 
   public record ChainInfo(Long id, String name, String country) {
@@ -332,7 +332,8 @@ public class LeafletService {
   public List<SourceDue> sourcesDue() {
     return sourceRepository.findDue(OffsetDateTime.now()).stream()
         .map(s -> new SourceDue(s.getId(), s.getChain().getId(), s.getChain().getName(), s.getName(),
-            s.getFetchKind().name(), s.getUrl(), s.getLinkPattern(), properties.getMaxLinksPerSource()))
+            s.getFetchKind().name(), s.getUrl(), s.getLinkPattern(), properties.getMaxLinksPerSource(),
+            LeafletSourceAdminService.allowedHostList(s.getAllowedHosts())))
         .toList();
   }
 

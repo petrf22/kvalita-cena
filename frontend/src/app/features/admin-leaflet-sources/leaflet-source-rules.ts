@@ -15,6 +15,8 @@ export interface LeafletSourceForm {
   enabled: boolean;
   checkIntervalHours: number | null;
   termsNote: string;
+  /** Hostitelé mimo doménu zdroje (CDN), oddělení čárkou nebo novým řádkem. */
+  allowedHosts: string;
 }
 
 // Hranice ze serveru (LeafletSourceAdminService.apply).
@@ -22,6 +24,7 @@ export const SOURCE_NAME_MAX = 120;
 export const SOURCE_URL_MAX = 1000;
 export const SOURCE_PATTERN_MAX = 500;
 export const SOURCE_TERMS_MAX = 1000;
+export const SOURCE_HOSTS_MAX = 10;
 export const SOURCE_INTERVAL_MIN = 1;
 export const SOURCE_INTERVAL_MAX = 720;
 /** Výchozí interval kontroly — leták se mění zhruba jednou týdně, denní kontrola stačí. */
@@ -32,7 +35,10 @@ export const LEAFLET_FETCH_KINDS: readonly LeafletFetchKind[] = [
   LeafletFetchKind.IndexPage,
 ];
 
-export type LeafletSourceProblem = 'chain' | 'name' | 'url' | 'interval' | 'pattern';
+export type LeafletSourceProblem = 'chain' | 'name' | 'url' | 'interval' | 'pattern' | 'hosts';
+
+/** Holé doménové jméno jako na serveru (LeafletSourceAdminService.HOST) — žádná IP ani localhost. */
+const HOST = /^(?=.*[a-z])([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 
 /** Nový zdroj je vypnutý — zapíná se až po ověření podmínek užití webu řetězce. */
 export function emptySourceForm(): LeafletSourceForm {
@@ -45,6 +51,7 @@ export function emptySourceForm(): LeafletSourceForm {
     enabled: false,
     checkIntervalHours: SOURCE_INTERVAL_DEFAULT,
     termsNote: '',
+    allowedHosts: '',
   };
 }
 
@@ -58,6 +65,7 @@ export function sourceFormFrom(source: LeafletSource): LeafletSourceForm {
     enabled: source.enabled,
     checkIntervalHours: source.checkIntervalHours,
     termsNote: source.termsNote ?? '',
+    allowedHosts: source.allowedHosts.join('\n'),
   };
 }
 
@@ -69,6 +77,15 @@ export function isHttpsUrl(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** Hostitelé z pole formuláře — malými písmeny, bez prázdných a bez tečky na konci. */
+export function parseAllowedHosts(value: string): string[] {
+  const hosts = value
+    .split(/[\s,]+/)
+    .map((host) => host.trim().toLowerCase().replace(/\.$/, ''))
+    .filter((host) => host !== '');
+  return [...new Set(hosts)];
 }
 
 function isValidPattern(pattern: string): boolean {
@@ -100,6 +117,13 @@ export function sourceFormProblems(form: LeafletSourceForm): LeafletSourceProble
   ) {
     problems.push('pattern');
   }
+  const hosts = parseAllowedHosts(form.allowedHosts);
+  if (
+    hosts.length > SOURCE_HOSTS_MAX ||
+    hosts.some((host) => host.length > 253 || !HOST.test(host))
+  ) {
+    problems.push('hosts');
+  }
   return problems;
 }
 
@@ -116,5 +140,6 @@ export function buildSourceInput(form: LeafletSourceForm): LeafletSourceInput {
     enabled: form.enabled,
     checkIntervalHours: form.checkIntervalHours ?? SOURCE_INTERVAL_DEFAULT,
     termsNote: termsNote === '' ? null : termsNote,
+    allowedHosts: parseAllowedHosts(form.allowedHosts),
   };
 }

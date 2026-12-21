@@ -2855,6 +2855,8 @@ type LeafletSource {
   lastCheckedAt: DateTime
   lastError: String
   termsNote: String
+  "Hostitelé mimo doménu zdroje (CDN), odkud smí agent stahovat — i se subdoménami."
+  allowedHosts: [String!]!
 }
 
 input LeafletSourceInput {
@@ -2866,4 +2868,5 @@ input LeafletSourceInput {
   enabled: Boolean!
   checkIntervalHours: Int!
   termsNote: String
+  allowedHosts: [String!]
 }

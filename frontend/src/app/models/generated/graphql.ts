@@ -208,6 +208,7 @@ export type LeafletItemStatus =
   | 'SKIPPED';
 
 export type LeafletSourceInput = {
+  allowedHosts?: Array<string> | null | undefined;
   chainId: string;
   checkIntervalHours: number;
   enabled: boolean;
@@ -929,19 +930,19 @@ export type LeafletProductSuggestionsQueryVariables = Exact<{
 
 export type LeafletProductSuggestionsQuery = { productSuggestions: Array<{ netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null }> };
 
-export type LeafletSourceFieldsFragment = { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } };
+export type LeafletSourceFieldsFragment = { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, allowedHosts: Array<string>, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } };
 
 export type LeafletSourcesQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type LeafletSourcesQuery = { leafletSources: Array<{ id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } }> };
+export type LeafletSourcesQuery = { leafletSources: Array<{ id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, allowedHosts: Array<string>, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } }> };
 
 export type CreateLeafletSourceMutationVariables = Exact<{
   input: LeafletSourceInput;
 }>;
 
 
-export type CreateLeafletSourceMutation = { createLeafletSource: { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } } };
+export type CreateLeafletSourceMutation = { createLeafletSource: { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, allowedHosts: Array<string>, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } } };
 
 export type UpdateLeafletSourceMutationVariables = Exact<{
   id: string;
@@ -949,7 +950,7 @@ export type UpdateLeafletSourceMutationVariables = Exact<{
 }>;
 
 
-export type UpdateLeafletSourceMutation = { updateLeafletSource: { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } } };
+export type UpdateLeafletSourceMutation = { updateLeafletSource: { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, allowedHosts: Array<string>, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } } };
 
 export type DeleteLeafletSourceMutationVariables = Exact<{
   id: string;
@@ -963,7 +964,7 @@ export type CheckLeafletSourceNowMutationVariables = Exact<{
 }>;
 
 
-export type CheckLeafletSourceNowMutation = { checkLeafletSourceNow: { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } } };
+export type CheckLeafletSourceNowMutation = { checkLeafletSourceNow: { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, allowedHosts: Array<string>, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } } };
 
 export type UpdatePhotoMutationVariables = Exact<{
   id: string;
@@ -2748,6 +2749,7 @@ export const LeafletSourceFieldsFragmentDoc = new TypedDocumentString(`
   fetchKind
   url
   linkPattern
+  allowedHosts
   enabled
   checkIntervalHours
   lastCheckedAt
@@ -4796,6 +4798,7 @@ export const LeafletSourcesDocument = new TypedDocumentString(`
   fetchKind
   url
   linkPattern
+  allowedHosts
   enabled
   checkIntervalHours
   lastCheckedAt
@@ -4819,6 +4822,7 @@ export const CreateLeafletSourceDocument = new TypedDocumentString(`
   fetchKind
   url
   linkPattern
+  allowedHosts
   enabled
   checkIntervalHours
   lastCheckedAt
@@ -4842,6 +4846,7 @@ export const UpdateLeafletSourceDocument = new TypedDocumentString(`
   fetchKind
   url
   linkPattern
+  allowedHosts
   enabled
   checkIntervalHours
   lastCheckedAt
@@ -4870,6 +4875,7 @@ export const CheckLeafletSourceNowDocument = new TypedDocumentString(`
   fetchKind
   url
   linkPattern
+  allowedHosts
   enabled
   checkIntervalHours
   lastCheckedAt

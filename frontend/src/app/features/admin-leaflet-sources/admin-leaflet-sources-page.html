@@ -105,6 +105,14 @@
                         </dd>
                       </div>
                     }
+                    @if (source.allowedHosts.length > 0) {
+                      <div class="source-fact-wide">
+                        <dt>{{ t('admin-leaflet-sources.hostsLabel') }}</dt>
+                        <dd>
+                          <code class="source-code">{{ source.allowedHosts.join(', ') }}</code>
+                        </dd>
+                      </div>
+                    }
                     <div>
                       <dt>{{ t('admin-leaflet-sources.intervalLabel') }}</dt>
                       <dd>
@@ -310,6 +318,25 @@
               }
             </label>
           }
+          <label class="field">
+            <span class="field-label">{{ t('admin-leaflet-sources.hostsLabel') }}</span>
+            <textarea
+              nz-input
+              rows="2"
+              class="field-code"
+              [placeholder]="t('admin-leaflet-sources.hostsPlaceholder')"
+              [nzStatus]="hasProblem('hosts') ? 'error' : ''"
+              [disabled]="saving()"
+              [ngModel]="form().allowedHosts"
+              (ngModelChange)="patch({ allowedHosts: $event })"
+            ></textarea>
+            <span class="field-hint">{{ t('admin-leaflet-sources.hostsHint') }}</span>
+            @if (hasProblem('hosts')) {
+              <span class="field-error">{{
+                t('admin-leaflet-sources.problem.hosts', { max: hostsMax })
+              }}</span>
+            }
+          </label>
           <div class="field">
             <span class="field-label">{{ t('admin-leaflet-sources.intervalLabel') }}</span>
             <nz-input-number

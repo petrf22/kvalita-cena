@@ -30,6 +30,9 @@
   "patternLabel": "Link regular expression",
   "patternPlaceholder": "E.g. \\.pdf$",
   "patternHint": "The agent evaluates it in Java — double-check more complex constructs.",
+  "hostsLabel": "Allowed domains outside the source",
+  "hostsPlaceholder": "E.g. cdn.chain.net",
+  "hostsHint": "Where the agent may download from besides the source URL's domain (typically the chain's CDN), subdomains included. One domain per line or comma-separated.",
   "intervalLabel": "Check interval (hours)",
   "intervalValue": "{{hours}} h",
   "intervalHint": "From {{min}} to {{max}} hours.",
@@ -49,6 +52,7 @@
     "name": "Fill in the source name.",
     "url": "Enter the full address starting with https://.",
     "interval": "The interval must be a whole number from {{min}} to {{max}} hours.",
-    "pattern": "A link page needs a valid regular expression."
+    "pattern": "A link page needs a valid regular expression.",
+    "hosts": "Enter at most {{max}} bare domains (no https:// or path), not an IP address or localhost."
   }
 }

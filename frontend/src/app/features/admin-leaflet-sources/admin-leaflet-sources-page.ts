@@ -41,6 +41,7 @@ import {
   SOURCE_NAME_MAX,
   SOURCE_PATTERN_MAX,
   SOURCE_TERMS_MAX,
+  SOURCE_HOSTS_MAX,
   SOURCE_URL_MAX,
   buildSourceInput,
   emptySourceForm,
@@ -100,6 +101,7 @@ export class AdminLeafletSourcesPage {
   protected readonly urlMax = SOURCE_URL_MAX;
   protected readonly patternMax = SOURCE_PATTERN_MAX;
   protected readonly termsMax = SOURCE_TERMS_MAX;
+  protected readonly hostsMax = SOURCE_HOSTS_MAX;
   protected readonly intervalMin = SOURCE_INTERVAL_MIN;
   protected readonly intervalMax = SOURCE_INTERVAL_MAX;
 
