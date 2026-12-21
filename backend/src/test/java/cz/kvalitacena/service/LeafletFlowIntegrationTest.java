@@ -312,10 +312,14 @@ class LeafletFlowIntegrationTest {
     String name = "Mléko čerstvé z automatu " + UUID.randomUUID().toString().substring(0, 8);
     ResultItem draft = item(1, name, null, null, "24.90", "PROMO", null, null, 0.9);
     ResultItem perLitre = new ResultItem(draft.page(), draft.x(), draft.y(), draft.w(), draft.h(), draft.rawText(),
-        draft.name(), null, null, null, true, draft.price(), null, "PROMO", null, null, null, null, 0.9, "PER_L");
+        draft.name(), null, new BigDecimal("1"), "L", true, draft.price(), null, "PROMO", null, null, null, null, 0.9,
+        "PER_L");
     Long leafletId = recognized(czChainId(), "litr-" + UUID.randomUUID(), List.of(perLitre));
     LeafletItemView view = api.moderationLeaflet(leafletId, moderator).items().getFirst();
     assertThat(view.quantityBasis()).isEqualTo(QuantityBasis.PER_L);
+    // Váhové zboží gramáž nemá, i když ji model pošle.
+    assertThat(view.netContentUom()).isNull();
+    assertThat(view.netContentValue()).isNull();
     approveAllAsNew(leafletId, moderator);
 
     Product product = productRepository.findById(api.moderationLeaflet(leafletId, moderator).items().getFirst()

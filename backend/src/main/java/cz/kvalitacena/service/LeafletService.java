@@ -420,7 +420,8 @@ public class LeafletService {
     if (page < 1 || (pageCount > 0 && page > pageCount)) page = 1;
     NetContentUom uom = parseUom(item.netContentUom());
     BigDecimal content = netContent(item.netContentValue());
-    if (uom == null || content == null) {
+    // Váhové zboží gramáž nemá (formular-zbozi.md) — model ji občas pošle i tak.
+    if (uom == null || content == null || Boolean.TRUE.equals(item.variableWeight())) {
       uom = null;
       content = null;
     }
