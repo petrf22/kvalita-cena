@@ -12,6 +12,7 @@ import cz.kvalitacena.db.entity.ProductCode;
 import cz.kvalitacena.db.entity.ProductCreatedVia;
 import cz.kvalitacena.db.entity.ProductScope;
 import cz.kvalitacena.db.entity.ProductStatus;
+import cz.kvalitacena.db.entity.QuantityBasis;
 import cz.kvalitacena.db.entity.RetailChain;
 import cz.kvalitacena.db.entity.Store;
 import cz.kvalitacena.db.entity.UnitBase;
@@ -338,11 +339,20 @@ public class ProductCatalogService {
    * moderátora — polský leták dá polský primární název i českému moderátorovi.
    *
    * <p>Gramáž jen jako úplná dvojice ({@code .claude/rules/formular-zbozi.md}); jednotka určí
-   * {@code unitBase} stejně jako formulář, bez gramáže je cena za balení.
+   * {@code unitBase} stejně jako formulář, bez gramáže je cena za balení. Váhové zboží gramáž
+   * nemá — jestli je cena za kg, nebo za litr, nese {@code basis} ({@code PER_KG}/{@code PER_L}).
+   *
+   * <p>Existující položka stejného názvu se použije, jen když sedí balení: váhový režim, veličina,
+   * gramáž a známá značka. Leták odděluje gramáž od názvu, takže máslo 125 g a 250 g mají stejný
+   * název — automatické převzetí by akci přilepilo k jinému výrobku a jednotková cena by vyšla
+   * z jeho gramáže. Při rozporu rozhodne moderátor ({@code LEAFLET_ITEM_PRODUCT_CONFLICT} s
+   * číslem položky {@code itemLabel}): vybere zboží ručně, nebo upraví název. Druhou položku se
+   * stejným názvem založit nejde ({@code uq_product_generic_name_scope}).
    */
   @Transactional
   public ReceiptItem leafletItem(String name, String brandName, Category category, BigDecimal netContentValue,
-      NetContentUom netContentUom, boolean variableWeight, RetailChain chain, String nameLang, Long moderatorUserId) {
+      NetContentUom netContentUom, boolean variableWeight, QuantityBasis basis, RetailChain chain, String nameLang,
+      Long moderatorUserId, String itemLabel) {
     String trimmed = name == null ? "" : name.trim();
     if (trimmed.isEmpty()) {
       throw new ValidationException(ErrorCode.PRODUCT_NAME_REQUIRED);
@@ -350,18 +360,22 @@ public class ProductCatalogService {
     if (trimmed.length() > 200) {
       trimmed = trimmed.substring(0, 200).trim();
     }
-    Optional<Product> existing = productRepository.findGenericInScopeByName(trimmed, chain.getId(), null);
-    if (existing.isPresent()) {
-      return new ReceiptItem(existing.get(), false);
-    }
     boolean pair = !variableWeight && netContentValue != null && netContentValue.signum() > 0
         && netContentUom != null && netContentUom != NetContentUom.PCS;
     BigDecimal value = pair ? netContentValue : null;
     NetContentUom uom = pair ? netContentUom : null;
-    boolean volume = netContentUom == NetContentUom.ML || netContentUom == NetContentUom.L;
-    UnitBase unitBase = variableWeight ? (volume ? UnitBase.VOLUME : UnitBase.MASS)
+    boolean volume = uom == NetContentUom.ML || uom == NetContentUom.L;
+    UnitBase unitBase = variableWeight ? (basis == QuantityBasis.PER_L ? UnitBase.VOLUME : UnitBase.MASS)
         : uom == null ? UnitBase.COUNT
         : volume ? UnitBase.VOLUME : UnitBase.MASS;
+    BigDecimal netContentBase = NetContentCalculator.computeNetContentBase(unitBase, value, uom, variableWeight);
+    Optional<Product> existing = productRepository.findGenericInScopeByName(trimmed, chain.getId(), null);
+    if (existing.isPresent()) {
+      if (!samePackage(existing.get(), variableWeight, unitBase, netContentBase, brandName)) {
+        throw new ValidationException(ErrorCode.LEAFLET_ITEM_PRODUCT_CONFLICT, itemLabel);
+      }
+      return new ReceiptItem(existing.get(), false);
+    }
     Category ownCategory = category != null ? category
         : categoryRepository.findBySlug(ReceiptReviewService.UNCATEGORIZED_SLUG)
             .orElseThrow(() -> new NotFoundException(ErrorCode.CATEGORY_NOT_FOUND));
@@ -373,7 +387,7 @@ public class ProductCatalogService {
         .unitBase(unitBase)
         .netContentValue(value)
         .netContentUom(uom)
-        .netContentBase(NetContentCalculator.computeNetContentBase(unitBase, value, uom, variableWeight))
+        .netContentBase(netContentBase)
         .variableWeight(variableWeight)
         .generic(true)
         .catalogScope(ProductScope.CHAIN)
@@ -385,6 +399,19 @@ public class ProductCatalogService {
     product = productRepository.saveAndFlush(product);
     events.publishEvent(new ProductCreatedEvent(product.getId()));
     return new ReceiptItem(product, true);
+  }
+
+  /** Je existující položka stejné balení jako položka letáku (viz {@link #leafletItem})? */
+  private static boolean samePackage(Product existing, boolean variableWeight, UnitBase unitBase,
+      BigDecimal netContentBase, String brandName) {
+    if (existing.isVariableWeight() != variableWeight || existing.getUnitBase() != unitBase) return false;
+    if (!variableWeight && (existing.getNetContentBase() == null
+        || existing.getNetContentBase().compareTo(netContentBase) != 0)) {
+      return false;
+    }
+    String brand = brandName == null ? null : brandName.trim();
+    return brand == null || brand.isEmpty() || existing.getBrand() == null
+        || existing.getBrand().getName().trim().equalsIgnoreCase(brand);
   }
 
   /**

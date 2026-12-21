@@ -1,0 +1,20 @@
+# 02-leaflet-item-quantity-basis.yaml — základ ceny váhové položky letáku (za kg / za l).
+# Váhové zboží nemá gramáž (formular-zbozi.md), takže z netContentUom nejde poznat, jestli je
+# cena za kilogram, nebo za litr. Bez sloupce dostala nová položka vždy MASS a oznámení PER_KG.
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-21-02-leaflet-item-quantity-basis
+      author: Petr F.
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE ai.leaflet_item ADD COLUMN quantity_basis VARCHAR(10);
+              UPDATE ai.leaflet_item SET quantity_basis = 'PER_KG' WHERE variable_weight;
+              ALTER TABLE ai.leaflet_item ADD CONSTRAINT chk_leaflet_item_quantity_basis
+                CHECK ((variable_weight AND quantity_basis IN ('PER_KG', 'PER_L'))
+                       OR (NOT variable_weight AND quantity_basis IS NULL));
+      rollback:
+        - sql:
+            sql: |
+              ALTER TABLE ai.leaflet_item DROP CONSTRAINT chk_leaflet_item_quantity_basis;
+              ALTER TABLE ai.leaflet_item DROP COLUMN quantity_basis;

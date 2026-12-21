@@ -14,7 +14,8 @@ Pravidla:
   `znacka`: značka výrobce, když je zřejmá. `text`: doslovný přepis celé nabídky (název,
   gramáž, cena, poznámky) na jeden řádek.
 - `gramaz_hodnota` + `gramaz_jednotka` (G, KG, ML, L) vždy spolu, nebo obojí null. U zboží
-  prodávaného na váhu („cena za 1 kg“) je `vahove` true, `cena` je cena za kg/l a gramáž null.
+  prodávaného na váhu („cena za 1 kg“) je `vahove` true, `cena` je cena za kg/l a gramáž null;
+  `za` je pak `"kg"` (cena za kilogram), nebo `"l"` (cena za litr). U ostatních položek `za` null.
 - `cena`: akční cena jako číslo s desetinnou tečkou (`12.90`). `bezna_cena`: přeškrtnutá
   původní cena, když je uvedená.
 - `druh`: `PROMO` (běžná akce), `CLUB_CARD` (cena jen s věrnostní kartou nebo aplikací
@@ -37,7 +38,7 @@ Schéma odpovědi:
   "stranka": {"retezec": "Billa", "titulek": "Akce týdne", "platnost_od": "2026-12-23", "platnost_do": "2026-12-29"},
   "polozky": [
     {"nazev": "Jogurt bílý", "znacka": "Olma", "text": "Olma Jogurt bílý 150 g 12,90 Kč (běžně 17,90)",
-     "gramaz_hodnota": 150, "gramaz_jednotka": "G", "vahove": false,
+     "gramaz_hodnota": 150, "gramaz_jednotka": "G", "vahove": false, "za": null,
      "cena": 12.90, "bezna_cena": 17.90, "druh": "PROMO", "multibuy_ks": null, "multibuy_cena": null,
      "platnost_od": null, "platnost_do": null, "x": 0.05, "y": 0.10, "w": 0.30, "h": 0.22, "jistota": 0.9}
   ]

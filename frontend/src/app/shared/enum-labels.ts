@@ -378,6 +378,7 @@ export const ERROR_CODE_KEYS: Record<ErrorCode, string> = {
   [ErrorCode.LeafletItemIncomplete]: 'errors.LEAFLET_ITEM_INCOMPLETE',
   [ErrorCode.LeafletAnnouncementDuplicate]: 'errors.LEAFLET_ANNOUNCEMENT_DUPLICATE',
   [ErrorCode.LeafletItemProductScope]: 'errors.LEAFLET_ITEM_PRODUCT_SCOPE',
+  [ErrorCode.LeafletItemProductConflict]: 'errors.LEAFLET_ITEM_PRODUCT_CONFLICT',
   [ErrorCode.LeafletSourceInvalid]: 'errors.LEAFLET_SOURCE_INVALID',
   [ErrorCode.LeafletSourceNotFound]: 'errors.LEAFLET_SOURCE_NOT_FOUND',
   [ErrorCode.LeafletRequiresAdmin]: 'errors.LEAFLET_REQUIRES_ADMIN',

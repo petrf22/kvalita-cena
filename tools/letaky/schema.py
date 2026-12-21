@@ -93,6 +93,9 @@ def clean_item(raw: dict, page: int) -> tuple[dict | None, str | None]:
     box = [_unit01(raw.get(k)) for k in ("x", "y", "w", "h")]
     if any(v is None for v in box) or box[2] <= 0 or box[3] <= 0:
         box = [None] * 4
+    variable = bool(raw.get("vahove"))
+    per = str(raw.get("za") or "").strip().lower().rstrip(".")
+    basis = ("PER_L" if per in {"l", "litr", "liter"} else "PER_KG") if variable else None
     confidence = _unit01(raw.get("jistota"))
     return {
         "page": page,
@@ -102,7 +105,8 @@ def clean_item(raw: dict, page: int) -> tuple[dict | None, str | None]:
         "brand": _text(raw.get("znacka"), 120),
         "netContentValue": value,
         "netContentUom": uom,
-        "variableWeight": bool(raw.get("vahove")),
+        "variableWeight": variable,
+        "quantityBasis": basis,
         "price": price,
         "regularPrice": regular,
         "priceKind": kind,

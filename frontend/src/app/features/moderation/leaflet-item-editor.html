@@ -99,6 +99,23 @@
         {{ t('moderation.leaflets.item.variableWeight') }}
       </label>
       @if (draft().variableWeight) {
+        <div class="lf-field">
+          <span class="lf-label" id="leaflet-item-basis">{{
+            t('moderation.leaflets.item.basisLabel')
+          }}</span>
+          <nz-radio-group
+            nzButtonStyle="solid"
+            aria-labelledby="leaflet-item-basis"
+            [nzDisabled]="locked()"
+            [ngModel]="draft().quantityBasis"
+            (ngModelChange)="patch({ quantityBasis: $event })"
+          >
+            <label nz-radio-button [nzValue]="perKg">{{
+              t('moderation.leaflets.item.perKg')
+            }}</label>
+            <label nz-radio-button [nzValue]="perL">{{ t('moderation.leaflets.item.perL') }}</label>
+          </nz-radio-group>
+        </div>
         <p class="lf-hint">{{ t('moderation.leaflets.item.variableWeightHint') }}</p>
       } @else {
         <!-- Gramáž je vždy dvojice jednotka + hodnota (.claude/rules/formular-zbozi.md). -->

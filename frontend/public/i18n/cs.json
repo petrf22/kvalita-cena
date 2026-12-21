@@ -185,6 +185,7 @@
     "LEAFLET_ITEM_INCOMPLETE": "Položka {{p0}}: vyplň cenu a vyber zboží, nebo zvol nové zboží s názvem.",
     "LEAFLET_ANNOUNCEMENT_DUPLICATE": "Položka {{p0}}: stejná akce od stejného dne už je zveřejněná.",
     "LEAFLET_ITEM_PRODUCT_SCOPE": "Položka {{p0}}: vybrané zboží nemůže mít akci tohoto řetězce (patří jinému řetězci nebo jedné provozovně) — vyber globální zboží nebo zboží tohoto řetězce",
+    "LEAFLET_ITEM_PRODUCT_CONFLICT": "Položka {{p0}}: zboží stejného názvu už existuje s jiným balením (gramáž, váhové zboží nebo značka) — vyber zboží ručně, nebo název uprav",
     "LEAFLET_SOURCE_INVALID": "Zdroj potřebuje název, řetězec, adresu https a u stránky s odkazy platný regulární výraz.",
     "LEAFLET_SOURCE_NOT_FOUND": "Zdroj letáků neexistuje.",
     "LEAFLET_REQUIRES_ADMIN": "Zdroje letáků spravuje jen administrátor.",

@@ -63,6 +63,7 @@ function item(values: Partial<LeafletItem> = {}): LeafletItem {
     category: null,
     status: 'PENDING',
     announcementId: null,
+    quantityBasis: null,
     ...values,
   } as LeafletItem;
 }
@@ -147,6 +148,7 @@ describe('sestavení LeafletItemInput', () => {
       name: 'Máslo',
       brand: null,
       variableWeight: false,
+      quantityBasis: null,
       netContentValue: 250,
       netContentUom: 'G',
       priceAmount: 39.9,
@@ -173,11 +175,27 @@ describe('sestavení LeafletItemInput', () => {
     expect(input.netContentValue).toBeNull();
   });
 
-  it('váhové zboží gramáž neposílá', () => {
+  it('váhové zboží gramáž neposílá, jen základ ceny', () => {
     const input = buildLeafletItemInput(draft({ variableWeight: true }), placement);
     expect(input.variableWeight).toBe(true);
     expect(input.netContentValue).toBeNull();
     expect(input.netContentUom).toBeNull();
+    expect(input.quantityBasis).toBe('PER_KG');
+    const perLitre = buildLeafletItemInput(
+      draft({ variableWeight: true, quantityBasis: 'PER_L' }),
+      placement,
+    );
+    expect(perLitre.quantityBasis).toBe('PER_L');
+    expect(buildLeafletItemInput(draft({ quantityBasis: 'PER_L' }), placement).quantityBasis).toBe(
+      null,
+    );
+  });
+
+  it('základ ceny převezme z uložené váhové položky', () => {
+    expect(
+      draftFromItem(item({ variableWeight: true, quantityBasis: 'PER_L' })).quantityBasis,
+    ).toBe('PER_L');
+    expect(draftFromItem(item({ variableWeight: true })).quantityBasis).toBe('PER_KG');
   });
 
   it('počet kusů a cena za všechny jen u množstevní slevy', () => {

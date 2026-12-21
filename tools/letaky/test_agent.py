@@ -48,6 +48,12 @@ class SchemaTest(unittest.TestCase):
         self.assertTrue(chicken["variableWeight"])
         self.assertEqual(chicken["priceKind"], "CLUB_CARD")
         self.assertIsNone(chicken["netContentUom"])
+        self.assertEqual(chicken["quantityBasis"], "PER_KG")
+        self.assertIsNone(self.items[0]["quantityBasis"])
+
+    def test_variable_weight_per_litre(self) -> None:
+        item, _ = schema.clean_item({"nazev": "Mléko z automatu", "cena": 24.9, "vahove": True, "za": "L"}, 1)
+        self.assertEqual(item["quantityBasis"], "PER_L")
 
     def test_item_without_price_is_dropped_and_nonsense_cleared(self) -> None:
         self.assertEqual(len(self.items), 4)

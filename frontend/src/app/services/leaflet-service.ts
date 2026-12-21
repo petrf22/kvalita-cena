@@ -55,6 +55,7 @@ export const leafletItemFieldsFragment = graphql(`
     netContentValue
     netContentUom
     variableWeight
+    quantityBasis
     priceAmount
     regularPrice
     priceKind
