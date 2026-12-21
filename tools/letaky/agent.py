@@ -142,7 +142,10 @@ def check_sources(api: LeafletApi) -> dict:
             error = f"{type(exc).__name__}: {exc}"[:480]
             stats["errors"] += 1
             log.warning("zdroj %s (%s): %s", source["id"], source["name"], error)
-        api.source_checked(source["id"], error)
+        try:
+            api.source_checked(source["id"], error)
+        except ApiError:  # výpadek API u jednoho zdroje nesmí zastavit frontu letáků
+            log.exception("zápis kontroly zdroje %s selhal", source["id"])
     return stats
 
 
