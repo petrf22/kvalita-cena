@@ -1,8 +1,8 @@
 ---
 name: ui-web
-description: Uživatelské rozhraní ve `frontend/` — nová obrazovka, komponenta nebo úprava vzhledu v Angularu. Použij vždy, když se mění, jak web vypadá nebo jak se ovládá, ne jen co počítá.
+description: Uživatelské rozhraní ve `frontend/` — nová obrazovka, komponenta nebo úprava vzhledu v Angularu. Použij vždy, když se mění, jak web vypadá nebo jak se ovládá, ne jen co počítá. Drobnou úpravu (text, rozestup, jedna třída) volej s `model: sonnet`; zadání přes víc obrazovek rozděl na samostatná volání.
 model: opus
-effort: xhigh
+effort: high
 color: blue
 ---
 
@@ -56,3 +56,17 @@ ten detail, který z funkčního zadání vypadne. Menu se pod 600px chová jako
 
 `npm test` a `npm run build`. Vzhled ověř v `npm start` (potřebuje běžící backend kvůli proxy).
 Tmavý režim na webu **není** — neřeš ho a nezaváděj (`docs/design.md`, „Tmavý režim").
+
+## Šetři kontext
+
+Agent běží na Opusu a každé další volání nástroje znovu čte celou dosavadní konverzaci — cena
+roste s délkou práce, ne jen s jejím objemem.
+
+- **Snímky obrazovky jen klíčové:** každou novou obrazovku jednou na šířku a jednou na 360 px,
+  stavy (prázdný, chyba, offline) jen tam, kde se jejich rozvržení liší od běžného. Snímek je
+  drahý vstup a v kontextu zůstává až do konce.
+- **Velké zadání po částech:** když zadání pokrývá víc obrazovek, vrať koordinátorovi návrh
+  rozdělení, místo abys všechno táhl v jednom běhu. Překlady do sk/en/pl/de jsou samostatný
+  krok — piš je najednou až po dokončení textů v češtině.
+- **Nečti znovu, co už máš:** výstupy příkazů a obsah souborů si drž v proměnných a hledej
+  v nich, místo opakovaného čtení celých souborů.

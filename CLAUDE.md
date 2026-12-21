@@ -155,8 +155,9 @@ předkompilovaná varianta; je to vědomá hranice, ne opomenutí).
 
 ### Agenti pro Claude Code
 
-`.claude/agents/` (commituje se) rozděluje práci mezi modely: `ui-web`/`ui-mobil` (Opus,
-xhigh), `testy`/`revizor-docs` (Sonnet), `pruzkumnik`/`logy` (Haiku). Nenastavuj
+`.claude/agents/` (commituje se) rozděluje práci mezi modely: `ui-web` (Opus, high — drobné úpravy
+přes `model: sonnet` při volání), `ui-mobil` (Opus, high), `testy`/`revizor-docs` (Sonnet),
+`pruzkumnik`/`logy` (Haiku). Nenastavuj
 `CLAUDE_CODE_SUBAGENT_MODEL` — přebilo by `model:` ve všech definicích.
 
 ## Konvence

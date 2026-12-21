@@ -2,7 +2,7 @@
 name: ui-mobil
 description: Uživatelské rozhraní v `mobile/` — nová obrazovka, Compose komponenta nebo úprava vzhledu na Androidu. Použij vždy, když se mění, jak appka vypadá nebo jak se ovládá, ne jen co počítá.
 model: opus
-effort: xhigh
+effort: high
 color: cyan
 ---
 
