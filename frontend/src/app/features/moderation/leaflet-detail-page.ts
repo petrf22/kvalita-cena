@@ -124,6 +124,7 @@ export class LeafletDetailPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly leafletService = inject(LeafletService);
+  private readonly pageImages = inject(LeafletPageImages);
   private readonly productService = inject(ProductService);
   private readonly storeService = inject(StoreService);
   private readonly viewerService = inject(ViewerService);
@@ -403,6 +404,9 @@ export class LeafletDetailPage {
   private setLeaflet(detail: LeafletDetail, resetHeader: boolean): void {
     const keepHeader = !resetHeader && this.headerDirty();
     this.leaflet.set(detail);
+    this.pageImages.retainOnly(
+      new Set(detail.pages.map((page) => page.url).filter((url): url is string => url != null)),
+    );
     if (!keepHeader) this.headerDraft.set(headerDraftFromLeaflet(detail));
     this.pruneDrafts();
     if (!isLeafletEditable(detail.status)) this.newDraft.set(null);

@@ -49,6 +49,27 @@ export class LeafletPageImages {
     this.load(page.url);
   }
 
+  /**
+   * Uvolní obrázky stránek, které detail letáku už nemá — po novém rozpoznání má stránka novou
+   * URL (`?v=` z id stránky na serveru) a stará by jinak zůstala v paměti do odchodu ze stránky.
+   */
+  retainOnly(urls: ReadonlySet<string>): void {
+    const stale = Object.keys(this.slotsSignal()).filter((url) => !urls.has(url));
+    if (stale.length === 0) return;
+    for (const url of stale) {
+      this.requests.get(url)?.unsubscribe();
+      this.requests.delete(url);
+    }
+    this.slotsSignal.update((slots) => {
+      const kept: Record<string, LeafletPageSlot> = {};
+      for (const [url, slot] of Object.entries(slots)) {
+        if (urls.has(url)) kept[url] = slot;
+        else if (slot.url) URL.revokeObjectURL(slot.url);
+      }
+      return kept;
+    });
+  }
+
   retry(page: LeafletPageImage | null | undefined): void {
     if (page?.url) this.load(page.url);
   }
