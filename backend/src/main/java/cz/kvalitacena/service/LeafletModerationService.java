@@ -73,6 +73,7 @@ public class LeafletModerationService {
   private final ProductRepository productRepository;
   private final PriceAnnouncementRepository announcementRepository;
   private final ProductOverlayService productOverlayService;
+  private final ProductScopeService productScopeService;
   private final CurrencyResolver currencyResolver;
   private final LeafletService leafletService;
   private final LeafletProperties properties;
@@ -281,6 +282,15 @@ public class LeafletModerationService {
     if (in.productId() != null) {
       Product product = productRepository.findById(in.productId())
           .orElseThrow(() -> new NotFoundException(ErrorCode.PRODUCT_NOT_FOUND));
+      Product resolved = product;
+      while (resolved.getMergedInto() != null) {
+        resolved = resolved.getMergedInto();
+      }
+      // Hned při výběru, ať moderátor nečeká na chybu až při schválení (to kontroluje znovu —
+      // řetězec v hlavičce se mohl mezitím změnit).
+      if (leaflet.getChain() != null && !productScopeService.isAvailableInChain(resolved, leaflet.getChain())) {
+        throw new ValidationException(ErrorCode.LEAFLET_ITEM_PRODUCT_SCOPE, label);
+      }
       item.setProductId(product.getId());
       item.setCreateProduct(false);
     } else {

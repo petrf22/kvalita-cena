@@ -184,6 +184,7 @@
     "LEAFLET_ITEMS_PENDING": "{{p0}} pozycji wciąż wymaga decyzji — zatwierdź je lub pomiń.",
     "LEAFLET_ITEM_INCOMPLETE": "Pozycja {{p0}}: podaj cenę i wybierz produkt albo wybierz nowy produkt z nazwą.",
     "LEAFLET_ANNOUNCEMENT_DUPLICATE": "Pozycja {{p0}}: ta sama promocja od tego samego dnia jest już opublikowana.",
+    "LEAFLET_ITEM_PRODUCT_SCOPE": "Pozycja {{p0}}: wybrany produkt nie może mieć promocji tej sieci (należy do innej sieci lub jednego sklepu) — wybierz produkt globalny albo produkt tej sieci",
     "LEAFLET_SOURCE_INVALID": "Źródło wymaga nazwy, sieci, adresu https, a dla strony z linkami poprawnego wyrażenia regularnego.",
     "LEAFLET_SOURCE_NOT_FOUND": "Źródło gazetek nie istnieje.",
     "LEAFLET_REQUIRES_ADMIN": "Źródłami gazetek zarządza tylko administrator.",
