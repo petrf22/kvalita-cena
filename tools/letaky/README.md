@@ -54,8 +54,13 @@ Rozhodnutí kolem funkce:
 2. **Klíče mimo repo.** Repozitář je veřejný, klíče do gitu nikdy nepatří:
 
    ```bash
-   sudo install -m 600 -o root -g root /dev/null /etc/kvalitacena/leaflet-agent.env
+   sudo install -d -m 755 /etc/kvalitacena
+   sudo install -m 640 -o root -g deploy /dev/null /etc/kvalitacena/leaflet-agent.env
    ```
+
+   Soubor musí číst uživatel služby (`User=deploy` v `.service`): `env_file` v
+   `compose.prod.yaml` načítá klient `docker compose` pod tímto uživatelem ještě před startem
+   kontejneru. Se `600 root:root` agent nedostane token a nic nezpracuje.
 
    Vyplnit podle [`leaflet-agent.env.example`](leaflet-agent.env.example): `KC_LEAFLET_TOKEN`,
    `KC_LLM_PROFILE`, `DEEPSEEK_API_KEY`.

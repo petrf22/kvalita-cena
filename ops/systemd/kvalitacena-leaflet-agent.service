@@ -11,7 +11,8 @@ After=network-online.target docker.service
 Type=oneshot
 User=deploy
 WorkingDirectory=/home/deploy/kvalita-cena
-# Klíče čte kontejner sám z /etc/kvalitacena/leaflet-agent.env (env_file v compose.prod.yaml).
+# Klíče čte z /etc/kvalitacena/leaflet-agent.env klient docker compose (env_file
+# v compose.prod.yaml) pod uživatelem služby — soubor proto 640 root:deploy, ne 600 root:root.
 # Mimo okno levného provozu (KC_OFFPEAK_*) agent hned skončí bez volání modelu.
 ExecStart=/usr/bin/docker compose -f compose.prod.yaml --profile jobs run --rm leaflet-agent
 TimeoutStartSec=2h
