@@ -19,7 +19,7 @@
       class="section-alert"
     />
   } @else {
-    <nz-tabs>
+    <nz-tabs [nzSelectedIndex]="selectedTab()" (nzSelectedIndexChange)="onTabChange($event)">
       <nz-tab [nzTitle]="t('moderation.tabs.flagged')">
         <nz-select
           class="type-filter"
@@ -257,6 +257,10 @@
 
       <nz-tab [nzTitle]="t('moderation.tabs.notices')">
         <app-moderation-notices />
+      </nz-tab>
+
+      <nz-tab [nzTitle]="t('moderation.tabs.leaflets')">
+        <app-moderation-leaflets />
       </nz-tab>
 
       <nz-tab [nzTitle]="t('moderation.tabs.observations')">

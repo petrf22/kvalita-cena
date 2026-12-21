@@ -1,0 +1,148 @@
+<ng-container *transloco="let t; scope: 'moderation'">
+  <div class="viewer-toolbar">
+    <div class="viewer-group">
+      <button
+        nz-button
+        type="button"
+        class="viewer-button"
+        [disabled]="pageIndex() <= 0"
+        [attr.aria-label]="t('moderation.leaflets.viewer.prevPage')"
+        (click)="go(-1)"
+      >
+        <span nz-icon nzType="left"></span>
+      </button>
+      @if (pages().length > 0) {
+        <nz-select
+          class="viewer-page-select"
+          [attr.aria-label]="t('moderation.leaflets.viewer.pageSelect')"
+          [ngModel]="pageNo()"
+          (ngModelChange)="pageNo.set($event)"
+        >
+          @for (option of pages(); track option.pageNo) {
+            <nz-option
+              [nzValue]="option.pageNo"
+              [nzLabel]="
+                t('moderation.leaflets.viewer.pageOf', {
+                  page: option.pageNo,
+                  total: pages().length,
+                })
+              "
+            />
+          }
+        </nz-select>
+      }
+      <button
+        nz-button
+        type="button"
+        class="viewer-button"
+        [disabled]="pageIndex() < 0 || pageIndex() >= pages().length - 1"
+        [attr.aria-label]="t('moderation.leaflets.viewer.nextPage')"
+        (click)="go(1)"
+      >
+        <span nz-icon nzType="right"></span>
+      </button>
+    </div>
+    <div class="viewer-group">
+      <button
+        nz-button
+        type="button"
+        class="viewer-button"
+        [disabled]="zoomIndex() === 0"
+        [attr.aria-label]="t('moderation.leaflets.viewer.zoomOut')"
+        (click)="zoomBy(-1)"
+      >
+        <span nz-icon nzType="zoom-out"></span>
+      </button>
+      <span class="viewer-zoom" aria-live="polite">{{ format.number(zoom() * 100, 0) }} %</span>
+      <button
+        nz-button
+        type="button"
+        class="viewer-button"
+        [disabled]="zoomIndex() === maxZoomIndex"
+        [attr.aria-label]="t('moderation.leaflets.viewer.zoomIn')"
+        (click)="zoomBy(1)"
+      >
+        <span nz-icon nzType="zoom-in"></span>
+      </button>
+      <button
+        nz-button
+        type="button"
+        class="viewer-button"
+        [disabled]="zoomIndex() === 0"
+        [attr.aria-label]="t('moderation.leaflets.viewer.fit')"
+        (click)="zoomIndex.set(0)"
+      >
+        <span nz-icon nzType="column-width"></span>
+      </button>
+    </div>
+  </div>
+
+  @if (pages().length === 0) {
+    <div class="viewer-message">
+      <span nz-icon nzType="picture" class="viewer-message-icon"></span>
+      <p>{{ t('moderation.leaflets.viewer.noPages') }}</p>
+    </div>
+  } @else if (!page()?.url) {
+    <div class="viewer-message">
+      <span nz-icon nzType="picture" class="viewer-message-icon"></span>
+      <p>{{ t('moderation.leaflets.viewer.deleted') }}</p>
+    </div>
+  } @else {
+    @switch (slot()?.state) {
+      @case ('ready') {
+        <div class="viewer-scroller" #scroller>
+          <div class="viewer-canvas" #canvas [style.width.%]="zoom() * 100">
+            <img
+              class="viewer-image"
+              [src]="slot()!.url"
+              [alt]="t('moderation.leaflets.viewer.pageAlt', { page: pageNo() })"
+              [attr.width]="page()!.width"
+              [attr.height]="page()!.height"
+            />
+            @for (box of boxes(); track box.item.id) {
+              <button
+                type="button"
+                class="viewer-box"
+                [class.viewer-box-selected]="box.selected"
+                [class.viewer-box-approved]="box.item.status === approved"
+                [class.viewer-box-skipped]="box.item.status === skipped"
+                [style.left.%]="box.rect.left"
+                [style.top.%]="box.rect.top"
+                [style.width.%]="box.rect.width"
+                [style.height.%]="box.rect.height"
+                [attr.aria-pressed]="box.selected"
+                [attr.aria-label]="
+                  t('moderation.leaflets.viewer.itemBox', {
+                    seq: box.item.seq,
+                    name: box.item.name ?? box.item.rawText ?? '',
+                  })
+                "
+                (click)="itemSelect.emit(box.item.id)"
+              ></button>
+            }
+          </div>
+        </div>
+      }
+      @case ('loading') {
+        <div class="viewer-message" [style.aspect-ratio]="page()!.width + ' / ' + page()!.height">
+          <nz-spin nzSimple [nzTip]="t('moderation.leaflets.viewer.loading')" />
+        </div>
+      }
+      @default {
+        <div class="viewer-message">
+          <p>
+            {{
+              slot()?.state === 'offline'
+                ? t('moderation.leaflets.viewer.offline')
+                : t('moderation.leaflets.viewer.failed')
+            }}
+          </p>
+          <button nz-button type="button" class="viewer-button" (click)="retry()">
+            {{ t('moderation.leaflets.retry') }}
+          </button>
+        </div>
+      }
+    }
+  }
+  <p class="viewer-hint">{{ t('moderation.leaflets.viewer.hint') }}</p>
+</ng-container>

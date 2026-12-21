@@ -92,12 +92,19 @@ export class ProductService {
       .pipe(map((data) => data.searchFacets));
   }
 
-  /** Plný detail produktu (karta produktu) — na rozdíl od searchProducts tahá i stats/quality/externalLinks. */
+  /**
+   * Plný detail produktu (karta produktu) — na rozdíl od searchProducts tahá i stats/quality/
+   * externalLinks. Akce z letáků (`announcements`) jen tady, ne ve sdíleném ProductDetailFields:
+   * ten vracejí i mutace (založení, úprava zboží), kde by se tahaly zbytečně.
+   */
   getById(id: string) {
     const document = graphql(`
       query Product($id: ID!) {
         product(id: $id) {
           ...ProductDetailFields
+          announcements {
+            ...PriceAnnouncementFields
+          }
         }
       }
     `);

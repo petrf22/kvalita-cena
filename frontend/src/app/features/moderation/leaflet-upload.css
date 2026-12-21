@@ -1,0 +1,52 @@
+.upload-text {
+  margin: 0 0 var(--kc-space-4);
+  color: var(--kc-text-secondary);
+}
+
+.upload-state {
+  display: flex;
+  justify-content: center;
+  padding: var(--kc-space-4) 0;
+}
+
+.upload-field {
+  display: grid;
+  gap: var(--kc-space-1);
+  margin-bottom: var(--kc-space-4);
+}
+
+.upload-label {
+  font-weight: 600;
+}
+
+.upload-file {
+  max-width: 100%;
+  min-height: 44px;
+}
+
+.upload-chain {
+  width: 100%;
+}
+
+.upload-hint {
+  margin: 0;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+.upload-selected {
+  margin: 0;
+  font-size: var(--kc-font-sm);
+  overflow-wrap: anywhere;
+}
+
+.upload-error {
+  margin: 0;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-danger);
+}
+
+.upload-alert {
+  display: block;
+  margin-top: var(--kc-space-3);
+}

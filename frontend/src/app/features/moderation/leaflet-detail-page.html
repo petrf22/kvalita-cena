@@ -1,0 +1,763 @@
+<ng-container *transloco="let t; scope: 'moderation'">
+  <a routerLink="/moderation" [queryParams]="{ tab: 'leaflets' }" class="back-link">
+    <span nz-icon nzType="arrow-left"></span>
+    {{ t('moderation.leaflets.backToList') }}
+  </a>
+
+  @if (!auth.isLoggedIn()) {
+    <nz-alert
+      nzType="info"
+      nzShowIcon
+      [nzMessage]="t('moderation.loginRequired')"
+      [nzAction]="loginAction"
+      class="page-block"
+    />
+  } @else {
+    @switch (state()) {
+      @case ('loading') {
+        <div class="state-block">
+          <nz-spin nzSimple [nzTip]="t('moderation.leaflets.detailLoading')" />
+        </div>
+      }
+      @case ('forbidden') {
+        <nz-alert
+          nzType="warning"
+          nzShowIcon
+          [nzMessage]="t('moderation.notAuthorized')"
+          class="page-block"
+        />
+      }
+      @case ('notFound') {
+        <div class="empty">
+          <span nz-icon nzType="file-text" class="empty-icon"></span>
+          <h2 class="empty-title">{{ t('moderation.leaflets.notFoundTitle') }}</h2>
+          <p class="empty-text">{{ t('moderation.leaflets.notFoundText') }}</p>
+          <a
+            nz-button
+            routerLink="/moderation"
+            [queryParams]="{ tab: 'leaflets' }"
+            class="tap-target"
+          >
+            {{ t('moderation.leaflets.backToList') }}
+          </a>
+        </div>
+      }
+      @case ('offline') {
+        <nz-alert
+          nzType="info"
+          nzShowIcon
+          [nzMessage]="t('moderation.leaflets.offlineTitle')"
+          [nzDescription]="t('moderation.leaflets.detailOfflineText')"
+          [nzAction]="retryAction"
+          class="page-block"
+        />
+      }
+      @case ('error') {
+        <nz-alert
+          nzType="error"
+          nzShowIcon
+          [nzMessage]="t('moderation.leaflets.detailLoadFailed')"
+          [nzDescription]="errorMessage()"
+          [nzAction]="retryAction"
+          class="page-block"
+        />
+      }
+      @default {
+        @if (leaflet(); as leaflet) {
+          <header class="detail-head">
+            <h1 class="detail-title">
+              @if (leaflet.title) {
+                {{ leaflet.title }}
+              } @else if (leaflet.originalName) {
+                {{ leaflet.originalName }}
+              } @else {
+                {{ t('moderation.leaflets.untitled') }}
+              }
+            </h1>
+            <nz-tag
+              [nzColor]="
+                leaflet.status === 'FAILED'
+                  ? 'red'
+                  : leaflet.status === 'APPROVED'
+                    ? 'green'
+                    : leaflet.status === 'RECOGNIZED'
+                      ? 'blue'
+                      : 'default'
+              "
+            >
+              {{ statusKeys[leaflet.status] | transloco }}
+            </nz-tag>
+          </header>
+          <p class="detail-meta">
+            {{ leaflet.chain?.name ?? t('moderation.leaflets.chainUnknown') }}
+            ·
+            @if (leaflet.validFrom && leaflet.validTo) {
+              {{ format.date(leaflet.validFrom) }} – {{ format.date(leaflet.validTo) }}
+            } @else {
+              {{ t('moderation.leaflets.validityUnknown') }}
+            }
+            ·
+            @if (leaflet.sourceName) {
+              {{ t('moderation.leaflets.sourceLabel', { source: leaflet.sourceName }) }}
+            } @else {
+              {{ t('moderation.leaflets.manualUpload', { name: leaflet.originalName ?? '—' }) }}
+            }
+            · {{ t('moderation.leaflets.createdAt', { date: format.dateTime(leaflet.createdAt) }) }}
+            @if (leaflet.originalUrl) {
+              ·
+              <a [href]="leaflet.originalUrl" target="_blank" rel="noopener noreferrer">{{
+                t('moderation.leaflets.originalLink')
+              }}</a>
+            }
+          </p>
+
+          @if (!connectivity.online()) {
+            <nz-alert
+              nzType="info"
+              nzShowIcon
+              [nzMessage]="t('moderation.leaflets.offlineStale')"
+              class="page-block"
+            />
+          }
+          @if (actionMessage(); as message) {
+            <nz-alert
+              nzType="success"
+              nzShowIcon
+              nzCloseable
+              [nzMessage]="message"
+              (nzOnClose)="actionMessage.set(null)"
+              class="page-block"
+            />
+          }
+          @if (actionError(); as error) {
+            <nz-alert
+              nzType="error"
+              nzShowIcon
+              nzCloseable
+              [nzMessage]="error"
+              [nzAction]="failedSeq() ? failedItemAction : null"
+              (nzOnClose)="actionError.set(null)"
+              class="page-block"
+            />
+          }
+
+          @switch (leaflet.status) {
+            @case ('QUEUED') {
+              <nz-alert
+                nzType="info"
+                nzShowIcon
+                [nzMessage]="t('moderation.leaflets.queuedTitle')"
+                [nzDescription]="t('moderation.leaflets.queuedText')"
+                [nzAction]="refreshAction"
+                class="page-block"
+              />
+            }
+            @case ('PROCESSING') {
+              <nz-alert
+                nzType="info"
+                nzShowIcon
+                [nzMessage]="t('moderation.leaflets.processingTitle')"
+                [nzDescription]="t('moderation.leaflets.processingText')"
+                [nzAction]="refreshAction"
+                class="page-block"
+              />
+            }
+            @case ('FAILED') {
+              <nz-alert
+                nzType="error"
+                nzShowIcon
+                [nzMessage]="t('moderation.leaflets.failedTitle', { attempts: leaflet.attempts })"
+                [nzDescription]="leaflet.lastError ?? t('moderation.leaflets.failedNoDetail')"
+                class="page-block"
+              />
+            }
+            @case ('REJECTED') {
+              <nz-alert
+                nzType="warning"
+                nzShowIcon
+                [nzMessage]="t('moderation.leaflets.rejectedTitle')"
+                [nzDescription]="leaflet.rejectReason ?? ''"
+                class="page-block"
+              />
+            }
+            @case ('APPROVED') {
+              <nz-alert
+                nzType="success"
+                nzShowIcon
+                [nzMessage]="t('moderation.leaflets.approvedTitle')"
+                [nzDescription]="t('moderation.leaflets.approvedText')"
+                class="page-block"
+              />
+            }
+          }
+
+          <div class="split">
+            <section class="viewer-pane" [attr.aria-label]="t('moderation.leaflets.viewer.title')">
+              <app-leaflet-page-viewer
+                [pages]="leaflet.pages"
+                [items]="items()"
+                [selectedId]="selectedId()"
+                [(pageNo)]="pageNo"
+                (itemSelect)="onViewerSelect($event)"
+              />
+            </section>
+
+            <section class="work-pane">
+              <!-- Hlavička: řetězec, titulek, platnost. -->
+              <nz-card class="card" [nzTitle]="t('moderation.leaflets.headerTitle')">
+                <div class="card-body">
+                  @if (editable() && headerDraft(); as header) {
+                    <div class="lf-grid">
+                      <div class="lf-field lf-wide">
+                        <span class="lf-label">{{ t('moderation.leaflets.chainLabel') }}</span>
+                        <nz-select
+                          class="lf-full"
+                          nzShowSearch
+                          nzServerSearch
+                          nzAllowClear
+                          [nzPlaceHolder]="t('moderation.leaflets.chainPlaceholder')"
+                          [nzLoading]="chainSearching()"
+                          [nzStatus]="header.chain ? '' : 'warning'"
+                          [nzDisabled]="busy() !== null"
+                          [attr.aria-label]="t('moderation.leaflets.chainLabel')"
+                          [ngModel]="header.chain?.id ?? null"
+                          (ngModelChange)="setHeaderChain($event)"
+                          (nzOnSearch)="onChainSearch($event)"
+                        >
+                          @for (chain of chainOptions(); track chain.id) {
+                            <nz-option [nzValue]="chain.id" [nzLabel]="chain.name" />
+                          }
+                        </nz-select>
+                      </div>
+                      <label class="lf-field lf-wide">
+                        <span class="lf-label">{{ t('moderation.leaflets.titleLabel') }}</span>
+                        <input
+                          nz-input
+                          [maxlength]="titleMax"
+                          [placeholder]="t('moderation.leaflets.titlePlaceholder')"
+                          [disabled]="busy() !== null"
+                          [ngModel]="header.title"
+                          (ngModelChange)="patchHeader({ title: $event })"
+                        />
+                      </label>
+                      <div class="lf-field">
+                        <span class="lf-label">{{ t('moderation.leaflets.validFromLabel') }}</span>
+                        <nz-date-picker
+                          class="lf-full"
+                          [nzFormat]="format.dateInputFormat()"
+                          [nzDisabled]="busy() !== null"
+                          [nzStatus]="headerReversed() ? 'error' : ''"
+                          [ngModel]="toDate(header.validFrom)"
+                          (ngModelChange)="onHeaderDate('validFrom', $event)"
+                        />
+                      </div>
+                      <div class="lf-field">
+                        <span class="lf-label">{{ t('moderation.leaflets.validToLabel') }}</span>
+                        <nz-date-picker
+                          class="lf-full"
+                          [nzFormat]="format.dateInputFormat()"
+                          [nzDisabled]="busy() !== null"
+                          [nzStatus]="headerReversed() ? 'error' : ''"
+                          [ngModel]="toDate(header.validTo)"
+                          (ngModelChange)="onHeaderDate('validTo', $event)"
+                        />
+                      </div>
+                    </div>
+                    @if (headerReversed()) {
+                      <p class="lf-error">{{ t('moderation.leaflets.validityReversed') }}</p>
+                    }
+                    <p class="lf-hint">
+                      {{ t('moderation.leaflets.currencyHint', { currency: leaflet.currency }) }}
+                    </p>
+                    @if (headerDirty()) {
+                      <div class="card-actions">
+                        <button
+                          nz-button
+                          nzType="primary"
+                          type="button"
+                          class="action"
+                          [disabled]="headerReversed() || (busy() !== null && busy() !== 'header')"
+                          [nzLoading]="busy() === 'header'"
+                          (click)="saveHeader()"
+                        >
+                          {{ t('moderation.leaflets.saveHeader') }}
+                        </button>
+                        <button
+                          nz-button
+                          nzType="text"
+                          type="button"
+                          class="action"
+                          [disabled]="busy() !== null"
+                          (click)="resetHeader()"
+                        >
+                          {{ t('moderation.leaflets.resetHeader') }}
+                        </button>
+                      </div>
+                    }
+                  } @else {
+                    <dl class="lf-summary">
+                      <div>
+                        <dt>{{ t('moderation.leaflets.chainLabel') }}</dt>
+                        <dd>{{ leaflet.chain?.name ?? '—' }}</dd>
+                      </div>
+                      <div>
+                        <dt>{{ t('moderation.leaflets.titleLabel') }}</dt>
+                        <dd>{{ leaflet.title ?? '—' }}</dd>
+                      </div>
+                      <div>
+                        <dt>{{ t('moderation.leaflets.validityLabel') }}</dt>
+                        <dd>
+                          @if (leaflet.validFrom && leaflet.validTo) {
+                            {{ format.date(leaflet.validFrom) }} –
+                            {{ format.date(leaflet.validTo) }}
+                          } @else {
+                            —
+                          }
+                        </dd>
+                      </div>
+                    </dl>
+                  }
+                </div>
+              </nz-card>
+
+              <!-- Položky. -->
+              <nz-card class="card" [nzTitle]="t('moderation.leaflets.itemsTitle')">
+                <div class="card-body">
+                  <p class="items-counts">
+                    {{
+                      t('moderation.leaflets.itemCounts', {
+                        pending: counts().pending,
+                        approved: counts().approved,
+                        skipped: counts().skipped,
+                        total: counts().total,
+                      })
+                    }}
+                  </p>
+
+                  @if (items().length > 0) {
+                    <div class="items-toolbar">
+                      <nz-radio-group
+                        class="lf-tiles"
+                        nzButtonStyle="solid"
+                        [attr.aria-label]="t('moderation.leaflets.itemFilterLabel')"
+                        [ngModel]="itemFilter()"
+                        (ngModelChange)="itemFilter.set($event)"
+                      >
+                        @for (filter of itemFilters; track filter) {
+                          <label nz-radio-button class="lf-tile" [nzValue]="filter">
+                            {{ t('moderation.leaflets.itemFilter.' + filter) }}
+                          </label>
+                        }
+                      </nz-radio-group>
+                      <label class="lf-switch">
+                        <nz-switch
+                          [ngModel]="onlyCurrentPage()"
+                          (ngModelChange)="onlyCurrentPage.set($event)"
+                        />
+                        {{ t('moderation.leaflets.onlyCurrentPage', { page: pageNo() }) }}
+                      </label>
+                    </div>
+                  }
+
+                  @if (editable()) {
+                    <div class="items-actions">
+                      @if (settings(); as s) {
+                        <button
+                          nz-button
+                          type="button"
+                          class="action"
+                          nz-popconfirm
+                          [nzPopconfirmTitle]="
+                            t('moderation.leaflets.bulkConfirm', { count: bulkIds().length })
+                          "
+                          [disabled]="bulkIds().length === 0 || busy() !== null"
+                          [nzLoading]="busy() === 'bulk'"
+                          (nzOnConfirm)="bulkApprove()"
+                        >
+                          <span nz-icon nzType="check"></span>
+                          {{
+                            t('moderation.leaflets.bulkApprove', {
+                              threshold: format.number(s.bulkApproveMinConfidence * 100, 0),
+                              count: bulkIds().length,
+                            })
+                          }}
+                        </button>
+                      }
+                      <button
+                        nz-button
+                        type="button"
+                        class="action"
+                        [disabled]="selectedId() === newItemId"
+                        (click)="startNewItem()"
+                      >
+                        <span nz-icon nzType="plus"></span>
+                        {{ t('moderation.leaflets.addItem') }}
+                      </button>
+                    </div>
+                    @if (settings()) {
+                      <p class="lf-hint">{{ t('moderation.leaflets.bulkHint') }}</p>
+                    }
+                  }
+
+                  @if (selectedId() === newItemId && newDraft(); as draft) {
+                    <div class="item-editor item-editor-new">
+                      <h3 class="item-editor-title">
+                        {{ t('moderation.leaflets.newItemTitle', { page: pageNo() }) }}
+                      </h3>
+                      <app-leaflet-item-editor
+                        [item]="null"
+                        [draft]="draft"
+                        [dirty]="true"
+                        [editable]="true"
+                        [currency]="leaflet.currency"
+                        [categories]="categories()"
+                        [busy]="itemBusy()?.id === newItemId ? itemBusy()!.action : null"
+                        [error]="itemErrors()[newItemId] ?? null"
+                        (draftChange)="onDraftChange($event)"
+                        (save)="saveSelected()"
+                        (discard)="discardDraft()"
+                      />
+                    </div>
+                  }
+
+                  @if (items().length === 0) {
+                    <div class="empty items-empty">
+                      <p class="empty-text">
+                        {{
+                          waiting()
+                            ? t('moderation.leaflets.itemsWaiting')
+                            : editable()
+                              ? t('moderation.leaflets.itemsEmptyEditable')
+                              : t('moderation.leaflets.itemsEmpty')
+                        }}
+                      </p>
+                    </div>
+                  } @else if (rows().length === 0) {
+                    <div class="empty items-empty">
+                      <p class="empty-text">{{ t('moderation.leaflets.itemsFilteredEmpty') }}</p>
+                      <button
+                        nz-button
+                        type="button"
+                        class="tap-target"
+                        (click)="itemFilter.set('ALL'); onlyCurrentPage.set(false)"
+                      >
+                        {{ t('moderation.leaflets.showAllItems') }}
+                      </button>
+                    </div>
+                  } @else {
+                    <ul class="item-list">
+                      @for (row of rows(); track row.item.id) {
+                        <li
+                          class="item"
+                          [id]="'leaflet-item-' + row.item.id"
+                          [class.item-selected]="selectedId() === row.item.id"
+                        >
+                          <button
+                            type="button"
+                            class="item-row"
+                            [attr.aria-expanded]="selectedId() === row.item.id"
+                            (click)="toggleItem(row.item)"
+                          >
+                            <span class="item-seq">{{ row.item.seq }}</span>
+                            <span class="item-main">
+                              <span class="item-name">
+                                @if (row.title) {
+                                  {{ row.title }}
+                                } @else {
+                                  <span class="item-untitled">{{
+                                    t('moderation.leaflets.itemUntitled')
+                                  }}</span>
+                                }
+                              </span>
+                              <span class="item-meta">
+                                {{ row.price ?? t('moderation.leaflets.priceMissing') }}
+                                ·
+                                {{ t('moderation.leaflets.productState.' + row.product) }}
+                                ·
+                                {{ t('moderation.leaflets.pageShort', { page: row.item.pageNo }) }}
+                              </span>
+                            </span>
+                            <span class="item-tags">
+                              @if (row.confidence; as c) {
+                                <span
+                                  class="item-confidence"
+                                  [class.confidence-high]="c.level === 'high'"
+                                  [class.confidence-medium]="c.level === 'medium'"
+                                  [class.confidence-low]="c.level === 'low'"
+                                  [attr.title]="t('moderation.leaflets.item.confidenceLabel')"
+                                  >{{ format.number(c.percent, 0) }} %</span
+                                >
+                              }
+                              @if (row.dirty) {
+                                <nz-tag nzColor="orange">{{
+                                  t('moderation.leaflets.item.unsaved')
+                                }}</nz-tag>
+                              }
+                              <nz-tag
+                                [nzColor]="
+                                  row.item.status === 'APPROVED'
+                                    ? 'green'
+                                    : row.item.status === 'SKIPPED'
+                                      ? 'default'
+                                      : 'blue'
+                                "
+                                >{{ itemStatusKeys[row.item.status] | transloco }}</nz-tag
+                              >
+                            </span>
+                          </button>
+                          @if (selectedId() === row.item.id && selectedDraft(); as draft) {
+                            <div class="item-editor">
+                              <app-leaflet-item-editor
+                                [item]="row.item"
+                                [draft]="draft"
+                                [dirty]="row.dirty"
+                                [editable]="editable()"
+                                [published]="published()"
+                                [withdrawn]="isWithdrawn(row.item)"
+                                [currency]="leaflet.currency"
+                                [categories]="categories()"
+                                [page]="pageFor(row.item)"
+                                [minConfidence]="settings()?.bulkApproveMinConfidence ?? null"
+                                [busy]="itemBusy()?.id === row.item.id ? itemBusy()!.action : null"
+                                [error]="itemErrors()[row.item.id] ?? null"
+                                (draftChange)="onDraftChange($event)"
+                                (save)="saveSelected()"
+                                (discard)="discardDraft()"
+                                (statusChange)="setSelectedStatus($event)"
+                                (withdraw)="openWithdraw(row.item)"
+                              />
+                            </div>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
+              </nz-card>
+
+              <!-- Rozhodnutí o letáku. -->
+              @if (editable() || canReject() || canRequeue()) {
+                <nz-card class="card" [nzTitle]="t('moderation.leaflets.decisionTitle')">
+                  <div class="card-body">
+                    @if (editable()) {
+                      @if (approveProblems().length > 0) {
+                        <div class="lf-problems" role="status">
+                          <span class="lf-label">{{
+                            t('moderation.leaflets.approveBlocked')
+                          }}</span>
+                          <ul>
+                            @for (problem of approveProblems(); track problem.key) {
+                              <li>
+                                @switch (problem.key) {
+                                  @case ('pending') {
+                                    {{
+                                      t('moderation.leaflets.problem.pending', {
+                                        count: problem.count,
+                                      })
+                                    }}
+                                    <button
+                                      nz-button
+                                      nzType="link"
+                                      type="button"
+                                      class="inline-link"
+                                      (click)="
+                                        itemFilter.set(pendingStatus); onlyCurrentPage.set(false)
+                                      "
+                                    >
+                                      {{ t('moderation.leaflets.showPending') }}
+                                    </button>
+                                  }
+                                  @case ('itemsUnsaved') {
+                                    {{
+                                      t('moderation.leaflets.problem.itemsUnsaved', {
+                                        count: problem.count,
+                                      })
+                                    }}
+                                  }
+                                  @default {
+                                    {{ t('moderation.leaflets.problem.' + problem.key) }}
+                                  }
+                                }
+                              </li>
+                            }
+                          </ul>
+                        </div>
+                      } @else {
+                        <p class="lf-hint">
+                          {{ t('moderation.leaflets.approveHint', { count: counts().approved }) }}
+                        </p>
+                      }
+                    }
+                    <div class="card-actions">
+                      @if (editable()) {
+                        <button
+                          nz-button
+                          nzType="primary"
+                          type="button"
+                          class="action"
+                          nz-popconfirm
+                          [nzPopconfirmTitle]="
+                            t('moderation.leaflets.approveConfirm', { count: counts().approved })
+                          "
+                          [disabled]="
+                            approveProblems().length > 0 || busy() !== null || itemBusy() !== null
+                          "
+                          [nzLoading]="busy() === 'approve'"
+                          (nzOnConfirm)="approveLeaflet()"
+                        >
+                          <span nz-icon nzType="check-circle"></span>
+                          {{ t('moderation.leaflets.approve') }}
+                        </button>
+                      }
+                      @if (canReject()) {
+                        <button
+                          nz-button
+                          nzDanger
+                          type="button"
+                          class="action"
+                          [disabled]="busy() !== null"
+                          (click)="openReject()"
+                        >
+                          {{ t('moderation.leaflets.reject') }}
+                        </button>
+                      }
+                      @if (canRequeue()) {
+                        <button
+                          nz-button
+                          type="button"
+                          class="action"
+                          nz-popconfirm
+                          [nzPopconfirmTitle]="t('moderation.leaflets.requeueConfirm')"
+                          [disabled]="busy() !== null"
+                          [nzLoading]="busy() === 'requeue'"
+                          (nzOnConfirm)="requeue()"
+                        >
+                          <span nz-icon nzType="reload"></span>
+                          {{ t('moderation.leaflets.requeue') }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                </nz-card>
+              }
+            </section>
+          </div>
+
+          <nz-modal
+            [nzVisible]="rejectOpen()"
+            [nzTitle]="t('moderation.leaflets.rejectTitle')"
+            [nzFooter]="rejectFooter"
+            (nzOnCancel)="rejectOpen.set(false)"
+          >
+            <ng-container *nzModalContent>
+              <p class="modal-text">{{ t('moderation.leaflets.rejectText') }}</p>
+              <label class="lf-field">
+                <span class="lf-label">{{ t('moderation.leaflets.reasonLabel') }}</span>
+                <textarea
+                  nz-input
+                  rows="4"
+                  [maxlength]="reasonMax"
+                  [placeholder]="t('moderation.leaflets.rejectPlaceholder')"
+                  [ngModel]="rejectReason()"
+                  (ngModelChange)="rejectReason.set($event)"
+                ></textarea>
+              </label>
+              @if (actionError() && rejectOpen()) {
+                <nz-alert
+                  nzType="error"
+                  nzShowIcon
+                  [nzMessage]="actionError()"
+                  class="modal-alert"
+                />
+              }
+            </ng-container>
+          </nz-modal>
+          <ng-template #rejectFooter>
+            <button nz-button type="button" (click)="rejectOpen.set(false)">
+              {{ 'common.cancel' | transloco }}
+            </button>
+            <button
+              nz-button
+              nzType="primary"
+              nzDanger
+              type="button"
+              [disabled]="!rejectReason().trim()"
+              [nzLoading]="busy() === 'reject'"
+              (click)="confirmReject()"
+            >
+              {{ t('moderation.leaflets.reject') }}
+            </button>
+          </ng-template>
+
+          <nz-modal
+            [nzVisible]="withdrawItem() !== null"
+            [nzTitle]="t('moderation.leaflets.withdrawTitle')"
+            [nzFooter]="withdrawFooter"
+            (nzOnCancel)="withdrawItem.set(null)"
+          >
+            <ng-container *nzModalContent>
+              <p class="modal-text">{{ t('moderation.leaflets.withdrawText') }}</p>
+              <label class="lf-field">
+                <span class="lf-label">{{ t('moderation.leaflets.reasonLabel') }}</span>
+                <textarea
+                  nz-input
+                  rows="4"
+                  [maxlength]="reasonMax"
+                  [placeholder]="t('moderation.leaflets.withdrawPlaceholder')"
+                  [ngModel]="withdrawReason()"
+                  (ngModelChange)="withdrawReason.set($event)"
+                ></textarea>
+              </label>
+              @if (withdrawError(); as error) {
+                <nz-alert nzType="error" nzShowIcon [nzMessage]="error" class="modal-alert" />
+              }
+            </ng-container>
+          </nz-modal>
+          <ng-template #withdrawFooter>
+            <button nz-button type="button" (click)="withdrawItem.set(null)">
+              {{ 'common.cancel' | transloco }}
+            </button>
+            <button
+              nz-button
+              nzType="primary"
+              nzDanger
+              type="button"
+              [disabled]="!withdrawReason().trim()"
+              [nzLoading]="itemBusy()?.action === 'withdraw'"
+              (click)="confirmWithdraw()"
+            >
+              {{ t('moderation.leaflets.item.withdraw') }}
+            </button>
+          </ng-template>
+        }
+      }
+    }
+  }
+
+  <ng-template #retryAction>
+    <button nz-button nzSize="small" type="button" (click)="init()">
+      {{ t('moderation.leaflets.retry') }}
+    </button>
+  </ng-template>
+  <ng-template #refreshAction>
+    <button
+      nz-button
+      nzSize="small"
+      type="button"
+      [nzLoading]="busy() === 'refresh'"
+      (click)="refresh()"
+    >
+      {{ t('moderation.leaflets.refresh') }}
+    </button>
+  </ng-template>
+  <ng-template #failedItemAction>
+    <button nz-button nzSize="small" type="button" (click)="selectSeq(failedSeq()!)">
+      {{ t('moderation.leaflets.goToItem', { seq: failedSeq() }) }}
+    </button>
+  </ng-template>
+  <ng-template #loginAction>
+    <button nz-button nzSize="small" type="button" (click)="loginRedirect()">
+      {{ t('moderation.loginLink') }}
+    </button>
+  </ng-template>
+</ng-container>

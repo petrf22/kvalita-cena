@@ -1,0 +1,226 @@
+.detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-2) var(--kc-space-3);
+}
+
+.detail-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.detail-head nz-tag,
+.item-tags nz-tag {
+  margin: 0;
+}
+
+.detail-meta {
+  margin: var(--kc-space-1) 0 var(--kc-space-4);
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/*
+ * Dělené zobrazení: stránka letáku vlevo zůstává při posouvání seznamu položek vidět (sticky),
+ * na úzkém displeji je nad položkami.
+ */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--kc-space-5);
+  align-items: start;
+}
+
+.viewer-pane {
+  position: sticky;
+  top: var(--kc-space-4);
+  min-width: 0;
+}
+
+.work-pane {
+  display: grid;
+  gap: var(--kc-space-4);
+  min-width: 0;
+}
+
+.card {
+  display: block;
+}
+
+.card-body {
+  display: grid;
+  gap: var(--kc-space-3);
+}
+
+.card-actions,
+.items-toolbar,
+.items-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-2) var(--kc-space-3);
+}
+
+.items-counts {
+  margin: 0;
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+}
+
+.items-empty {
+  padding: var(--kc-space-5) var(--kc-space-4);
+}
+
+.item-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--kc-border-split);
+}
+
+.item {
+  border-bottom: 1px solid var(--kc-border-split);
+}
+
+.item-selected {
+  box-shadow: inset var(--kc-space-1) 0 0 var(--kc-brand);
+}
+
+.item-row {
+  display: flex;
+  align-items: center;
+  gap: var(--kc-space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--kc-space-2) var(--kc-space-2) var(--kc-space-2) var(--kc-space-3);
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item-row:hover,
+.item-row:focus-visible {
+  background: var(--kc-bg-subtle);
+}
+
+.item-seq {
+  min-width: var(--kc-space-5);
+  font-size: var(--kc-font-sm);
+  font-weight: 600;
+  color: var(--kc-text-muted);
+}
+
+.item-main {
+  display: grid;
+  flex: 1;
+  gap: var(--kc-space-1);
+  min-width: 0;
+}
+
+.item-name {
+  color: var(--kc-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.item-untitled {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--kc-text-muted);
+}
+
+.item-meta {
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-secondary);
+}
+
+.item-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--kc-space-1);
+  flex-shrink: 0;
+}
+
+.item-confidence {
+  font-size: var(--kc-font-xs);
+  font-weight: 600;
+}
+
+.confidence-high {
+  color: var(--kc-success);
+}
+
+.confidence-medium {
+  color: var(--kc-warning);
+}
+
+.confidence-low {
+  color: var(--kc-danger);
+}
+
+.item-editor {
+  padding: var(--kc-space-3) var(--kc-space-3) var(--kc-space-4);
+}
+
+.item-editor-new {
+  border: 1px solid var(--kc-brand);
+  border-radius: var(--kc-space-1);
+}
+
+.item-editor-title {
+  margin: 0 0 var(--kc-space-3);
+  font-size: var(--kc-font-lg);
+  font-weight: 600;
+}
+
+.inline-link {
+  height: auto;
+  padding: 0 var(--kc-space-1);
+}
+
+.modal-text {
+  margin: 0 0 var(--kc-space-3);
+  color: var(--kc-text-secondary);
+}
+
+.modal-alert {
+  display: block;
+  margin-top: var(--kc-space-3);
+}
+
+@media (max-width: 600px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--kc-space-4);
+  }
+
+  /* Na úzkém displeji by lepící prohlížeč zakryl půlku seznamu — je jen nad ním. */
+  .viewer-pane {
+    position: static;
+  }
+
+  /* Minimální dotykový cíl 44 px (docs/design.md) — zvětšuje se výška, ne písmo. */
+  .action {
+    flex: 1 1 100%;
+    min-height: 44px;
+  }
+
+  .item-row {
+    flex-wrap: wrap;
+  }
+
+  .item-tags {
+    justify-content: flex-start;
+    width: 100%;
+    padding-left: calc(var(--kc-space-5) + var(--kc-space-3));
+  }
+
+  .item-editor {
+    padding: var(--kc-space-2) var(--kc-space-2) var(--kc-space-3) var(--kc-space-3);
+  }
+}

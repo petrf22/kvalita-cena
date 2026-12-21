@@ -21,7 +21,13 @@ import { NzRateModule } from 'ng-zorro-antd/rate';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
-import { PriceKind, PricePoint, Product, ProductReview } from '../../models/catalog';
+import {
+  PriceAnnouncement,
+  PriceKind,
+  PricePoint,
+  Product,
+  ProductReview,
+} from '../../models/catalog';
 import { AuthService } from '../../services/auth-service';
 import { ConnectivityService, isNetworkError } from '../../services/connectivity-service';
 import { FormatService } from '../../services/format-service';
@@ -44,6 +50,7 @@ import {
   reviewTextValidationError,
 } from '../../shared/review-validation';
 import { ProductForm } from '../product-form/product-form';
+import { LeafletAnnouncements } from './leaflet-announcements';
 import { PriceChart } from './price-chart';
 import { ReceiptItemRematch, ReceiptItemRematched } from './receipt-item-rematch';
 import { ReceiptLabels } from './receipt-labels';
@@ -81,6 +88,7 @@ type RematchNotice =
     QualityBadge,
     PriceEntryForm,
     PriceChart,
+    LeafletAnnouncements,
     ReceiptItemRematch,
     ReceiptItemTag,
     ReceiptLabels,
@@ -113,6 +121,11 @@ export class ProductDetailPage {
   protected readonly chartRanges = CHART_RANGES;
 
   protected readonly product = signal<Product | null>(null);
+  /**
+   * Akce z letáků (docs/letaky.md) — jen z dotazu detailu (`getById`), mutace zboží je
+   * nevracejí, proto žijí vedle `product` a úprava zboží je nepřepíše.
+   */
+  protected readonly announcements = signal<readonly PriceAnnouncement[]>([]);
   protected readonly loadState = signal<LoadState>('loading');
   protected readonly loadErrorMessage = signal<string | null>(null);
 
@@ -219,7 +232,10 @@ export class ProductDetailPage {
 
   /** Stav, který patří k jinému zboží, se při přechodu na nové id zahodí. */
   private resetFor(id: string): void {
-    if (this.product()?.id !== id) this.product.set(null);
+    if (this.product()?.id !== id) {
+      this.product.set(null);
+      this.announcements.set([]);
+    }
     this.editing.set(false);
     this.rematchOpen.set(false);
     this.flagMessage.set(null);
@@ -245,6 +261,7 @@ export class ProductDetailPage {
     this.productService.getById(id).subscribe({
       next: (product) => {
         this.product.set(product);
+        this.announcements.set(product?.announcements ?? []);
         this.loadState.set(product ? 'ready' : 'notFound');
         if (product) {
           this.loadHistory();

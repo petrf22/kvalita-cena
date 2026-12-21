@@ -46,6 +46,10 @@ import {
   UnorderedListOutline,
   UserOutline,
   WarningFill,
+  ZoomInOutline,
+  ZoomOutOutline,
+  ReloadOutline,
+  ColumnWidthOutline,
 } from '@ant-design/icons-angular/icons';
 
 export const icons = [
@@ -105,4 +109,10 @@ export const icons = [
   EyeInvisibleOutline,
   StopOutline,
   UnlockOutline,
+  // Akční letáky (features/moderation/leaflet-*, features/admin-leaflet-sources): zvětšení
+  // stránky, šířka panelu, nové rozpoznání letáku a kontrola zdroje.
+  ZoomInOutline,
+  ZoomOutOutline,
+  ColumnWidthOutline,
+  ReloadOutline,
 ];

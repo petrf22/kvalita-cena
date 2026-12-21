@@ -13,6 +13,9 @@ import {
   ErrorCode,
   FeedbackThreadStatus,
   FeedbackThreadType,
+  LeafletFetchKind,
+  LeafletItemStatus,
+  LeafletStatus,
   NoticeKind,
   NoticeMatchMethod,
   NoticeOrigin,
@@ -234,6 +237,31 @@ export const NOTICE_LEAD_KEYS: Record<NoticeKind, string> = {
   [NoticeKind.Award]: 'notice.lead.award',
 };
 
+/**
+ * Akční letáky (docs/letaky.md, „Stavy letáku") — stav zpracování letáku a rozhodnutí
+ * moderátora o položce. Popisky jsou v kořenovém bundlu, ať je má moderace i správa zdrojů.
+ */
+export const LEAFLET_STATUS_KEYS: Record<LeafletStatus, string> = {
+  [LeafletStatus.Queued]: 'enum.leafletStatus.QUEUED',
+  [LeafletStatus.Processing]: 'enum.leafletStatus.PROCESSING',
+  [LeafletStatus.Recognized]: 'enum.leafletStatus.RECOGNIZED',
+  [LeafletStatus.Approved]: 'enum.leafletStatus.APPROVED',
+  [LeafletStatus.Rejected]: 'enum.leafletStatus.REJECTED',
+  [LeafletStatus.Failed]: 'enum.leafletStatus.FAILED',
+};
+
+export const LEAFLET_ITEM_STATUS_KEYS: Record<LeafletItemStatus, string> = {
+  [LeafletItemStatus.Pending]: 'enum.leafletItemStatus.PENDING',
+  [LeafletItemStatus.Approved]: 'enum.leafletItemStatus.APPROVED',
+  [LeafletItemStatus.Skipped]: 'enum.leafletItemStatus.SKIPPED',
+};
+
+/** Jak agent zdroj letáků stahuje — stálá URL letáku, nebo stránka s odkazy. */
+export const LEAFLET_FETCH_KIND_KEYS: Record<LeafletFetchKind, string> = {
+  [LeafletFetchKind.DirectPdf]: 'enum.leafletFetchKind.DIRECT_PDF',
+  [LeafletFetchKind.IndexPage]: 'enum.leafletFetchKind.INDEX_PAGE',
+};
+
 /** Díky `enum ErrorCode` ve `schema.graphqls` (docs/lokalizace.md) generuje codegen i tohle zadarmo. */
 export const ERROR_CODE_KEYS: Record<ErrorCode, string> = {
   [ErrorCode.OffUnavailable]: 'errors.OFF_UNAVAILABLE',
@@ -340,6 +368,20 @@ export const ERROR_CODE_KEYS: Record<ErrorCode, string> = {
   [ErrorCode.NoticeLotTooLong]: 'errors.NOTICE_LOT_TOO_LONG',
   [ErrorCode.NoticeStateInvalid]: 'errors.NOTICE_STATE_INVALID',
   [ErrorCode.NoticeWithdrawReasonRequired]: 'errors.NOTICE_WITHDRAW_REASON_REQUIRED',
+  [ErrorCode.LeafletNotFound]: 'errors.LEAFLET_NOT_FOUND',
+  [ErrorCode.LeafletItemNotFound]: 'errors.LEAFLET_ITEM_NOT_FOUND',
+  [ErrorCode.LeafletStateInvalid]: 'errors.LEAFLET_STATE_INVALID',
+  [ErrorCode.LeafletFileInvalid]: 'errors.LEAFLET_FILE_INVALID',
+  [ErrorCode.LeafletHeaderIncomplete]: 'errors.LEAFLET_HEADER_INCOMPLETE',
+  [ErrorCode.LeafletExpired]: 'errors.LEAFLET_EXPIRED',
+  [ErrorCode.LeafletItemsPending]: 'errors.LEAFLET_ITEMS_PENDING',
+  [ErrorCode.LeafletItemIncomplete]: 'errors.LEAFLET_ITEM_INCOMPLETE',
+  [ErrorCode.LeafletAnnouncementDuplicate]: 'errors.LEAFLET_ANNOUNCEMENT_DUPLICATE',
+  [ErrorCode.LeafletSourceInvalid]: 'errors.LEAFLET_SOURCE_INVALID',
+  [ErrorCode.LeafletSourceNotFound]: 'errors.LEAFLET_SOURCE_NOT_FOUND',
+  [ErrorCode.LeafletRequiresAdmin]: 'errors.LEAFLET_REQUIRES_ADMIN',
+  [ErrorCode.LeafletReasonRequired]: 'errors.LEAFLET_REASON_REQUIRED',
+  [ErrorCode.AnnouncementNotFound]: 'errors.ANNOUNCEMENT_NOT_FOUND',
   [ErrorCode.FeedbackRequiresLogin]: 'errors.FEEDBACK_REQUIRES_LOGIN',
   [ErrorCode.FeedbackRequiresAdmin]: 'errors.FEEDBACK_REQUIRES_ADMIN',
   [ErrorCode.FeedbackTypeRequired]: 'errors.FEEDBACK_TYPE_REQUIRED',

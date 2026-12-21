@@ -91,5 +91,15 @@
     "pendingTitle": "Deine Preise wurden verschoben",
     "pendingText": "Das Zusammenführen für alle wartet auf die Bestätigung weiterer Personen ({{votes}} von {{required}}). Deine Preise findest du jetzt bei:"
   },
-  "noticesTitle": "Hinweise zum Produkt"
+  "noticesTitle": "Hinweise zum Produkt",
+  "announcements": {
+    "title": "Angebote aus Prospekten",
+    "fromLeaflet": "aus dem Prospekt",
+    "upcoming": "ab {{date}}",
+    "regularPrice": "regulärer Preis {{price}}",
+    "unitPrice": "Grundpreis {{price}}",
+    "validity": "gültig {{from}} – {{to}}",
+    "multibuy": "{{qty}} für {{total}}",
+    "note": "Preise aus Werbeprospekten sind Ankündigungen des Geschäfts, keine Preise, die jemand im Laden erfasst hat — sie zählen weder zur Preistabelle noch zum Diagramm. Ein Angebot gilt womöglich nicht in allen Filialen der Kette."
+  }
 }

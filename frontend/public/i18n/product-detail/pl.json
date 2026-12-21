@@ -91,5 +91,15 @@
     "pendingTitle": "Twoje ceny zostały przeniesione",
     "pendingText": "Scalenie dla wszystkich czeka na potwierdzenie innych osób ({{votes}} z {{required}}). Twoje ceny znajdziesz przy produkcie:"
   },
-  "noticesTitle": "Ostrzeżenia dotyczące produktu"
+  "noticesTitle": "Ostrzeżenia dotyczące produktu",
+  "announcements": {
+    "title": "Promocje z gazetek",
+    "fromLeaflet": "z gazetki",
+    "upcoming": "od {{date}}",
+    "regularPrice": "cena regularna {{price}}",
+    "unitPrice": "cena jednostkowa {{price}}",
+    "validity": "ważna {{from}} – {{to}}",
+    "multibuy": "{{qty}} za {{total}}",
+    "note": "Ceny z gazetek promocyjnych to zapowiedzi sklepu, a nie ceny zapisane przez kogoś w sklepie — nie wliczają się do tabeli cen ani wykresu. Promocja może nie obowiązywać we wszystkich sklepach sieci."
+  }
 }

@@ -175,6 +175,20 @@
     "NOTICE_LOT_TOO_LONG": "Partia lub data przydatności może mieć najwyżej {{p0}} znaków",
     "NOTICE_STATE_INVALID": "Ta akcja nie jest możliwa w obecnym stanie ostrzeżenia",
     "NOTICE_WITHDRAW_REASON_REQUIRED": "Podaj powód wycofania ostrzeżenia",
+    "LEAFLET_NOT_FOUND": "Gazetka nie istnieje.",
+    "LEAFLET_ITEM_NOT_FOUND": "Pozycja gazetki nie istnieje.",
+    "LEAFLET_STATE_INVALID": "Ta akcja nie jest możliwa w obecnym stanie gazetki. Odśwież stronę — gazetka mogła w międzyczasie zmienić stan.",
+    "LEAFLET_FILE_INVALID": "Gazetka musi być plikiem PDF, JPEG, PNG lub WebP o rozmiarze najwyżej {{p0}} MB.",
+    "LEAFLET_HEADER_INCOMPLETE": "Uzupełnij sieć i okres ważności gazetki od–do (początek nie może być po końcu).",
+    "LEAFLET_EXPIRED": "Gazetka już wygasła — można ją tylko odrzucić, nie opublikować.",
+    "LEAFLET_ITEMS_PENDING": "{{p0}} pozycji wciąż wymaga decyzji — zatwierdź je lub pomiń.",
+    "LEAFLET_ITEM_INCOMPLETE": "Pozycja {{p0}}: podaj cenę i wybierz produkt albo wybierz nowy produkt z nazwą.",
+    "LEAFLET_ANNOUNCEMENT_DUPLICATE": "Pozycja {{p0}}: ta sama promocja od tego samego dnia jest już opublikowana.",
+    "LEAFLET_SOURCE_INVALID": "Źródło wymaga nazwy, sieci, adresu https, a dla strony z linkami poprawnego wyrażenia regularnego.",
+    "LEAFLET_SOURCE_NOT_FOUND": "Źródło gazetek nie istnieje.",
+    "LEAFLET_REQUIRES_ADMIN": "Źródłami gazetek zarządza tylko administrator.",
+    "LEAFLET_REASON_REQUIRED": "Podaj powód.",
+    "ANNOUNCEMENT_NOT_FOUND": "Promocja z gazetki nie istnieje.",
     "ACCOUNT_SUSPENDED": "To konto jest zawieszone.",
     "FEEDBACK_REQUIRES_LOGIN": "Opinię może wysłać tylko zalogowany użytkownik",
     "FEEDBACK_REQUIRES_ADMIN": "Tę akcję może wykonać tylko administrator aplikacji",
@@ -324,6 +338,23 @@
       "BRAND_MODEL": "Marka i model",
       "FUZZY": "Podobna nazwa",
       "MANUAL": "Dodane przez moderatora"
+    },
+    "leafletStatus": {
+      "QUEUED": "W kolejce",
+      "PROCESSING": "Przetwarzana",
+      "RECOGNIZED": "Do sprawdzenia",
+      "APPROVED": "Opublikowana",
+      "REJECTED": "Odrzucona",
+      "FAILED": "Błąd"
+    },
+    "leafletItemStatus": {
+      "PENDING": "Do sprawdzenia",
+      "APPROVED": "Zatwierdzona",
+      "SKIPPED": "Pominięta"
+    },
+    "leafletFetchKind": {
+      "DIRECT_PDF": "Stały adres gazetki",
+      "INDEX_PAGE": "Strona z linkami"
     }
   },
   "receiptItem": {

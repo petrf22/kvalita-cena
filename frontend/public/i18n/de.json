@@ -175,6 +175,20 @@
     "NOTICE_LOT_TOO_LONG": "Charge oder Mindesthaltbarkeitsdatum dürfen höchstens {{p0}} Zeichen haben",
     "NOTICE_STATE_INVALID": "Diese Aktion ist im aktuellen Zustand des Hinweises nicht möglich",
     "NOTICE_WITHDRAW_REASON_REQUIRED": "Gib den Grund für das Zurückziehen des Hinweises an",
+    "LEAFLET_NOT_FOUND": "Der Prospekt existiert nicht.",
+    "LEAFLET_ITEM_NOT_FOUND": "Der Prospekteintrag existiert nicht.",
+    "LEAFLET_STATE_INVALID": "Diese Aktion ist im aktuellen Zustand des Prospekts nicht möglich. Lade die Seite neu — der Prospekt hat seinen Zustand inzwischen vielleicht geändert.",
+    "LEAFLET_FILE_INVALID": "Der Prospekt muss eine PDF-, JPEG-, PNG- oder WebP-Datei mit höchstens {{p0}} MB sein.",
+    "LEAFLET_HEADER_INCOMPLETE": "Gib die Handelskette und die Gültigkeit des Prospekts von–bis an (der Beginn darf nicht nach dem Ende liegen).",
+    "LEAFLET_EXPIRED": "Der Prospekt ist bereits abgelaufen — er kann nur abgelehnt, nicht veröffentlicht werden.",
+    "LEAFLET_ITEMS_PENDING": "Bei {{p0}} Einträgen fehlt noch eine Entscheidung — genehmige oder überspringe sie.",
+    "LEAFLET_ITEM_INCOMPLETE": "Eintrag {{p0}}: Gib den Preis an und wähle ein Produkt oder ein neues Produkt mit Namen.",
+    "LEAFLET_ANNOUNCEMENT_DUPLICATE": "Eintrag {{p0}}: Dasselbe Angebot ab demselben Tag ist bereits veröffentlicht.",
+    "LEAFLET_SOURCE_INVALID": "Die Quelle braucht einen Namen, eine Handelskette, eine https-Adresse und bei einer Linkseite einen gültigen regulären Ausdruck.",
+    "LEAFLET_SOURCE_NOT_FOUND": "Die Prospektquelle existiert nicht.",
+    "LEAFLET_REQUIRES_ADMIN": "Prospektquellen verwaltet nur ein Administrator.",
+    "LEAFLET_REASON_REQUIRED": "Gib einen Grund an.",
+    "ANNOUNCEMENT_NOT_FOUND": "Das Prospektangebot existiert nicht.",
     "ACCOUNT_SUSPENDED": "Dieses Konto ist gesperrt.",
     "FEEDBACK_REQUIRES_LOGIN": "Feedback können nur angemeldete Nutzer senden",
     "FEEDBACK_REQUIRES_ADMIN": "Das darf nur der Administrator der App",
@@ -324,6 +338,23 @@
       "BRAND_MODEL": "Marke und Modell",
       "FUZZY": "Ähnlicher Name",
       "MANUAL": "Von der Moderation hinzugefügt"
+    },
+    "leafletStatus": {
+      "QUEUED": "In der Warteschlange",
+      "PROCESSING": "In Verarbeitung",
+      "RECOGNIZED": "Zu prüfen",
+      "APPROVED": "Veröffentlicht",
+      "REJECTED": "Abgelehnt",
+      "FAILED": "Fehlgeschlagen"
+    },
+    "leafletItemStatus": {
+      "PENDING": "Zu prüfen",
+      "APPROVED": "Genehmigt",
+      "SKIPPED": "Übersprungen"
+    },
+    "leafletFetchKind": {
+      "DIRECT_PDF": "Feste Prospektadresse",
+      "INDEX_PAGE": "Seite mit Links"
     }
   },
   "receiptItem": {

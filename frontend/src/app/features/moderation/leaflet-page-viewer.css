@@ -1,0 +1,124 @@
+:host {
+  display: grid;
+  gap: var(--kc-space-2);
+  min-width: 0;
+}
+
+.viewer-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kc-space-2);
+}
+
+.viewer-group {
+  display: flex;
+  align-items: center;
+  gap: var(--kc-space-1);
+}
+
+.viewer-page-select {
+  min-width: 140px;
+}
+
+.viewer-zoom {
+  min-width: 48px;
+  text-align: center;
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-secondary);
+}
+
+/*
+ * Rozměr okna prohlížeče, ne rozestup: na širokém displeji se vejde vedle položek celé,
+ * zvětšená stránka se posouvá uvnitř něj, ne celá obrazovka.
+ */
+.viewer-scroller {
+  max-height: 75vh;
+  overflow: auto;
+  border: 1px solid var(--kc-border-split);
+  background: var(--kc-bg-subtle);
+}
+
+.viewer-canvas {
+  position: relative;
+}
+
+.viewer-image {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/*
+ * Obdélník položky nad stránkou letáku. Podklad je grafika obchodu, ne povrch appky — obrys
+ * značkovou modří s podložením světlou linkou, ať je vidět na tmavé i pestré ploše.
+ */
+.viewer-box {
+  position: absolute;
+  padding: 0;
+  border: 1px dashed var(--kc-brand);
+  background: transparent;
+  cursor: pointer;
+}
+
+.viewer-box:hover,
+.viewer-box:focus-visible {
+  border-style: solid;
+}
+
+.viewer-box-approved {
+  border-color: var(--kc-success);
+}
+
+.viewer-box-skipped {
+  border-color: var(--kc-text-muted);
+}
+
+.viewer-box-selected {
+  border: 2px solid var(--kc-brand);
+  outline: 2px solid var(--kc-bg-subtle);
+}
+
+.viewer-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kc-space-2);
+  min-height: 240px;
+  padding: var(--kc-space-4);
+  border: 1px dashed var(--kc-border);
+  background: var(--kc-bg-subtle);
+  color: var(--kc-text-secondary);
+  text-align: center;
+}
+
+.viewer-message p {
+  margin: 0;
+  max-width: 360px;
+}
+
+.viewer-message-icon {
+  font-size: var(--kc-space-6);
+  color: var(--kc-text-muted);
+}
+
+.viewer-hint {
+  margin: 0;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+@media (max-width: 600px) {
+  /* Na úzkém displeji je prohlížeč nad položkami — nesmí zabrat celou výšku obrazovky. */
+  .viewer-scroller {
+    max-height: 55vh;
+  }
+
+  /* Minimální dotykový cíl 44 px (docs/design.md) — zvětšuje se tlačítko, ne písmo. */
+  .viewer-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

@@ -9,6 +9,7 @@
   "moderation": "Moderation",
   "adminFeedback": "Manage feedback",
   "adminFeedbackUnread": "Manage feedback, {count, plural, one {# unread message} other {# unread messages}}",
+  "adminLeafletSources": "Promo leaflet sources",
   "loginTitle": "Sign in",
   "emailLabel": "Email",
   "emailPlaceholder": "jan.novak@example.com",

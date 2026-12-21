@@ -17,6 +17,12 @@ import type {
   FlaggedRecordsQuery,
   FxInfoQuery,
   GeocodeAddressQuery,
+  LeafletDetailFieldsFragment,
+  LeafletItemFieldsFragment,
+  LeafletItemInput,
+  LeafletSourceFieldsFragment,
+  LeafletSourceInput,
+  LeafletSummaryFieldsFragment,
   OsmStoresAtAddressQuery,
   ModerationNoticeFieldsFragment,
   ModerationObservationsQuery,
@@ -28,6 +34,7 @@ import type {
   MyReviewsQuery,
   MyStoresQuery,
   PhotoFieldsFragment,
+  PriceAnnouncementFieldsFragment,
   PriceCurrentFieldsFragment,
   PriceHistoryQuery,
   ProductDetailFieldsFragment,
@@ -82,6 +89,8 @@ export type {
   CreateProductFromOffInput,
   CreateProductInput,
   CreateStoreInput,
+  LeafletItemInput,
+  LeafletSourceInput,
   SubmitObservationsInput,
   UpdateProductInput,
   UpdateStoreInput,
@@ -233,3 +242,23 @@ export type RematchReceiptItemResult = RematchReceiptItemMutation['rematchReceip
 
 /** Označení zboží na účtenkách jednoho řetězce/obchodu (Product.storeLabels). */
 export type ProductStoreLabel = ProductDetailFieldsFragment['storeLabels'][number];
+
+/**
+ * Akční letáky (docs/letaky.md) — moderátorský pohled: řádek seznamu, detail se stránkami
+ * a položkami, kandidát zboží od serveru. Jen moderátor; zdroje letáků jen admin.
+ */
+export type LeafletSummary = LeafletSummaryFieldsFragment;
+export type LeafletDetail = LeafletDetailFieldsFragment;
+export type LeafletItem = LeafletItemFieldsFragment;
+export type LeafletPageImage = LeafletDetail['pages'][number];
+export type LeafletBbox = NonNullable<LeafletItem['bbox']>;
+export type LeafletCandidate = LeafletItem['candidates'][number];
+/** Zboží u položky letáku — souhrn zboží s jednotkou gramáže navíc. */
+export type LeafletProduct = LeafletCandidate['product'];
+export type LeafletSource = LeafletSourceFieldsFragment;
+
+/**
+ * Akce z letáku u zboží (`Product.announcements`) — oznámení řetězce s platností od–do, ne
+ * cena z regálu; do tabulky cen ani grafu nevstupuje (docs/letaky.md, „Zásady").
+ */
+export type PriceAnnouncement = PriceAnnouncementFieldsFragment;

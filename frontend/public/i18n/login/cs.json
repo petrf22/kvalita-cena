@@ -9,6 +9,7 @@
   "moderation": "Moderace",
   "adminFeedback": "Správa zpětné vazby",
   "adminFeedbackUnread": "Správa zpětné vazby, {count, plural, one {# nepřečtená zpráva} few {# nepřečtené zprávy} other {# nepřečtených zpráv}}",
+  "adminLeafletSources": "Zdroje akčních letáků",
   "loginTitle": "Přihlášení",
   "emailLabel": "E-mail",
   "emailPlaceholder": "jan.novak@example.com",
