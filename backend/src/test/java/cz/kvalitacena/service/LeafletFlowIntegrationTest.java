@@ -224,6 +224,53 @@ class LeafletFlowIntegrationTest {
   }
 
   @Test
+  void pagesArriveInBatchesAndFailedBatchKeepsPreviousFiles() throws IOException {
+    RegisterResult registered = leafletService.register(png("davky-" + UUID.randomUUID()), "letak.png", null, null,
+        czChainId(), null);
+    LeaseJob job = leaseUntil(registered.id());
+    String seed = UUID.randomUUID().toString();
+    assertThat(leafletService.storePages(registered.id(), job.leaseUntil(), 0, List.of(png(seed + 1), png(seed + 2))))
+        .isEqualTo(2);
+    assertThat(leafletService.storePages(registered.id(), job.leaseUntil(), 2, List.of(png(seed + 3)))).isEqualTo(3);
+    // Dávka, která nenavazuje, se odmítne — agent začne znovu od nuly.
+    byte[] fourth = png(seed + 4);
+    assertError(() -> leafletService.storePages(registered.id(), job.leaseUntil(), 5, List.of(fourth)),
+        ErrorCode.LEAFLET_STATE_INVALID);
+    List<String> keys = pageKeys(registered.id());
+    assertThat(keys).hasSize(3);
+    long filesBefore = fileCount();
+
+    // Nový pokus: první stránka se zapíše, druhá je rozbitý PNG → rollback. Staré stránky musí
+    // zůstat i se soubory a nově zapsaný soubor nesmí zůstat bez řádku.
+    byte[] broken = new byte[] {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0, 0, 0};
+    byte[] fifth = png(seed + 5);
+    assertError(() -> leafletService.storePages(registered.id(), job.leaseUntil(), 0, List.of(fifth, broken)),
+        ErrorCode.LEAFLET_FILE_INVALID);
+    assertThat(pageKeys(registered.id())).isEqualTo(keys);
+    assertThat(fileCount()).isEqualTo(filesBefore);
+    for (String key : keys) {
+      assertThat(Files.exists(mediaRoot.resolve(key))).as(key).isTrue();
+    }
+
+    // Úspěšné nahrazení smaže staré soubory až po commitu.
+    leafletService.storePages(registered.id(), job.leaseUntil(), 0, List.of(png(seed + 6)));
+    for (String key : keys) {
+      assertThat(Files.exists(mediaRoot.resolve(key))).as(key).isFalse();
+    }
+  }
+
+  private List<String> pageKeys(Long leafletId) {
+    return jdbcTemplate.queryForList("SELECT storage_key FROM ai.leaflet_page WHERE leaflet_id = ? ORDER BY page_no",
+        String.class, leafletId);
+  }
+
+  private static long fileCount() throws IOException {
+    try (var files = Files.walk(mediaRoot)) {
+      return files.filter(Files::isRegularFile).count();
+    }
+  }
+
+  @Test
   void onlyModeratorReadsLeafletsAndOnlyAdminManagesSources() {
     Authentication user = persist(b -> { });
     Authentication moderator = persist(b -> b.moderator(true));

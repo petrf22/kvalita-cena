@@ -15,6 +15,7 @@ sys.path.insert(0, str(HERE))
 sys.path.append(str(HERE.parent / "upozorneni"))
 
 import agent  # noqa: E402
+import api  # noqa: E402
 import fetch  # noqa: E402
 import schema  # noqa: E402
 import vision  # noqa: E402
@@ -182,6 +183,16 @@ class AgentTest(unittest.TestCase):
             agent.fetch.fetch_source = original
         self.assertTrue(api.leased)
         self.assertEqual(summary["sources"]["sources"], 1)
+
+
+class ApiTest(unittest.TestCase):
+    def test_page_batches_respect_part_and_size_limits(self) -> None:
+        pages = [(b"x" * 10, "image/jpeg")] * 55
+        batches = api.page_batches(pages, max_parts=40, max_bytes=1000)
+        self.assertEqual([(o, len(b)) for o, b in batches], [(0, 40), (40, 15)])
+        big = [(b"x" * 600, "image/jpeg")] * 3
+        self.assertEqual([(o, len(b)) for o, b in api.page_batches(big, max_parts=40, max_bytes=1000)],
+                         [(0, 1), (1, 1), (2, 1)])
 
 
 class VisionTest(unittest.TestCase):
