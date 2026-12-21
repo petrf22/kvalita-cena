@@ -322,6 +322,7 @@
     "bulkHint": "Zbiorczo zatwierdzane są tylko nierozstrzygnięte pozycje z pewnością modelu powyżej progu, z wybranym produktem lub opcją Nowy produkt, z ceną i bez niezapisanych zmian.",
     "bulkDone": "{count, plural, one {# pozycja zatwierdzona.} few {# pozycje zatwierdzone.} many {# pozycji zatwierdzonych.} other {# pozycji zatwierdzonych.}}",
     "addItem": "Dodaj pozycję",
+    "continueItem": "Kontynuuj nową pozycję",
     "newItemTitle": "Nowa pozycja (strona {{page}})",
     "itemsWaiting": "Pozycje pojawią się, gdy agent rozpozna gazetkę.",
     "itemsEmpty": "Gazetka nie ma żadnych pozycji.",

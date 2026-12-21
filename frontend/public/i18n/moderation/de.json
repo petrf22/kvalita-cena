@@ -322,6 +322,7 @@
     "bulkHint": "Gesammelt genehmigt werden nur offene Einträge mit Modellsicherheit über der Schwelle, mit gewähltem Produkt oder der Option Neues Produkt, mit Preis und ohne ungespeicherte Änderungen.",
     "bulkDone": "{count, plural, one {# Eintrag genehmigt.} other {# Einträge genehmigt.}}",
     "addItem": "Eintrag hinzufügen",
+    "continueItem": "Neuen Eintrag fortsetzen",
     "newItemTitle": "Neuer Eintrag (Seite {{page}})",
     "itemsWaiting": "Einträge erscheinen, sobald der Agent den Prospekt erkannt hat.",
     "itemsEmpty": "Der Prospekt hat keine Einträge.",

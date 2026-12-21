@@ -322,6 +322,7 @@
     "bulkHint": "Hromadně se schválí jen nerozhodnuté položky s jistotou modelu nad prahem, se zvoleným zbožím nebo volbou Nové zboží, s cenou a bez neuložených změn.",
     "bulkDone": "{count, plural, one {# položka schválena.} few {# položky schváleny.} other {# položek schváleno.}}",
     "addItem": "Přidat položku",
+    "continueItem": "Pokračovat v nové položce",
     "newItemTitle": "Nová položka (stránka {{page}})",
     "itemsWaiting": "Položky se objeví, až agent leták rozpozná.",
     "itemsEmpty": "Leták nemá žádné položky.",

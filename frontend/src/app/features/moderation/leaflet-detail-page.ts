@@ -236,7 +236,9 @@ export class LeafletDetailPage {
       leaflet,
       toIsoDate(new Date()),
       this.headerDirty(),
-      this.dirtyIds().size,
+      // Rozpracovaná ruční položka je neuložená změna — schválení by ji zahodilo a schválený
+      // leták už upravit nejde.
+      this.dirtyIds().size + (this.newDraft() ? 1 : 0),
     );
   });
 
@@ -519,8 +521,9 @@ export class LeafletDetailPage {
     this.setItemError(id, null);
   }
 
+  /** Nová položka — rozpracovaný koncept se nepřepíše, moderátor se k němu vrátí. */
   protected startNewItem(): void {
-    this.newDraft.set(emptyItemDraft());
+    if (!this.newDraft()) this.newDraft.set(emptyItemDraft());
     this.selectedId.set(NEW_ITEM);
     this.setItemError(NEW_ITEM, null);
   }
