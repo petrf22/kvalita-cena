@@ -35,8 +35,9 @@ ověřeno) — **aktivně nehotové jsou jen položky ze sekcí níž, shrnuté 
   3. Do `.env` na serveru doplnit `FEEDBACK_NOTIFY_EMAIL=<adresa správce>` pro souhrnný
      e-mail o nových zprávách (prázdné = nic se neposílá). Nová tajemství nejsou potřeba —
      pseudonymy se odvozují z `JWT_SECRET`.
-  4. S vydáním zvednout `app.client.min-android-version` (`docs/vydani.md`, „Mobil smí
-     zaostávat za serverem") — starší appka volá odstraněné `submitFeedback`.
+  4. `app.client.min-android-version` je v kódu zvednuté na 1500 (`docs/vydani.md`, „Mobil smí
+     zaostávat za serverem"), protože starší appka volá odstraněné `submitFeedback`. Tag `v0.15.0`
+     to ještě neobsahuje — nasadit až verzi po něm, a to až bude appka 0.15.0 v Play ke stažení.
 - [ ] Před veřejnou betou vyměnit SMTP Gigaserveru za dedikovaného poskytovatele (sekce 4).
 - [x] **Posílit obranu formuláře zpětné vazby proti spamu** — hotovo 2026-09-01, **od 2026-12
   nahrazeno** vlákny jen pro přihlášené (`docs/soukromi.md`, „Zpětná vazba"); body 2–4 níž už
