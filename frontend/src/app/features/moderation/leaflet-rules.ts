@@ -419,7 +419,7 @@ const ITEM_ERROR_CODES: ReadonlySet<string> = new Set<string>([
  */
 export function failedItemSeq(err: unknown): number | null {
   if (!(err instanceof GraphQlAppError)) return null;
-  if (!ITEM_ERROR_CODES.has(err.code)) return null;
+  if (!err.code || !ITEM_ERROR_CODES.has(err.code)) return null;
   const seq = Number(err.params[0]);
   return Number.isInteger(seq) && seq > 0 ? seq : null;
 }
