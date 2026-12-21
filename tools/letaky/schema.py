@@ -88,8 +88,8 @@ def clean_item(raw: dict, page: int) -> tuple[dict | None, str | None]:
         return None, f"bez ceny: {name or text}"
     uom = str(raw.get("gramaz_jednotka") or "").upper() or None
     value = _num(raw.get("gramaz_hodnota"))
-    if uom not in UOMS or value is None or value <= 0:
-        uom, value = None, None
+    if uom not in UOMS or value is None or value <= 0 or raw.get("vahove"):
+        uom, value = None, None  # váhové zboží gramáž nemá
     box = [_unit01(raw.get(k)) for k in ("x", "y", "w", "h")]
     if any(v is None for v in box) or box[2] <= 0 or box[3] <= 0:
         box = [None] * 4
