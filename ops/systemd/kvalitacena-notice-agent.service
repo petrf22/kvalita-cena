@@ -1,7 +1,7 @@
 # Denní agent nálezů ke zboží (tools/upozorneni/README.md, „Instalace na VPS").
 # Instalace: sudo cp ops/systemd/kvalitacena-notice-agent.* /etc/systemd/system/ && \
 #   sudo systemctl daemon-reload && sudo systemctl enable --now kvalitacena-notice-agent.timer
-# Cestu k repozitáři a uživatele uprav podle serveru (WorkingDirectory, User).
+# User a WorkingDirectory odpovídají produkčnímu serveru; jinde je uprav.
 [Unit]
 Description=Kvalita a cena — denní agent nálezů ke zboží
 Wants=network-online.target docker.service
@@ -9,8 +9,8 @@ After=network-online.target docker.service
 
 [Service]
 Type=oneshot
-User=deploy
-WorkingDirectory=/home/deploy/kvalita-cena
+User=kvalitacena
+WorkingDirectory=/home/kvalitacena/kvalita-cena
 # Klíče čte kontejner sám z /etc/kvalitacena/notice-agent.env (env_file v compose.prod.yaml).
 # --scheduled: začne jen mimo špičku a jednou denně, jinak hned skončí (timer tiká po 15 min).
 ExecStart=/usr/bin/docker compose -f compose.prod.yaml --profile jobs run --rm notice-agent --scheduled

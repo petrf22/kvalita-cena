@@ -84,8 +84,8 @@ položkách. Zbytek čeká na serveru, takže historie doběhne za několik dní
    ```
 
    Kontejner soubor čte jako `env_file` (`compose.prod.yaml`, služba `notice-agent`). Docker
-   compose ho načítá pod uživatelem, který příkaz spouští. Když timer běží pod `deploy`,
-   dej souboru vlastníka `deploy` a práva 600. Hlavně ho nedávej do skupiny `docker` ani
+   compose ho načítá pod uživatelem, který příkaz spouští. Když timer běží pod `kvalitacena`,
+   dej souboru vlastníka `kvalitacena` a práva 600. Hlavně ho nedávej do skupiny `docker` ani
    s právy 644.
 
 3. **Obraz a suchý běh:**

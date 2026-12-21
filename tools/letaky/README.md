@@ -55,10 +55,10 @@ Rozhodnutí kolem funkce:
 
    ```bash
    sudo install -d -m 755 /etc/kvalitacena
-   sudo install -m 640 -o root -g deploy /dev/null /etc/kvalitacena/leaflet-agent.env
+   sudo install -m 640 -o root -g kvalitacena /dev/null /etc/kvalitacena/leaflet-agent.env
    ```
 
-   Soubor musí číst uživatel služby (`User=deploy` v `.service`): `env_file` v
+   Soubor musí číst uživatel služby (`User=kvalitacena` v `.service`): `env_file` v
    `compose.prod.yaml` načítá klient `docker compose` pod tímto uživatelem ještě před startem
    kontejneru. Se `600 root:root` agent nedostane token a nic nezpracuje.
 
