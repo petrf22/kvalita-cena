@@ -87,12 +87,13 @@ public class LeafletAgentController {
 
   @PostMapping(value = "/{id}/pages", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<Void> pages(@PathVariable Long id, @RequestPart("page") List<MultipartFile> pages,
-      @RequestParam(value = "leaseUntil", required = false) OffsetDateTime leaseUntil) {
+      @RequestParam(value = "leaseUntil", required = false) OffsetDateTime leaseUntil,
+      @RequestParam(value = "offset", defaultValue = "0") int offset) {
     List<byte[]> contents = new ArrayList<>();
     for (MultipartFile page : pages) {
       contents.add(bytes(page));
     }
-    leafletService.storePages(id, leaseUntil, contents);
+    leafletService.storePages(id, leaseUntil, offset, contents);
     return ResponseEntity.noContent().build();
   }
 

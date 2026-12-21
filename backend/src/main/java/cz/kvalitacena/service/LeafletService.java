@@ -24,6 +24,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -185,31 +187,75 @@ public class LeafletService {
   }
 
   /**
-   * Vyrenderované stránky od agenta — nahradí předchozí (nový pokus po chybě). Jen JPEG/PNG:
-   * stejný obrázek dostane model i moderátor, výřezy položek ({@code bbox}) jsou relativní k němu.
+   * Vyrenderované stránky od agenta, po dávkách (docs/letaky.md, „Agent“): {@code offset = 0}
+   * nahradí stránky předchozího pokusu, další dávka navazuje přesně za poslední uloženou stránkou.
+   * Dávky drží jeden multipart request pod limitem částí Tomcatu i pod
+   * {@code spring.servlet.multipart.max-request-size} i u letáku s {@code app.leaflet.max-pages}
+   * stránkami. Jen JPEG/PNG: stejný obrázek dostane model i moderátor, výřezy položek
+   * ({@code bbox}) jsou relativní k němu.
+   *
+   * <p>Soubory a databáze se drží v kroku: staré soubory se mažou až PO commitu (rollback by jinak
+   * vrátil řádky bez souborů) a nově zapsané se při rollbacku uklidí (jinak by zůstaly bez řádku,
+   * mimo dosah retence).
    */
   @Transactional
-  public int storePages(Long id, OffsetDateTime leaseUntil, List<byte[]> pages) {
+  public int storePages(Long id, OffsetDateTime leaseUntil, int offset, List<byte[]> pages) {
     Leaflet leaflet = requireLeased(id, leaseUntil);
-    if (pages.isEmpty() || pages.size() > properties.getMaxPages()) {
+    if (pages.isEmpty() || offset < 0 || offset + pages.size() > properties.getMaxPages()) {
       throw new ValidationException(ErrorCode.LEAFLET_FILE_INVALID, properties.getMaxFileMb());
     }
-    List<LeafletPage> old = pageRepository.findByLeafletIdOrderByPageNoAsc(id);
-    old.forEach(p -> deleteQuietly(p.getStorageKey()));
-    pageRepository.deleteAll(old);
-    pageRepository.flush();
-    int pageNo = 1;
+    List<LeafletFileType> types = new ArrayList<>();
     for (byte[] content : pages) {
-      LeafletFileType type = LeafletFileType.detect(content)
+      types.add(LeafletFileType.detect(content)
           .filter(t -> t == LeafletFileType.JPEG || t == LeafletFileType.PNG)
-          .orElseThrow(() -> new ValidationException(ErrorCode.LEAFLET_FILE_INVALID, properties.getMaxFileMb()));
+          .orElseThrow(() -> new ValidationException(ErrorCode.LEAFLET_FILE_INVALID, properties.getMaxFileMb())));
+    }
+    List<LeafletPage> existing = pageRepository.findByLeafletIdOrderByPageNoAsc(id);
+    List<String> obsoleteKeys = new ArrayList<>();
+    if (offset == 0) {
+      existing.forEach(p -> obsoleteKeys.add(p.getStorageKey()));
+      pageRepository.deleteAll(existing);
+      pageRepository.flush();
+    } else if (existing.size() != offset) {
+      // Dávka nenavazuje (ztracená předchozí dávka, souběžný pokus) — agent začne znovu od 0.
+      throw new ValidationException(ErrorCode.LEAFLET_STATE_INVALID);
+    }
+    List<String> storedKeys = new ArrayList<>();
+    deleteFilesOnOutcome(obsoleteKeys, storedKeys);
+    int pageNo = offset + 1;
+    for (int i = 0; i < pages.size(); i++) {
+      byte[] content = pages.get(i);
       int[] size = dimensions(content);
-      String key = mediaStorage.storeLeafletFile(content, type.extension());
+      String key = mediaStorage.storeLeafletFile(content, types.get(i).extension());
+      storedKeys.add(key);
       pageRepository.save(LeafletPage.builder()
           .leafletId(id).pageNo(pageNo++).storageKey(key).width(size[0]).height(size[1]).build());
     }
-    leaflet.setPageCount(pages.size());
-    return pages.size();
+    leaflet.setPageCount(offset + pages.size());
+    return offset + pages.size();
+  }
+
+  /** Celý leták jednou dávkou (ruční nástroje, testy). */
+  @Transactional
+  public int storePages(Long id, OffsetDateTime leaseUntil, List<byte[]> pages) {
+    return storePages(id, leaseUntil, 0, pages);
+  }
+
+  /** Po commitu smaže nahrazené soubory, po rollbacku nově zapsané. */
+  private void deleteFilesOnOutcome(List<String> afterCommit, List<String> afterRollback) {
+    TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+      @Override
+      public void afterCompletion(int status) {
+        List<String> keys = status == STATUS_COMMITTED ? afterCommit : afterRollback;
+        for (String key : keys) {
+          try {
+            deleteQuietly(key);
+          } catch (RuntimeException e) {
+            log.warn("Soubor letáku {} se nepodařilo smazat", key, e);
+          }
+        }
+      }
+    });
   }
 
   /**

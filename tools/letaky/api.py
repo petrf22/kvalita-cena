@@ -35,6 +35,30 @@ def _multipart(fields: dict[str, str], files: list[tuple[str, str, bytes, str]])
     return b"".join(parts), f"multipart/form-data; boundary={boundary}"
 
 
+PAGE_BATCH_PARTS = 40
+PAGE_BATCH_BYTES = 30 * 1024 * 1024
+
+
+def page_batches(pages: list[tuple[bytes, str]], max_parts: int = PAGE_BATCH_PARTS,
+                 max_bytes: int = PAGE_BATCH_BYTES) -> list[tuple[int, list[tuple[bytes, str]]]]:
+    """(offset, stránky) — dávky nejvýš po max_parts stránkách a zhruba max_bytes. Jedna stránka
+    větší než max_bytes jde sama (render ji drží hluboko pod limitem souboru)."""
+    batches: list[tuple[int, list[tuple[bytes, str]]]] = []
+    current: list[tuple[bytes, str]] = []
+    size = 0
+    offset = 0
+    for page in pages:
+        if current and (len(current) >= max_parts or size + len(page[0]) > max_bytes):
+            batches.append((offset, current))
+            offset += len(current)
+            current, size = [], 0
+        current.append(page)
+        size += len(page[0])
+    if current:
+        batches.append((offset, current))
+    return batches
+
+
 class LeafletApi:
     def __init__(self, base_url: str, token: str, timeout: int = 120) -> None:
         self.base_url = base_url.rstrip("/")
@@ -88,10 +112,16 @@ class LeafletApi:
         return self._request("GET", f"/api/agent/leaflets/{leaflet_id}/file", parse=False)
 
     def pages(self, leaflet_id: int, lease_until: str, pages: list[tuple[bytes, str]]) -> None:
-        files = [("page", f"page-{i + 1}.{'png' if mime == 'image/png' else 'jpg'}", content, mime)
-                 for i, (content, mime) in enumerate(pages)]
-        self._request("POST", f"/api/agent/leaflets/{leaflet_id}/pages",
-                      raw=_multipart({"leaseUntil": lease_until}, files))
+        """Stránky po dávkách — jeden request drží pod server.tomcat.max-part-count (50)
+        i pod spring.servlet.multipart.max-request-size (40 MB). První dávka (offset 0)
+        nahradí stránky předchozího pokusu, další navazují."""
+        for offset, batch in page_batches(pages):
+            files = [("page", f"page-{offset + i + 1}.{'png' if mime == 'image/png' else 'jpg'}", content, mime)
+                     for i, (content, mime) in enumerate(batch)]
+            fields = {"offset": str(offset)}
+            if lease_until:
+                fields["leaseUntil"] = lease_until
+            self._request("POST", f"/api/agent/leaflets/{leaflet_id}/pages", raw=_multipart(fields, files))
 
     def result(self, leaflet_id: int, payload: dict) -> None:
         self._request("POST", f"/api/agent/leaflets/{leaflet_id}/result", payload)

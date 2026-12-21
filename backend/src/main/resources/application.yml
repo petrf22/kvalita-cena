@@ -59,6 +59,11 @@ spring:
 
 server:
   port: 8080
+  tomcat:
+    # Výchozí hodnota Tomcatu, uvedená výslovně: na ni se váže dávka stránek agenta letáků
+    # (tools/letaky/api.py, PAGE_BATCH_PARTS ≤ 40 + pole leaseUntil/offset). Leták s až
+    # app.leaflet.max-pages stránkami chodí po dávkách, ne jedním requestem.
+    max-part-count: 50
 
 management:
   endpoints:
