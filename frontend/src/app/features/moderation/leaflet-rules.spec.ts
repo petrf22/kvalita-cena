@@ -26,6 +26,7 @@ import {
   itemSaveProblems,
   leafletApproveProblems,
   paddedBbox,
+  productFitsLeafletChain,
   scrollTargetForBbox,
   uploadFileProblem,
 } from './leaflet-rules';
@@ -502,5 +503,24 @@ describe('datum pro nz-date-picker', () => {
     expect(first?.getDate()).toBe(20);
     expect(toDate('2026-12-21')).not.toBe(first);
     expect(toDate(null)).toBeNull();
+  });
+});
+
+describe('zboží pro akci řetězce', () => {
+  const scoped = (catalogScope: string, chainId?: string) =>
+    ({
+      id: '1',
+      name: 'Zboží',
+      catalogScope,
+      scopeChain: chainId ? { id: chainId, name: 'Řetězec' } : null,
+    }) as unknown as LeafletProduct;
+
+  it('globální ano, řetězec jen týž, provozovna nikdy', () => {
+    expect(productFitsLeafletChain(scoped('GLOBAL'), '7')).toBe(true);
+    expect(productFitsLeafletChain(scoped('LEGACY_GLOBAL'), '7')).toBe(true);
+    expect(productFitsLeafletChain(scoped('CHAIN', '7'), '7')).toBe(true);
+    expect(productFitsLeafletChain(scoped('CHAIN', '8'), '7')).toBe(false);
+    expect(productFitsLeafletChain(scoped('STORE'), '7')).toBe(false);
+    expect(productFitsLeafletChain(scoped('CHAIN', '8'), null)).toBe(true);
   });
 });

@@ -12,6 +12,7 @@ import {
   LeafletStatus,
   NetContentUom,
   PriceKind,
+  ProductScope,
   QuantityBasis,
 } from '../../models/generated/enums';
 import { GraphQlAppError } from '../../services/graphql-service';
@@ -563,4 +564,23 @@ export function uploadFileProblem(
   if (!typeOk) return 'type';
   if (file.size > maxFileMb * 1024 * 1024) return 'size';
   return null;
+}
+
+/**
+ * Smí zvolené zboží nést akci řetězce letáku — stejné pravidlo jako server
+ * (`ProductScopeService.isAvailableInChain`, chyba `LEAFLET_ITEM_PRODUCT_SCOPE`): globální
+ * zboží ano, zboží řetězce jen téhož, zboží jedné provozovny nikdy. Hledání v katalogu
+ * (`productSuggestions` bez obchodu) vrací všechny rozsahy, nabídka je proto filtruje tady.
+ * Leták bez řetězce pustí globální zboží i zboží řetězců — rozhodne až schválení.
+ */
+export function productFitsLeafletChain(product: LeafletProduct, chainId: string | null): boolean {
+  switch (product.catalogScope) {
+    case ProductScope.Global:
+    case ProductScope.LegacyGlobal:
+      return true;
+    case ProductScope.Chain:
+      return chainId == null || product.scopeChain?.id === chainId;
+    default:
+      return false;
+  }
 }

@@ -65,6 +65,7 @@ import {
   isoDateCache,
   itemSaveProblems,
   paddedBbox,
+  productFitsLeafletChain,
 } from './leaflet-rules';
 
 /** Akce položky, která právě běží — tlačítko ukáže načítání, ostatní se zamknou. */
@@ -131,6 +132,8 @@ export class LeafletItemEditor {
   readonly published = input(false);
   readonly withdrawn = input(false);
   readonly currency = input.required<string>();
+  /** Řetězec letáku — nabídka zboží z katalogu ukáže jen zboží, které smí nést jeho akci. */
+  readonly chainId = input<string | null>(null);
   readonly categories = input<readonly CategoryOption[]>([]);
   readonly page = input<LeafletPageImage | null>(null);
   readonly minConfidence = input<number | null>(null);
@@ -358,7 +361,8 @@ export class LeafletItemEditor {
         : this.leafletService.productSuggestions(query, SEARCH_LIMIT);
     this.searchSubscription = request$.subscribe({
       next: (products) => {
-        this.searchResults.set(products);
+        const chainId = this.chainId();
+        this.searchResults.set(products.filter((p) => productFitsLeafletChain(p, chainId)));
         this.searchState.set('ready');
       },
       error: (err: unknown) => {
