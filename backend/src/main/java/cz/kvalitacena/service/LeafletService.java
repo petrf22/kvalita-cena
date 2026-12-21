@@ -417,7 +417,7 @@ public class LeafletService {
     int page = item.page() == null ? 1 : item.page();
     if (page < 1 || (pageCount > 0 && page > pageCount)) page = 1;
     NetContentUom uom = parseUom(item.netContentUom());
-    BigDecimal content = positive(item.netContentValue(), MAX_NET_CONTENT);
+    BigDecimal content = netContent(item.netContentValue());
     if (uom == null || content == null) {
       uom = null;
       content = null;
@@ -504,6 +504,13 @@ public class LeafletService {
     }
   }
 
+  /** Gramáž na tři místa jako ruční oprava (LeafletModerationService.apply) — 0,125 kg je 0,125, ne 0,13. */
+  private static BigDecimal netContent(BigDecimal value) {
+    return value == null || value.signum() <= 0 || value.compareTo(MAX_NET_CONTENT) > 0
+        ? null : value.setScale(3, RoundingMode.HALF_UP);
+  }
+
+  /** Peněžní částka na haléře. */
   private static BigDecimal positive(BigDecimal value, BigDecimal max) {
     return value == null || value.signum() <= 0 || value.compareTo(max) > 0 ? null : value.setScale(2, RoundingMode.HALF_UP);
   }
