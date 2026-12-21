@@ -1881,7 +1881,7 @@ type Viewer {
   admin: Boolean!
   "Uložená preference jazyka (setLocale) — null, dokud si ji uživatel nenastaví (docs/lokalizace.md)."
   locale: String
-  "Uložená preference země — null, dokud si ji uživatel nenastaví."
+  "Země účtu, společná pro všechna zařízení (docs/lokalizace.md) — null, dokud si ji uživatel nenastaví."
   country: String
   "Jméno, příjmení, telefon, kontaktní e-mail, avatar a viditelnost (docs/soukromi.md, 'Profil uživatele a viditelnost')."
   profile: Profile!

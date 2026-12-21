@@ -156,6 +156,20 @@ class MainActivity : AppCompatActivity() {
       }
     }
 
+    // Země patří k účtu — převzít volbu z jiného zařízení ve stejných chvílích a navíc po
+    // obnovení sítě, ať se odešle i volba udělaná bez signálu (CountrySync).
+    lifecycleScope.launch {
+      repeatOnLifecycle(Lifecycle.State.STARTED) {
+        val auth = AppContainer.authRepository
+        combine(auth.sessionKnown, auth.isLoggedIn, AppContainer.networkMonitor.online) { known, loggedIn, online ->
+          if (known) loggedIn to online else null
+        }
+          .filterNotNull()
+          .distinctUntilChanged()
+          .collect { AppContainer.countrySync.sync() }
+      }
+    }
+
     setContent {
       KvalitaACenaTheme {
         AppScaffold()

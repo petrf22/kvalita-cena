@@ -173,7 +173,7 @@ internal val PRODUCT_REVIEW_FIELDS = """
 
 /** Veřejná identita přihlášeného uživatele — společné pro me/updateProfile/deleteAvatar. */
 internal val VIEWER_FIELDS = """
-  publicHandle displayName createdAt trusted
+  publicHandle displayName createdAt trusted country
   profile { $PROFILE_FIELDS }
 """
 

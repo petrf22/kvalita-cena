@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AuthService } from './auth-service';
+import { ConnectivityService } from './connectivity-service';
 import { CountryService } from './country-service';
 import { GraphQlService } from './graphql-service';
 import { LanguageService } from './language-service';
@@ -10,7 +11,7 @@ import { ViewerService } from './viewer-service';
 const STORAGE_KEY = 'kac.country';
 
 /**
- * CountryService má čtyři reálné závislosti (HTTP dotaz na countries(), AuthService,
+ * CountryService má několik reálných závislostí (HTTP dotaz na countries(), AuthService,
  * LanguageService, ViewerService) — nahrazujeme je lehkými fakes, aby test izoloval jen
  * logiku CountryService samotné (localStorage, no-op na nezměněnou hodnotu, kdy se volá
  * setLocale). HttpClientTestingModule tady nejde použít — Angular 22 unit-test builder
@@ -20,24 +21,36 @@ const STORAGE_KEY = 'kac.country';
 describe('CountryService', () => {
   let setLocaleCalls: Array<[string, string | undefined]>;
   let loggedIn: boolean;
+  let accountCountry: string | null;
+  let me: () => Observable<{ country: string | null } | null>;
+  let offline: boolean;
+  let reconnected: Subject<void>;
 
   beforeEach(() => {
     localStorage.clear();
     setLocaleCalls = [];
     loggedIn = false;
+    accountCountry = null;
+    me = () => of({ country: accountCountry });
+    offline = false;
+    reconnected = new Subject<void>();
     TestBed.configureTestingModule({
       providers: [
         { provide: GraphQlService, useValue: { execute: () => of({ countries: [] }) } },
         {
           provide: ViewerService,
           useValue: {
+            me: () => me(),
             setLocale: (locale: string, country?: string) => {
               setLocaleCalls.push([locale, country]);
+              if (offline) return throwError(() => new Error('offline'));
+              accountCountry = country ?? accountCountry;
               return of({ locale, country: country ?? null });
             },
           },
         },
-        { provide: AuthService, useValue: { isLoggedIn: () => loggedIn } },
+        { provide: AuthService, useValue: { accountUid: () => (loggedIn ? 'u1' : null) } },
+        { provide: ConnectivityService, useValue: { reconnected$: reconnected } },
         { provide: LanguageService, useValue: { lang: () => 'cs' } },
       ],
     });
@@ -82,5 +95,50 @@ describe('CountryService', () => {
     const service = TestBed.inject(CountryService);
     service.setCountry('PL');
     expect(setLocaleCalls).toEqual([['cs', 'PL']]);
+  });
+
+  it('adopts the country another device saved to the account', () => {
+    loggedIn = true;
+    accountCountry = 'SK';
+    localStorage.setItem(STORAGE_KEY, 'CZ');
+    const service = TestBed.inject(CountryService);
+    TestBed.tick();
+    expect(service.country()).toBe('SK');
+    expect(setLocaleCalls).toEqual([]);
+  });
+
+  it('fills an account without a country from this device', () => {
+    loggedIn = true;
+    localStorage.setItem(STORAGE_KEY, 'PL');
+    TestBed.inject(CountryService);
+    TestBed.tick();
+    expect(setLocaleCalls).toEqual([['cs', 'PL']]);
+  });
+
+  it('keeps an offline choice and sends it after reconnecting instead of adopting the old value', () => {
+    loggedIn = true;
+    accountCountry = 'SK';
+    const service = TestBed.inject(CountryService);
+    TestBed.tick();
+    offline = true;
+    service.setCountry('PL');
+    offline = false;
+    reconnected.next();
+    expect(service.country()).toBe('PL');
+    expect(accountCountry).toBe('PL');
+    reconnected.next();
+    expect(service.country()).toBe('PL');
+    expect(setLocaleCalls).toHaveLength(2);
+  });
+
+  it('a choice made while the account is loading wins over the late response', () => {
+    loggedIn = true;
+    const late = new Subject<{ country: string | null }>();
+    me = () => late;
+    const service = TestBed.inject(CountryService);
+    TestBed.tick();
+    service.setCountry('PL');
+    late.next({ country: 'SK' });
+    expect(service.country()).toBe('PL');
   });
 });
