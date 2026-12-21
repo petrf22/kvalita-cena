@@ -51,6 +51,7 @@
   },
   "errors": {
     "generic": "Něco se pokazilo, zkus to prosím znovu.",
+    "accountChanged": "Mezitím se v prohlížeči přihlásil jiný účet, proto se nic neodeslalo. Zkontroluj údaje a zkus to znovu.",
     "PRODUCT_NOT_FOUND": "Produkt s tímto id neexistuje",
     "STORE_NOT_FOUND": "Obchod s tímto id neexistuje",
     "CATEGORY_NOT_FOUND": "Kategorie s tímto id neexistuje",

@@ -1,12 +1,19 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
+import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
 import {
   AccountDeleteRequestResponse,
   EmailChangeRequestResponse,
   OtpRequestResponse,
   TokenResponse,
 } from '../models/auth';
+
+/**
+ * Obnova tokenu vrátila JINÝ účet, než pod kterým požadavek vznikl — refresh cookie je společná
+ * pro celý prohlížeč a v jiné záložce se mezitím přihlásil někdo jiný. Požadavek se neodešle:
+ * jinak by třeba formulář profilu uložil údaje jednoho účtu do druhého.
+ */
+export class AccountChangedError extends Error {}
 
 /**
  * Passwordless přihlášení (e-mail → OTP kód → token) — viz docs/soukromi.md v backendu.
@@ -40,6 +47,9 @@ export class AuthService {
    */
   private readonly expiresAtSignal = signal<number | null>(null);
   private refreshInFlight: Observable<string | null> | null = null;
+  /** Zvedne se odhlášením a novým přihlášením — opožděná odpověď na dřívější obnovu pak už
+   *  nesmí session přepsat ani zrušit. */
+  private sessionEpoch = 0;
 
   readonly accessToken = this.accessTokenSignal.asReadonly();
   readonly isLoggedIn = computed(() => this.accessTokenSignal() !== null);
@@ -84,6 +94,8 @@ export class AuthService {
    */
   private sharedRefresh(): Observable<string | null> {
     if (this.refreshInFlight) return this.refreshInFlight;
+    const account = this.accountUid();
+    const epoch = this.sessionEpoch;
     const inFlight: Observable<string | null> = this.refresh().pipe(
       map(() => this.accessTokenSignal()),
       catchError((error: unknown) => {
@@ -91,9 +103,17 @@ export class AuthService {
         // session je fakticky pryč a musí zmizet i z appky, ať `isLoggedIn` nelže. Cokoli
         // jiného (výpadek sítě, chyba serveru) session NECHÁVÁ být: odhlásit člověka kvůli
         // vypadlému wi-fi by ho připravilo o přihlášení pro nic.
-        if (error instanceof HttpErrorResponse && error.status === 401) this.clearSession();
+        if (
+          error instanceof HttpErrorResponse &&
+          error.status === 401 &&
+          epoch === this.sessionEpoch
+        ) {
+          this.clearSession();
+        }
         return of(null);
       }),
+      // Až ZA catchError — záměna účtu nesmí skončit jako obyčejná nepovedená obnova.
+      tap(() => this.assertSameAccount(account)),
       finalize(() => {
         if (this.refreshInFlight === inFlight) this.refreshInFlight = null;
       }),
@@ -101,6 +121,12 @@ export class AuthService {
     );
     this.refreshInFlight = inFlight;
     return inFlight;
+  }
+
+  /** Odhlášení (`null`) záměna není — požadavek pak doběhne jako anonymní, stejně jako dřív. */
+  private assertSameAccount(account: string | null): void {
+    const current = this.accountUid();
+    if (current !== null && current !== account) throw new AccountChangedError();
   }
 
   private applyToken(token: TokenResponse): void {
@@ -116,6 +142,8 @@ export class AuthService {
 
   /** Konec session — ať `isLoggedIn` (a všechno na něm založené) napříč appkou nelže. */
   private clearSession(): void {
+    this.sessionEpoch++;
+    this.refreshInFlight = null;
     this.accessTokenSignal.set(null);
     this.expiresAtSignal.set(null);
   }
@@ -140,14 +168,23 @@ export class AuthService {
         { challengeUid, code, email, termsAccepted },
         { withCredentials: true },
       )
-      .pipe(tap((token) => this.applyToken(token)));
+      .pipe(
+        tap((token) => {
+          this.sessionEpoch++;
+          this.applyToken(token);
+        }),
+      );
   }
 
   /** Zkusí obnovit přihlášení z httpOnly cookie (volá se při startu appky). */
   refresh(): Observable<TokenResponse> {
-    return this.http
-      .post<TokenResponse>('/api/auth/refresh', {}, { withCredentials: true })
-      .pipe(tap((token) => this.applyToken(token)));
+    const epoch = this.sessionEpoch;
+    return this.http.post<TokenResponse>('/api/auth/refresh', {}, { withCredentials: true }).pipe(
+      tap((token) => {
+        // Uživatel se mezitím odhlásil (nebo přihlásil znovu) — token staré session zahodit.
+        if (epoch === this.sessionEpoch) this.applyToken(token);
+      }),
+    );
   }
 
   /**
@@ -161,7 +198,12 @@ export class AuthService {
    */
   recoverFromUnauthorized(usedToken: string | null): Observable<boolean> {
     const current = this.usableAccessToken();
-    if (current !== null && current !== usedToken) return of(true);
+    if (current !== null && current !== usedToken) {
+      if (this.accountUid() !== accountUidOf(usedToken)) {
+        return throwError(() => new AccountChangedError());
+      }
+      return of(true);
+    }
     return this.sharedRefresh().pipe(map((token) => token !== null));
   }
 

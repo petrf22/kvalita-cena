@@ -97,12 +97,17 @@ export class App {
     // zapíše při vytvoření, proto už tady, ne až na úvodní stránce hledání.
     inject(FeedbackPromptService);
     // Jiný účet nesmí v menu vidět identitu a role předchozího, ani z opožděné odpovědi.
-    onAccountChange(() => {
+    onAccountChange((account) => {
       this.accountLoad.unsubscribe();
       this.viewer.set(null);
       this.viewerLoading.set(false);
       this.adminFeedbackUnread.set(0);
-      this.accountMenuOpen.set(false);
+      if (account === null) {
+        this.accountMenuOpen.set(false);
+      } else if (this.accountMenuOpen()) {
+        // Účet se vyměnil pod otevřenou nabídkou (přihlášení v jiné záložce).
+        this.loadAccount();
+      }
     });
   }
 

@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TranslocoService } from '@jsverse/transloco';
 import { ErrorCode } from '../models/generated/enums';
+import { AccountChangedError } from '../services/auth-service';
 import { GraphQlAppError } from '../services/graphql-service';
 import { PRICE_KIND_KEYS } from './enum-labels';
 
@@ -54,6 +55,7 @@ export function translateError(err: unknown, transloco: TranslocoService): strin
     }
     if (body?.detail) return body.detail;
   }
+  if (err instanceof AccountChangedError) return transloco.translate('errors.accountChanged');
   if (err instanceof Error && err.message) return err.message;
   return transloco.translate('errors.generic');
 }

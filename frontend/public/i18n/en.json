@@ -51,6 +51,7 @@
   },
   "errors": {
     "generic": "Something went wrong, please try again.",
+    "accountChanged": "A different account signed in to this browser in the meantime, so nothing was sent. Check the details and try again.",
     "PRODUCT_NOT_FOUND": "Product with this id does not exist",
     "STORE_NOT_FOUND": "Store with this id does not exist",
     "CATEGORY_NOT_FOUND": "Category with this id does not exist",

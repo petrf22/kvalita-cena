@@ -23,3 +23,9 @@ paths:
 - **Stav přihlášení na mobilu je `AuthRepository.isLoggedIn`, ne přítomnost access tokenu** —
   ten po startu procesu chybí, dokud nedoběhne obnova, takže by appka přihlášenému ukázala
   přihlašovací formulář. Zdroj pravdy je uložený refresh token.
+- **Obnova tokenu na webu může vrátit JINÝ účet** — refresh cookie sdílí všechny záložky, takže
+  po přihlášení někoho jiného v druhé záložce si ho první převezme až s obnovou. `AuthService`
+  proto požadavek rozjetý pod původním účtem ukončí (`AccountChangedError`) a odpověď na obnovu
+  z doby před odhlášením zahodí. Stránka, která drží data nebo formulář účtu, je navíc musí
+  zahodit sama přes `onAccountChange` (`shared/account-change.ts`) — a pozor, navigace na adresu,
+  na které už uživatel je, komponentu nezahodí.

@@ -1,8 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Observable, firstValueFrom } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthService, accountUidOf } from './auth-service';
+import { AccountChangedError, AuthService, accountUidOf } from './auth-service';
 import { TokenResponse } from '../models/auth';
 
 /**
@@ -131,6 +132,49 @@ describe('AuthService', () => {
     await expect(firstValue(service.validAccessToken())).resolves.toBe('token-1');
   });
 
+  const jwt = (sub: string, n = 0) => `x.${btoa(JSON.stringify({ sub, n }))}.x`;
+
+  it('opožděná obnova po odhlášení session neoživí', async () => {
+    login(jwt('a'));
+    now += 600_001;
+    const result = firstValue(service.validAccessToken());
+    const refresh = http.expectOne('/api/auth/refresh');
+    service.logout().subscribe();
+    http.expectOne('/api/auth/logout').flush(null);
+
+    refresh.flush(tokenResponse(jwt('a', 1)));
+    await expect(result).resolves.toBeNull();
+    expect(service.isLoggedIn()).toBe(false);
+  });
+
+  it('opožděné odmítnutí staré obnovy nezruší nové přihlášení', async () => {
+    login(jwt('a'));
+    now += 600_001;
+    const result = firstValue(service.validAccessToken());
+    const refresh = http.expectOne('/api/auth/refresh');
+    service.logout().subscribe();
+    http.expectOne('/api/auth/logout').flush(null);
+    service.verifyOtp('c', '123456', 'a@example.com', true).subscribe();
+    http.expectOne('/api/auth/otp/verify').flush(tokenResponse(jwt('b')));
+
+    refresh.flush(null, { status: 401, statusText: 'Unauthorized' });
+    await expect(result).rejects.toBeInstanceOf(AccountChangedError);
+    expect(service.accountUid()).toBe('b');
+  });
+
+  it('požadavek jednoho účtu nepustí s tokenem jiného', async () => {
+    login(jwt('a'));
+    now += 600_001;
+    const result = firstValue(service.validAccessToken());
+    http.expectOne('/api/auth/refresh').flush(tokenResponse(jwt('b')));
+    await expect(result).rejects.toBeInstanceOf(AccountChangedError);
+    // Session už patří B a další požadavky jedou normálně pod ním.
+    await expect(firstValue(service.validAccessToken())).resolves.toBe(jwt('b'));
+    await expect(firstValue(service.recoverFromUnauthorized(jwt('a')))).rejects.toBeInstanceOf(
+      AccountChangedError,
+    );
+  });
+
   it('nerotuje znovu, když token mezitím obnovil jiný požadavek', async () => {
     login('token-1', 600);
     now += 600_001;
@@ -145,8 +189,8 @@ describe('AuthService', () => {
   });
 });
 
-function firstValue<T>(source: { subscribe: (o: (value: T) => void) => unknown }): Promise<T> {
-  return new Promise<T>((resolve) => source.subscribe(resolve));
+function firstValue<T>(source: Observable<T>): Promise<T> {
+  return firstValueFrom(source);
 }
 
 describe('accountUidOf', () => {

@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Subject, takeUntil } from 'rxjs';
 import { TranslocoDirective, TranslocoService, provideTranslocoScope } from '@jsverse/transloco';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzAvatarModule } from 'ng-zorro-antd/avatar';
@@ -23,6 +24,7 @@ import {
   ProfileVisibility,
 } from '../../models/auth';
 import { UpdateProfileInput } from '../../models/generated/graphql';
+import { onAccountChange } from '../../shared/account-change';
 import { translateError } from '../../shared/error-message';
 import { ALLOWED_PHOTO_TYPES, MAX_PHOTO_BYTES } from '../../shared/photo-upload-validation';
 import { AuthService } from '../../services/auth-service';
@@ -124,27 +126,66 @@ export class ProfilePage {
   protected readonly deleteLoading = signal(false);
   protected readonly deleteError = signal<string | null>(null);
 
+  /** Přihlášený účet se změnil — odpovědi na požadavky toho předchozího se zahodí. */
+  private readonly accountChanged = new Subject<void>();
+
   constructor() {
+    this.load();
+    onAccountChange(() => this.resetForAccount());
+  }
+
+  /**
+   * Formulář, kód ke smazání účtu i rozdělaná změna e-mailu patří předchozímu účtu; kdyby tu
+   * zůstaly, uložily by se do nového.
+   */
+  private resetForAccount(): void {
+    this.accountChanged.next();
+    this.displayName.set('');
+    this.firstName.set('');
+    this.lastName.set('');
+    this.phone.set('');
+    this.contactEmail.set('');
+    this.loginEmail.set('');
+    this.visibility.set(ProfileVisibility.Anonymous);
+    this.avatar.set(null);
+    this.publicFields.set(new Set());
+    this.friendsFields.set(new Set());
+    this.saving.set(false);
+    this.saveError.set(null);
+    this.saveMessage.set(null);
+    this.avatarUploading.set(false);
+    this.avatarError.set(null);
+    this.emailChangeVisible.set(false);
+    this.emailChangeLoading.set(false);
+    this.emailChangeChallengeUid.set(null);
+    this.newEmail.set('');
+    this.emailChangeCode.set('');
+    this.deleteVisible.set(false);
+    this.deleteLoading.set(false);
+    this.restartDeleteRequest();
     this.load();
   }
 
   private load(): void {
     this.loading.set(true);
     this.loadError.set(null);
-    this.viewerService.me().subscribe({
-      next: (viewer) => {
-        this.loading.set(false);
-        if (!viewer) {
+    this.viewerService
+      .me()
+      .pipe(takeUntil(this.accountChanged))
+      .subscribe({
+        next: (viewer) => {
+          this.loading.set(false);
+          if (!viewer) {
+            this.loadError.set(this.transloco.translate('profile.loadFailed'));
+            return;
+          }
+          this.applyViewer(viewer);
+        },
+        error: () => {
+          this.loading.set(false);
           this.loadError.set(this.transloco.translate('profile.loadFailed'));
-          return;
-        }
-        this.applyViewer(viewer);
-      },
-      error: () => {
-        this.loading.set(false);
-        this.loadError.set(this.transloco.translate('profile.loadFailed'));
-      },
-    });
+        },
+      });
   }
 
   /**
@@ -219,17 +260,20 @@ export class ProfilePage {
       visibleFields,
     };
 
-    this.viewerService.updateProfile(input).subscribe({
-      next: (viewer) => {
-        this.saving.set(false);
-        this.applyViewer(viewer);
-        this.saveMessage.set(this.transloco.translate('profile.save.success'));
-      },
-      error: (err) => {
-        this.saving.set(false);
-        this.saveError.set(translateError(err, this.transloco));
-      },
-    });
+    this.viewerService
+      .updateProfile(input)
+      .pipe(takeUntil(this.accountChanged))
+      .subscribe({
+        next: (viewer) => {
+          this.saving.set(false);
+          this.applyViewer(viewer);
+          this.saveMessage.set(this.transloco.translate('profile.save.success'));
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.saveError.set(translateError(err, this.transloco));
+        },
+      });
   }
 
   onAvatarSelected(event: Event): void {
@@ -249,25 +293,31 @@ export class ProfilePage {
     }
 
     this.avatarUploading.set(true);
-    this.mediaService.uploadAvatar(file).subscribe({
-      next: (photo) => {
-        this.avatarUploading.set(false);
-        this.avatar.set(photo);
-      },
-      // REST upload, ne GraphQL — chyba nenese extensions.code (stejný důvod jako photo-gallery.ts).
-      error: () => {
-        this.avatarUploading.set(false);
-        this.avatarError.set(this.transloco.translate('profile.avatar.uploadFailed'));
-      },
-    });
+    this.mediaService
+      .uploadAvatar(file)
+      .pipe(takeUntil(this.accountChanged))
+      .subscribe({
+        next: (photo) => {
+          this.avatarUploading.set(false);
+          this.avatar.set(photo);
+        },
+        // REST upload, ne GraphQL — chyba nenese extensions.code (stejný důvod jako photo-gallery.ts).
+        error: () => {
+          this.avatarUploading.set(false);
+          this.avatarError.set(this.transloco.translate('profile.avatar.uploadFailed'));
+        },
+      });
   }
 
   removeAvatar(): void {
     this.avatarError.set(null);
-    this.viewerService.deleteAvatar().subscribe({
-      next: (viewer) => this.avatar.set(viewer.profile.avatar),
-      error: (err) => this.avatarError.set(translateError(err, this.transloco)),
-    });
+    this.viewerService
+      .deleteAvatar()
+      .pipe(takeUntil(this.accountChanged))
+      .subscribe({
+        next: (viewer) => this.avatar.set(viewer.profile.avatar),
+        error: (err) => this.avatarError.set(translateError(err, this.transloco)),
+      });
   }
 
   // --- Změna přihlašovacího e-mailu ---
@@ -292,17 +342,20 @@ export class ProfilePage {
 
     this.emailChangeLoading.set(true);
     this.emailChangeError.set(null);
-    this.auth.requestEmailChange(email).subscribe({
-      next: (response) => {
-        this.emailChangeLoading.set(false);
-        this.emailChangeChallengeUid.set(response.challengeUid);
-        this.emailChangeStep.set('code');
-      },
-      error: (err) => {
-        this.emailChangeLoading.set(false);
-        this.emailChangeError.set(translateError(err, this.transloco));
-      },
-    });
+    this.auth
+      .requestEmailChange(email)
+      .pipe(takeUntil(this.accountChanged))
+      .subscribe({
+        next: (response) => {
+          this.emailChangeLoading.set(false);
+          this.emailChangeChallengeUid.set(response.challengeUid);
+          this.emailChangeStep.set('code');
+        },
+        error: (err) => {
+          this.emailChangeLoading.set(false);
+          this.emailChangeError.set(translateError(err, this.transloco));
+        },
+      });
   }
 
   confirmEmailChangeCode(): void {
@@ -313,28 +366,31 @@ export class ProfilePage {
 
     this.emailChangeLoading.set(true);
     this.emailChangeError.set(null);
-    this.auth.confirmEmailChange(challengeUid, code, email).subscribe({
-      next: () => {
-        // token_version se na serveru inkrementoval (odhlásí ostatní zařízení) — obnovíme
-        // access token hned, ať se aktuální relace nemusí spoléhat na refresh až po chybě.
-        this.auth.refresh().subscribe({
-          next: () => {
-            this.emailChangeLoading.set(false);
-            this.emailChangeSuccess.set(true);
-            this.loginEmail.set(email);
-          },
-          error: () => {
-            this.emailChangeLoading.set(false);
-            this.emailChangeSuccess.set(true);
-            this.loginEmail.set(email);
-          },
-        });
-      },
-      error: (err) => {
-        this.emailChangeLoading.set(false);
-        this.emailChangeError.set(translateError(err, this.transloco));
-      },
-    });
+    this.auth
+      .confirmEmailChange(challengeUid, code, email)
+      .pipe(takeUntil(this.accountChanged))
+      .subscribe({
+        next: () => {
+          // token_version se na serveru inkrementoval (odhlásí ostatní zařízení) — obnovíme
+          // access token hned, ať se aktuální relace nemusí spoléhat na refresh až po chybě.
+          this.auth.refresh().subscribe({
+            next: () => {
+              this.emailChangeLoading.set(false);
+              this.emailChangeSuccess.set(true);
+              this.loginEmail.set(email);
+            },
+            error: () => {
+              this.emailChangeLoading.set(false);
+              this.emailChangeSuccess.set(true);
+              this.loginEmail.set(email);
+            },
+          });
+        },
+        error: (err) => {
+          this.emailChangeLoading.set(false);
+          this.emailChangeError.set(translateError(err, this.transloco));
+        },
+      });
   }
 
   protected readonly visibilityIsAnonymous = computed(
@@ -365,17 +421,20 @@ export class ProfilePage {
   requestDeleteCode(): void {
     this.deleteLoading.set(true);
     this.deleteError.set(null);
-    this.auth.requestAccountDelete().subscribe({
-      next: (response) => {
-        this.deleteLoading.set(false);
-        this.deleteChallengeUid.set(response.challengeUid);
-        this.deleteStep.set('code');
-      },
-      error: (err) => {
-        this.deleteLoading.set(false);
-        this.deleteError.set(translateError(err, this.transloco));
-      },
-    });
+    this.auth
+      .requestAccountDelete()
+      .pipe(takeUntil(this.accountChanged))
+      .subscribe({
+        next: (response) => {
+          this.deleteLoading.set(false);
+          this.deleteChallengeUid.set(response.challengeUid);
+          this.deleteStep.set('code');
+        },
+        error: (err) => {
+          this.deleteLoading.set(false);
+          this.deleteError.set(translateError(err, this.transloco));
+        },
+      });
   }
 
   confirmDeleteCode(): void {
@@ -385,17 +444,20 @@ export class ProfilePage {
 
     this.deleteLoading.set(true);
     this.deleteError.set(null);
-    this.auth.confirmAccountDelete(challengeUid, code).subscribe({
-      next: () => {
-        this.deleteLoading.set(false);
-        this.deleteVisible.set(false);
-        void this.router.navigate(['/']);
-      },
-      error: (err) => {
-        this.deleteLoading.set(false);
-        this.deleteError.set(translateError(err, this.transloco));
-      },
-    });
+    this.auth
+      .confirmAccountDelete(challengeUid, code)
+      .pipe(takeUntil(this.accountChanged))
+      .subscribe({
+        next: () => {
+          this.deleteLoading.set(false);
+          this.deleteVisible.set(false);
+          void this.router.navigate(['/']);
+        },
+        error: (err) => {
+          this.deleteLoading.set(false);
+          this.deleteError.set(translateError(err, this.transloco));
+        },
+      });
   }
 
   /** Únikový poklop pro vypršelý/vyčerpaný kód — jinak by uživatel uvízl na kroku se
