@@ -77,6 +77,33 @@ class FetchTest(unittest.TestCase):
                          ["https://shop.example.com/letaky/tyden-51.pdf", "https://cdn.example.com/x.pdf?v=1&a=2"])
         self.assertEqual(len(fetch.links(html, "https://shop.example.com/", r"\.pdf", 1)), 1)
 
+    def test_links_only_to_allowed_hosts(self) -> None:
+        html = ('<a href="https://evil.test/x.pdf">A</a><a href="https://cdn.retail-cdn.net/y.pdf">B</a>'
+                '<a href="https://www.shop.cz/z.pdf">C</a>')
+        source = {"url": "https://letaky.shop.cz/", "allowedHosts": ["retail-cdn.net"]}
+        allowed = fetch.allowed_hosts(source)
+        self.assertEqual(allowed, ["shop.cz", "retail-cdn.net"])
+        self.assertEqual(fetch.links(html, source["url"], r"\.pdf", 5, allowed),
+                         ["https://cdn.retail-cdn.net/y.pdf", "https://www.shop.cz/z.pdf"])
+        self.assertEqual(fetch.links(html, source["url"], r"\.pdf", 5), ["https://www.shop.cz/z.pdf"])
+
+    def test_check_url_rejects_private_targets_and_foreign_hosts(self) -> None:
+        public = lambda host: ["93.184.216.34"]  # noqa: E731
+        fetch.check_url("https://cdn.shop.cz/a.pdf", ["shop.cz"], resolve=public)
+        for url, resolve in [("https://shop.cz.evil.test/a.pdf", public),
+                             ("http://shop.cz/a.pdf", public),
+                             ("https://shop.cz/a.pdf", lambda host: ["127.0.0.1"]),
+                             ("https://shop.cz/a.pdf", lambda host: ["169.254.169.254"]),
+                             ("https://shop.cz/a.pdf", lambda host: ["10.0.0.5"]),
+                             ("https://shop.cz/a.pdf", lambda host: ["::1"])]:
+            with self.subTest(url=url), self.assertRaises(fetch.FetchError):
+                fetch.check_url(url, ["shop.cz"], resolve=resolve)
+
+    def test_redirect_is_checked(self) -> None:
+        handler = fetch._CheckedRedirect(["shop.cz"])
+        with self.assertRaises(fetch.FetchError):
+            handler.redirect_request(None, None, 302, "Found", {}, "https://localhost/admin")
+
     def test_direct_source_rejects_html(self) -> None:
         source = {"fetchKind": "DIRECT_PDF", "url": "https://example.com/letak.pdf"}
         with self.assertRaises(fetch.FetchError):
