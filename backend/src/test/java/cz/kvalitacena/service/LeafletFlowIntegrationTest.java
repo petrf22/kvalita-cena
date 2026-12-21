@@ -326,6 +326,33 @@ class LeafletFlowIntegrationTest {
   }
 
   @Test
+  void mergeChecksScopeAndUnitOfOffersWithoutObservations() throws IOException {
+    Authentication moderator = persist(b -> b.moderator(true));
+    Long moderatorId = appUserRepository.findByPublicUid((UUID) moderator.getPrincipal()).orElseThrow().getId();
+    List<Long> chains = jdbcTemplate.queryForList(
+        "SELECT id FROM core.retail_chain WHERE country = 'CZ' ORDER BY id LIMIT 2", Long.class);
+    String suffix = UUID.randomUUID().toString().substring(0, 8);
+    Long a = recognized(chains.get(0), "sa-" + suffix, List.of(
+        item(1, "Šunka " + suffix, "100", "G", "29.90", "PROMO", null, null, 0.9),
+        new ResultItem(1, 0.1, 0.2, 0.3, 0.25, "Mléko", "Mléko čepované " + suffix, null, null, null, true,
+            new BigDecimal("24.90"), null, "PROMO", null, null, null, null, 0.9, "PER_L")));
+    Long b = recognized(chains.get(1), "sb-" + suffix, List.of(
+        item(1, "Šunka B " + suffix, "100", "G", "27.90", "PROMO", null, null, 0.9)));
+    approveAllAsNew(a, moderator);
+    approveAllAsNew(b, moderator);
+    List<LeafletItemView> itemsA = api.moderationLeaflet(a, moderator).items();
+    Long hamA = itemsA.get(0).product().getId();
+    Long milkA = itemsA.get(1).product().getId();
+    Long hamB = api.moderationLeaflet(b, moderator).items().getFirst().product().getId();
+
+    // Akce řetězce A by po sloučení visela na zboží řetězce B.
+    assertError(() -> productMergeService.merge(hamA, hamB, moderatorId), ErrorCode.MODERATION_PRODUCT_MERGE_SCOPE_MISMATCH);
+    // Cena za litr by se u zboží s gramáží 100 g četla jako cena za kg.
+    assertError(() -> productMergeService.merge(milkA, hamA, moderatorId),
+        ErrorCode.MODERATION_PRODUCT_MERGE_UNIT_MISMATCH);
+  }
+
+  @Test
   void netContentFromAgentKeepsThreeDecimals() throws IOException {
     Authentication moderator = persist(b -> b.moderator(true));
     Long leafletId = recognized(czChainId(), "maslo-" + UUID.randomUUID(), List.of(

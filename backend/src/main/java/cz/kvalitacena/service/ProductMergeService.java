@@ -72,7 +72,7 @@ public class ProductMergeService {
         || source.getStatus() == ProductStatus.REJECTED || target.getStatus() == ProductStatus.REJECTED) {
       throw new ValidationException(ErrorCode.MODERATION_PRODUCT_MERGE_INVALID);
     }
-    if (!observationsFitTargetScope(sourceId, target)) {
+    if (!observationsFitTargetScope(sourceId, target) || !announcementsFitTargetScope(sourceId, target)) {
       throw new ValidationException(ErrorCode.MODERATION_PRODUCT_MERGE_SCOPE_MISMATCH);
     }
     if (noticeLotsTooLongToJoin(sourceId, targetId)) {
@@ -85,7 +85,11 @@ public class ProductMergeService {
         ? ErrorCode.RECEIPT_ITEM_REMATCH_UNIT_MISMATCH
         : ErrorCode.MODERATION_PRODUCT_MERGE_UNIT_MISMATCH;
     ProductMergeUnits.Compatibility units = productMergeUnits.requireCompatible(source, target, unitMismatch);
+    boolean adoptAnnouncements = productMergeUnits.requireAnnouncementsCompatible(source, target, unitMismatch);
     productMergeUnits.adoptTargetNetContent(sourceId, units, units.adoptingSubmitters());
+    if (adoptAnnouncements) {
+      productMergeUnits.adoptAnnouncementNetContent(sourceId, target);
+    }
 
     List<Long> storeIds = jdbcTemplate.queryForList(
         "SELECT DISTINCT store_id FROM core.price_observation WHERE product_id IN (?, ?)",
@@ -158,6 +162,24 @@ public class ProductMergeService {
           WHERE po.product_id = ? AND s.chain_id IS DISTINCT FROM ?
           """, Long.class, sourceId, target.getScopeChain().getId());
     }
+    return incompatible != null && incompatible == 0;
+  }
+
+  /**
+   * Akce z letáků zdroje musí sedět na rozsah cíle stejně jako observace: zboží řetězce smí nést
+   * jen akce téhož řetězce, zboží jedné provozovny žádnou (ProductScopeService.isAvailableInChain).
+   */
+  private boolean announcementsFitTargetScope(Long sourceId, Product target) {
+    if (target.getCatalogScope() == ProductScope.GLOBAL
+        || target.getCatalogScope() == ProductScope.LEGACY_GLOBAL) {
+      return true;
+    }
+    Long incompatible = target.getCatalogScope() == ProductScope.STORE
+        ? jdbcTemplate.queryForObject("SELECT count(*) FROM core.price_announcement WHERE product_id = ?",
+            Long.class, sourceId)
+        : jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM core.price_announcement WHERE product_id = ? AND chain_id IS DISTINCT FROM ?",
+            Long.class, sourceId, target.getScopeChain().getId());
     return incompatible != null && incompatible == 0;
   }
 
