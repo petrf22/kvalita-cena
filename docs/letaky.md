@@ -68,6 +68,13 @@ export. Platí stejný důvod jako u účtenek a upozornění (`docs/ai.md`, „
   neohlašuje). U `MULTIBUY` se vyplňuje `multibuy_qty`/`multibuy_total`, `price_amount` je součet
   za N kusů a `net_content_base` je gramáž × N. Je to stejná konvence jako u observace
   (`PriceObservationService`), takže `unit_price` vychází po slevě.
+- **Gramáž snapshotu se bere z veřejné vrstvy zboží** (`ProductOverlayService.applyOverlay`
+  bez osobního patche), ne z `core.product`. Zboží z Open Food Facts má v `core.product`
+  gramáž NULL (hodnoty OFF se do core nekopírují), takže 15 Kč za 150g jogurt by jinak vyšlo
+  15 Kč/kg místo 100 Kč/kg.
+- **Váhová položka nese základ ceny** `ai.leaflet_item.quantity_basis` (`PER_KG`/`PER_L`).
+  Váhové zboží gramáž nemá, z prázdné dvojice gramáže tedy nejde poznat, jestli je cena za
+  kilogram, nebo za litr. Model ho vrací jako `za` (`"kg"`/`"l"`), moderátor ho volí v editoru.
 
 ### Stavy letáku
 
@@ -94,7 +101,12 @@ Web, `/moderation`, záložka „Letáky“ (mobil moderaci nemá, stejně jako 
      `.claude/rules/formular-zbozi.md`), cenu, běžnou cenu, druh ceny, multibuy a platnost
      položky, pokud se liší od letáku.
    - Zboží se vybere z kandidátů serveru, hledáním v katalogu, nebo se zvolí „Nové zboží“.
-   - Chybějící položku jde přidat ručně.
+     Akci řetězce smí nést jen globální zboží nebo zboží téhož řetězce, nikdy zboží jedné
+     provozovny (`ProductScopeService.isAvailableInChain`). Hledání proto nabídne jen takové
+     zboží a server to kontroluje při výběru i při schválení (`LEAFLET_ITEM_PRODUCT_SCOPE`),
+     protože řetězec v hlavičce se může změnit až po výběru zboží.
+   - Chybějící položku jde přidat ručně. Rozpracovaná nová položka se počítá jako neuložená
+     změna a brání schválení letáku, jinak by ji schválení zahodilo.
 3. **Schválit položku / Přeskočit**, hromadně „Schválit položky s jistotou ≥
    `app.leaflet.bulk-approve-min-confidence`“. Hromadné schválení vynechá položky bez
    zvoleného zboží i bez volby „Nové zboží“.
@@ -103,7 +115,12 @@ Web, `/moderation`, záložka „Letáky“ (mobil moderaci nemá, stejně jako 
      bezkódové, `catalog_scope = CHAIN`, `created_via = LEAFLET`, `ACTIVE`, protože ho
      potvrdil moderátor);
    - pak oznámení. Bezkódová položka se stejným normalizovaným názvem v rozsahu řetězce se
-     použije znovu, stejně jako u zboží z účtenky.
+     použije znovu, stejně jako u zboží z účtenky, ale jen se stejným balením (váhový režim,
+     veličina, gramáž a známá značka). Leták odděluje gramáž od názvu, takže máslo 125 g
+     a 250 g mají stejný název. Při rozporu schválení skončí chybou
+     `LEAFLET_ITEM_PRODUCT_CONFLICT` s číslem položky a moderátor vybere zboží ručně, nebo upraví
+     název (druhé zboží se stejným názvem v rozsahu řetězce nedovolí
+     `uq_product_generic_name_scope`).
 5. **Zamítnout** (důvod povinný): leták zmizí z fronty, soubor zůstane do konce retence kvůli
    deduplikaci. **Stáhnout oznámení**: jednotlivou zveřejněnou akci skryje (`WITHDRAWN`, důvod
    povinný).
@@ -123,6 +140,16 @@ i chybu zapíše zpět (`last_checked_at`, `last_error`). Admin vidí chybu u zd
 vypnout nebo spustit kontrolu hned. Pole `terms_note` je poznámka k podmínkám užití webu
 řetězce. Zdroj se zapne až po jejich ověření (robots.txt, podmínky).
 
+**Kam agent smí.** Obsah cizí stránky nesmí řídit síťové požadavky agenta na VPS
+(`tools/letaky/fetch.py`). Každá URL, tedy odkaz ze stránky zdroje i každé přesměrování, musí:
+
+- být https;
+- mířit na registrovanou doménu URL zdroje (i se subdoménami) nebo na hostitele z pole
+  `allowed_hosts` (typicky CDN řetězce, nejvýš 10 holých doménových jmen);
+- mít jen veřejné IP adresy (žádný localhost, privátní síť ani metadata cloudu).
+
+Odkaz mimo povolené hostitele se ze stránky vůbec nevezme.
+
 ## Strojové API pro agenta
 
 Token `ApiTokenScope.LEAFLET_AGENT`, cesta `/api/agent/leaflets/**`
@@ -135,7 +162,7 @@ Token `ApiTokenScope.LEAFLET_AGENT`, cesta `/api/agent/leaflets/**`
 | `POST /` (multipart `file`, `sourceId`, `originalUrl`) | nový leták. Stejný sha256 vrátí existující (`created: false`) |
 | `POST /lease?limit=` | dávka letáků ke zpracování (`QUEUED` a vypršelé `PROCESSING`), i z ručního nahrání |
 | `GET /{id}/file` | původní soubor |
-| `POST /{id}/pages` (multipart `page`×N, `leaseUntil`) | vyrenderované stránky (JPEG/PNG, nejvýš `app.leaflet.max-pages`) |
+| `POST /{id}/pages` (multipart `page`×N, `leaseUntil`, `offset`) | vyrenderované stránky (JPEG/PNG, celkem nejvýš `app.leaflet.max-pages`) po dávkách: `offset=0` nahradí stránky předchozího pokusu, další dávka navazuje přesně za poslední uloženou (jinak `LEAFLET_STATE_INVALID`). Dávka drží request pod `server.tomcat.max-part-count` a `max-request-size`. Nahrazené soubory se mažou až po commitu, nově zapsané se při rollbacku uklidí |
 | `POST /{id}/result` | položky, odhad platnosti a názvy modelů. Server dohledá kandidáty a nastaví `RECOGNIZED` |
 | `POST /{id}/fail` | chyba zpracování (`leaseUntil` jako identifikátor pronájmu) |
 | `GET /chains` | řetězce (id, název) pro odhad řetězce modelem |
