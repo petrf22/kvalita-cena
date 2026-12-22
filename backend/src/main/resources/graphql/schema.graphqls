@@ -650,8 +650,8 @@ type Mutation {
   checkLeafletSourceNow(id: ID!): LeafletSource!
   "Nový řetězec v číselníku. Jen admin."
   createChain(country: String!, input: RetailChainInput!): AdminRetailChain!
-  "Změněná pole další import nepřepíše. Jen admin."
-  updateChain(id: ID!, input: RetailChainInput!): AdminRetailChain!
+  "Změněná pole další import nepřepíše. version z načteného záznamu; mezitím změněný řetězec server odmítne (CHAIN_CHANGED). Jen admin."
+  updateChain(id: ID!, version: Int!, input: RetailChainInput!): AdminRetailChain!
   "Skrytý řetězec se nenabízí k výběru, obchody a ceny s ním fungují dál. Jen admin."
   setChainHidden(id: ID!, hidden: Boolean!): AdminRetailChain!
 }
@@ -1983,6 +1983,8 @@ type RetailChain {
   name: String!
   chainType: ChainType!
   country: String!
+  "Další názvy. Klient podle nich pozná nejednoznačný název (Netto v Německu) a řetězec nepředvyplní."
+  aliases: [String!]!
 }
 
 "Sortiment řetězce."
@@ -2050,6 +2052,8 @@ type AdminRetailChain {
   hidden: Boolean!
   "Pole upravená správcem, import je nemění."
   lockedFields: [String!]!
+  "Posílá se zpátky do updateChain."
+  version: Int!
   updatedAt: DateTime!
 }
 
@@ -2347,6 +2351,7 @@ enum ErrorCode {
   CHAIN_REQUIRES_ADMIN
   CHAIN_DUPLICATE
   CHAIN_INVALID
+  CHAIN_CHANGED
   PRODUCT_NAME_REQUIRED
   PRODUCT_NAME_EMPTY
   PRODUCT_NAME_LANG_UNSUPPORTED
@@ -2832,6 +2837,8 @@ type LeafletSummary {
 type LeafletDetail {
   id: ID!
   chain: RetailChain
+  "Země zvolená při ručním nahrání — null u letáku ze zdroje."
+  country: String
   title: String
   validFrom: Date
   validTo: Date

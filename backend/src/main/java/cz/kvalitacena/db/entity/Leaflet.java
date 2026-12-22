@@ -35,6 +35,10 @@ public class Leaflet implements Persistable<Long> {
   @JoinColumn(name = "chain_id")
   private RetailChain chain;
 
+  /** Země zvolená při ručním nahrání — platí, dokud leták nemá řetězec. */
+  @Column(name = "country", length = 2)
+  private String country;
+
   @Column(name = "uploaded_by_user_id")
   private Long uploadedByUserId;
 

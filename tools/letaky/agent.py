@@ -60,7 +60,12 @@ def match_chain(name: str | None, chains: list[dict]) -> int | None:
         return None
     wanted = name.strip().lower()
     exact = [c for c in chains if c["name"].strip().lower() == wanted]
-    if len(exact) == 1:
+    # Název jedné sítě bývá zkráceným názvem jiné (Netto v Německu) — pak vybírá moderátor.
+    claimed = exact + [c for c in chains if c not in exact
+                       and wanted in (alias.strip().lower() for alias in c.get("aliases") or [])]
+    if len(claimed) > 1:
+        return None
+    if exact:
         return exact[0]["id"]
     def words_in(part: str, whole: str) -> bool:
         return re.search(rf"(?<!\w){re.escape(part)}(?!\w)", whole) is not None

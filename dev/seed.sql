@@ -34,7 +34,7 @@ FROM (VALUES
   ('albert',       'Albert Praha-Vinohrady', 'Vinohradská 50', 'Praha', '12000', 50.07520, 14.44100),
   ('lidl',         'Lidl Praha-Smíchov',  'Radlická 3',       'Praha', '15000', 50.06710, 14.39840)
 ) AS s(chain_slug, name, street, city, postal_code, lat, lon)
-JOIN core.retail_chain c ON c.slug = s.chain_slug
+JOIN core.retail_chain c ON c.slug = s.chain_slug AND c.country = 'CZ'
 WHERE NOT EXISTS (
   SELECT 1 FROM core.store existing WHERE existing.name = s.name AND existing.city = s.city
 );

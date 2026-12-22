@@ -345,9 +345,9 @@ public class LeafletModerationService {
         .toList();
     List<LeafletItemView> items = toItemViews(itemRepository.findByLeafletIdOrderByPageNoAscSeqAsc(leaflet.getId()), viewerId);
     RetailChain chain = initialized(leaflet.getChain());
-    return new LeafletDetailView(leaflet.getId(), chain, leaflet.getTitle(), leaflet.getValidFrom(),
+    return new LeafletDetailView(leaflet.getId(), chain, leaflet.getCountry(), leaflet.getTitle(), leaflet.getValidFrom(),
         leaflet.getValidTo(), leaflet.getStatus(),
-        chain == null ? currencyResolver.defaultCurrency() : currencyResolver.forCountry(chain.getCountry()),
+        currencyResolver.forCountry(chain == null ? leaflet.getCountry() : chain.getCountry()),
         pages, items, leaflet.getSource() == null ? null : leaflet.getSource().getName(), leaflet.getOriginalName(),
         leaflet.getOriginalUrl(), leaflet.getCreatedAt(), leaflet.getProcessedAt(), leaflet.getRejectReason(),
         leaflet.getLastError(), leaflet.getAttempts());

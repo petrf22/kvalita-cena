@@ -66,7 +66,7 @@ public class LeafletAgentController {
       @RequestParam(value = "sourceId", required = false) Long sourceId,
       @RequestParam(value = "originalUrl", required = false) String originalUrl) {
     RegisterResult result = leafletService.register(bytes(file), file.getOriginalFilename(), sourceId, originalUrl,
-        null, null);
+        null, null, null);
     return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result);
   }
 

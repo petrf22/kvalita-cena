@@ -83,7 +83,7 @@ class RetailChainImportIntegrationTest {
   @Test
   void manualChangesSurviveNextImportAndOtherFieldsUpdate() throws IOException {
     RetailChain billa = byExternalId("cz-billa");
-    adminService.update(billa.getId(), input(billa, "Billa ručně"));
+    adminService.update(billa.getId(), billa.getVersion(), input(billa, "Billa ručně"));
     adminService.setHidden(billa.getId(), true);
     ObjectNode file = file();
     row(file, "cz-billa").put("name", "Billa ze souboru").put("owner", "Nový vlastník");
@@ -155,6 +155,20 @@ class RetailChainImportIntegrationTest {
   }
 
   @Test
+  void staleFormIsRejectedAndKeepsFirstAdminsChange() {
+    RetailChain billa = byExternalId("cz-billa");
+    int loaded = billa.getVersion();
+    RetailChainInput stale = input(billa, "Billa druhá");
+    RetailChain saved = adminService.update(billa.getId(), loaded, input(billa, "Billa první"));
+    assertThat(saved.getVersion()).isGreaterThan(loaded);
+
+    assertThatThrownBy(() -> adminService.update(billa.getId(), loaded, stale))
+        .extracting("code").isEqualTo(ErrorCode.CHAIN_CHANGED);
+    assertThat(byExternalId("cz-billa").getName()).isEqualTo("Billa první");
+    assertThat(adminService.update(billa.getId(), saved.getVersion(), stale).getName()).isEqualTo("Billa druhá");
+  }
+
+  @Test
   void adminListFiltersAndCounts() {
     assertThat(adminService.list("tegut", null, null, null, 20, 0).total()).isEqualTo(1);
     assertThat(adminService.list(null, "DE", ChainStatus.DEFUNCT, false, 20, 0).total()).isEqualTo(2);
@@ -169,7 +183,7 @@ class RetailChainImportIntegrationTest {
         .extracting("code").isEqualTo(ErrorCode.CHAIN_REQUIRES_ADMIN);
     assertThatThrownBy(() -> adminController.createChain("CZ", input("X", null), null))
         .extracting("code").isEqualTo(ErrorCode.CHAIN_REQUIRES_ADMIN);
-    assertThatThrownBy(() -> adminController.updateChain(1L, input("X", null), null))
+    assertThatThrownBy(() -> adminController.updateChain(1L, 0, input("X", null), null))
         .extracting("code").isEqualTo(ErrorCode.CHAIN_REQUIRES_ADMIN);
     assertThatThrownBy(() -> adminController.setChainHidden(1L, true, null))
         .extracting("code").isEqualTo(ErrorCode.CHAIN_REQUIRES_ADMIN);

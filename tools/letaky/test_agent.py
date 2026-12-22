@@ -144,6 +144,12 @@ class AgentTest(unittest.TestCase):
         self.assertIsNone(agent.match_chain("Alber", self.chains))  # Albert i Albert Hypermarket
         self.assertIsNone(agent.match_chain(None, self.chains))
 
+    def test_name_that_is_alias_of_other_chain_is_ambiguous(self) -> None:
+        chains = [{"id": 1, "name": "Netto", "aliases": []},
+                  {"id": 2, "name": "Netto Marken-Discount", "aliases": ["Netto"]}]
+        self.assertIsNone(agent.match_chain("Netto", chains))
+        self.assertEqual(agent.match_chain("Netto Marken-Discount", chains), 2)
+
     def test_chain_match_respects_country_and_whole_words(self) -> None:
         chains = [{"id": 1, "name": "Billa", "country": "CZ"}, {"id": 2, "name": "Billa", "country": "SK"},
                   {"id": 3, "name": "dm", "country": "CZ"}]

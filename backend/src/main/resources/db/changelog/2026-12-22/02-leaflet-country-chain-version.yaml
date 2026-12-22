@@ -1,0 +1,26 @@
+# 02-leaflet-country-chain-version.yaml — země ručně nahraného letáku a verze řetězce
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-22-02-leaflet-country
+      author: Petr F.
+      changes:
+        - sql:
+            sql: |
+              -- Země zvolená při nahrání: agent v ní hledá řetězec, když ho moderátor nevybral.
+              -- NULL = leták ze zdroje (zemi určuje jeho řetězec) nebo starší záznam.
+              ALTER TABLE ai.leaflet ADD COLUMN country VARCHAR(2);
+      rollback:
+        - sql:
+            sql: ALTER TABLE ai.leaflet DROP COLUMN country
+
+  - changeSet:
+      id: 2026-12-22-02-retail-chain-version
+      author: Petr F.
+      changes:
+        - sql:
+            sql: |
+              -- Optimistický zámek: uložení zastaralého formuláře správy se odmítne.
+              ALTER TABLE core.retail_chain ADD COLUMN version INT NOT NULL DEFAULT 0;
+      rollback:
+        - sql:
+            sql: ALTER TABLE core.retail_chain DROP COLUMN version

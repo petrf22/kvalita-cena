@@ -43,7 +43,8 @@ public class LeafletController {
 
   @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<RegisterResult> upload(@RequestPart("file") MultipartFile file,
-      @RequestParam(value = "chainId", required = false) Long chainId, Authentication authentication) {
+      @RequestParam(value = "chainId", required = false) Long chainId,
+      @RequestParam(value = "country", required = false) String country, Authentication authentication) {
     Long moderatorId = requireModerator(authentication);
     byte[] content;
     try {
@@ -51,7 +52,8 @@ public class LeafletController {
     } catch (IOException e) {
       throw new UncheckedIOException("Reading leaflet upload failed", e);
     }
-    RegisterResult result = leafletService.register(content, file.getOriginalFilename(), null, null, chainId, moderatorId);
+    RegisterResult result = leafletService.register(content, file.getOriginalFilename(), null, null, chainId,
+        country, moderatorId);
     return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result);
   }
 

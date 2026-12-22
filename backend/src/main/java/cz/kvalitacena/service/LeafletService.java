@@ -88,7 +88,7 @@ public class LeafletService {
       String linkPattern, int maxLinks, List<String> allowedHosts) {
   }
 
-  public record ChainInfo(Long id, String name, String country) {
+  public record ChainInfo(Long id, String name, String country, List<String> aliases) {
   }
 
   /** Jedna položka z výstupu modelu — souřadnice relativní 0–1 k vyrenderované stránce. */
@@ -113,7 +113,10 @@ public class LeafletService {
    */
   @Transactional
   public RegisterResult register(byte[] content, String originalName, Long sourceId, String originalUrl,
-      Long chainId, Long uploadedByUserId) {
+      Long chainId, String country, Long uploadedByUserId) {
+    if (country != null && !countryResolver.isSupported(country)) {
+      throw new ValidationException(ErrorCode.UNSUPPORTED_COUNTRY);
+    }
     long maxBytes = (long) properties.getMaxFileMb() * 1024 * 1024;
     LeafletFileType type = LeafletFileType.detect(content)
         .orElseThrow(() -> new ValidationException(ErrorCode.LEAFLET_FILE_INVALID, properties.getMaxFileMb()));
@@ -134,6 +137,7 @@ public class LeafletService {
     Leaflet leaflet = leafletRepository.save(Leaflet.builder()
         .source(source)
         .chain(chain)
+        .country(country)
         .uploadedByUserId(uploadedByUserId)
         .fileSha256(sha)
         .fileStorageKey(key)
@@ -176,11 +180,17 @@ public class LeafletService {
       RetailChain chain = leaflet.getChain();
       result.add(new LeaseJob(leaflet.getId(), leaflet.getFileContentType(), leaflet.getOriginalName(),
           leaflet.getOriginalUrl(), chain == null ? null : chain.getId(), chain == null ? null : chain.getName(),
-          chain == null ? countryResolver.resolve(null, leaflet.getUploadedByUserId()) : chain.getCountry(),
+          countryOf(leaflet),
           leaflet.getSource() == null ? null : leaflet.getSource().getName(), leaseUntil,
           "/api/agent/leaflets/" + leaflet.getId() + "/file"));
     }
     return result;
+  }
+
+  /** Země letáku: řetězce, jinak zvolená při nahrání, jinak země účtu nahrávajícího. */
+  private String countryOf(Leaflet leaflet) {
+    return leaflet.getChain() != null ? leaflet.getChain().getCountry()
+        : countryResolver.resolve(leaflet.getCountry(), leaflet.getUploadedByUserId());
   }
 
   @Transactional(readOnly = true)
@@ -281,7 +291,12 @@ public class LeafletService {
       throw new ValidationException(ErrorCode.LEAFLET_FILE_INVALID, properties.getMaxFileMb());
     }
     if (leaflet.getChain() == null && request.chainId() != null) {
-      chainRepository.findById(request.chainId()).ifPresent(leaflet::setChain);
+      // Řetězec jiné země by letáku dal i cizí měnu (LeafletApprovalService) — starší agent
+      // zemi úlohy nezná a páruje jen podle názvu.
+      String country = countryOf(leaflet);
+      chainRepository.findById(request.chainId())
+          .filter(chain -> chain.getCountry().equals(country))
+          .ifPresent(leaflet::setChain);
     }
     leaflet.setTitle(truncate(request.title(), 200));
     LocalDate from = request.validFrom();
@@ -354,7 +369,7 @@ public class LeafletService {
   public List<ChainInfo> chains() {
     return chainRepository.findAll().stream()
         .filter(c -> !c.isHidden() && ChainStatus.SELECTABLE.contains(c.getStatus()))
-        .map(c -> new ChainInfo(c.getId(), c.getName(), c.getCountry()))
+        .map(c -> new ChainInfo(c.getId(), c.getName(), c.getCountry(), c.getAliases()))
         .sorted((a, b) -> a.name().compareToIgnoreCase(b.name()))
         .toList();
   }
