@@ -37,13 +37,19 @@ function product(id: string, name = `Zboží ${id}`): NonNullable<ProductNoticeL
 function link(
   id: string,
   productId: string | null,
-  options: { lot?: string | null; chain?: string | null; hidden?: boolean } = {},
+  options: { lot?: string | null; chain?: string | null; country?: string; hidden?: boolean } = {},
 ): ProductNoticeLink {
   return {
     id,
     hasProduct: productId !== null,
     lotText: options.lot ?? null,
-    chain: options.chain ? { id: `c-${options.chain}`, name: options.chain } : null,
+    chain: options.chain
+      ? {
+          id: `c-${options.chain}-${options.country ?? 'CZ'}`,
+          name: options.chain,
+          country: options.country ?? 'CZ',
+        }
+      : null,
     product: productId && !options.hidden ? product(productId) : null,
   };
 }
@@ -162,7 +168,7 @@ describe('noticeScopesForProduct', () => {
         link('c', 'p1', { chain: 'Albert' }),
       ],
     });
-    expect(noticeScopesForProduct(n, 'p1')).toEqual([
+    expect(noticeScopesForProduct(n, 'p1', 'CZ')).toEqual([
       { lotText: 'L123, DMT 12/2026', chainName: 'Lidl' },
       { lotText: null, chainName: 'Albert' },
     ]);
@@ -170,18 +176,18 @@ describe('noticeScopesForProduct', () => {
 
   it('is empty when the notice covers the whole product', () => {
     const n = notice({ links: [link('a', 'p1', { lot: 'L1' }), link('b', 'p1')] });
-    expect(noticeScopesForProduct(n, 'p1')).toEqual([]);
+    expect(noticeScopesForProduct(n, 'p1', 'CZ')).toEqual([]);
   });
 
   it('ignores blank lot text and duplicate scopes', () => {
     const n = notice({
       links: [link('a', 'p1', { lot: '  ', chain: 'Lidl' }), link('b', 'p1', { chain: 'Lidl' })],
     });
-    expect(noticeScopesForProduct(n, 'p1')).toEqual([{ lotText: null, chainName: 'Lidl' }]);
+    expect(noticeScopesForProduct(n, 'p1', 'CZ')).toEqual([{ lotText: null, chainName: 'Lidl' }]);
   });
 
   it('is empty for a product the notice does not link', () => {
-    expect(noticeScopesForProduct(notice({ links: [link('a', 'p2')] }), 'p1')).toEqual([]);
+    expect(noticeScopesForProduct(notice({ links: [link('a', 'p2')] }), 'p1', 'CZ')).toEqual([]);
   });
 });
 
@@ -210,6 +216,22 @@ describe('noticeProducts / noticeChainOnlyNames', () => {
     expect(noticeProducts(n).map((p) => p.id)).toEqual(['p1', 'p2']);
   });
 
+  it('keeps chains of the same name in two countries apart', () => {
+    const n = notice({
+      links: [
+        link('a', null, { chain: 'Lidl' }),
+        link('b', null, { chain: 'Lidl', country: 'SK' }),
+        link('c', 'p1', { chain: 'Lidl' }),
+        link('d', 'p1', { chain: 'Lidl', country: 'SK' }),
+      ],
+    });
+    expect(noticeChainOnlyNames(n, 'CZ')).toEqual(['Lidl', 'Lidl (SK)']);
+    expect(noticeScopesForProduct(n, 'p1', 'CZ').map((scope) => scope.chainName)).toEqual([
+      'Lidl',
+      'Lidl (SK)',
+    ]);
+  });
+
   it('lists only chains linked without a product, once each', () => {
     const n = notice({
       links: [
@@ -219,12 +241,12 @@ describe('noticeProducts / noticeChainOnlyNames', () => {
         link('d', null, { chain: 'Penny' }),
       ],
     });
-    expect(noticeChainOnlyNames(n)).toEqual(['Lidl', 'Penny']);
+    expect(noticeChainOnlyNames(n, 'CZ')).toEqual(['Lidl', 'Penny']);
   });
 
   it('does not turn a link to a hidden product into a chain-wide notice', () => {
     const n = notice({ links: [link('a', 'p1', { chain: 'Lidl', hidden: true })] });
-    expect(noticeChainOnlyNames(n)).toEqual([]);
+    expect(noticeChainOnlyNames(n, 'CZ')).toEqual([]);
     expect(noticeProducts(n)).toEqual([]);
   });
 });

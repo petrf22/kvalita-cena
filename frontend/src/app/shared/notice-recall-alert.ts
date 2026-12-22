@@ -1,4 +1,5 @@
-import { Component, computed, input } from '@angular/core';
+import { CountryService } from '../services/country-service';
+import { Component, computed, input, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
@@ -88,6 +89,7 @@ import { highNotices, noticeScopeText, noticeScopesForProduct } from './notice-d
   `,
 })
 export class NoticeRecallAlert {
+  private readonly countryService = inject(CountryService);
   readonly productId = input.required<string>();
   readonly productName = input.required<string>();
   readonly notices = input<readonly ProductNotice[] | null | undefined>([]);
@@ -97,7 +99,9 @@ export class NoticeRecallAlert {
   protected readonly high = computed(() =>
     highNotices(this.notices()).map((notice) => ({
       notice,
-      scopes: noticeScopesForProduct(notice, this.productId()).map(noticeScopeText),
+      scopes: noticeScopesForProduct(notice, this.productId(), this.countryService.country()).map(
+        noticeScopeText,
+      ),
     })),
   );
 }

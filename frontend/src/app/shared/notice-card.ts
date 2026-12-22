@@ -1,3 +1,4 @@
+import { CountryService } from '../services/country-service';
 import { Component, computed, inject, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
@@ -120,6 +121,7 @@ import { NoticeSource } from './notice-source';
   `,
 })
 export class NoticeCard {
+  private readonly countryService = inject(CountryService);
   protected readonly format = inject(FormatService);
   private readonly language = inject(LanguageService);
 
@@ -136,7 +138,11 @@ export class NoticeCard {
 
   protected readonly scopes = computed(() => {
     const productId = this.productId();
-    return productId ? noticeScopesForProduct(this.notice(), productId).map(noticeScopeText) : [];
+    return productId
+      ? noticeScopesForProduct(this.notice(), productId, this.countryService.country()).map(
+          noticeScopeText,
+        )
+      : [];
   });
 
   /** Datum se formátuje podle jazyka appky — computed by na přepnutí jazyka nezareagoval. */

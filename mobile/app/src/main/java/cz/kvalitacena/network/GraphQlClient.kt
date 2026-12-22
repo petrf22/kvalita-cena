@@ -95,7 +95,7 @@ internal val NOTICE_FIELDS = """
   id kind sentiment severity lang title body sourceUrl sourceName sourcePublishedAt sourceLang
   country official category { id name slug path }
   validFrom validUntil publishedAt
-  links { id hasProduct lotText chain { id name chainType } product { $PRODUCT_SUMMARY_FIELDS } }
+  links { id hasProduct lotText chain { id name chainType country } product { $PRODUCT_SUMMARY_FIELDS } }
 """
 
 /**

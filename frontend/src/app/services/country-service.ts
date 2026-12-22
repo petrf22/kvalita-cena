@@ -1,6 +1,7 @@
-import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription, map } from 'rxjs';
+import { Subscription, map, take } from 'rxjs';
+import { KNOWN_COUNTRIES } from '../shared/known-countries';
 import { AuthService } from './auth-service';
 import { ConnectivityService } from './connectivity-service';
 import { GraphQlService } from './graphql-service';
@@ -55,11 +56,19 @@ export class CountryService {
   private readonly viewerService = inject(ViewerService);
 
   private syncSubscription: Subscription | null = null;
-  private pushSubscription: Subscription | null = null;
+  /** Zápis země na cestě — další čeká na jeho konec, viz {@link push}. */
+  private pushing = false;
+  private syncAfterPush = false;
 
   readonly country = signal<string>(readInitialCountry());
   /** Číselník ze serveru (app.i18n.country-currency/country-locale) — prázdné, dokud dotaz nedoběhne. */
   readonly countries = signal<CountryOption[]>([]);
+  /** Kódy zemí pro výběr — bez číselníku statický seznam, vždy včetně zvolené země. */
+  readonly countryCodes = computed(() => {
+    const loaded = this.countries().map((country) => country.code);
+    const codes = loaded.length > 0 ? loaded : KNOWN_COUNTRIES;
+    return codes.includes(this.country()) ? codes : [this.country(), ...codes];
+  });
 
   constructor() {
     effect(() => localStorage.setItem(STORAGE_KEY, this.country()));
@@ -71,7 +80,10 @@ export class CountryService {
     });
     inject(ConnectivityService)
       .reconnected$.pipe(takeUntilDestroyed())
-      .subscribe(() => this.sync());
+      .subscribe(() => {
+        this.sync();
+        if (this.countries().length === 0) this.loadCountries();
+      });
     const onVisible = () => {
       if (document.visibilityState === 'visible') this.sync();
     };
@@ -90,6 +102,10 @@ export class CountryService {
     this.syncSubscription?.unsubscribe();
     const account = this.auth.accountUid();
     if (account === null) return;
+    if (this.pushing) {
+      this.syncAfterPush = true;
+      return;
+    }
     if (this.push(account)) return;
     this.syncSubscription = this.viewerService.me().subscribe({
       next: (viewer) => {
@@ -110,26 +126,74 @@ export class CountryService {
     this.push(account);
   }
 
-  /** Odešle neodeslanou volbu účtu; `false`, když žádná není. */
+  /**
+   * Odešle neodeslanou volbu účtu; `false`, když žádná není. Zápisy jdou vždy po jednom: zrušený
+   * požadavek může na serveru doběhnout i po novějším a vrátit starou zemi. Volba udělaná během
+   * zápisu se pošle hned po něm. Mezi záložkami drží pořadí Web Locks.
+   */
   private push(account: string): boolean {
     const pending = localStorage.getItem(pendingKey(account));
     if (pending === null) return false;
     // Rozběhnuté načtení by přineslo hodnotu z doby před volbou.
     this.syncSubscription?.unsubscribe();
-    this.pushSubscription?.unsubscribe();
+    this.country.set(pending.split(':')[0]);
+    if (this.pushing) return true;
+    this.pushing = true;
+    const locks: LockManager | undefined = navigator.locks;
+    if (!locks) {
+      this.send(account, (sent) => this.onSent(sent));
+      return true;
+    }
+    let sent: string | null = null;
+    locks
+      .request(
+        'kac.country',
+        () =>
+          new Promise<void>((resolve) =>
+            this.send(account, (value) => {
+              sent = value;
+              resolve();
+            }),
+          ),
+      )
+      .catch(() => undefined)
+      .then(() => this.onSent(sent));
+    return true;
+  }
+
+  /** Hodnota se čte až tady — při čekání na zámek ji mohla jiná záložka změnit nebo odeslat. */
+  private send(account: string, done: (sent: string | null) => void): void {
+    const pending = localStorage.getItem(pendingKey(account));
+    if (pending === null || this.auth.accountUid() !== account) {
+      done(null);
+      return;
+    }
     const country = pending.split(':')[0];
     this.country.set(country);
-    this.pushSubscription = this.viewerService
+    this.viewerService
       .setLocale(this.languageService.lang(), country)
+      .pipe(take(1))
       .subscribe({
         next: () => {
           if (localStorage.getItem(pendingKey(account)) === pending) {
             localStorage.removeItem(pendingKey(account));
           }
+          done(pending);
         },
-        error: () => undefined,
+        error: () => done(pending),
       });
-    return true;
+  }
+
+  private onSent(sent: string | null): void {
+    this.pushing = false;
+    const syncAgain = this.syncAfterPush;
+    this.syncAfterPush = false;
+    const account = this.auth.accountUid();
+    if (account === null) return;
+    const pending = localStorage.getItem(pendingKey(account));
+    // Neúspěšný zápis téže volby se hned neopakuje, počká na síť nebo návrat na záložku.
+    if (pending !== null && pending !== sent) this.push(account);
+    else if (syncAgain) this.sync();
   }
 
   private loadCountries(): void {

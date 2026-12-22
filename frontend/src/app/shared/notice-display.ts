@@ -1,5 +1,6 @@
 import type { NoticeBadge, ProductNotice, ProductNoticeLink } from '../models/catalog';
 import { NoticeKind, NoticeSentiment, NoticeSeverity } from '../models/generated/enums';
+import { chainLabel } from './store-label';
 
 /**
  * Čistá logika zobrazení upozornění ke zboží (docs/upozorneni.md, fáze 3) — bez Angularu, ať jde
@@ -183,21 +184,23 @@ export function noticeValidityText(
  */
 export interface NoticeScope {
   lotText: string | null;
+  /** Název s kódem země, když řetězec není domácí (`chainLabel`). */
   chainName: string | null;
 }
 
 export function noticeScopesForProduct(
   notice: Pick<ProductNotice, 'links'>,
   productId: string,
+  homeCountry: string,
 ): NoticeScope[] {
   const scopes: NoticeScope[] = [];
   const seen = new Set<string>();
   for (const link of notice.links) {
     if (link.product?.id !== productId) continue;
     const lotText = link.lotText?.trim() || null;
-    const chainName = link.chain?.name ?? null;
+    const chainName = link.chain ? chainLabel(link.chain, homeCountry) : null;
     if (!lotText && !chainName) return [];
-    const key = `${lotText ?? ''}\u0000${chainName ?? ''}`;
+    const key = `${lotText ?? ''}\u0000${link.chain?.id ?? ''}`;
     if (seen.has(key)) continue;
     seen.add(key);
     scopes.push({ lotText, chainName });
@@ -237,12 +240,18 @@ export function noticeProducts(notice: Pick<ProductNotice, 'links'>): NoticeLink
  * Rozhoduje `hasProduct`, ne `product == null` — vazba na skryté nebo zamítnuté zboží chodí
  * s `product: null` a stažení jednoho výrobku by se vydávalo za varování před celým řetězcem.
  */
-export function noticeChainOnlyNames(notice: Pick<ProductNotice, 'links'>): string[] {
-  const names = new Set<string>();
+export function noticeChainOnlyNames(
+  notice: Pick<ProductNotice, 'links'>,
+  homeCountry: string,
+): string[] {
+  // Podle id — Lidl v Česku a na Slovensku jsou dva řetězce.
+  const names = new Map<string, string>();
   for (const link of notice.links) {
-    if (link.chain && !link.hasProduct) names.add(link.chain.name);
+    if (link.chain && !link.hasProduct) {
+      names.set(link.chain.id, chainLabel(link.chain, homeCountry));
+    }
   }
-  return [...names];
+  return [...names.values()];
 }
 
 /**

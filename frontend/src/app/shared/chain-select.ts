@@ -217,8 +217,8 @@ export class ChainSelect {
       : results;
   }
 
-  protected countryOptions(): string[] {
-    const codes = this.countryService.countries().map((country) => country.code);
+  protected countryOptions(): readonly string[] {
+    const codes = this.countryService.countryCodes();
     return codes.includes(this.country()) ? codes : [this.country(), ...codes];
   }
 

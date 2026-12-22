@@ -16,6 +16,8 @@ class CountrySyncTest {
   private var pending = false
   private var offline = false
   private var gate: CompletableDeferred<Unit>? = null
+  private var saveGate: CompletableDeferred<Unit>? = null
+  private val sent = mutableListOf<String>()
 
   private val sync = CountrySync(
     scope = CoroutineScope(Dispatchers.Unconfined),
@@ -30,7 +32,11 @@ class CountrySyncTest {
       if (offline) error("offline")
       CountrySync.AccountCountry(value)
     },
-    saveCountry = { if (offline) error("offline") else account = it },
+    saveCountry = {
+      sent += it
+      saveGate?.await()
+      if (offline) error("offline") else account = it
+    },
   )
 
   @Test
@@ -72,6 +78,21 @@ class CountrySyncTest {
     slow.complete(Unit)
     assertEquals("PL", local)
     assertEquals("PL", account)
+  }
+
+  @Test
+  fun lastChoiceIsWrittenLastAndOneAtATime() {
+    val slow = CompletableDeferred<Unit>()
+    saveGate = slow
+    local = "PL"
+    sync.onSelected()
+    local = "SK"
+    sync.onSelected()
+    assertEquals(listOf("PL"), sent)
+    slow.complete(Unit)
+    assertEquals(listOf("PL", "SK"), sent)
+    assertEquals("SK", account)
+    assertFalse(pending)
   }
 
   @Test

@@ -226,8 +226,8 @@ export class SearchPage {
     if (!this.hasSearched()) return;
     this.items.set([]);
     this.totalCount.set(0);
-    this.pageIndex.set(1);
-    this.runSearch();
+    // Smazaný a nepotvrzený text řeší search() návratem na začátek, i s běžícími dotazy.
+    this.search();
   }
 
   search(): void {

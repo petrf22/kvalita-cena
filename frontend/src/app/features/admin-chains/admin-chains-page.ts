@@ -123,11 +123,7 @@ export class AdminChainsPage {
   protected readonly rowBusy = signal<string | null>(null);
   protected readonly rowError = signal<{ id: string; message: string } | null>(null);
 
-  protected readonly countryOptions = computed(() => {
-    const codes = this.countryService.countries().map((country) => country.code);
-    const own = this.countryService.country();
-    return codes.includes(own) ? codes : [own, ...codes];
-  });
+  protected readonly countryOptions = this.countryService.countryCodes;
 
   /** Otevřený formulář: `undefined` = zavřený, `null` = nový řetězec. */
   protected readonly editing = signal<AdminChain | null | undefined>(undefined);

@@ -156,6 +156,7 @@ export const productNoticeFieldsFragment = graphql(`
       chain {
         id
         name
+        country
       }
       product {
         id

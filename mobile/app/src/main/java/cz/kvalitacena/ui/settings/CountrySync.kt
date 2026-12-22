@@ -29,14 +29,26 @@ class CountrySync(
 
   private var running: Job? = null
 
+  /**
+   * Zápis na cestě se neruší: zrušený požadavek může na serveru doběhnout i po novějším a vrátit
+   * starou zemi. Volba udělaná během zápisu se pošle hned po něm ([again]).
+   */
+  private var pushing = false
+  private var again = false
+
   fun sync() {
-    // Rozběhnuté načtení se zahodí: přineslo by hodnotu z doby před poslední volbou.
-    running?.cancel()
     if (!isLoggedIn()) {
       // Neodeslaná volba odhlášeného účtu nesmí přepsat zemi toho, kdo se přihlásí po něm.
       setPending(false)
+      if (!pushing) running?.cancel()
       return
     }
+    if (pushing) {
+      again = true
+      return
+    }
+    // Rozběhnuté načtení se zahodí: přineslo by hodnotu z doby před poslední volbou.
+    running?.cancel()
     running = scope.launch {
       runCatching {
         if (isPending()) {
@@ -59,7 +71,16 @@ class CountrySync(
 
   private suspend fun push() {
     setPending(true)
-    saveCountry(localCountry())
-    setPending(false)
+    pushing = true
+    try {
+      saveCountry(localCountry())
+      if (!again) setPending(false)
+    } finally {
+      pushing = false
+      if (again) {
+        again = false
+        sync()
+      }
+    }
   }
 }
