@@ -191,7 +191,8 @@ jako český, a všem jeho budoucím cenám se navěky dosadila CZK. Řeší:
   (`Viewer.country`, na mobilu `CountrySync`): při startu, přihlášení, návratu do popředí a
   obnovení sítě se převezme země účtu, účet bez země ji dostane ze zařízení. Platí poslední volba
   z kteréhokoli zařízení. Volba bez sítě se označí jako neodeslaná, pošle se později a do té doby
-  ji server nepřepíše. Dřív se jen zapisovala, takže web ukazoval Česko a mobil i server Slovensko.
+  ji server nepřepíše. Zápisy jdou po jednom, aby starší
+  požadavek nedoběhl po novějším. Dřív se země jen zapisovala, takže web ukazoval Česko a mobil i server Slovensko.
   `setLocale` bez `country` (změna jazyka) uloženou zemi nemění. Ovlivňuje výchozí zemi formuláře obchodu
   a `country` filtr hledání; `shared/store-label.ts`/`ui/common/StoreLabel.kt` přilepí kód země
   k názvu obchodu jen když se liší od zvolené domácí země.
