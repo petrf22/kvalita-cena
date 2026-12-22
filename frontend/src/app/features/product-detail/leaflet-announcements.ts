@@ -4,6 +4,7 @@ import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import type { PriceAnnouncement } from '../../models/catalog';
 import type { UnitBase } from '../../models/generated/enums';
+import { CountryService } from '../../services/country-service';
 import { FormatService } from '../../services/format-service';
 import { LanguageService } from '../../services/language-service';
 import { PRICE_KIND_KEYS } from '../../shared/enum-labels';
@@ -15,6 +16,7 @@ import {
   leafletPriceText,
 } from '../../shared/leaflet-price';
 import { toIsoDate } from '../../shared/price-rows';
+import { chainLabel } from '../../shared/store-label';
 
 /**
  * „Akce v letácích" na detailu zboží (docs/letaky.md, fáze 3) — oznámení řetězce z akčního
@@ -38,7 +40,7 @@ import { toIsoDate } from '../../shared/price-rows';
             @for (row of rows(); track row.announcement.id) {
               <li class="announcement">
                 <div class="announcement-head">
-                  <span class="announcement-chain">{{ row.announcement.chain.name }}</span>
+                  <span class="announcement-chain">{{ row.chain }}</span>
                   <nz-tag class="announcement-tag">{{
                     t('product-detail.announcements.fromLeaflet')
                   }}</nz-tag>
@@ -151,6 +153,7 @@ import { toIsoDate } from '../../shared/price-rows';
 export class LeafletAnnouncements {
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
+  private readonly countryService = inject(CountryService);
   protected readonly format = inject(FormatService);
 
   readonly announcements = input<readonly PriceAnnouncement[]>([]);
@@ -165,6 +168,7 @@ export class LeafletAnnouncements {
     const today = toIsoDate(new Date());
     return this.announcements().map((announcement) => ({
       announcement,
+      chain: chainLabel(announcement.chain, this.countryService.country()),
       upcoming: isUpcoming(announcement.validFrom, today),
       price:
         leafletPriceText(

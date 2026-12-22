@@ -243,6 +243,7 @@ export const priceAnnouncementFieldsFragment = graphql(`
     chain {
       id
       name
+      country
     }
     priceAmount
     currency
@@ -507,6 +508,7 @@ export const moderationNoticeFieldsFragment = graphql(`
         id
         name
         chainType
+        country
       }
       product {
         ...ProductSummaryFields

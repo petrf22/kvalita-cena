@@ -205,6 +205,8 @@ export class StoreService {
           id
           name
           chainType
+          country
+          aliases
         }
       }
     `);

@@ -37,7 +37,7 @@ function product(id: string, name = `Zboží ${id}`): ProductSummary {
   return { id, name } as ProductSummary;
 }
 
-const albert: NoticeLinkDraft['chain'] = { id: '7', name: 'Albert', chainType: 'CHAIN' };
+const albert: NoticeLinkDraft['chain'] = { id: '7', name: 'Albert' };
 
 function link(key: string, values: Partial<NoticeLinkDraft> = {}): NoticeLinkDraft {
   return {

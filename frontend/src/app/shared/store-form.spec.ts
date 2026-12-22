@@ -168,7 +168,7 @@ describe('StoreForm – předvyplnění z účtenky', () => {
   });
 
   it('vyplní pole a řetězec převezme z číselníku i se zápisem názvu', () => {
-    service.chains.mockReturnValue(of([{ id: '7', name: 'Albert' }]));
+    service.chains.mockReturnValue(of([{ id: '7', name: 'Albert', aliases: [] }]));
     form['applyPrefill'](prefill);
     expect(form['prefilled']()).toBe(true);
     expect(form['street']()).toBe('Nádražní 1');
@@ -181,7 +181,7 @@ describe('StoreForm – předvyplnění z účtenky', () => {
   });
 
   it('bez shody s číselníkem nechá název, jak ho stroj přečetl', () => {
-    service.chains.mockReturnValue(of([{ id: '8', name: 'Albert Hypermarket' }]));
+    service.chains.mockReturnValue(of([{ id: '8', name: 'Albert Hypermarket', aliases: [] }]));
     form['applyPrefill'](prefill);
     expect(form['chainId']()).toBeNull();
     expect(form['name']()).toBe('ALBERT');
@@ -224,7 +224,7 @@ describe('StoreForm – převzetí provozovny z OpenStreetMap', () => {
 
   beforeEach(() => {
     service = {
-      chains: vi.fn(() => of([{ id: '7', name: 'Albert' }])),
+      chains: vi.fn(() => of([{ id: '7', name: 'Albert', aliases: [] }])),
       search: vi.fn(() => of({ items: [] })),
       create: vi.fn(() => of({ id: '9' })),
       reverseGeocode: vi.fn(() => of({ status: OsmLookupStatus.Unavailable, attribution: 'OSM' })),

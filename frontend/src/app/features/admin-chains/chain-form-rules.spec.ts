@@ -46,6 +46,12 @@ describe('chain form rules', () => {
     expect(input.storeCountAsOf).toBeNull();
   });
 
+  it('ignores an invalid date once the store count is cleared and the field is hidden', () => {
+    const form = { ...chainFormFrom(chain), storeCountAsOf: '2026-13' };
+    expect(chainFormProblems(form)).toEqual(['asOf']);
+    expect(chainFormProblems({ ...form, storeCount: null })).toEqual([]);
+  });
+
   it('reports what the server would reject', () => {
     expect(chainFormProblems(emptyChainForm('CZ'))).toEqual(['name']);
     expect(

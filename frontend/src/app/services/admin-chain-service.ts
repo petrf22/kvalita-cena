@@ -27,6 +27,7 @@ export const adminChainFieldsFragment = graphql(`
     sourceUrl
     hidden
     lockedFields
+    version
   }
 `);
 
@@ -76,15 +77,17 @@ export class AdminChainService {
     return this.graphQl.execute(document, { country, input }).pipe(map((data) => data.createChain));
   }
 
-  update(id: string, input: RetailChainInput) {
+  update(id: string, version: number, input: RetailChainInput) {
     const document = graphql(`
-      mutation UpdateChain($id: ID!, $input: RetailChainInput!) {
-        updateChain(id: $id, input: $input) {
+      mutation UpdateChain($id: ID!, $version: Int!, $input: RetailChainInput!) {
+        updateChain(id: $id, version: $version, input: $input) {
           ...AdminChainFields
         }
       }
     `);
-    return this.graphQl.execute(document, { id, input }).pipe(map((data) => data.updateChain));
+    return this.graphQl
+      .execute(document, { id, version, input })
+      .pipe(map((data) => data.updateChain));
   }
 
   setHidden(id: string, hidden: boolean) {

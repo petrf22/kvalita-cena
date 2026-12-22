@@ -110,6 +110,7 @@ export const ErrorCode = {
   AnnouncementNotFound: 'ANNOUNCEMENT_NOT_FOUND',
   AvatarRequiresLogin: 'AVATAR_REQUIRES_LOGIN',
   CategoryNotFound: 'CATEGORY_NOT_FOUND',
+  ChainChanged: 'CHAIN_CHANGED',
   ChainDuplicate: 'CHAIN_DUPLICATE',
   ChainInvalid: 'CHAIN_INVALID',
   ChainNotFound: 'CHAIN_NOT_FOUND',

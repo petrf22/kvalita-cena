@@ -15,6 +15,8 @@ interface Internals {
   failed(): boolean;
   onCountryChange(code: string): void;
   onSelect(id: string | null): void;
+  onOpenChange(open: boolean): void;
+  search(query: string): void;
 }
 
 describe('ChainSelect', () => {
@@ -64,10 +66,13 @@ describe('ChainSelect', () => {
 
   it('always asks for an explicit country and finds the chain after switching it', () => {
     const { select, emitted } = create();
+    expect(calls).toEqual([]);
+    select.onOpenChange(true);
     expect(calls).toEqual([[null, 'SK']]);
     expect(select.options()).toEqual([]);
 
     select.onCountryChange('CZ');
+    select.onOpenChange(true);
     expect(calls.at(-1)).toEqual([null, 'CZ']);
     select.onSelect('4');
     expect(emitted).toEqual([{ id: '4', name: 'Billa', country: 'CZ' }]);
@@ -81,8 +86,13 @@ describe('ChainSelect', () => {
   });
 
   it('distinguishes a failed request from an empty result', () => {
-    expect(create().select.failed()).toBe(false);
+    const { select } = create({ id: '4', name: 'Billa', country: 'CZ' });
+    select.onOpenChange(true);
+    expect(select.failed()).toBe(false);
     respond = () => throwError(() => new Error('offline'));
-    expect(create().select.failed()).toBe(true);
+    select.search('lidl');
+    expect(select.failed()).toBe(true);
+    // Zůstane jen vybraný řetězec, ne výsledky předchozího hledání.
+    expect(select.options()).toEqual([{ id: '4', name: 'Billa', country: 'CZ' }]);
   });
 });

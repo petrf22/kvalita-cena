@@ -260,7 +260,7 @@ export class AdminChainsPage {
     this.saving.set(true);
     this.saveError.set(null);
     (editing
-      ? this.service.update(editing.id, input)
+      ? this.service.update(editing.id, editing.version, input)
       : this.service.create(form.country, input)
     ).subscribe({
       next: (saved) => {
@@ -298,7 +298,12 @@ export class AdminChainsPage {
 
   private actionError(err: unknown): string {
     if (isNetworkError(err)) return this.transloco.translate('admin-chains.actionOffline');
-    if (err instanceof GraphQlAppError && err.code === ErrorCode.ChainNotFound) this.load(true);
+    if (
+      err instanceof GraphQlAppError &&
+      (err.code === ErrorCode.ChainNotFound || err.code === ErrorCode.ChainChanged)
+    ) {
+      this.load(true);
+    }
     return translateError(err, this.transloco);
   }
 }

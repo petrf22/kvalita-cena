@@ -37,6 +37,7 @@ import { StoreService } from '../services/store-service';
 import { translateError } from './error-message';
 import { KNOWN_COUNTRIES } from './known-countries';
 import { LocationMap } from './location-map';
+import { unambiguousChain } from './chain-match';
 import { isOsmPoint, osmCandidateFormValues, storeGeoFields } from './osm-store-candidate';
 
 const SIMILAR_CHECK_DEBOUNCE_MS = 400;
@@ -300,7 +301,7 @@ export class StoreForm {
     if (!brand) return;
     this.storeService.chains(brand, this.country()).subscribe({
       next: (chains) => {
-        const match = chains.find((c) => c.name.toLowerCase() === brand.toLowerCase());
+        const match = unambiguousChain(brand, chains);
         if (!match) return;
         this.chainOptions.set(chains);
         this.onChainSelect(match.id);

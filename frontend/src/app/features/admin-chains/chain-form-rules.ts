@@ -92,7 +92,9 @@ export function chainFormProblems(form: ChainForm): ChainProblem[] {
   if (!form.name.trim()) problems.push('name');
   const count = form.storeCount;
   if (count != null && (!Number.isInteger(count) || count < 0)) problems.push('storeCount');
-  if (form.storeCountAsOf.trim() && !AS_OF.test(form.storeCountAsOf.trim())) problems.push('asOf');
+  // Bez počtu je datum v šabloně skryté a neposílá se.
+  if (count != null && form.storeCountAsOf.trim() && !AS_OF.test(form.storeCountAsOf.trim()))
+    problems.push('asOf');
   const aliases = parseAliases(form.aliases);
   if (aliases.length > CHAIN_ALIASES_MAX || aliases.some((a) => a.length > CHAIN_NAME_MAX)) {
     problems.push('aliases');
