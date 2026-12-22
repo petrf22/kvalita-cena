@@ -20,6 +20,11 @@ export interface ChangelogRelease {
 
 // Nejnovější vydání první.
 export const CHANGELOG: ChangelogRelease[] = [
+  { version: "0.15.3", date: "2026-12-22", sections: [
+      { title: "Opraveno", items: [
+        { text: "Čtení akčního letáku už nemá končit chybou „odpověď uťatá na max_tokens“ u stránek s více nabídkami", parts: ["agent letáků"] },
+      ] },
+  ] },
   { version: "0.15.2", date: "2026-12-22", sections: [
       { title: "Přidáno", items: [
         { text: "Obchodní řetězce pro Česko, Slovensko, Polsko, Maďarsko, Rumunsko, Rakousko a Německo; hledají se i podle dalších názvů", parts: ["server", "web", "mobil"] },
