@@ -21,6 +21,7 @@ import logging
 import os
 import re
 import sys
+import unicodedata
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
@@ -52,27 +53,39 @@ def page_context(chain_name: str | None, chains: list[dict], today: date, page: 
             f"Známé řetězce: {names}\n</kontext>\nPřepiš stránku podle pravidel do JSON.")
 
 
-def match_chain(name: str | None, chains: list[dict]) -> int | None:
-    """Řetězec podle názvu z letáku — jen jednoznačná shoda (celý název, jinak celá slova názvu,
-    bez ohledu na velikost písmen). Nejednoznačné nechá na moderátorovi. `chains` už musí být
-    jen z jedné země (`chains_in`): stejný název mívá v každé zemi jiný řetězec."""
-    if not name:
-        return None
-    wanted = name.strip().lower()
-    exact = [c for c in chains if c["name"].strip().lower() == wanted]
-    # Název jedné sítě bývá zkráceným názvem jiné (Netto v Německu) — pak vybírá moderátor.
-    claimed = exact + [c for c in chains if c not in exact
-                       and wanted in (alias.strip().lower() for alias in c.get("aliases") or [])]
-    if len(claimed) > 1:
-        return None
-    if exact:
-        return exact[0]["id"]
-    def words_in(part: str, whole: str) -> bool:
-        return re.search(rf"(?<!\w){re.escape(part)}(?!\w)", whole) is not None
+def _normalized(text: str) -> str:
+    """Malá písmena bez diakritiky a interpunkce — „Marken-Discount" i „Marken Discount"."""
+    ascii_text = "".join(ch for ch in unicodedata.normalize("NFKD", text.lower()) if not unicodedata.combining(ch))
+    return " ".join(re.sub(r"[\W_]+", " ", ascii_text).split())
 
-    names = [(c, c["name"].strip().lower()) for c in chains]
-    contained = [c for c, known in names if words_in(known, wanted) or words_in(wanted, known)]
-    return contained[0]["id"] if len(contained) == 1 else None
+
+def _has_words(part: str, whole: str) -> bool:
+    return f" {part} " in f" {whole} "
+
+
+def match_chain(name: str | None, chains: list[dict]) -> int | None:
+    """Řetězec podle názvu z letáku — jen jednoznačná shoda názvu nebo dalšího názvu (`aliases`),
+    celého, jinak po celých slovech. Zkratka společná dvěma sítím (Netto v Německu) i jiná
+    nejednoznačnost zůstane na moderátorovi. `chains` už musí být jen z jedné země (`chains_in`):
+    stejný název mívá v každé zemi jiný řetězec."""
+    wanted = _normalized(name or "")
+    if not wanted:
+        return None
+    labels = {(label, c["id"]) for c in chains for label in map(_normalized, [c["name"], *(c.get("aliases") or [])])
+              if label}
+
+    def only(found: set) -> int | None:
+        return next(iter(found)) if len(found) == 1 else None
+
+    exact = {chain_id for label, chain_id in labels if label == wanted}
+    if exact:
+        return only(exact)
+    inside = {(label, chain_id) for label, chain_id in labels if _has_words(label, wanted)}
+    if inside:
+        # „COOP TIP leták" obsahuje i „COOP" — platí delší název, kratší je jen jeho část.
+        return only({chain_id for label, chain_id in inside
+                     if not any(label != other and _has_words(label, other) for other, _ in inside)})
+    return only({chain_id for label, chain_id in labels if _has_words(wanted, label)})
 
 
 def chains_in(country: str | None, chains: list[dict]) -> list[dict]:

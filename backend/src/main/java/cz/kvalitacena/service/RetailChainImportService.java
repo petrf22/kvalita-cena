@@ -33,6 +33,8 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class RetailChainImportService {
 
+  private static final int MAX_ALIAS = 120;
+
   private static final ObjectMapper MAPPER = JsonMapper.builder()
       .propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
       .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
@@ -114,6 +116,9 @@ public class RetailChainImportService {
       if (blank(row.id()) || blank(row.name()) || blank(row.brandKey()) || blank(row.country())
           || blank(row.category()) || blank(row.status())) {
         throw new IllegalArgumentException("Retail chain import: incomplete row " + row.id());
+      }
+      if (row.aliases() != null && row.aliases().stream().anyMatch(a -> blank(a) || a.length() > MAX_ALIAS)) {
+        throw new IllegalArgumentException("Retail chain import: invalid alias of " + row.id());
       }
       if (!ids.add(row.id())) {
         throw new IllegalArgumentException("Retail chain import: duplicate id " + row.id());

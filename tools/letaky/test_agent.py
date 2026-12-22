@@ -149,6 +149,16 @@ class AgentTest(unittest.TestCase):
                   {"id": 2, "name": "Netto Marken-Discount", "aliases": ["Netto"]}]
         self.assertIsNone(agent.match_chain("Netto", chains))
         self.assertEqual(agent.match_chain("Netto Marken-Discount", chains), 2)
+        self.assertEqual(agent.match_chain("Netto Marken Discount", chains), 2)
+        self.assertEqual(agent.match_chain("NETTO Marken-Discount Prospekt", chains), 2)
+        self.assertIsNone(agent.match_chain("Netto Wochenangebote", chains))
+
+    def test_longer_name_wins_over_its_part(self) -> None:
+        chains = [{"id": 1, "name": "COOP", "aliases": ["Tuty"]}, {"id": 2, "name": "COOP TIP"},
+                  {"id": 3, "name": "Lidl"}]
+        self.assertEqual(agent.match_chain("COOP TIP leták", chains), 2)
+        self.assertEqual(agent.match_chain("Tuty", chains), 1)
+        self.assertIsNone(agent.match_chain("COOP a Lidl", chains))
 
     def test_chain_match_respects_country_and_whole_words(self) -> None:
         chains = [{"id": 1, "name": "Billa", "country": "CZ"}, {"id": 2, "name": "Billa", "country": "SK"},
