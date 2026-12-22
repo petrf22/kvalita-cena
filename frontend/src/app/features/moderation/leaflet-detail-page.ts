@@ -27,6 +27,7 @@ import type { LeafletDetail, LeafletItem, RetailChain } from '../../models/catal
 import { ErrorCode, LeafletItemStatus, LeafletStatus } from '../../models/generated/enums';
 import { AuthService } from '../../services/auth-service';
 import { ConnectivityService, isNetworkError } from '../../services/connectivity-service';
+import { CountryService } from '../../services/country-service';
 import { FormatService } from '../../services/format-service';
 import { GraphQlAppError } from '../../services/graphql-service';
 import { LanguageService } from '../../services/language-service';
@@ -127,6 +128,7 @@ export class LeafletDetailPage {
   private readonly pageImages = inject(LeafletPageImages);
   private readonly productService = inject(ProductService);
   private readonly storeService = inject(StoreService);
+  private readonly countryService = inject(CountryService);
   private readonly viewerService = inject(ViewerService);
   private readonly transloco = inject(TranslocoService);
   protected readonly auth = inject(AuthService);
@@ -178,6 +180,7 @@ export class LeafletDetailPage {
 
   private readonly chainResults = signal<RetailChain[]>([]);
   protected readonly chainSearching = signal(false);
+  protected readonly chainsFailed = signal(false);
   private chainTimer?: ReturnType<typeof setTimeout>;
   private chainSubscription: Subscription | null = null;
   private loadSubscription: Subscription | null = null;
@@ -705,16 +708,19 @@ export class LeafletDetailPage {
   private searchChains(query: string): void {
     this.chainSubscription?.unsubscribe();
     this.chainSearching.set(true);
-    // Bez země — server dosadí zemi moderátora (`ChainCatalogService`).
+    this.chainsFailed.set(false);
     this.chainSubscription = this.storeService
-      .chains(query.trim() || null, null, CHAIN_LIMIT)
+      .chains(query.trim() || null, this.countryService.country(), CHAIN_LIMIT)
       .subscribe({
         next: (chains) => {
           this.chainResults.set(chains);
           this.chainSearching.set(false);
         },
         // Nabídka jen pomáhá — vybraný řetězec zůstává vidět i bez ní.
-        error: () => this.chainSearching.set(false),
+        error: () => {
+          this.chainsFailed.set(true);
+          this.chainSearching.set(false);
+        },
       });
   }
 

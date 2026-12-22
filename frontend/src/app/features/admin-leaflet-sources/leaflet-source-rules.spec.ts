@@ -75,7 +75,7 @@ describe('formulář zdroje letáků', () => {
   it('převezme uložený zdroj do formuláře', () => {
     const source = {
       id: '1',
-      chain: { id: '7', name: 'Albert', chainType: 'CHAIN' },
+      chain: { id: '7', name: 'Albert', chainType: 'CHAIN', country: 'CZ' },
       name: 'Leták',
       fetchKind: 'INDEX_PAGE',
       url: 'https://example.com',
@@ -88,7 +88,7 @@ describe('formulář zdroje letáků', () => {
       allowedHosts: ['cdn.example.net', 'img.example.org'],
     } as LeafletSource;
     expect(sourceFormFrom(source)).toEqual({
-      chain: { id: '7', name: 'Albert' },
+      chain: { id: '7', name: 'Albert', country: 'CZ' },
       name: 'Leták',
       fetchKind: 'INDEX_PAGE',
       url: 'https://example.com',

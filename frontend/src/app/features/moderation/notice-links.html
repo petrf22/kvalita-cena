@@ -86,6 +86,10 @@
                 [attr.aria-label]="t('moderation.notices.link.chainLabel')"
                 [ngModel]="link.chain?.id ?? null"
                 (ngModelChange)="setLinkChain(link.key, $event)"
+                [nzNotFoundContent]="
+                  (chainsFailed() ? 'chainSelect.loadFailed' : 'chainSelect.notFoundShort')
+                    | transloco
+                "
                 (nzOnSearch)="onChainSearch($event)"
                 (nzOpenChange)="onChainOpenChange($event)"
               >

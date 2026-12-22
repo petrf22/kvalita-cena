@@ -50,24 +50,14 @@
             }
           </div>
           <div class="upload-field">
-            <span class="upload-label">{{ t('moderation.leaflets.uploadChainLabel') }}</span>
-            <nz-select
-              class="upload-chain"
-              nzShowSearch
-              nzServerSearch
-              nzAllowClear
-              [nzPlaceHolder]="t('moderation.leaflets.uploadChainPlaceholder')"
-              [nzLoading]="chainSearching()"
-              [nzDisabled]="uploading()"
-              [attr.aria-label]="t('moderation.leaflets.uploadChainLabel')"
-              [ngModel]="chainId()"
-              (ngModelChange)="chainId.set($event ?? null)"
-              (nzOnSearch)="onChainSearch($event)"
-            >
-              @for (chain of chains(); track chain.id) {
-                <nz-option [nzValue]="chain.id" [nzLabel]="chain.name" />
-              }
-            </nz-select>
+            <app-chain-select
+              [allowClear]="true"
+              [chain]="chain()"
+              [label]="t('moderation.leaflets.uploadChainLabel')"
+              [placeholder]="t('moderation.leaflets.uploadChainPlaceholder')"
+              [disabled]="uploading()"
+              (chainChange)="chain.set($event)"
+            />
             <p class="upload-hint">{{ t('moderation.leaflets.uploadChainHint') }}</p>
           </div>
         }

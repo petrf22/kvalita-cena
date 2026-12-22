@@ -11,6 +11,7 @@ export const leafletSourceFieldsFragment = graphql(`
       id
       name
       chainType
+      country
     }
     name
     fetchKind

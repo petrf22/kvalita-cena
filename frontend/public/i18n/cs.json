@@ -38,7 +38,8 @@
       "adminFeedback": "Správa zpětné vazby",
       "adminFeedbackUnread": "Správa zpětné vazby, {count, plural, one {# nepřečtená zpráva} few {# nepřečtené zprávy} other {# nepřečtených zpráv}}",
       "adminLeafletSources": "Zdroje akčních letáků",
-      "logout": "Odhlásit se"
+      "logout": "Odhlásit se",
+      "adminChains": "Řetězce"
     }
   },
   "footer": {
@@ -56,6 +57,9 @@
     "STORE_NOT_FOUND": "Obchod s tímto id neexistuje",
     "CATEGORY_NOT_FOUND": "Kategorie s tímto id neexistuje",
     "CHAIN_NOT_FOUND": "Řetězec s tímto id neexistuje",
+    "CHAIN_REQUIRES_ADMIN": "Řetězce spravuje jen administrátor.",
+    "CHAIN_DUPLICATE": "Řetězec s tímto názvem už v dané zemi je.",
+    "CHAIN_INVALID": "Řetězec potřebuje název a stav, počet prodejen nesmí být záporný, datum má tvar RRRR nebo RRRR-MM a zdroj musí být webová adresa.",
     "PRODUCT_NAME_REQUIRED": "Název zboží je povinný",
     "PRODUCT_NAME_EMPTY": "Název zboží nesmí být prázdný",
     "PRODUCT_NAME_LANG_UNSUPPORTED": "Tento jazyk aplikace nepodporuje",
@@ -369,6 +373,39 @@
     "leafletFetchKind": {
       "DIRECT_PDF": "Stálá adresa letáku",
       "INDEX_PAGE": "Stránka s odkazy"
+    },
+    "chainCategory": {
+      "GROCERY": "Potraviny",
+      "DRUGSTORE": "Drogerie",
+      "ELECTRONICS": "Elektro",
+      "DIY": "Stavebniny a hobby",
+      "FURNITURE": "Nábytek",
+      "GENERAL_DISCOUNT": "Diskont se smíšeným zbožím",
+      "SPORT": "Sport",
+      "FASHION": "Móda"
+    },
+    "chainFormat": {
+      "SUPERMARKET": "Supermarket",
+      "HYPERMARKET": "Hypermarket",
+      "DISCOUNT": "Diskont",
+      "CONVENIENCE": "Večerka",
+      "COOPERATIVE": "Družstvo",
+      "FRANCHISE": "Franšíza",
+      "WHOLESALE": "Velkoobchod",
+      "ONLINE": "Online",
+      "ORGANIC": "Bio"
+    },
+    "chainStatus": {
+      "ACTIVE": "V provozu",
+      "OWNERSHIP_CHANGE": "Mění vlastníka",
+      "CLOSING": "Končí",
+      "PLANNED": "Plánovaný",
+      "DEFUNCT": "Zaniklý"
+    },
+    "storeCountQualifier": {
+      "EXACT": "přesně",
+      "MIN": "alespoň",
+      "APPROX": "přibližně"
     }
   },
   "receiptItem": {
@@ -406,5 +443,15 @@
     "countryEu": "Evropská unie",
     "sourceLangHint": "Jazyk zdroje: {{language}} — stránku si můžeš přeložit v prohlížeči.",
     "publishedOfficial": "Upozornění podle úředního zdroje, zveřejněno {{date}}."
+  },
+  "chainSelect": {
+    "country": "Země",
+    "loading": "Hledám řetězce…",
+    "loadFailed": "Řetězce se nepodařilo načíst.",
+    "retry": "Zkusit znovu",
+    "notFound": "V zemi {{country}} takový řetězec není. Zkus jinou zemi nebo jiný název.",
+    "notFoundShort": "Takový řetězec tu není. Hledá se v zemi z Nastavení.",
+    "missing": "Řetězec chybí?",
+    "manage": "Spravovat řetězce"
   }
 }

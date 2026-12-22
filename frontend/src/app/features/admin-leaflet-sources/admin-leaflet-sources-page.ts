@@ -17,19 +17,18 @@ import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzPopconfirmModule } from 'ng-zorro-antd/popconfirm';
 import { NzRadioModule } from 'ng-zorro-antd/radio';
-import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { Observable, Subscription } from 'rxjs';
-import type { LeafletSource, RetailChain } from '../../models/catalog';
+import type { LeafletSource } from '../../models/catalog';
 import { ErrorCode, LeafletFetchKind } from '../../models/generated/enums';
 import { ConnectivityService, isNetworkError } from '../../services/connectivity-service';
 import { FormatService } from '../../services/format-service';
 import { GraphQlAppError } from '../../services/graphql-service';
 import { LeafletSourceService } from '../../services/leaflet-source-service';
-import { StoreService } from '../../services/store-service';
 import { onAccountChange } from '../../shared/account-change';
+import { ChainSelect } from '../../shared/chain-select';
 import { LEAFLET_FETCH_KIND_KEYS } from '../../shared/enum-labels';
 import { translateError } from '../../shared/error-message';
 import { RelativeDatePipe } from '../../shared/relative-date.pipe';
@@ -52,9 +51,6 @@ import {
 type PageState = 'loading' | 'ready' | 'error' | 'offline';
 type RowBusy = 'check' | 'delete' | 'toggle';
 
-const CHAIN_LIMIT = 50;
-const CHAIN_SEARCH_DEBOUNCE_MS = 300;
-
 /**
  * Zdroje akčních letáků (`/admin/leaflet-sources`, jen admin — `adminGuard`, server vynucuje
  * `LEAFLET_REQUIRES_ADMIN`). Agent zdroj kontroluje po `checkIntervalHours` a výsledek
@@ -76,7 +72,7 @@ const CHAIN_SEARCH_DEBOUNCE_MS = 300;
     NzModalModule,
     NzPopconfirmModule,
     NzRadioModule,
-    NzSelectModule,
+    ChainSelect,
     NzSpinModule,
     NzSwitchModule,
     NzTagModule,
@@ -88,7 +84,6 @@ const CHAIN_SEARCH_DEBOUNCE_MS = 300;
 })
 export class AdminLeafletSourcesPage {
   private readonly sourceService = inject(LeafletSourceService);
-  private readonly storeService = inject(StoreService);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
   protected readonly connectivity = inject(ConnectivityService);
@@ -121,17 +116,6 @@ export class AdminLeafletSourcesPage {
   protected readonly saveError = signal<string | null>(null);
   protected readonly problems = computed(() => sourceFormProblems(this.form()));
 
-  private readonly chainResults = signal<RetailChain[]>([]);
-  protected readonly chainSearching = signal(false);
-  protected readonly chainOptions = computed(() => {
-    const byId = new Map<string, { id: string; name: string }>();
-    const current = this.form().chain;
-    if (current) byId.set(current.id, current);
-    for (const chain of this.chainResults()) byId.set(chain.id, chain);
-    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
-  });
-  private chainTimer?: ReturnType<typeof setTimeout>;
-  private chainSubscription: Subscription | null = null;
   private loadSubscription: Subscription | null = null;
 
   constructor() {
@@ -149,8 +133,6 @@ export class AdminLeafletSourcesPage {
       this.load();
     });
     inject(DestroyRef).onDestroy(() => {
-      clearTimeout(this.chainTimer);
-      this.chainSubscription?.unsubscribe();
       this.loadSubscription?.unsubscribe();
     });
   }
@@ -202,7 +184,6 @@ export class AdminLeafletSourcesPage {
     this.showProblems.set(false);
     this.saveError.set(null);
     this.editing.set(source);
-    if (this.chainResults().length === 0) this.searchChains('');
   }
 
   protected closeForm(): void {
@@ -212,11 +193,6 @@ export class AdminLeafletSourcesPage {
 
   protected patch(changes: Partial<LeafletSourceForm>): void {
     this.form.update((form) => ({ ...form, ...changes }));
-  }
-
-  protected setChain(chainId: string | null): void {
-    const chain = chainId ? (this.chainOptions().find((c) => c.id === chainId) ?? null) : null;
-    this.patch({ chain });
   }
 
   protected hasProblem(problem: string): boolean {
@@ -255,25 +231,6 @@ export class AdminLeafletSourcesPage {
         );
       },
     });
-  }
-
-  protected onChainSearch(query: string): void {
-    clearTimeout(this.chainTimer);
-    this.chainTimer = setTimeout(() => this.searchChains(query), CHAIN_SEARCH_DEBOUNCE_MS);
-  }
-
-  private searchChains(query: string): void {
-    this.chainSubscription?.unsubscribe();
-    this.chainSearching.set(true);
-    this.chainSubscription = this.storeService
-      .chains(query.trim() || null, null, CHAIN_LIMIT)
-      .subscribe({
-        next: (chains) => {
-          this.chainResults.set(chains);
-          this.chainSearching.set(false);
-        },
-        error: () => this.chainSearching.set(false),
-      });
   }
 
   // --- akce v řádku

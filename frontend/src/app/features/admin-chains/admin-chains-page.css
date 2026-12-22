@@ -1,0 +1,138 @@
+.page-title {
+  margin: 0;
+}
+
+.intro {
+  margin: var(--kc-space-2) 0 var(--kc-space-5);
+  max-width: 720px;
+  color: var(--kc-text-secondary);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--kc-space-3);
+  margin-bottom: var(--kc-space-4);
+}
+
+.filter {
+  flex: 1 1 160px;
+}
+
+.filter-query {
+  flex: 2 1 240px;
+}
+
+.count {
+  margin: 0 0 var(--kc-space-2);
+  color: var(--kc-text-secondary);
+}
+
+.chain-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--kc-space-3);
+  padding: var(--kc-space-3) 0;
+  border-bottom: 1px solid var(--kc-border);
+}
+
+.chain-hidden .chain-name {
+  color: var(--kc-text-muted);
+}
+
+.chain-main {
+  display: grid;
+  flex: 1 1 320px;
+  gap: var(--kc-space-1);
+  min-width: 0;
+}
+
+.chain-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-2);
+}
+
+.chain-head nz-tag {
+  margin: 0;
+}
+
+.chain-name {
+  font-size: var(--kc-font-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.chain-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--kc-space-3);
+  margin: 0;
+  color: var(--kc-text-secondary);
+}
+
+.chain-note {
+  margin: 0;
+  font-size: var(--kc-font-sm);
+  color: var(--kc-text-muted);
+}
+
+.chain-actions {
+  display: flex;
+  gap: var(--kc-space-2);
+}
+
+.chain-pagination {
+  display: block;
+  margin-top: var(--kc-space-4);
+}
+
+.form {
+  display: grid;
+  gap: var(--kc-space-3);
+}
+
+.field {
+  display: grid;
+  gap: var(--kc-space-1);
+  min-width: 0;
+}
+
+.field-label {
+  font-weight: 600;
+}
+
+.field-number {
+  width: 160px;
+}
+
+.field-hint {
+  margin: 0;
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
+}
+
+.field-error {
+  font-size: var(--kc-font-xs);
+  color: var(--kc-danger);
+}
+
+@media (max-width: 600px) {
+  .toolbar .tap-target,
+  .chain-actions {
+    width: 100%;
+  }
+
+  .chain-actions .tap-target {
+    flex: 1;
+  }
+}
