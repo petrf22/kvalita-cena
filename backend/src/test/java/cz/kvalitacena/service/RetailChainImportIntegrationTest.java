@@ -125,7 +125,26 @@ class RetailChainImportIntegrationTest {
     ObjectNode blankAlias = file();
     row(blankAlias, "cz-billa").put("name", "Jiná").putArray("aliases").add(" ");
     assertThatThrownBy(() -> run(blankAlias)).isInstanceOf(IllegalArgumentException.class);
+    ObjectNode badDate = file();
+    row(badDate, "cz-billa").put("name", "Jiná").put("store_count", 1).put("store_count_as_of", "2026-13");
+    assertThatThrownBy(() -> run(badDate)).isInstanceOf(IllegalArgumentException.class);
+    ObjectNode badUrl = file();
+    row(badUrl, "cz-billa").put("name", "Jiná").put("source_url", "javascript:alert(1)");
+    assertThatThrownBy(() -> run(badUrl)).isInstanceOf(IllegalArgumentException.class);
+    ObjectNode manyAliases = file();
+    ArrayNode aliases = row(manyAliases, "cz-billa").put("name", "Jiná").putArray("aliases");
+    for (int i = 0; i < 31; i++) aliases.add("Název " + i);
+    assertThatThrownBy(() -> run(manyAliases)).isInstanceOf(IllegalArgumentException.class);
     assertThat(byExternalId("cz-billa").getName()).isEqualTo("Billa");
+  }
+
+  @Test
+  void everyImportedChainCanBeSavedInAdminWithoutLockingAnything() {
+    for (RetailChain chain : repository.findAll()) {
+      List<String> locked = chain.getLockedFields();
+      RetailChain saved = adminService.update(chain.getId(), chain.getVersion(), input(chain, chain.getName()));
+      assertThat(saved.getLockedFields()).as(chain.getName()).isEqualTo(locked);
+    }
   }
 
   @Test

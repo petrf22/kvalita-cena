@@ -2,6 +2,7 @@ package cz.kvalitacena.db.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
 import org.springframework.data.domain.Persistable;
 
 import java.time.OffsetDateTime;
@@ -12,6 +13,8 @@ import java.util.UUID;
  * veřejně je vidět jen {@code publicHandle} (nebo volitelná {@code displayName}), nikdy
  * {@code id} ani e-mail.
  */
+// Jen změněné sloupce: souběžná úprava profilu nesmí vrátit zemi zapsanou jiným zařízením.
+@DynamicUpdate
 @Entity
 @Table(name = "app_user", schema = "auth")
 @Getter

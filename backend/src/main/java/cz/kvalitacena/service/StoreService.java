@@ -105,6 +105,8 @@ public class StoreService {
     if (input.chainId() != null) {
       chain = retailChainRepository.findById(input.chainId())
           .orElseThrow(() -> new NotFoundException(ErrorCode.CHAIN_NOT_FOUND));
+      // Lidl v SK a DE jsou dva řetězce — podle id se řídí dostupnost zboží.
+      if (!chain.getCountry().equals(country)) throw new ValidationException(ErrorCode.CHAIN_COUNTRY_MISMATCH);
     }
 
     // Práh důvěry (docs/reputace.md, etapa-1 aproximace T2) — nedůvěryhodný autor založí
