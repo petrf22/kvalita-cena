@@ -93,7 +93,7 @@ def parse_json(text: str) -> dict:
 class VisionClient:
     profile_name: str
     timeout: int = 240
-    max_tokens: int = 8000
+    max_tokens: int = field(default_factory=lambda: int(os.environ.get("KC_VISION_MAX_TOKENS") or 16000))
     opener: object = None
     usage: Usage = field(default_factory=Usage)
 
@@ -102,6 +102,7 @@ class VisionClient:
         self.base_url = profile.get("VISION_BASE_URL", "").rstrip("/")
         self.model = os.environ.get("KC_VISION_MODEL") or profile.get("VISION_MODEL", "")
         self.api_key = profile.get("VISION_API_KEY", "")
+        self.thinking = profile.get("VISION_THINKING", "")
         if not self.base_url or not self.model or not self.api_key:
             raise VisionError(f"Profil {self.profile_name!r} nemá VISION_BASE_URL, VISION_MODEL nebo klíč")
         self.system = (PROMPTS / "leaflet.md").read_text(encoding="utf-8")
@@ -119,6 +120,8 @@ class VisionClient:
                 {"type": "text", "text": context},
             ]}],
         }
+        if self.thinking:
+            body["thinking"] = {"type": self.thinking}
         request = urllib.request.Request(self.base_url + "/v1/messages", data=json.dumps(body).encode("utf-8"),
                                          method="POST")
         request.add_header("content-type", "application/json")
@@ -133,6 +136,10 @@ class VisionClient:
             raise VisionError(f"HTTP {error.code}: {error.read().decode('utf-8', 'replace')[:300]}") from error
         self.usage.add(payload.get("usage") or {})
         if payload.get("stop_reason") == "max_tokens":
-            raise VisionError("odpověď uťatá na max_tokens")
+            # Typy bloků prozradí, jestli strop snědl thinking, nebo dlouhý JSON.
+            blocks = ", ".join(str(part.get("type")) for part in payload.get("content") or []) or "žádné"
+            output = (payload.get("usage") or {}).get("output_tokens", "?")
+            raise VisionError(f"odpověď uťatá na max_tokens={self.max_tokens} "
+                              f"(výstupních tokenů: {output}, bloky: {blocks})")
         text = "".join(part.get("text", "") for part in payload.get("content") or [] if part.get("type") == "text")
         return parse_json(text)
