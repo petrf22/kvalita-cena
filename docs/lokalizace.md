@@ -536,6 +536,8 @@ vůbec používá.
 CI (`.github/workflows/ci.yml`) spouští všechno automaticky — backend přes `./gradlew build`,
 frontend přes `npm test`, mobil přes `:app:testDebugUnitTest :app:lintDebug :app:assembleDebug`
 (dřív jen `assembleDebug`, testy a lint se v CI vůbec nespouštěly).
+V PR běží jen aplikace, kterých se změna týká (job „Změněné části"); změna GraphQL schématu spustí
+backend, web i mobil. Na `main` běží vždy všechno.
 
 ## Co zbývá (mimo rozsah téhle práce)
 

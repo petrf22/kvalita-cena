@@ -11,6 +11,43 @@ permissions:
   contents: read
 
 jobs:
+  # V PR se sestavují jen aplikace, kterých se změna týká. Rozhoduje se podmínkou `if:` na jobu,
+  # ne filtrem `paths:` na celém workflow: Backend, Frontend i Mobile jsou v rulesetu „Ochrana
+  # main" povinné a check nespuštěného workflow by navždy čekal, kdežto přeskočený job se počítá
+  # jako úspěšný.
+  # Push do main staví vždy všechno — je to pojistka pro kombinaci sloučených PR a plní cache
+  # Gradlu, ze které pak čtou běhy v PR.
+  changes:
+    name: Změněné části
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.detect.outputs.backend }}
+      frontend: ${{ steps.detect.outputs.frontend }}
+      mobile: ${{ steps.detect.outputs.mobile }}
+    steps:
+      # V PR je HEAD zkušební merge commit a HEAD^1 cílová větev, proto stačí hloubka 2.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      # Aplikace, která začne číst soubor mimo svůj adresář, ho musí mít i tady. GraphQL schéma
+      # čte web (codegen) i mobil (GraphQlSchemaContractTest), .editorconfig čte Prettier.
+      - id: detect
+        run: |
+          detect() {
+            local app="$1" changed=true
+            shift
+            # Jen návratový kód 0 znamená „beze změny"; změna (1) i chyba gitu (128) job spustí.
+            if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]] \
+                && git diff --quiet HEAD^1 HEAD -- .github/workflows/ci.yml "$@"; then
+              changed=false
+            fi
+            echo "$app=$changed" | tee -a "$GITHUB_OUTPUT"
+          }
+          schema=backend/src/main/resources/graphql
+          detect backend backend
+          detect frontend frontend "$schema" .editorconfig
+          detect mobile mobile "$schema"
+
   version:
     name: Verze a changelog
     runs-on: ubuntu-latest
@@ -69,6 +106,9 @@ jobs:
 
   backend:
     name: Backend (Spring Boot)
+    needs: changes
+    # Když detekce selže, spustí se všechno — jinak by se job přeskočil a PR prošel bez testů.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.backend != 'false') }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -87,6 +127,8 @@ jobs:
 
   frontend:
     name: Frontend (Angular)
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.frontend != 'false') }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -113,6 +155,8 @@ jobs:
 
   mobile:
     name: Mobile (Android)
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.mobile != 'false') }}
     runs-on: ubuntu-latest
     defaults:
       run:
