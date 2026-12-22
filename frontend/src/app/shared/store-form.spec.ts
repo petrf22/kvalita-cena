@@ -168,7 +168,7 @@ describe('StoreForm – předvyplnění z účtenky', () => {
   });
 
   it('vyplní pole a řetězec převezme z číselníku i se zápisem názvu', () => {
-    service.chains.mockReturnValue(of([{ id: '7', name: 'Albert', aliases: [] }]));
+    service.chains.mockReturnValue(of([{ id: '7', name: 'Albert', country: 'CZ', aliases: [] }]));
     form['applyPrefill'](prefill);
     expect(form['prefilled']()).toBe(true);
     expect(form['street']()).toBe('Nádražní 1');
@@ -178,6 +178,22 @@ describe('StoreForm – předvyplnění z účtenky', () => {
     expect(service.chains).toHaveBeenCalledWith('ALBERT', 'CZ');
     expect(form['chainId']()).toBe('7');
     expect(form['name']()).toBe('Albert');
+  });
+
+  it('po změně země zahodí opožděný řetězec staré země a najde ho v nové', () => {
+    const slow = new Subject<unknown>();
+    const lidl = (id: string, country: string) => [{ id, name: 'Lidl', country, aliases: [] }];
+    service.chains.mockReturnValueOnce(slow).mockReturnValue(of(lidl('de', 'DE')));
+    form['applyPrefill']({ ...prefill, name: 'Lidl' });
+    form.onCountryChange('DE');
+    slow.next(lidl('cz', 'CZ'));
+    expect(service.chains).toHaveBeenLastCalledWith('Lidl', 'DE');
+    expect(form['chainId']()).toBe('de');
+
+    service.chains.mockReturnValue(of([]));
+    form.onCountryChange('SK');
+    expect(form['chainId']()).toBeNull();
+    expect(form['displayChainOptions']()).toEqual([]);
   });
 
   it('bez shody s číselníkem nechá název, jak ho stroj přečetl', () => {
@@ -224,7 +240,7 @@ describe('StoreForm – převzetí provozovny z OpenStreetMap', () => {
 
   beforeEach(() => {
     service = {
-      chains: vi.fn(() => of([{ id: '7', name: 'Albert', aliases: [] }])),
+      chains: vi.fn(() => of([{ id: '7', name: 'Albert', country: 'SK', aliases: [] }])),
       search: vi.fn(() => of({ items: [] })),
       create: vi.fn(() => of({ id: '9' })),
       reverseGeocode: vi.fn(() => of({ status: OsmLookupStatus.Unavailable, attribution: 'OSM' })),

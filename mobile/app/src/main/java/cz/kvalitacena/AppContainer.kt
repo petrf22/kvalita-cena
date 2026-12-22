@@ -147,6 +147,7 @@ object AppContainer {
       setPending = { countryStore.pending = it },
       loadCountry = { graphQlClient.me()?.let { CountrySync.AccountCountry(it.country) } },
       saveCountry = { graphQlClient.setLocale(currentLangTag(), it) },
+      initializeCountry = { graphQlClient.initializeCountry(currentLangTag(), it).country },
     )
   }
 }

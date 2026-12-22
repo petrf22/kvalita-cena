@@ -24,6 +24,8 @@ import cz.kvalitacena.ui.receipt.besideOsmCandidate
 import cz.kvalitacena.ui.settings.CountryStore
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 private const val SIMILAR_CHECK_DEBOUNCE_MS = 400L
@@ -90,8 +92,30 @@ class StoreFormViewModel(
 
   fun onCountryChange(code: String) {
     countryTouched = true
-    country = code
+    changeCountry(code)
     scheduleGeocode()
+  }
+
+  /** Země vybraného řetězce — stejný název má v každé zemi jiný řetězec. */
+  private var chainCountry: String? = null
+  private var prefillChainJob: Job? = null
+  /** Značka z účtenky nebo mapy; platí, dokud uživatel řetězec nevybere nebo nesmaže sám. */
+  private var prefillBrand: String? = null
+
+  /** Řetězec i rozběhnuté dotazy patří staré zemi. */
+  private fun changeCountry(code: String) {
+    if (code == country) return
+    country = code
+    chainSearchJob?.cancel()
+    prefillChainJob?.cancel()
+    chainSearching = false
+    chainSuggestions = emptyList()
+    if (chainId != null && chainCountry != code) {
+      chainId = null
+      chainCountry = null
+      chainQuery = ""
+    }
+    if (chainId == null) prefillChainFromBrand(prefillBrand)
   }
 
   var loadingExisting by mutableStateOf(editingStoreId != null)
@@ -176,6 +200,7 @@ class StoreFormViewModel(
         graphQlClient.storeById(id)?.let { store ->
           name = store.name
           chainId = store.chain?.id
+          chainCountry = store.chain?.country
           chainQuery = store.chain?.name.orEmpty()
           street = store.street.orEmpty()
           city = store.city
@@ -213,7 +238,7 @@ class StoreFormViewModel(
     postalCode = candidate.postalCode.orEmpty()
     // Appka umí jen CZ/SK/PL; addr:country v OSM navíc často chybí. Neznámá země se ignoruje
     // a zůstane viewerova volba z Nastavení (docs/lokalizace.md).
-    if (candidate.country in KNOWN_COUNTRIES) country = candidate.country!!
+    if (candidate.country in KNOWN_COUNTRIES) changeCountry(candidate.country!!)
     manualLat = candidate.lat
     manualLon = candidate.lon
     showMap = true
@@ -272,10 +297,15 @@ class StoreFormViewModel(
    */
   private fun prefillChainFromBrand(brand: String?) {
     val query = brand?.trim()?.takeIf { it.isNotBlank() } ?: return
-    viewModelScope.launch {
+    prefillBrand = query
+    val requested = country
+    prefillChainJob?.cancel()
+    prefillChainJob = viewModelScope.launch {
       try {
-        val match = unambiguousChain(query, graphQlClient.chains(query = query, country = country)) ?: return@launch
+        val match = unambiguousChain(query, graphQlClient.chains(query = query, country = requested))
+        if (match == null || requested != country) return@launch
         onChainSelect(match)
+        prefillBrand = query
         // Název stejný jako řetězec jen jinak psaný (OCR účtenky čte „ALBERT") — převzít
         // zápis z číselníku.
         if (name.equals(match.name, ignoreCase = true)) name = match.name
@@ -302,6 +332,9 @@ class StoreFormViewModel(
 
   fun onChainQueryChange(value: String) {
     chainQuery = value
+    // Vlastní psaní má přednost před značkou z účtenky nebo mapy.
+    prefillBrand = null
+    prefillChainJob?.cancel()
     // Smazání textu zruší i vazbu na řetězec — dokud uživatel nevybere jinou položku z nabídky,
     // psaní nad vybraným řetězcem ho jen přepisuje, ne mění (stejný princip jako web nzAllowClear).
     if (value.isBlank()) chainId = null
@@ -311,16 +344,22 @@ class StoreFormViewModel(
       chainSearching = true
       try {
         chainSuggestions = graphQlClient.chains(query = value.trim().ifBlank { null }, country = country)
+      } catch (e: CancellationException) {
+        throw e
       } catch (e: Exception) {
         // Našeptávač je jen doporučující — chyba dotazu nesmí blokovat založení obchodu.
       } finally {
-        chainSearching = false
+        if (isActive) chainSearching = false
       }
     }
   }
 
   fun onChainSelect(chain: RetailChain) {
+    prefillBrand = null
+    // Opožděné předvyplnění nesmí přepsat ruční výběr.
+    prefillChainJob?.cancel()
     chainId = chain.id
+    chainCountry = chain.country ?: country
     chainQuery = chain.name
     // Předvyplní název JEN pokud je pole ještě prázdné — rozepsaný název výběr nikdy nepřepíše.
     if (name.isBlank()) {
@@ -530,7 +569,7 @@ class StoreFormViewModel(
         street = merged(street, oldStreet, result.street)
         city = merged(city, oldCity, result.city)
         postalCode = merged(postalCode, oldPostalCode, result.postalCode)
-        if (!isEditing && !countryTouched && result.country in KNOWN_COUNTRIES) country = result.country!!
+        if (!isEditing && !countryTouched && result.country in KNOWN_COUNTRIES) changeCountry(result.country!!)
         geocodeAttribution = result.attribution
         if (result.street.isNullOrBlank() && result.city.isNullOrBlank() && result.postalCode.isNullOrBlank())
           locationMessage = UiText.Res(R.string.store_location_not_found)

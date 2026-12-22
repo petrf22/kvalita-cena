@@ -23,7 +23,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
 internal val STORE_FIELDS = """
-  id name street city postalCode country lat lon geoSource ico url chain { id name chainType }
+  id name street city postalCode country lat lon geoSource ico url chain { id name chainType country }
   verified editedByMe pendingConfirmation
 """
 
@@ -422,6 +422,20 @@ class GraphQlClient(private val authRepository: AuthRepository, private val clie
     val variables = buildJsonObject {
       put("locale", locale)
       put("country", country)
+    }
+    return execute(gql, variables, GraphQlResponse.serializer(SetLocaleData.serializer())).setLocale
+  }
+
+  /** Výchozí země účtu, který žádnou nemá. Vrací skutečnou — mohlo ji mezitím zapsat jiné zařízení. */
+  suspend fun initializeCountry(locale: String, initialCountry: String): SetLocaleResult {
+    val gql = """
+      mutation(${'$'}locale: String!, ${'$'}initialCountry: String!) {
+        setLocale(locale: ${'$'}locale, initialCountry: ${'$'}initialCountry) { locale country }
+      }
+    """
+    val variables = buildJsonObject {
+      put("locale", locale)
+      put("initialCountry", initialCountry)
     }
     return execute(gql, variables, GraphQlResponse.serializer(SetLocaleData.serializer())).setLocale
   }

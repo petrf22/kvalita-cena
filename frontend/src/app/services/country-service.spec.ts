@@ -20,6 +20,7 @@ const STORAGE_KEY = 'kac.country';
  */
 describe('CountryService', () => {
   let setLocaleCalls: Array<[string, string | undefined]>;
+  let initCalls: string[];
   let loggedIn: boolean;
   let accountCountry: string | null;
   let me: () => Observable<{ country: string | null } | null>;
@@ -29,6 +30,7 @@ describe('CountryService', () => {
   beforeEach(() => {
     localStorage.clear();
     setLocaleCalls = [];
+    initCalls = [];
     loggedIn = false;
     accountCountry = null;
     me = () => of({ country: accountCountry });
@@ -41,6 +43,12 @@ describe('CountryService', () => {
           provide: ViewerService,
           useValue: {
             me: () => me(),
+            initializeCountry: (_: string, country: string) => {
+              initCalls.push(country);
+              if (offline) return throwError(() => new Error('offline'));
+              accountCountry ??= country;
+              return of({ country: accountCountry });
+            },
             setLocale: (locale: string, country?: string) => {
               setLocaleCalls.push([locale, country]);
               if (offline) return throwError(() => new Error('offline'));
@@ -93,6 +101,7 @@ describe('CountryService', () => {
   it('logged-in user also pushes the choice to the server via setLocale', () => {
     loggedIn = true;
     const service = TestBed.inject(CountryService);
+    accountCountry = 'CZ';
     service.setCountry('PL');
     expect(setLocaleCalls).toEqual([['cs', 'PL']]);
   });
@@ -112,7 +121,51 @@ describe('CountryService', () => {
     localStorage.setItem(STORAGE_KEY, 'PL');
     TestBed.inject(CountryService);
     TestBed.tick();
-    expect(setLocaleCalls).toEqual([['cs', 'PL']]);
+    expect(initCalls).toEqual(['PL']);
+    expect(setLocaleCalls).toEqual([]);
+  });
+
+  it('a failed initialization never overwrites a country chosen elsewhere', () => {
+    loggedIn = true;
+    offline = true;
+    localStorage.setItem(STORAGE_KEY, 'CZ');
+    const service = TestBed.inject(CountryService);
+    TestBed.tick();
+    offline = false;
+    accountCountry = 'SK';
+    reconnected.next();
+    expect(service.country()).toBe('SK');
+    expect(setLocaleCalls).toEqual([]);
+  });
+
+  it('adopts the country another device saved while this one was initializing', () => {
+    loggedIn = true;
+    me = () => {
+      accountCountry = 'SK';
+      return of({ country: null });
+    };
+    const service = TestBed.inject(CountryService);
+    TestBed.tick();
+    expect(service.country()).toBe('SK');
+  });
+
+  it('a rejected lock is one failed attempt, not an endless loop', async () => {
+    const request = vi.fn(() => Promise.reject(new Error('denied')));
+    vi.stubGlobal('navigator', { locks: { request }, languages: ['cs'], onLine: true });
+    try {
+      loggedIn = true;
+      accountCountry = 'CZ';
+      const service = TestBed.inject(CountryService);
+      TestBed.tick();
+      service.setCountry('PL');
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(request).toHaveBeenCalledTimes(1);
+      reconnected.next();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(request).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('keeps an offline choice and sends it after reconnecting instead of adopting the old value', () => {

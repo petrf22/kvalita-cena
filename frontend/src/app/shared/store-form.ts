@@ -31,6 +31,7 @@ import {
   Store,
   UpdateStoreInput,
 } from '../models/catalog';
+import { Subscription } from 'rxjs';
 import { CountryService } from '../services/country-service';
 import { GeoSource, OsmLookupStatus } from '../models/generated/enums';
 import { StoreService } from '../services/store-service';
@@ -150,6 +151,8 @@ export class StoreForm {
     return list;
   });
   private chainSearchTimer?: ReturnType<typeof setTimeout>;
+  private chainSubscription: Subscription | null = null;
+  private prefillBrand: string | null = null;
   protected readonly street = signal('');
   protected readonly city = signal('');
   protected readonly postalCode = signal('');
@@ -279,7 +282,7 @@ export class StoreForm {
     this.street.set(values.street);
     this.city.set(values.city);
     this.postalCode.set(values.postalCode);
-    if (values.country) this.country.set(values.country);
+    if (values.country) this.changeCountry(values.country);
     const ico = receipt?.ico?.trim();
     if (ico) this.ico.set(ico);
     this.icoFromReceipt.set(!!ico);
@@ -299,12 +302,16 @@ export class StoreForm {
   private prefillChain(query: string | null | undefined): void {
     const brand = query?.trim();
     if (!brand) return;
-    this.storeService.chains(brand, this.country()).subscribe({
+    this.prefillBrand = brand;
+    const country = this.country();
+    this.chainSubscription?.unsubscribe();
+    this.chainSubscription = this.storeService.chains(brand, country).subscribe({
       next: (chains) => {
         const match = unambiguousChain(brand, chains);
-        if (!match) return;
+        if (!match || match.country !== this.country()) return;
         this.chainOptions.set(chains);
         this.onChainSelect(match.id);
+        this.prefillBrand = brand;
         if (this.name().toLowerCase() === match.name.toLowerCase()) this.name.set(match.name);
       },
       // Našeptávač je jen doporučující — chyba dotazu nesmí blokovat založení obchodu.
@@ -327,7 +334,23 @@ export class StoreForm {
 
   onCountryChange(code: string): void {
     this.countryTouched = true;
+    this.changeCountry(code);
+  }
+
+  /** Řetězec i rozběhnuté dotazy patří staré zemi — stejný název má v každé zemi jiný řetězec. */
+  private changeCountry(code: string): void {
+    if (code === this.country()) return;
     this.country.set(code);
+    clearTimeout(this.chainSearchTimer);
+    this.chainSubscription?.unsubscribe();
+    this.chainSearching.set(false);
+    this.chainOptions.set([]);
+    if (this.selectedChain() && this.selectedChain()?.country !== code) {
+      this.chainId.set(null);
+      this.selectedChain.set(null);
+    }
+    // Značka z účtenky nebo mapy platí dál, jen se hledá v nové zemi.
+    if (!this.chainId()) this.prefillChain(this.prefillBrand);
   }
 
   /** Aktuálně zvolený bod (kandidát z geokódování, nebo ruční/přenesená poloha) pro mapu. */
@@ -366,17 +389,22 @@ export class StoreForm {
     clearTimeout(this.chainSearchTimer);
     this.chainSearchTimer = setTimeout(() => {
       this.chainSearching.set(true);
-      this.storeService.chains(query.trim() || null, this.country()).subscribe({
-        next: (chains) => {
-          this.chainOptions.set(chains);
-          this.chainSearching.set(false);
-        },
-        error: () => this.chainSearching.set(false),
-      });
+      this.chainSubscription?.unsubscribe();
+      this.chainSubscription = this.storeService
+        .chains(query.trim() || null, this.country())
+        .subscribe({
+          next: (chains) => {
+            this.chainOptions.set(chains);
+            this.chainSearching.set(false);
+          },
+          error: () => this.chainSearching.set(false),
+        });
     }, CHAIN_SEARCH_DEBOUNCE_MS);
   }
 
   onChainSelect(id: string | null): void {
+    // Ruční výběr i zrušení mají přednost před značkou z účtenky nebo mapy.
+    this.prefillBrand = null;
     this.chainId.set(id);
     const chain = this.displayChainOptions().find((c) => c.id === id) ?? null;
     this.selectedChain.set(chain);
@@ -512,7 +540,7 @@ export class StoreForm {
           result.country &&
           KNOWN_COUNTRIES.includes(result.country)
         )
-          this.country.set(result.country);
+          this.changeCountry(result.country);
         if (!result.street && !result.city && !result.postalCode)
           this.locationMessage.set(this.transloco.translate('store.location.notFound'));
         this.onNameOrCityChange();
