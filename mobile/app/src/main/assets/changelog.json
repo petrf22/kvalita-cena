@@ -1,5 +1,95 @@
 [
   {
+    "version": "0.15.2",
+    "date": "2026-12-22",
+    "sections": [
+      {
+        "title": "Přidáno",
+        "items": [
+          {
+            "text": "Obchodní řetězce pro Česko, Slovensko, Polsko, Maďarsko, Rumunsko, Rakousko a Německo; hledají se i podle dalších názvů",
+            "parts": [
+              "server",
+              "web",
+              "mobil"
+            ]
+          },
+          {
+            "text": "Správa řetězců pro správce: přidání, úprava a skrytí řetězce; ruční změny další import nepřepíše",
+            "parts": [
+              "web",
+              "server"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Změněno",
+        "items": [
+          {
+            "text": "Položka „Účet“ v menu rozbalí nabídku (profil, příspěvky, účtenky, administrace podle role, odhlášení) místo samostatné stránky s tlačítky; po přihlášení i odhlášení appka přejde na úvodní stránku",
+            "parts": [
+              "web"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Opraveno",
+        "items": [
+          {
+            "text": "Země v Nastavení je jedna pro celý účet: změna v mobilu se projeví na webu a naopak, změna jazyka ji už nepřepíše",
+            "parts": [
+              "web",
+              "mobil",
+              "server"
+            ]
+          },
+          {
+            "text": "Po změně země se hledání a přehled upozornění načtou znovu, výsledky dvou zemí se už nesmíchají",
+            "parts": [
+              "web",
+              "mobil"
+            ]
+          },
+          {
+            "text": "Akce z letáku i upozornění u zahraničního řetězce ukazují kód země",
+            "parts": [
+              "web",
+              "mobil"
+            ]
+          },
+          {
+            "text": "Změna země ve formuláři obchodu zruší řetězec z původní země, obchod se tak nepřiřadí k cizímu řetězci",
+            "parts": [
+              "web",
+              "mobil",
+              "server"
+            ]
+          },
+          {
+            "text": "U zdrojů letáků a nahrání letáku jde vybrat země řetězce a appka řekne, když se řetězec nenašel nebo se seznam nepodařilo načíst",
+            "parts": [
+              "web"
+            ]
+          },
+          {
+            "text": "Když se v jiné záložce přihlásí jiný účet, otevřený formulář profilu se načte znovu a údaje původního účtu se do nového neuloží",
+            "parts": [
+              "web"
+            ]
+          },
+          {
+            "text": "Odhlášení platí, i když zrovna probíhá obnova přihlášení, a z hledání po něm zmizí výsledky s vlastním nepotvrzeným zbožím",
+            "parts": [
+              "web"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.15.1",
     "date": "2026-12-21",
     "sections": [

@@ -7,11 +7,14 @@ i v mobilu vznikají z něj přes `tools/version/sync.mjs`, needituj je ručně.
 být na jednom řádku** — parser víceřádkové položky neumí, dlouhý řádek je tu žádoucí kompromis
 za jednoduchost skriptu.
 
-## [Nezveřejněno]
+## [0.15.2] – 2026-12-22
 
 ### Přidáno
 - Obchodní řetězce pro Česko, Slovensko, Polsko, Maďarsko, Rumunsko, Rakousko a Německo; hledají se i podle dalších názvů (server, web, mobil)
 - Správa řetězců pro správce: přidání, úprava a skrytí řetězce; ruční změny další import nepřepíše (web, server)
+
+### Změněno
+- Položka „Účet“ v menu rozbalí nabídku (profil, příspěvky, účtenky, administrace podle role, odhlášení) místo samostatné stránky s tlačítky; po přihlášení i odhlášení appka přejde na úvodní stránku (web)
 
 ### Opraveno
 - Země v Nastavení je jedna pro celý účet: změna v mobilu se projeví na webu a naopak, změna jazyka ji už nepřepíše (web, mobil, server)
@@ -19,11 +22,6 @@ za jednoduchost skriptu.
 - Akce z letáku i upozornění u zahraničního řetězce ukazují kód země (web, mobil)
 - Změna země ve formuláři obchodu zruší řetězec z původní země, obchod se tak nepřiřadí k cizímu řetězci (web, mobil, server)
 - U zdrojů letáků a nahrání letáku jde vybrat země řetězce a appka řekne, když se řetězec nenašel nebo se seznam nepodařilo načíst (web)
-
-### Změněno
-- Položka „Účet“ v menu rozbalí nabídku (profil, příspěvky, účtenky, administrace podle role, odhlášení) místo samostatné stránky s tlačítky; po přihlášení i odhlášení appka přejde na úvodní stránku (web)
-
-### Opraveno
 - Když se v jiné záložce přihlásí jiný účet, otevřený formulář profilu se načte znovu a údaje původního účtu se do nového neuloží (web)
 - Odhlášení platí, i když zrovna probíhá obnova přihlášení, a z hledání po něm zmizí výsledky s vlastním nepotvrzeným zbožím (web)
 
