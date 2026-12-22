@@ -83,7 +83,7 @@
                   <dl class="source-facts">
                     <div>
                       <dt>{{ t('admin-leaflet-sources.chainLabel') }}</dt>
-                      <dd>{{ source.chain.name }}</dd>
+                      <dd>{{ source.chain.name }} ({{ source.chain.country }})</dd>
                     </div>
                     <div class="source-fact-wide">
                       <dt>{{ t('admin-leaflet-sources.urlLabel') }}</dt>
@@ -224,24 +224,15 @@
       <ng-container *nzModalContent>
         <div class="form">
           <div class="field">
-            <span class="field-label">{{ t('admin-leaflet-sources.chainLabel') }}</span>
-            <nz-select
-              class="field-full"
-              nzShowSearch
-              nzServerSearch
-              [nzPlaceHolder]="t('admin-leaflet-sources.chainPlaceholder')"
-              [nzLoading]="chainSearching()"
-              [nzStatus]="hasProblem('chain') ? 'error' : ''"
-              [nzDisabled]="saving()"
-              [attr.aria-label]="t('admin-leaflet-sources.chainLabel')"
-              [ngModel]="form().chain?.id ?? null"
-              (ngModelChange)="setChain($event)"
-              (nzOnSearch)="onChainSearch($event)"
-            >
-              @for (chain of chainOptions(); track chain.id) {
-                <nz-option [nzValue]="chain.id" [nzLabel]="chain.name" />
-              }
-            </nz-select>
+            <app-chain-select
+              [chain]="form().chain"
+              [label]="t('admin-leaflet-sources.chainLabel')"
+              [placeholder]="t('admin-leaflet-sources.chainPlaceholder')"
+              [invalid]="hasProblem('chain')"
+              [disabled]="saving()"
+              [manageLink]="true"
+              (chainChange)="patch({ chain: $event })"
+            />
             @if (hasProblem('chain')) {
               <p class="field-error">{{ t('admin-leaflet-sources.problem.chain') }}</p>
             }

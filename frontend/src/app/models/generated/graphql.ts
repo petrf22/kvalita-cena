@@ -13,6 +13,37 @@ export type CatalogDataSource =
   | 'COMMUNITY'
   | 'OPEN_FOOD_FACTS';
 
+/** Sortiment řetězce. */
+export type ChainCategory =
+  | 'DIY'
+  | 'DRUGSTORE'
+  | 'ELECTRONICS'
+  | 'FASHION'
+  | 'FURNITURE'
+  | 'GENERAL_DISCOUNT'
+  | 'GROCERY'
+  | 'SPORT';
+
+/** Formát prodejen. */
+export type ChainFormat =
+  | 'CONVENIENCE'
+  | 'COOPERATIVE'
+  | 'DISCOUNT'
+  | 'FRANCHISE'
+  | 'HYPERMARKET'
+  | 'ONLINE'
+  | 'ORGANIC'
+  | 'SUPERMARKET'
+  | 'WHOLESALE';
+
+/** Stav na trhu — k výběru se nabízí jen ACTIVE, OWNERSHIP_CHANGE a CLOSING. */
+export type ChainStatus =
+  | 'ACTIVE'
+  | 'CLOSING'
+  | 'DEFUNCT'
+  | 'OWNERSHIP_CHANGE'
+  | 'PLANNED';
+
 export type ChainType =
   | 'CHAIN'
   | 'FARM_SHOP'
@@ -540,6 +571,27 @@ export type RecordType =
   | 'REVIEW'
   | 'STORE';
 
+export type RetailChainInput = {
+  aliases?: Array<string> | null | undefined;
+  category?: ChainCategory | null | undefined;
+  format?: ChainFormat | null | undefined;
+  name: string;
+  note?: string | null | undefined;
+  owner?: string | null | undefined;
+  sourceUrl?: string | null | undefined;
+  status: ChainStatus;
+  storeCount?: number | null | undefined;
+  storeCountAsOf?: string | null | undefined;
+  storeCountQualifier?: StoreCountQualifier | null | undefined;
+  verified?: boolean | null | undefined;
+};
+
+/** Přesnost počtu prodejen: ze zdroje, alespoň, přibližně. */
+export type StoreCountQualifier =
+  | 'APPROX'
+  | 'EXACT'
+  | 'MIN';
+
 /**
  * Hlavička dávky: co, kde a kdy. Tyhle údaje jsou z podstaty společné všem cenám z jednoho
  * regálu — kdyby byly per řádek, šlo by poslat REGULAR v CZK a CLUB_CARD v EUR pro tutéž
@@ -644,6 +696,44 @@ export type UpdateStoreInput = {
   /** Odkaz na stránku provozovny (u řetězce) — jako street/city jde přes core.store_user_edit. */
   url?: string | null | undefined;
 };
+
+export type AdminChainFieldsFragment = { id: string, externalId: string | null, name: string, country: string, category: ChainCategory | null, format: ChainFormat | null, owner: string | null, status: ChainStatus, storeCount: number | null, storeCountQualifier: StoreCountQualifier | null, storeCountAsOf: string | null, aliases: Array<string>, note: string | null, verified: boolean, sourceUrl: string | null, hidden: boolean, lockedFields: Array<string> };
+
+export type AdminChainsQueryVariables = Exact<{
+  query?: string | null | undefined;
+  country?: string | null | undefined;
+  status?: ChainStatus | null | undefined;
+  hidden?: boolean | null | undefined;
+  first?: number | null | undefined;
+  offset?: number | null | undefined;
+}>;
+
+
+export type AdminChainsQuery = { adminChains: { total: number, items: Array<{ id: string, externalId: string | null, name: string, country: string, category: ChainCategory | null, format: ChainFormat | null, owner: string | null, status: ChainStatus, storeCount: number | null, storeCountQualifier: StoreCountQualifier | null, storeCountAsOf: string | null, aliases: Array<string>, note: string | null, verified: boolean, sourceUrl: string | null, hidden: boolean, lockedFields: Array<string> }> } };
+
+export type CreateChainMutationVariables = Exact<{
+  country: string;
+  input: RetailChainInput;
+}>;
+
+
+export type CreateChainMutation = { createChain: { id: string, externalId: string | null, name: string, country: string, category: ChainCategory | null, format: ChainFormat | null, owner: string | null, status: ChainStatus, storeCount: number | null, storeCountQualifier: StoreCountQualifier | null, storeCountAsOf: string | null, aliases: Array<string>, note: string | null, verified: boolean, sourceUrl: string | null, hidden: boolean, lockedFields: Array<string> } };
+
+export type UpdateChainMutationVariables = Exact<{
+  id: string;
+  input: RetailChainInput;
+}>;
+
+
+export type UpdateChainMutation = { updateChain: { id: string, externalId: string | null, name: string, country: string, category: ChainCategory | null, format: ChainFormat | null, owner: string | null, status: ChainStatus, storeCount: number | null, storeCountQualifier: StoreCountQualifier | null, storeCountAsOf: string | null, aliases: Array<string>, note: string | null, verified: boolean, sourceUrl: string | null, hidden: boolean, lockedFields: Array<string> } };
+
+export type SetChainHiddenMutationVariables = Exact<{
+  id: string;
+  hidden: boolean;
+}>;
+
+
+export type SetChainHiddenMutation = { setChainHidden: { id: string, externalId: string | null, name: string, country: string, category: ChainCategory | null, format: ChainFormat | null, owner: string | null, status: ChainStatus, storeCount: number | null, storeCountQualifier: StoreCountQualifier | null, storeCountAsOf: string | null, aliases: Array<string>, note: string | null, verified: boolean, sourceUrl: string | null, hidden: boolean, lockedFields: Array<string> } };
 
 export type AdminFeedbackThreadFieldsFragment = { id: string, type: FeedbackThreadType, subject: string, status: FeedbackThreadStatus, authorPseudonym: string, createdAt: string, lastActivityAt: string, closedAt: string | null, techInfo: { appVersion: string | null, platform: string | null, os: string | null, locale: string | null } | null, messages: Array<{ id: string, authorKind: FeedbackAuthorKind, body: string, createdAt: string, internal: boolean, hidden: boolean }>, authorBlock: { reason: string, until: string | null, createdAt: string } | null };
 
@@ -932,19 +1022,19 @@ export type LeafletProductSuggestionsQueryVariables = Exact<{
 
 export type LeafletProductSuggestionsQuery = { productSuggestions: Array<{ netContentUom: NetContentUom | null, id: string, name: string, nameLang: string | null, unitBase: UnitBase, netContentValue: number | null, isVariableWeight: boolean, isGeneric: boolean, status: ProductStatus, catalogScope: ProductScope, createdVia: ProductCreatedVia, verified: boolean, editedByMe: boolean, brand: { id: string, name: string, slug: string } | null, category: { id: string, name: string, slug: string, path: string }, scopeChain: { id: string, name: string, chainType: ChainType } | null, scopeStore: { id: string, name: string, street: string | null, city: string, postalCode: string | null, country: string, lat: number | null, lon: number | null, geoSource: GeoSource, ico: string | null, url: string | null, verified: boolean, editedByMe: boolean, pendingConfirmation: boolean, chain: { id: string, name: string, chainType: ChainType } | null } | null, photos: Array<{ id: string, thumbnailUrl: string }>, externalImage: { thumbnailUrl: string, attribution: string } | null, noticeBadge: { sentiment: NoticeSentiment, severity: NoticeSeverity } | null }> };
 
-export type LeafletSourceFieldsFragment = { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, allowedHosts: Array<string>, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } };
+export type LeafletSourceFieldsFragment = { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, allowedHosts: Array<string>, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType, country: string } };
 
 export type LeafletSourcesQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type LeafletSourcesQuery = { leafletSources: Array<{ id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, allowedHosts: Array<string>, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } }> };
+export type LeafletSourcesQuery = { leafletSources: Array<{ id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, allowedHosts: Array<string>, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType, country: string } }> };
 
 export type CreateLeafletSourceMutationVariables = Exact<{
   input: LeafletSourceInput;
 }>;
 
 
-export type CreateLeafletSourceMutation = { createLeafletSource: { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, allowedHosts: Array<string>, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } } };
+export type CreateLeafletSourceMutation = { createLeafletSource: { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, allowedHosts: Array<string>, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType, country: string } } };
 
 export type UpdateLeafletSourceMutationVariables = Exact<{
   id: string;
@@ -952,7 +1042,7 @@ export type UpdateLeafletSourceMutationVariables = Exact<{
 }>;
 
 
-export type UpdateLeafletSourceMutation = { updateLeafletSource: { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, allowedHosts: Array<string>, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } } };
+export type UpdateLeafletSourceMutation = { updateLeafletSource: { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, allowedHosts: Array<string>, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType, country: string } } };
 
 export type DeleteLeafletSourceMutationVariables = Exact<{
   id: string;
@@ -966,7 +1056,7 @@ export type CheckLeafletSourceNowMutationVariables = Exact<{
 }>;
 
 
-export type CheckLeafletSourceNowMutation = { checkLeafletSourceNow: { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, allowedHosts: Array<string>, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType } } };
+export type CheckLeafletSourceNowMutation = { checkLeafletSourceNow: { id: string, name: string, fetchKind: LeafletFetchKind, url: string, linkPattern: string | null, allowedHosts: Array<string>, enabled: boolean, checkIntervalHours: number, lastCheckedAt: string | null, lastError: string | null, termsNote: string | null, chain: { id: string, name: string, chainType: ChainType, country: string } } };
 
 export type UpdatePhotoMutationVariables = Exact<{
   id: string;
@@ -1570,6 +1660,27 @@ export class TypedDocumentString<TResult, TVariables>
     return this.value;
   }
 }
+export const AdminChainFieldsFragmentDoc = new TypedDocumentString(`
+    fragment AdminChainFields on AdminRetailChain {
+  id
+  externalId
+  name
+  country
+  category
+  format
+  owner
+  status
+  storeCount
+  storeCountQualifier
+  storeCountAsOf
+  aliases
+  note
+  verified
+  sourceUrl
+  hidden
+  lockedFields
+}
+    `, {"fragmentName":"AdminChainFields"}) as unknown as TypedDocumentString<AdminChainFieldsFragment, unknown>;
 export const AdminFeedbackThreadFieldsFragmentDoc = new TypedDocumentString(`
     fragment AdminFeedbackThreadFields on AdminFeedbackThread {
   id
@@ -2748,6 +2859,7 @@ export const LeafletSourceFieldsFragmentDoc = new TypedDocumentString(`
     id
     name
     chainType
+    country
   }
   name
   fetchKind
@@ -3144,6 +3256,116 @@ fragment ReceiptLineFields on ReceiptLine {
     ...ProductNoticeFields
   }
 }`, {"fragmentName":"ReceiptDetailFields"}) as unknown as TypedDocumentString<ReceiptDetailFieldsFragment, unknown>;
+export const AdminChainsDocument = new TypedDocumentString(`
+    query AdminChains($query: String, $country: String, $status: ChainStatus, $hidden: Boolean, $first: Int, $offset: Int) {
+  adminChains(
+    query: $query
+    country: $country
+    status: $status
+    hidden: $hidden
+    first: $first
+    offset: $offset
+  ) {
+    total
+    items {
+      ...AdminChainFields
+    }
+  }
+}
+    fragment AdminChainFields on AdminRetailChain {
+  id
+  externalId
+  name
+  country
+  category
+  format
+  owner
+  status
+  storeCount
+  storeCountQualifier
+  storeCountAsOf
+  aliases
+  note
+  verified
+  sourceUrl
+  hidden
+  lockedFields
+}`) as unknown as TypedDocumentString<AdminChainsQuery, AdminChainsQueryVariables>;
+export const CreateChainDocument = new TypedDocumentString(`
+    mutation CreateChain($country: String!, $input: RetailChainInput!) {
+  createChain(country: $country, input: $input) {
+    ...AdminChainFields
+  }
+}
+    fragment AdminChainFields on AdminRetailChain {
+  id
+  externalId
+  name
+  country
+  category
+  format
+  owner
+  status
+  storeCount
+  storeCountQualifier
+  storeCountAsOf
+  aliases
+  note
+  verified
+  sourceUrl
+  hidden
+  lockedFields
+}`) as unknown as TypedDocumentString<CreateChainMutation, CreateChainMutationVariables>;
+export const UpdateChainDocument = new TypedDocumentString(`
+    mutation UpdateChain($id: ID!, $input: RetailChainInput!) {
+  updateChain(id: $id, input: $input) {
+    ...AdminChainFields
+  }
+}
+    fragment AdminChainFields on AdminRetailChain {
+  id
+  externalId
+  name
+  country
+  category
+  format
+  owner
+  status
+  storeCount
+  storeCountQualifier
+  storeCountAsOf
+  aliases
+  note
+  verified
+  sourceUrl
+  hidden
+  lockedFields
+}`) as unknown as TypedDocumentString<UpdateChainMutation, UpdateChainMutationVariables>;
+export const SetChainHiddenDocument = new TypedDocumentString(`
+    mutation SetChainHidden($id: ID!, $hidden: Boolean!) {
+  setChainHidden(id: $id, hidden: $hidden) {
+    ...AdminChainFields
+  }
+}
+    fragment AdminChainFields on AdminRetailChain {
+  id
+  externalId
+  name
+  country
+  category
+  format
+  owner
+  status
+  storeCount
+  storeCountQualifier
+  storeCountAsOf
+  aliases
+  note
+  verified
+  sourceUrl
+  hidden
+  lockedFields
+}`) as unknown as TypedDocumentString<SetChainHiddenMutation, SetChainHiddenMutationVariables>;
 export const AdminFeedbackThreadsDocument = new TypedDocumentString(`
     query AdminFeedbackThreads($type: FeedbackThreadType, $status: FeedbackThreadStatus, $first: Int, $offset: Int) {
   adminFeedbackThreads(
@@ -4805,6 +5027,7 @@ export const LeafletSourcesDocument = new TypedDocumentString(`
     id
     name
     chainType
+    country
   }
   name
   fetchKind
@@ -4829,6 +5052,7 @@ export const CreateLeafletSourceDocument = new TypedDocumentString(`
     id
     name
     chainType
+    country
   }
   name
   fetchKind
@@ -4853,6 +5077,7 @@ export const UpdateLeafletSourceDocument = new TypedDocumentString(`
     id
     name
     chainType
+    country
   }
   name
   fetchKind
@@ -4882,6 +5107,7 @@ export const CheckLeafletSourceNowDocument = new TypedDocumentString(`
     id
     name
     chainType
+    country
   }
   name
   fetchKind

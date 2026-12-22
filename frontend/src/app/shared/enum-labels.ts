@@ -10,6 +10,9 @@ import {
   RecordType,
 } from '../models/catalog';
 import {
+  ChainCategory,
+  ChainFormat,
+  ChainStatus,
   ErrorCode,
   FeedbackThreadStatus,
   FeedbackThreadType,
@@ -28,6 +31,7 @@ import {
   ReceiptMatchSource,
   ReceiptProcessingStatus,
   ReceiptReviewStatus,
+  StoreCountQualifier,
 } from '../models/generated/enums';
 
 /**
@@ -262,6 +266,47 @@ export const LEAFLET_FETCH_KIND_KEYS: Record<LeafletFetchKind, string> = {
   [LeafletFetchKind.IndexPage]: 'enum.leafletFetchKind.INDEX_PAGE',
 };
 
+/** Sortiment řetězce (správa řetězců). */
+export const CHAIN_CATEGORY_KEYS: Record<ChainCategory, string> = {
+  [ChainCategory.Grocery]: 'enum.chainCategory.GROCERY',
+  [ChainCategory.Drugstore]: 'enum.chainCategory.DRUGSTORE',
+  [ChainCategory.Electronics]: 'enum.chainCategory.ELECTRONICS',
+  [ChainCategory.Diy]: 'enum.chainCategory.DIY',
+  [ChainCategory.Furniture]: 'enum.chainCategory.FURNITURE',
+  [ChainCategory.GeneralDiscount]: 'enum.chainCategory.GENERAL_DISCOUNT',
+  [ChainCategory.Sport]: 'enum.chainCategory.SPORT',
+  [ChainCategory.Fashion]: 'enum.chainCategory.FASHION',
+};
+
+/** Formát prodejen (správa řetězců). */
+export const CHAIN_FORMAT_KEYS: Record<ChainFormat, string> = {
+  [ChainFormat.Supermarket]: 'enum.chainFormat.SUPERMARKET',
+  [ChainFormat.Hypermarket]: 'enum.chainFormat.HYPERMARKET',
+  [ChainFormat.Discount]: 'enum.chainFormat.DISCOUNT',
+  [ChainFormat.Convenience]: 'enum.chainFormat.CONVENIENCE',
+  [ChainFormat.Cooperative]: 'enum.chainFormat.COOPERATIVE',
+  [ChainFormat.Franchise]: 'enum.chainFormat.FRANCHISE',
+  [ChainFormat.Wholesale]: 'enum.chainFormat.WHOLESALE',
+  [ChainFormat.Online]: 'enum.chainFormat.ONLINE',
+  [ChainFormat.Organic]: 'enum.chainFormat.ORGANIC',
+};
+
+/** Stav řetězce na trhu (správa řetězců). */
+export const CHAIN_STATUS_KEYS: Record<ChainStatus, string> = {
+  [ChainStatus.Active]: 'enum.chainStatus.ACTIVE',
+  [ChainStatus.OwnershipChange]: 'enum.chainStatus.OWNERSHIP_CHANGE',
+  [ChainStatus.Closing]: 'enum.chainStatus.CLOSING',
+  [ChainStatus.Planned]: 'enum.chainStatus.PLANNED',
+  [ChainStatus.Defunct]: 'enum.chainStatus.DEFUNCT',
+};
+
+/** Přesnost počtu prodejen (správa řetězců). */
+export const STORE_COUNT_QUALIFIER_KEYS: Record<StoreCountQualifier, string> = {
+  [StoreCountQualifier.Exact]: 'enum.storeCountQualifier.EXACT',
+  [StoreCountQualifier.Min]: 'enum.storeCountQualifier.MIN',
+  [StoreCountQualifier.Approx]: 'enum.storeCountQualifier.APPROX',
+};
+
 /** Díky `enum ErrorCode` ve `schema.graphqls` (docs/lokalizace.md) generuje codegen i tohle zadarmo. */
 export const ERROR_CODE_KEYS: Record<ErrorCode, string> = {
   [ErrorCode.OffUnavailable]: 'errors.OFF_UNAVAILABLE',
@@ -270,6 +315,9 @@ export const ERROR_CODE_KEYS: Record<ErrorCode, string> = {
   [ErrorCode.StoreNotFound]: 'errors.STORE_NOT_FOUND',
   [ErrorCode.CategoryNotFound]: 'errors.CATEGORY_NOT_FOUND',
   [ErrorCode.ChainNotFound]: 'errors.CHAIN_NOT_FOUND',
+  [ErrorCode.ChainRequiresAdmin]: 'errors.CHAIN_REQUIRES_ADMIN',
+  [ErrorCode.ChainDuplicate]: 'errors.CHAIN_DUPLICATE',
+  [ErrorCode.ChainInvalid]: 'errors.CHAIN_INVALID',
   [ErrorCode.ProductNameRequired]: 'errors.PRODUCT_NAME_REQUIRED',
   [ErrorCode.ProductNameEmpty]: 'errors.PRODUCT_NAME_EMPTY',
   [ErrorCode.ProductNameLangUnsupported]: 'errors.PRODUCT_NAME_LANG_UNSUPPORTED',

@@ -38,7 +38,8 @@
       "adminFeedback": "Zarządzanie opiniami",
       "adminFeedbackUnread": "Zarządzanie opiniami, {count, plural, one {# nieprzeczytana wiadomość} few {# nieprzeczytane wiadomości} many {# nieprzeczytanych wiadomości} other {# nieprzeczytanych wiadomości}}",
       "adminLeafletSources": "Źródła gazetek promocyjnych",
-      "logout": "Wyloguj się"
+      "logout": "Wyloguj się",
+      "adminChains": "Sieci handlowe"
     }
   },
   "footer": {
@@ -56,6 +57,9 @@
     "STORE_NOT_FOUND": "Sklep o tym id nie istnieje",
     "CATEGORY_NOT_FOUND": "Kategoria o tym id nie istnieje",
     "CHAIN_NOT_FOUND": "Sieć o tym id nie istnieje",
+    "CHAIN_REQUIRES_ADMIN": "Sieciami zarządza tylko administrator.",
+    "CHAIN_DUPLICATE": "Sieć o tej nazwie już istnieje w tym kraju.",
+    "CHAIN_INVALID": "Sieć wymaga nazwy i statusu, liczba sklepów nie może być ujemna, data ma format RRRR lub RRRR-MM, a źródło musi być adresem internetowym.",
     "PRODUCT_NAME_REQUIRED": "Nazwa produktu jest wymagana",
     "PRODUCT_NAME_EMPTY": "Nazwa produktu nie może być pusta",
     "PRODUCT_NAME_LANG_UNSUPPORTED": "Ten język nie jest obsługiwany przez aplikację",
@@ -369,6 +373,39 @@
     "leafletFetchKind": {
       "DIRECT_PDF": "Stały adres gazetki",
       "INDEX_PAGE": "Strona z linkami"
+    },
+    "chainCategory": {
+      "GROCERY": "Spożywcze",
+      "DRUGSTORE": "Drogeria",
+      "ELECTRONICS": "Elektronika",
+      "DIY": "Budowlane i hobby",
+      "FURNITURE": "Meble",
+      "GENERAL_DISCOUNT": "Dyskont wielobranżowy",
+      "SPORT": "Sport",
+      "FASHION": "Moda"
+    },
+    "chainFormat": {
+      "SUPERMARKET": "Supermarket",
+      "HYPERMARKET": "Hipermarket",
+      "DISCOUNT": "Dyskont",
+      "CONVENIENCE": "Sklep osiedlowy",
+      "COOPERATIVE": "Spółdzielnia",
+      "FRANCHISE": "Franczyza",
+      "WHOLESALE": "Hurtownia",
+      "ONLINE": "Online",
+      "ORGANIC": "Bio"
+    },
+    "chainStatus": {
+      "ACTIVE": "Działa",
+      "OWNERSHIP_CHANGE": "Zmienia właściciela",
+      "CLOSING": "Kończy działalność",
+      "PLANNED": "Planowana",
+      "DEFUNCT": "Zlikwidowana"
+    },
+    "storeCountQualifier": {
+      "EXACT": "dokładnie",
+      "MIN": "co najmniej",
+      "APPROX": "około"
     }
   },
   "receiptItem": {
@@ -406,5 +443,15 @@
     "countryEu": "Unia Europejska",
     "sourceLangHint": "Język źródła: {{language}} — stronę możesz przetłumaczyć w przeglądarce.",
     "publishedOfficial": "Ostrzeżenie na podstawie urzędowego źródła, opublikowane {{date}}."
+  },
+  "chainSelect": {
+    "country": "Kraj",
+    "loading": "Szukam sieci…",
+    "loadFailed": "Nie udało się wczytać sieci.",
+    "retry": "Spróbuj ponownie",
+    "notFound": "Nie ma takiej sieci w kraju: {{country}}. Spróbuj innego kraju lub nazwy.",
+    "notFoundShort": "Nie ma takiej sieci. Wyszukiwanie używa kraju z Ustawień.",
+    "missing": "Brakuje sieci?",
+    "manage": "Zarządzaj sieciami"
   }
 }

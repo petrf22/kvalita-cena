@@ -16,6 +16,43 @@ export const CatalogDataSource = {
 } as const;
 
 export type CatalogDataSource = typeof CatalogDataSource[keyof typeof CatalogDataSource];
+/** Sortiment řetězce. */
+export const ChainCategory = {
+  Diy: 'DIY',
+  Drugstore: 'DRUGSTORE',
+  Electronics: 'ELECTRONICS',
+  Fashion: 'FASHION',
+  Furniture: 'FURNITURE',
+  GeneralDiscount: 'GENERAL_DISCOUNT',
+  Grocery: 'GROCERY',
+  Sport: 'SPORT'
+} as const;
+
+export type ChainCategory = typeof ChainCategory[keyof typeof ChainCategory];
+/** Formát prodejen. */
+export const ChainFormat = {
+  Convenience: 'CONVENIENCE',
+  Cooperative: 'COOPERATIVE',
+  Discount: 'DISCOUNT',
+  Franchise: 'FRANCHISE',
+  Hypermarket: 'HYPERMARKET',
+  Online: 'ONLINE',
+  Organic: 'ORGANIC',
+  Supermarket: 'SUPERMARKET',
+  Wholesale: 'WHOLESALE'
+} as const;
+
+export type ChainFormat = typeof ChainFormat[keyof typeof ChainFormat];
+/** Stav na trhu — k výběru se nabízí jen ACTIVE, OWNERSHIP_CHANGE a CLOSING. */
+export const ChainStatus = {
+  Active: 'ACTIVE',
+  Closing: 'CLOSING',
+  Defunct: 'DEFUNCT',
+  OwnershipChange: 'OWNERSHIP_CHANGE',
+  Planned: 'PLANNED'
+} as const;
+
+export type ChainStatus = typeof ChainStatus[keyof typeof ChainStatus];
 export const ChainType = {
   Chain: 'CHAIN',
   FarmShop: 'FARM_SHOP',
@@ -73,7 +110,10 @@ export const ErrorCode = {
   AnnouncementNotFound: 'ANNOUNCEMENT_NOT_FOUND',
   AvatarRequiresLogin: 'AVATAR_REQUIRES_LOGIN',
   CategoryNotFound: 'CATEGORY_NOT_FOUND',
+  ChainDuplicate: 'CHAIN_DUPLICATE',
+  ChainInvalid: 'CHAIN_INVALID',
   ChainNotFound: 'CHAIN_NOT_FOUND',
+  ChainRequiresAdmin: 'CHAIN_REQUIRES_ADMIN',
   ClientVersionTooOld: 'CLIENT_VERSION_TOO_OLD',
   CompanyIdInvalid: 'COMPANY_ID_INVALID',
   ContributionsRequireLogin: 'CONTRIBUTIONS_REQUIRE_LOGIN',
@@ -623,6 +663,14 @@ export const RecordType = {
 } as const;
 
 export type RecordType = typeof RecordType[keyof typeof RecordType];
+/** Přesnost počtu prodejen: ze zdroje, alespoň, přibližně. */
+export const StoreCountQualifier = {
+  Approx: 'APPROX',
+  Exact: 'EXACT',
+  Min: 'MIN'
+} as const;
+
+export type StoreCountQualifier = typeof StoreCountQualifier[keyof typeof StoreCountQualifier];
 export const UnitBase = {
   Count: 'COUNT',
   Mass: 'MASS',

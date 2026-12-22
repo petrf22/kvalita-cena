@@ -1,0 +1,411 @@
+<ng-container *transloco="let t; scope: 'admin-chains'">
+  <h1 class="page-title">{{ t('admin-chains.title') }}</h1>
+  <p class="intro">{{ t('admin-chains.intro') }}</p>
+
+  @if (!connectivity.online() && state() === 'ready') {
+    <nz-alert
+      nzType="info"
+      nzShowIcon
+      [nzMessage]="t('admin-chains.offlineStale')"
+      class="page-block"
+    />
+  }
+  @if (message(); as text) {
+    <nz-alert
+      nzType="success"
+      nzShowIcon
+      nzCloseable
+      [nzMessage]="text"
+      (nzOnClose)="message.set(null)"
+      class="page-block"
+    />
+  }
+
+  <div class="toolbar">
+    <label class="field filter-query">
+      <span class="field-label">{{ t('admin-chains.search') }}</span>
+      <input
+        nz-input
+        type="search"
+        [placeholder]="t('admin-chains.searchPlaceholder')"
+        [ngModel]="query()"
+        (ngModelChange)="onQuery($event)"
+      />
+    </label>
+    <label class="field filter">
+      <span class="field-label">{{ t('admin-chains.country') }}</span>
+      <nz-select
+        nzShowSearch
+        [ngModel]="country()"
+        (ngModelChange)="country.set($event); applyFilter()"
+      >
+        <nz-option [nzValue]="null" [nzLabel]="t('admin-chains.allCountries')" />
+        @for (code of countryOptions(); track code) {
+          <nz-option [nzValue]="code" [nzLabel]="countryName(code)" />
+        }
+      </nz-select>
+    </label>
+    <label class="field filter">
+      <span class="field-label">{{ t('admin-chains.status') }}</span>
+      <nz-select [ngModel]="status()" (ngModelChange)="status.set($event); applyFilter()">
+        <nz-option [nzValue]="null" [nzLabel]="t('admin-chains.all')" />
+        @for (value of statuses; track value) {
+          <nz-option [nzValue]="value" [nzLabel]="statusKeys[value] | transloco" />
+        }
+      </nz-select>
+    </label>
+    <label class="field filter">
+      <span class="field-label">{{ t('admin-chains.visibility') }}</span>
+      <nz-select [ngModel]="hidden()" (ngModelChange)="hidden.set($event); applyFilter()">
+        <nz-option [nzValue]="null" [nzLabel]="t('admin-chains.all')" />
+        <nz-option [nzValue]="false" [nzLabel]="t('admin-chains.onlyVisible')" />
+        <nz-option [nzValue]="true" [nzLabel]="t('admin-chains.onlyHidden')" />
+      </nz-select>
+    </label>
+    <button nz-button nzType="primary" type="button" class="tap-target" (click)="openNew()">
+      <span nz-icon nzType="plus"></span>
+      {{ t('admin-chains.add') }}
+    </button>
+  </div>
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="state-block"><nz-spin nzSimple [nzTip]="t('admin-chains.loading')" /></div>
+    }
+    @case ('offline') {
+      <nz-alert
+        nzType="info"
+        nzShowIcon
+        [nzMessage]="t('admin-chains.offlineTitle')"
+        [nzDescription]="t('admin-chains.offlineText')"
+        [nzAction]="retryAction"
+        class="page-block"
+      />
+    }
+    @case ('error') {
+      <nz-alert
+        nzType="error"
+        nzShowIcon
+        [nzMessage]="t('admin-chains.loadFailed')"
+        [nzDescription]="errorMessage()"
+        [nzAction]="retryAction"
+        class="page-block"
+      />
+    }
+    @default {
+      @if (chains().length === 0) {
+        <div class="empty">
+          <span nz-icon nzType="shop" class="empty-icon"></span>
+          <h2 class="empty-title">{{ t('admin-chains.emptyTitle') }}</h2>
+          <p class="empty-text">{{ t('admin-chains.emptyText') }}</p>
+        </div>
+      } @else {
+        <p class="count" aria-live="polite">{{ t('admin-chains.count', { count: total() }) }}</p>
+        <nz-spin [nzSpinning]="refreshing()" [nzDelay]="300">
+          <ul class="chain-list">
+            @for (chain of chains(); track chain.id) {
+              <li class="chain" [class.chain-hidden]="chain.hidden">
+                <div class="chain-main">
+                  <div class="chain-head">
+                    <span class="chain-name">{{ chain.name }}</span>
+                    <nz-tag>{{ countryName(chain.country) }}</nz-tag>
+                    @if (chain.status !== 'ACTIVE') {
+                      <nz-tag nzColor="orange">{{ statusKeys[chain.status] | transloco }}</nz-tag>
+                    }
+                    @if (chain.hidden) {
+                      <nz-tag>{{ t('admin-chains.hidden') }}</nz-tag>
+                    }
+                    @if (!chain.verified) {
+                      <nz-tag>{{ t('admin-chains.unverified') }}</nz-tag>
+                    }
+                  </div>
+                  <p class="chain-facts">
+                    @if (chain.category; as category) {
+                      <span>{{ categoryKeys[category] | transloco }}</span>
+                    }
+                    @if (chain.format; as value) {
+                      <span>{{ formatKeys[value] | transloco }}</span>
+                    }
+                    @if (chain.owner) {
+                      <span>{{ chain.owner }}</span>
+                    }
+                    @if (chain.storeCount !== null && chain.storeCount !== undefined) {
+                      <span>
+                        {{ t('admin-chains.stores') }}:
+                        @if (chain.storeCountQualifier; as qualifier) {
+                          @if (qualifier !== 'EXACT') {
+                            {{ qualifierKeys[qualifier] | transloco }}
+                          }
+                        }
+                        {{ format.number(chain.storeCount) }}
+                        @if (chain.storeCountAsOf) {
+                          ({{ chain.storeCountAsOf }})
+                        }
+                      </span>
+                    }
+                  </p>
+                  @if (chain.aliases.length > 0) {
+                    <p class="chain-facts">
+                      {{ t('admin-chains.aliases') }}: {{ chain.aliases.join(', ') }}
+                    </p>
+                  }
+                  @if (chain.note) {
+                    <p class="chain-note">{{ chain.note }}</p>
+                  }
+                  @if (chain.sourceUrl) {
+                    <a [href]="chain.sourceUrl" target="_blank" rel="noopener noreferrer">{{
+                      t('admin-chains.source')
+                    }}</a>
+                  }
+                  @if (rowError()?.id === chain.id) {
+                    <nz-alert nzType="error" nzShowIcon [nzMessage]="rowError()!.message" />
+                  }
+                </div>
+                <div class="chain-actions">
+                  <button nz-button type="button" class="tap-target" (click)="openEdit(chain)">
+                    <span nz-icon nzType="edit"></span>
+                    {{ 'common.edit' | transloco }}
+                  </button>
+                  <button
+                    nz-button
+                    type="button"
+                    class="tap-target"
+                    [disabled]="rowBusy() !== null"
+                    [nzLoading]="rowBusy() === chain.id"
+                    (click)="toggleHidden(chain)"
+                  >
+                    {{ chain.hidden ? t('admin-chains.show') : t('admin-chains.hide') }}
+                  </button>
+                </div>
+              </li>
+            }
+          </ul>
+        </nz-spin>
+        @if (total() > pageSize) {
+          <nz-pagination
+            class="chain-pagination"
+            [nzPageIndex]="pageIndex()"
+            [nzPageSize]="pageSize"
+            [nzTotal]="total()"
+            (nzPageIndexChange)="onPage($event)"
+          />
+        }
+      }
+    }
+  }
+
+  @if (editing() !== undefined) {
+    <nz-modal
+      [nzVisible]="true"
+      [nzTitle]="editing() ? t('admin-chains.editTitle') : t('admin-chains.addTitle')"
+      [nzFooter]="formFooter"
+      (nzOnCancel)="closeForm()"
+    >
+      <ng-container *nzModalContent>
+        <div class="form">
+          <label class="field">
+            <span class="field-label">{{ t('admin-chains.country') }}</span>
+            <nz-select
+              nzShowSearch
+              [nzDisabled]="saving() || !!editing()"
+              [ngModel]="form().country"
+              (ngModelChange)="patch({ country: $event })"
+            >
+              @for (code of countryOptions(); track code) {
+                <nz-option [nzValue]="code" [nzLabel]="countryName(code)" />
+              }
+            </nz-select>
+          </label>
+          <label class="field">
+            <span class="field-label">{{ t('admin-chains.name') }}</span>
+            <input
+              nz-input
+              [maxlength]="nameMax"
+              [disabled]="saving()"
+              [nzStatus]="hasProblem('name') ? 'error' : ''"
+              [ngModel]="form().name"
+              (ngModelChange)="patch({ name: $event })"
+            />
+            @if (hasProblem('name')) {
+              <span class="field-error">{{ t('admin-chains.problem.name') }}</span>
+            }
+          </label>
+          <label class="field">
+            <span class="field-label">{{ t('admin-chains.aliases') }}</span>
+            <textarea
+              nz-input
+              rows="3"
+              [disabled]="saving()"
+              [ngModel]="form().aliases"
+              (ngModelChange)="patch({ aliases: $event })"
+            ></textarea>
+            <span class="field-hint">{{ t('admin-chains.aliasesHint') }}</span>
+            @if (hasProblem('aliases')) {
+              <span class="field-error">{{
+                t('admin-chains.problem.aliases', { max: aliasesMax })
+              }}</span>
+            }
+          </label>
+          <label class="field">
+            <span class="field-label">{{ t('admin-chains.status') }}</span>
+            <nz-select
+              [nzDisabled]="saving()"
+              [nzPlaceHolder]="t('admin-chains.unknown')"
+              [ngModel]="form().status"
+              (ngModelChange)="patch({ status: $event })"
+            >
+              @for (value of statuses; track value) {
+                <nz-option [nzValue]="value" [nzLabel]="statusKeys[value] | transloco" />
+              }
+            </nz-select>
+            <span class="field-hint">{{ t('admin-chains.statusHint') }}</span>
+          </label>
+          <label class="field">
+            <span class="field-label">{{ t('admin-chains.category') }}</span>
+            <nz-select
+              nzAllowClear
+              [nzDisabled]="saving()"
+              [nzPlaceHolder]="t('admin-chains.unknown')"
+              [ngModel]="form().category"
+              (ngModelChange)="patch({ category: $event })"
+            >
+              @for (value of categories; track value) {
+                <nz-option [nzValue]="value" [nzLabel]="categoryKeys[value] | transloco" />
+              }
+            </nz-select>
+          </label>
+          <label class="field">
+            <span class="field-label">{{ t('admin-chains.format') }}</span>
+            <nz-select
+              nzAllowClear
+              [nzDisabled]="saving()"
+              [nzPlaceHolder]="t('admin-chains.unknown')"
+              [ngModel]="form().format"
+              (ngModelChange)="patch({ format: $event })"
+            >
+              @for (value of formats; track value) {
+                <nz-option [nzValue]="value" [nzLabel]="formatKeys[value] | transloco" />
+              }
+            </nz-select>
+          </label>
+          <label class="field">
+            <span class="field-label">{{ t('admin-chains.owner') }}</span>
+            <input
+              nz-input
+              [maxlength]="nameMax"
+              [disabled]="saving()"
+              [ngModel]="form().owner"
+              (ngModelChange)="patch({ owner: $event })"
+            />
+          </label>
+          <label class="field">
+            <span class="field-label">{{ t('admin-chains.stores') }}</span>
+            <nz-input-number
+              class="field-number"
+              [nzMin]="0"
+              [nzPrecision]="0"
+              [nzPlaceHolder]="t('admin-chains.unknown')"
+              [nzDisabled]="saving()"
+              [ngModel]="form().storeCount"
+              (ngModelChange)="patch({ storeCount: $event ?? null })"
+            />
+            @if (hasProblem('storeCount')) {
+              <span class="field-error">{{ t('admin-chains.problem.storeCount') }}</span>
+            }
+          </label>
+          @if (form().storeCount !== null) {
+            <label class="field">
+              <span class="field-label">{{ t('admin-chains.qualifier') }}</span>
+              <nz-select
+                nzAllowClear
+                [nzDisabled]="saving()"
+                [nzPlaceHolder]="t('admin-chains.unknown')"
+                [ngModel]="form().storeCountQualifier"
+                (ngModelChange)="patch({ storeCountQualifier: $event })"
+              >
+                @for (value of qualifiers; track value) {
+                  <nz-option [nzValue]="value" [nzLabel]="qualifierKeys[value] | transloco" />
+                }
+              </nz-select>
+            </label>
+            <label class="field">
+              <span class="field-label">{{ t('admin-chains.asOf') }}</span>
+              <input
+                nz-input
+                placeholder="2026-12"
+                [maxlength]="7"
+                [disabled]="saving()"
+                [nzStatus]="hasProblem('asOf') ? 'error' : ''"
+                [ngModel]="form().storeCountAsOf"
+                (ngModelChange)="patch({ storeCountAsOf: $event })"
+              />
+              @if (hasProblem('asOf')) {
+                <span class="field-error">{{ t('admin-chains.problem.asOf') }}</span>
+              }
+            </label>
+          }
+          <label class="field">
+            <span class="field-label">{{ t('admin-chains.note') }}</span>
+            <textarea
+              nz-input
+              rows="3"
+              [maxlength]="noteMax"
+              [disabled]="saving()"
+              [ngModel]="form().note"
+              (ngModelChange)="patch({ note: $event })"
+            ></textarea>
+            <span class="field-hint">{{ t('admin-chains.noteHint') }}</span>
+          </label>
+          <label class="field">
+            <span class="field-label">{{ t('admin-chains.source') }}</span>
+            <input
+              nz-input
+              type="url"
+              placeholder="https://"
+              [maxlength]="urlMax"
+              [disabled]="saving()"
+              [nzStatus]="hasProblem('sourceUrl') ? 'error' : ''"
+              [ngModel]="form().sourceUrl"
+              (ngModelChange)="patch({ sourceUrl: $event })"
+            />
+            @if (hasProblem('sourceUrl')) {
+              <span class="field-error">{{ t('admin-chains.problem.sourceUrl') }}</span>
+            }
+          </label>
+          <label
+            nz-checkbox
+            [nzDisabled]="saving()"
+            [ngModel]="form().verified"
+            (ngModelChange)="patch({ verified: $event })"
+            >{{ t('admin-chains.verified') }}</label
+          >
+          <p class="field-hint">{{ t('admin-chains.importHint') }}</p>
+          @if (saveError(); as error) {
+            <nz-alert nzType="error" nzShowIcon [nzMessage]="error" />
+          }
+        </div>
+      </ng-container>
+    </nz-modal>
+  }
+
+  <ng-template #formFooter>
+    <button nz-button type="button" [disabled]="saving()" (click)="closeForm()">
+      {{ 'common.cancel' | transloco }}
+    </button>
+    <button
+      nz-button
+      nzType="primary"
+      type="button"
+      [disabled]="!connectivity.online()"
+      [nzLoading]="saving()"
+      (click)="save()"
+    >
+      {{ 'common.save' | transloco }}
+    </button>
+  </ng-template>
+  <ng-template #retryAction>
+    <button nz-button nzSize="small" type="button" (click)="load()">
+      {{ t('admin-chains.retry') }}
+    </button>
+  </ng-template>
+</ng-container>

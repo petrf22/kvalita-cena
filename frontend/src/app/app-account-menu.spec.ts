@@ -106,6 +106,7 @@ describe('Menu „Účet"', () => {
       '/receipts',
       '/admin/feedback',
       '/admin/leaflet-sources',
+      '/admin/chains',
     ]);
     expect(menu()?.querySelector('.account-menu-badge')).not.toBeNull();
   });

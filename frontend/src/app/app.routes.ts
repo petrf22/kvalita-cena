@@ -134,6 +134,13 @@ export const routes: Routes = [
         (m) => m.AdminLeafletSourcesPage,
       ),
   },
+  {
+    // Správa řetězců (docs/retezce.md) — jen admin.
+    path: 'admin/chains',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./features/admin-chains/admin-chains-page').then((m) => m.AdminChainsPage),
+  },
   // Staré české cesty — zachovány kvůli existujícím odkazům/záložkám.
   { path: 'produkt/:id', redirectTo: 'product/:id' },
   { path: 'obchod/:id', redirectTo: 'store/:id' },

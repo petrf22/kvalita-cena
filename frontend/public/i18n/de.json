@@ -38,7 +38,8 @@
       "adminFeedback": "Feedback verwalten",
       "adminFeedbackUnread": "Feedback verwalten, {count, plural, one {# ungelesene Nachricht} other {# ungelesene Nachrichten}}",
       "adminLeafletSources": "Quellen für Werbeprospekte",
-      "logout": "Abmelden"
+      "logout": "Abmelden",
+      "adminChains": "Handelsketten"
     }
   },
   "footer": {
@@ -56,6 +57,9 @@
     "STORE_NOT_FOUND": "Geschäft mit dieser ID existiert nicht",
     "CATEGORY_NOT_FOUND": "Kategorie mit dieser ID existiert nicht",
     "CHAIN_NOT_FOUND": "Kette mit dieser ID existiert nicht",
+    "CHAIN_REQUIRES_ADMIN": "Handelsketten verwaltet nur ein Administrator.",
+    "CHAIN_DUPLICATE": "Eine Handelskette mit diesem Namen gibt es in diesem Land bereits.",
+    "CHAIN_INVALID": "Eine Handelskette braucht einen Namen und einen Status, die Filialzahl darf nicht negativ sein, das Datum hat das Format JJJJ oder JJJJ-MM und die Quelle muss eine Webadresse sein.",
     "PRODUCT_NAME_REQUIRED": "Der Name des Produkts ist erforderlich",
     "PRODUCT_NAME_EMPTY": "Der Name des Produkts darf nicht leer sein",
     "PRODUCT_NAME_LANG_UNSUPPORTED": "Diese Sprache unterstützt die App nicht",
@@ -369,6 +373,39 @@
     "leafletFetchKind": {
       "DIRECT_PDF": "Feste Prospektadresse",
       "INDEX_PAGE": "Seite mit Links"
+    },
+    "chainCategory": {
+      "GROCERY": "Lebensmittel",
+      "DRUGSTORE": "Drogerie",
+      "ELECTRONICS": "Elektronik",
+      "DIY": "Baumarkt",
+      "FURNITURE": "Möbel",
+      "GENERAL_DISCOUNT": "Sonderposten",
+      "SPORT": "Sport",
+      "FASHION": "Mode"
+    },
+    "chainFormat": {
+      "SUPERMARKET": "Supermarkt",
+      "HYPERMARKET": "Verbrauchermarkt",
+      "DISCOUNT": "Discounter",
+      "CONVENIENCE": "Nahversorger",
+      "COOPERATIVE": "Genossenschaft",
+      "FRANCHISE": "Franchise",
+      "WHOLESALE": "Großhandel",
+      "ONLINE": "Online",
+      "ORGANIC": "Bio"
+    },
+    "chainStatus": {
+      "ACTIVE": "Aktiv",
+      "OWNERSHIP_CHANGE": "Eigentümerwechsel",
+      "CLOSING": "Schließt",
+      "PLANNED": "Geplant",
+      "DEFUNCT": "Aufgelöst"
+    },
+    "storeCountQualifier": {
+      "EXACT": "genau",
+      "MIN": "mindestens",
+      "APPROX": "ungefähr"
     }
   },
   "receiptItem": {
@@ -406,5 +443,15 @@
     "countryEu": "Europäische Union",
     "sourceLangHint": "Sprache der Quelle: {{language}} — du kannst die Seite im Browser übersetzen.",
     "publishedOfficial": "Hinweis anhand einer amtlichen Quelle, veröffentlicht am {{date}}."
+  },
+  "chainSelect": {
+    "country": "Land",
+    "loading": "Handelsketten werden gesucht…",
+    "loadFailed": "Handelsketten konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "notFound": "In diesem Land ({{country}}) gibt es keine solche Kette. Versuche ein anderes Land oder einen anderen Namen.",
+    "notFoundShort": "Keine solche Kette. Gesucht wird im Land aus den Einstellungen.",
+    "missing": "Handelskette fehlt?",
+    "manage": "Handelsketten verwalten"
   }
 }

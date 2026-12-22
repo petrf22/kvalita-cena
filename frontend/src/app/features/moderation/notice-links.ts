@@ -26,6 +26,7 @@ import { NzTagModule } from 'ng-zorro-antd/tag';
 import { Subscription } from 'rxjs';
 import { RetailChain } from '../../models/catalog';
 import { isNetworkError } from '../../services/connectivity-service';
+import { CountryService } from '../../services/country-service';
 import { FormatService } from '../../services/format-service';
 import { ProductService } from '../../services/product-service';
 import { StoreService } from '../../services/store-service';
@@ -90,6 +91,7 @@ type SearchState = 'idle' | 'loading' | 'ready' | 'error' | 'offline';
 export class NoticeLinks implements OnInit {
   private readonly productService = inject(ProductService);
   private readonly storeService = inject(StoreService);
+  private readonly countryService = inject(CountryService);
   private readonly transloco = inject(TranslocoService);
   private readonly format = inject(FormatService);
 
@@ -122,6 +124,7 @@ export class NoticeLinks implements OnInit {
 
   private readonly chainResults = signal<RetailChain[]>([]);
   protected readonly chainSearching = signal(false);
+  protected readonly chainsFailed = signal(false);
   private chainQuery = '';
   private chainTimer?: ReturnType<typeof setTimeout>;
   private chainSubscription: Subscription | null = null;
@@ -304,16 +307,19 @@ export class NoticeLinks implements OnInit {
     this.chainQuery = query.trim();
     this.chainSubscription?.unsubscribe();
     this.chainSearching.set(true);
-    // Bez země — server dosadí zemi moderátora (`ChainCatalogService`).
+    this.chainsFailed.set(false);
     this.chainSubscription = this.storeService
-      .chains(this.chainQuery || null, null, CHAIN_LIMIT)
+      .chains(this.chainQuery || null, this.countryService.country(), CHAIN_LIMIT)
       .subscribe({
         next: (chains) => {
           this.chainResults.set(chains);
           this.chainSearching.set(false);
         },
         // Nabídka řetězců jen pomáhá — vybrané řetězce vazeb zůstávají vidět i bez ní.
-        error: () => this.chainSearching.set(false),
+        error: () => {
+          this.chainsFailed.set(true);
+          this.chainSearching.set(false);
+        },
       });
   }
 }

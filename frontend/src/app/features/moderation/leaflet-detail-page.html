@@ -222,6 +222,12 @@
                           [attr.aria-label]="t('moderation.leaflets.chainLabel')"
                           [ngModel]="header.chain?.id ?? null"
                           (ngModelChange)="setHeaderChain($event)"
+                          [nzNotFoundContent]="
+                            (chainsFailed()
+                              ? 'chainSelect.loadFailed'
+                              : 'chainSelect.notFoundShort'
+                            ) | transloco
+                          "
                           (nzOnSearch)="onChainSearch($event)"
                         >
                           @for (chain of chainOptions(); track chain.id) {

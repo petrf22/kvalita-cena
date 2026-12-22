@@ -1,5 +1,6 @@
 import type { LeafletSource, LeafletSourceInput } from '../../models/catalog';
 import { LeafletFetchKind } from '../../models/generated/enums';
+import type { ChainChoice } from '../../shared/chain-select';
 
 /**
  * Formulář zdroje akčních letáků (docs/letaky.md, „Zdroje letáků") — převod ze zdroje a na
@@ -7,7 +8,7 @@ import { LeafletFetchKind } from '../../models/generated/enums';
  * kontrola regexu je jen orientační: agent ho vyhodnocuje v Javě, kde se syntaxe v detailech liší.
  */
 export interface LeafletSourceForm {
-  chain: { id: string; name: string } | null;
+  chain: ChainChoice | null;
   name: string;
   fetchKind: LeafletFetchKind;
   url: string;
@@ -57,7 +58,7 @@ export function emptySourceForm(): LeafletSourceForm {
 
 export function sourceFormFrom(source: LeafletSource): LeafletSourceForm {
   return {
-    chain: { id: source.chain.id, name: source.chain.name },
+    chain: { id: source.chain.id, name: source.chain.name, country: source.chain.country },
     name: source.name,
     fetchKind: source.fetchKind,
     url: source.url,
