@@ -46,9 +46,14 @@ produkci. **Aktualizace = upravit soubor a nasadit**, nová migrace není potře
 - `Query.chains` hledá v názvu i `aliases` bez ohledu na diakritiku a velikost písmen.
 - Nabízí `active`, `ownership_change` a `closing`; `planned`, `defunct` a skryté zůstávají jen v DB.
 - Klient **vždy posílá zemi**. V Německu jsou dvě sítě Netto a dvě Aldi, vybírá uživatel.
+- Automatické předvyplnění (účtenka, mapa, agent letáků) platí jen pro jednoznačný název: nesmí být
+  zároveň v `aliases` jiného řetězce téže země.
+- Zkratka (`slug`) je jedinečná jen v rámci země — dotaz podle ní musí mít i `country`.
+- Řetězec cizí země se zobrazuje s kódem země („Billa (SK)").
 - `null` u počtu prodejen znamená nezjištěno, ne nulu.
 
 ## Správa
 
-`/admin/chains`, jen admin (`CHAIN_REQUIRES_ADMIN`). Přidat, upravit, skrýt; mazání chybí, protože
+`/admin/chains`, jen admin (`CHAIN_REQUIRES_ADMIN`). Uložení formuláře, který
+mezitím změnil někdo jiný, server odmítne (`version`, `CHAIN_CHANGED`). Přidat, upravit, skrýt; mazání chybí, protože
 na řetězec se váží obchody, ceny a letáky. `note` je interní a veřejný typ `RetailChain` ji nemá.
