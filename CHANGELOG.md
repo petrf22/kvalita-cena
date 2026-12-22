@@ -16,7 +16,7 @@ za jednoduchost skriptu.
 ### Opraveno
 - Země v Nastavení je jedna pro celý účet: změna v mobilu se projeví na webu a naopak, změna jazyka ji už nepřepíše (web, mobil, server)
 - Po změně země se hledání a přehled upozornění načtou znovu, výsledky dvou zemí se už nesmíchají (web, mobil)
-- Akce z letáku zahraničního řetězce ukazuje kód země (web, mobil)
+- Akce z letáku i upozornění u zahraničního řetězce ukazují kód země (web, mobil)
 - U zdrojů letáků a nahrání letáku jde vybrat země řetězce a appka řekne, když se řetězec nenašel nebo se seznam nepodařilo načíst (web)
 
 ### Změněno
