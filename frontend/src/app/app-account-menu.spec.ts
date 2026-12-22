@@ -5,6 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { provideNzIcons } from 'ng-zorro-antd/icon';
 import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
+import { CountryService } from './services/country-service';
 import { App } from './app';
 import { anonymousGuard } from './func/auth-guard';
 import { icons } from './icons-provider';
@@ -40,6 +41,7 @@ describe('Menu „Účet"', () => {
     await TestBed.configureTestingModule({
       imports: [App, TranslocoTestingModule.forRoot({ langs: { cs: {} } })],
       providers: [
+        { provide: CountryService, useValue: {} },
         provideRouter([
           { path: '', pathMatch: 'full', component: EmptyPage },
           { path: 'login', canActivate: [anonymousGuard], component: EmptyPage },

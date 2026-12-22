@@ -2,7 +2,7 @@
   "title": "Einstellungen",
   "languageLabel": "Sprache",
   "countryLabel": "Land",
-  "countryNote": "Beeinflusst, welche Geschäfte die App in der Standardsuche vorschlägt, und das Standardland/die Standardwährung beim Anlegen eines neuen Geschäfts — unabhängig von der Sprache (ein Tscheche in Polen möchte eine tschechische Oberfläche und polnische Preise).",
+  "countryNote": "Beeinflusst, welche Geschäfte die App in der Standardsuche vorschlägt, und das Standardland/die Standardwährung beim Anlegen eines neuen Geschäfts — unabhängig von der Sprache (ein Tscheche in Polen möchte eine tschechische Oberfläche und polnische Preise). Wenn du angemeldet bist, gilt es im Web und in der mobilen App.",
   "country": {
     "CZ": "Tschechien",
     "SK": "Slowakei",

@@ -2,7 +2,7 @@
   "title": "Settings",
   "languageLabel": "Language",
   "countryLabel": "Country",
-  "countryNote": "Affects which stores the app suggests in default search and the default country/currency when creating a new store — independent of language.",
+  "countryNote": "Affects which stores the app suggests in default search and the default country/currency when creating a new store — independent of language. When you are signed in, it applies on the web and in the mobile app.",
   "country": {
     "CZ": "Czechia",
     "SK": "Slovakia",

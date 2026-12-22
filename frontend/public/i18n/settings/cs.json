@@ -2,7 +2,7 @@
   "title": "Nastavení",
   "languageLabel": "Jazyk",
   "countryLabel": "Země",
-  "countryNote": "Ovlivňuje, které obchody appka nabízí ve výchozím hledání a výchozí zemi/měnu při zakládání nového obchodu — nezávislé na jazyku (Čech žijící v Polsku chce české rozhraní a polské ceny).",
+  "countryNote": "Ovlivňuje, které obchody appka nabízí ve výchozím hledání a výchozí zemi/měnu při zakládání nového obchodu — nezávislé na jazyku (Čech žijící v Polsku chce české rozhraní a polské ceny). U přihlášeného účtu platí na webu i v mobilu.",
   "country": {
     "CZ": "Česko",
     "SK": "Slovensko",
