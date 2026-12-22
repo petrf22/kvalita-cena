@@ -25,6 +25,7 @@ export const storeFieldsFragment = graphql(`
       id
       name
       chainType
+      country
     }
     verified
     editedByMe

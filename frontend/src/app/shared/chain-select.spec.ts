@@ -17,6 +17,7 @@ interface Internals {
   onSelect(id: string | null): void;
   onOpenChange(open: boolean): void;
   search(query: string): void;
+  isOutsideSearch(option: ChainChoice): boolean;
 }
 
 describe('ChainSelect', () => {
@@ -94,5 +95,17 @@ describe('ChainSelect', () => {
     expect(select.failed()).toBe(true);
     // Zůstane jen vybraný řetězec, ne výsledky předchozího hledání.
     expect(select.options()).toEqual([{ id: '4', name: 'Billa', country: 'CZ' }]);
+  });
+
+  it('hides the selected chain in the menu when the search does not match it', () => {
+    const billa = { id: '4', name: 'Billa', country: 'CZ' };
+    const { select } = create(billa);
+    select.onOpenChange(true);
+    expect(select.isOutsideSearch(billa)).toBe(false);
+    respond = () => of([]);
+    select.search('xyz');
+    expect(select.isOutsideSearch(billa)).toBe(true);
+    select.onOpenChange(true);
+    expect(select.isOutsideSearch(billa)).toBe(false);
   });
 });

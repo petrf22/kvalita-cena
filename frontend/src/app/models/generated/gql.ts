@@ -44,7 +44,7 @@ type Documents = {
     "\n      mutation DeleteFeedbackThread($id: ID!) {\n        deleteFeedbackThread(id: $id)\n      }\n    ": typeof types.DeleteFeedbackThreadDocument,
     "\n      mutation SubmitFeedbackRating(\n        $value: FeedbackRatingValue!\n        $comment: String\n        $appVersion: String\n      ) {\n        submitFeedbackRating(value: $value, comment: $comment, appVersion: $appVersion)\n      }\n    ": typeof types.SubmitFeedbackRatingDocument,
     "\n      query FxInfo {\n        fxInfo {\n          displayCurrencies\n          latestRateDate\n          attribution\n        }\n      }\n    ": typeof types.FxInfoDocument,
-    "\n  fragment StoreFields on Store {\n    id\n    name\n    street\n    city\n    postalCode\n    country\n    lat\n    lon\n    geoSource\n    ico\n    url\n    chain {\n      id\n      name\n      chainType\n    }\n    verified\n    editedByMe\n    pendingConfirmation\n  }\n": typeof types.StoreFieldsFragmentDoc,
+    "\n  fragment StoreFields on Store {\n    id\n    name\n    street\n    city\n    postalCode\n    country\n    lat\n    lon\n    geoSource\n    ico\n    url\n    chain {\n      id\n      name\n      chainType\n      country\n    }\n    verified\n    editedByMe\n    pendingConfirmation\n  }\n": typeof types.StoreFieldsFragmentDoc,
     "\n  fragment PhotoFields on Photo {\n    id\n    url\n    thumbnailUrl\n    width\n    height\n    caption\n    mine\n    hidden\n    attribution\n    kind\n    lang\n  }\n": typeof types.PhotoFieldsFragmentDoc,
     "\n  fragment ProfileFields on Profile {\n    firstName\n    lastName\n    phone\n    contactEmail\n    loginEmail\n    visibility\n    visibleFields {\n      field\n      audience\n    }\n    avatar {\n      ...PhotoFields\n    }\n  }\n": typeof types.ProfileFieldsFragmentDoc,
     "\n  fragment StoreDetailFields on Store {\n    ...StoreFields\n    photos {\n      ...PhotoFields\n    }\n  }\n": typeof types.StoreDetailFieldsFragmentDoc,
@@ -152,7 +152,7 @@ type Documents = {
     "\n      query Chains($query: String, $country: String, $first: Int) {\n        chains(query: $query, country: $country, first: $first) {\n          id\n          name\n          chainType\n          country\n          aliases\n        }\n      }\n    ": typeof types.ChainsDocument,
     "\n      query CompanyByIco($ico: String!) {\n        companyByIco(ico: $ico) {\n          ico\n          name\n          street\n          city\n          postalCode\n        }\n      }\n    ": typeof types.CompanyByIcoDocument,
     "\n      query Me {\n        me {\n          publicHandle\n          displayName\n          createdAt\n          trusted\n          moderator\n          admin\n          locale\n          country\n          profile {\n            ...ProfileFields\n          }\n        }\n      }\n    ": typeof types.MeDocument,
-    "\n      mutation SetLocale($locale: String!, $country: String) {\n        setLocale(locale: $locale, country: $country) {\n          locale\n          country\n        }\n      }\n    ": typeof types.SetLocaleDocument,
+    "\n      mutation SetLocale($locale: String!, $country: String, $initialCountry: String) {\n        setLocale(locale: $locale, country: $country, initialCountry: $initialCountry) {\n          country\n        }\n      }\n    ": typeof types.SetLocaleDocument,
     "\n      mutation UpdateProfile($input: UpdateProfileInput!) {\n        updateProfile(input: $input) {\n          publicHandle\n          displayName\n          profile {\n            ...ProfileFields\n          }\n        }\n      }\n    ": typeof types.UpdateProfileDocument,
     "\n      mutation DeleteAvatar {\n        deleteAvatar {\n          publicHandle\n          displayName\n          profile {\n            ...ProfileFields\n          }\n        }\n      }\n    ": typeof types.DeleteAvatarDocument,
 };
@@ -186,7 +186,7 @@ const documents: Documents = {
     "\n      mutation DeleteFeedbackThread($id: ID!) {\n        deleteFeedbackThread(id: $id)\n      }\n    ": types.DeleteFeedbackThreadDocument,
     "\n      mutation SubmitFeedbackRating(\n        $value: FeedbackRatingValue!\n        $comment: String\n        $appVersion: String\n      ) {\n        submitFeedbackRating(value: $value, comment: $comment, appVersion: $appVersion)\n      }\n    ": types.SubmitFeedbackRatingDocument,
     "\n      query FxInfo {\n        fxInfo {\n          displayCurrencies\n          latestRateDate\n          attribution\n        }\n      }\n    ": types.FxInfoDocument,
-    "\n  fragment StoreFields on Store {\n    id\n    name\n    street\n    city\n    postalCode\n    country\n    lat\n    lon\n    geoSource\n    ico\n    url\n    chain {\n      id\n      name\n      chainType\n    }\n    verified\n    editedByMe\n    pendingConfirmation\n  }\n": types.StoreFieldsFragmentDoc,
+    "\n  fragment StoreFields on Store {\n    id\n    name\n    street\n    city\n    postalCode\n    country\n    lat\n    lon\n    geoSource\n    ico\n    url\n    chain {\n      id\n      name\n      chainType\n      country\n    }\n    verified\n    editedByMe\n    pendingConfirmation\n  }\n": types.StoreFieldsFragmentDoc,
     "\n  fragment PhotoFields on Photo {\n    id\n    url\n    thumbnailUrl\n    width\n    height\n    caption\n    mine\n    hidden\n    attribution\n    kind\n    lang\n  }\n": types.PhotoFieldsFragmentDoc,
     "\n  fragment ProfileFields on Profile {\n    firstName\n    lastName\n    phone\n    contactEmail\n    loginEmail\n    visibility\n    visibleFields {\n      field\n      audience\n    }\n    avatar {\n      ...PhotoFields\n    }\n  }\n": types.ProfileFieldsFragmentDoc,
     "\n  fragment StoreDetailFields on Store {\n    ...StoreFields\n    photos {\n      ...PhotoFields\n    }\n  }\n": types.StoreDetailFieldsFragmentDoc,
@@ -294,7 +294,7 @@ const documents: Documents = {
     "\n      query Chains($query: String, $country: String, $first: Int) {\n        chains(query: $query, country: $country, first: $first) {\n          id\n          name\n          chainType\n          country\n          aliases\n        }\n      }\n    ": types.ChainsDocument,
     "\n      query CompanyByIco($ico: String!) {\n        companyByIco(ico: $ico) {\n          ico\n          name\n          street\n          city\n          postalCode\n        }\n      }\n    ": types.CompanyByIcoDocument,
     "\n      query Me {\n        me {\n          publicHandle\n          displayName\n          createdAt\n          trusted\n          moderator\n          admin\n          locale\n          country\n          profile {\n            ...ProfileFields\n          }\n        }\n      }\n    ": types.MeDocument,
-    "\n      mutation SetLocale($locale: String!, $country: String) {\n        setLocale(locale: $locale, country: $country) {\n          locale\n          country\n        }\n      }\n    ": types.SetLocaleDocument,
+    "\n      mutation SetLocale($locale: String!, $country: String, $initialCountry: String) {\n        setLocale(locale: $locale, country: $country, initialCountry: $initialCountry) {\n          country\n        }\n      }\n    ": types.SetLocaleDocument,
     "\n      mutation UpdateProfile($input: UpdateProfileInput!) {\n        updateProfile(input: $input) {\n          publicHandle\n          displayName\n          profile {\n            ...ProfileFields\n          }\n        }\n      }\n    ": types.UpdateProfileDocument,
     "\n      mutation DeleteAvatar {\n        deleteAvatar {\n          publicHandle\n          displayName\n          profile {\n            ...ProfileFields\n          }\n        }\n      }\n    ": types.DeleteAvatarDocument,
 };
@@ -418,7 +418,7 @@ export function graphql(source: "\n      query FxInfo {\n        fxInfo {\n     
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment StoreFields on Store {\n    id\n    name\n    street\n    city\n    postalCode\n    country\n    lat\n    lon\n    geoSource\n    ico\n    url\n    chain {\n      id\n      name\n      chainType\n    }\n    verified\n    editedByMe\n    pendingConfirmation\n  }\n"): typeof import('./graphql').StoreFieldsFragmentDoc;
+export function graphql(source: "\n  fragment StoreFields on Store {\n    id\n    name\n    street\n    city\n    postalCode\n    country\n    lat\n    lon\n    geoSource\n    ico\n    url\n    chain {\n      id\n      name\n      chainType\n      country\n    }\n    verified\n    editedByMe\n    pendingConfirmation\n  }\n"): typeof import('./graphql').StoreFieldsFragmentDoc;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -850,7 +850,7 @@ export function graphql(source: "\n      query Me {\n        me {\n          pub
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n      mutation SetLocale($locale: String!, $country: String) {\n        setLocale(locale: $locale, country: $country) {\n          locale\n          country\n        }\n      }\n    "): typeof import('./graphql').SetLocaleDocument;
+export function graphql(source: "\n      mutation SetLocale($locale: String!, $country: String, $initialCountry: String) {\n        setLocale(locale: $locale, country: $country, initialCountry: $initialCountry) {\n          country\n        }\n      }\n    "): typeof import('./graphql').SetLocaleDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

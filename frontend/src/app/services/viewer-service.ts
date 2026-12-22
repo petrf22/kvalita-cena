@@ -61,15 +61,23 @@ export class ViewerService {
    * odpovědi API se řídí hlavičkou Accept-Language, ne touhle hodnotou.
    */
   setLocale(locale: string, country?: string) {
+    return this.saveLocale({ locale, country });
+  }
+
+  private saveLocale(variables: { locale: string; country?: string; initialCountry?: string }) {
     const document = graphql(`
-      mutation SetLocale($locale: String!, $country: String) {
-        setLocale(locale: $locale, country: $country) {
-          locale
+      mutation SetLocale($locale: String!, $country: String, $initialCountry: String) {
+        setLocale(locale: $locale, country: $country, initialCountry: $initialCountry) {
           country
         }
       }
     `);
-    return this.graphQl.execute(document, { locale, country }).pipe(map((data) => data.setLocale));
+    return this.graphQl.execute(document, variables).pipe(map((data) => data.setLocale));
+  }
+
+  /** Výchozí země účtu, který žádnou nemá. Vrací skutečnou zemi — mohlo ji mezitím zapsat jiné zařízení. */
+  initializeCountry(locale: string, initialCountry: string) {
+    return this.saveLocale({ locale, initialCountry });
   }
 
   /**

@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription, map, take } from 'rxjs';
+import { Subscription, map, of, switchMap, take } from 'rxjs';
 import { KNOWN_COUNTRIES } from '../shared/known-countries';
 import { AuthService } from './auth-service';
 import { ConnectivityService } from './connectivity-service';
@@ -107,16 +107,27 @@ export class CountryService {
       return;
     }
     if (this.push(account)) return;
-    this.syncSubscription = this.viewerService.me().subscribe({
-      next: (viewer) => {
-        if (!viewer || this.auth.accountUid() !== account) return;
-        // Jiná záložka mohla mezitím zapsat novější volbu.
-        if (this.push(account)) return;
-        if (viewer.country) this.country.set(viewer.country);
-        else this.queue(this.country());
-      },
-      error: () => undefined,
-    });
+    const lang = this.languageService.lang();
+    this.syncSubscription = this.viewerService
+      .me()
+      .pipe(
+        // Účet bez země dostane výchozí ze zařízení. Není to volba uživatele, proto nejde do fronty
+        // neodeslaných a server ji uloží, jen když je země pořád prázdná.
+        switchMap((viewer) =>
+          viewer && !viewer.country
+            ? this.viewerService.initializeCountry(lang, this.country())
+            : of(viewer),
+        ),
+      )
+      .subscribe({
+        next: (viewer) => {
+          if (!viewer || this.auth.accountUid() !== account) return;
+          // Jiná záložka mohla mezitím zapsat novější volbu.
+          if (this.push(account)) return;
+          if (viewer.country) this.country.set(viewer.country);
+        },
+        error: () => undefined,
+      });
   }
 
   private queue(country: string): void {
@@ -144,7 +155,8 @@ export class CountryService {
       this.send(account, (sent) => this.onSent(sent));
       return true;
     }
-    let sent: string | null = null;
+    // Odmítnutý zámek platí za neúspěšný pokus o tuhle volbu — jinak by se opakoval bez konce.
+    let sent: string | null = pending;
     locks
       .request(
         'kac.country',

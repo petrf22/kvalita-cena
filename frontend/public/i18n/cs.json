@@ -61,6 +61,7 @@
     "CHAIN_DUPLICATE": "Řetězec s tímto názvem už v dané zemi je.",
     "CHAIN_INVALID": "Řetězec potřebuje název a stav, počet prodejen nesmí být záporný, datum má tvar RRRR nebo RRRR-MM a zdroj musí být webová adresa.",
     "CHAIN_CHANGED": "Řetězec mezitím někdo změnil. Zavři formulář a otevři ho znovu.",
+    "CHAIN_COUNTRY_MISMATCH": "Řetězec patří do jiné země než obchod.",
     "PRODUCT_NAME_REQUIRED": "Název zboží je povinný",
     "PRODUCT_NAME_EMPTY": "Název zboží nesmí být prázdný",
     "PRODUCT_NAME_LANG_UNSUPPORTED": "Tento jazyk aplikace nepodporuje",

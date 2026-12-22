@@ -61,6 +61,7 @@
     "CHAIN_DUPLICATE": "Reťazec s týmto názvom už v danej krajine je.",
     "CHAIN_INVALID": "Reťazec potrebuje názov a stav, počet predajní nesmie byť záporný, dátum má tvar RRRR alebo RRRR-MM a zdroj musí byť webová adresa.",
     "CHAIN_CHANGED": "Reťazec medzitým niekto zmenil. Zavri formulár a otvor ho znova.",
+    "CHAIN_COUNTRY_MISMATCH": "Reťazec patrí do inej krajiny ako obchod.",
     "PRODUCT_NAME_REQUIRED": "Názov tovaru je povinný",
     "PRODUCT_NAME_EMPTY": "Názov tovaru nesmie byť prázdny",
     "PRODUCT_NAME_LANG_UNSUPPORTED": "Tento jazyk aplikácia nepodporuje",

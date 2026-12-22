@@ -319,6 +319,7 @@ export const ERROR_CODE_KEYS: Record<ErrorCode, string> = {
   [ErrorCode.ChainDuplicate]: 'errors.CHAIN_DUPLICATE',
   [ErrorCode.ChainInvalid]: 'errors.CHAIN_INVALID',
   [ErrorCode.ChainChanged]: 'errors.CHAIN_CHANGED',
+  [ErrorCode.ChainCountryMismatch]: 'errors.CHAIN_COUNTRY_MISMATCH',
   [ErrorCode.ProductNameRequired]: 'errors.PRODUCT_NAME_REQUIRED',
   [ErrorCode.ProductNameEmpty]: 'errors.PRODUCT_NAME_EMPTY',
   [ErrorCode.ProductNameLangUnsupported]: 'errors.PRODUCT_NAME_LANG_UNSUPPORTED',

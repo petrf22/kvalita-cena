@@ -37,6 +37,11 @@ class CountrySyncTest {
       saveGate?.await()
       if (offline) error("offline") else account = it
     },
+    initializeCountry = {
+      if (offline) error("offline")
+      if (account == null) account = it
+      account
+    },
   )
 
   @Test
@@ -93,6 +98,35 @@ class CountrySyncTest {
     assertEquals(listOf("PL", "SK"), sent)
     assertEquals("SK", account)
     assertFalse(pending)
+  }
+
+  @Test
+  fun returnToForegroundDuringWriteDoesNotRepeatIt() {
+    val slow = CompletableDeferred<Unit>()
+    saveGate = slow
+    local = "PL"
+    sync.onSelected()
+    sync.sync()
+    slow.complete(Unit)
+    // Druhý průchod už jen načítá: změna z webu by se jinak přepsala bez nové volby.
+    assertEquals(listOf("PL"), sent)
+    assertFalse(pending)
+    account = "SK"
+    sync.sync()
+    assertEquals("SK", local)
+    assertEquals(listOf("PL"), sent)
+  }
+
+  @Test
+  fun failedInitializationNeverOverwritesChoiceMadeElsewhere() {
+    offline = true
+    sync.sync()
+    assertFalse(pending)
+    offline = false
+    account = "SK"
+    sync.sync()
+    assertEquals("SK", local)
+    assertEquals(emptyList<String>(), sent)
   }
 
   @Test

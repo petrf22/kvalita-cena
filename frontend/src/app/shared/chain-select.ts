@@ -70,7 +70,11 @@ export const CHAIN_SEARCH_DEBOUNCE_MS = 300;
           (nzOpenChange)="onOpenChange($event)"
         >
           @for (option of options(); track option.id) {
-            <nz-option [nzValue]="option.id" [nzLabel]="option.name" />
+            <nz-option
+              [nzValue]="option.id"
+              [nzLabel]="option.name"
+              [nzHide]="isOutsideSearch(option)"
+            />
           }
         </nz-select>
       </label>
@@ -215,6 +219,11 @@ export class ChainSelect {
     return selected && !results.some((chain) => chain.id === selected.id)
       ? [selected, ...results]
       : results;
+  }
+
+  /** Vybraný řetězec, který hledání nenašlo: popisek potřebuje, nabídka ne (jinak by zakryl „nenalezeno"). */
+  protected isOutsideSearch(option: ChainChoice): boolean {
+    return this.query !== '' && !this.results().some((chain) => chain.id === option.id);
   }
 
   protected countryOptions(): readonly string[] {

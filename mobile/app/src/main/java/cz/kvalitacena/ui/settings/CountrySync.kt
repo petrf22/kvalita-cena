@@ -23,6 +23,8 @@ class CountrySync(
   /** `Viewer.country`; výjimka = nepodařilo se načíst. */
   private val loadCountry: suspend () -> AccountCountry?,
   private val saveCountry: suspend (String) -> Unit,
+  /** Uloží zemi jen účtu, který žádnou nemá, a vrátí tu, která v něm opravdu je. */
+  private val initializeCountry: suspend (String) -> String?,
 ) {
   /** Obal kvůli rozlišení „účet zemi nemá" ([country] je null) od „server účet nevrátil" (null). */
   data class AccountCountry(val country: String?)
@@ -31,10 +33,13 @@ class CountrySync(
 
   /**
    * Zápis na cestě se neruší: zrušený požadavek může na serveru doběhnout i po novějším a vrátit
-   * starou zemi. Volba udělaná během zápisu se pošle hned po něm ([again]).
+   * starou zemi.
    */
   private var pushing = false
-  private var again = false
+  /** Uživatel během zápisu vybral znovu — jeho volba se pošle hned po něm. */
+  private var newerChoice = false
+  /** Během zápisu přišel jen podnět k synchronizaci (popředí, síť) — po něm se účet načte. */
+  private var syncAfterPush = false
 
   fun sync() {
     if (!isLoggedIn()) {
@@ -44,7 +49,7 @@ class CountrySync(
       return
     }
     if (pushing) {
-      again = true
+      syncAfterPush = true
       return
     }
     // Rozběhnuté načtení se zahodí: přineslo by hodnotu z doby před poslední volbou.
@@ -56,8 +61,9 @@ class CountrySync(
           return@runCatching
         }
         val loaded = loadCountry() ?: return@runCatching
-        if (!isLoggedIn()) return@runCatching
-        if (loaded.country != null) applyCountry(loaded.country) else push()
+        // Výchozí země není volba uživatele: nejde do neodeslaných a skutečnou volbu nepřepíše.
+        val country = loaded.country ?: initializeCountry(localCountry()) ?: return@runCatching
+        if (isLoggedIn()) applyCountry(country)
       }
     }
   }
@@ -66,21 +72,20 @@ class CountrySync(
   fun onSelected() {
     if (!isLoggedIn()) return
     setPending(true)
-    sync()
+    if (pushing) newerChoice = true else sync()
   }
 
   private suspend fun push() {
-    setPending(true)
     pushing = true
     try {
       saveCountry(localCountry())
-      if (!again) setPending(false)
+      if (!newerChoice) setPending(false)
     } finally {
       pushing = false
-      if (again) {
-        again = false
-        sync()
-      }
+      val again = newerChoice || syncAfterPush
+      newerChoice = false
+      syncAfterPush = false
+      if (again) sync()
     }
   }
 }
