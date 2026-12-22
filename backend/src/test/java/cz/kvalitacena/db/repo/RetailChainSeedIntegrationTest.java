@@ -75,9 +75,9 @@ class RetailChainSeedIntegrationTest {
 
   @Test
   void searchByTextFiltersOutOtherCountries() {
-    List<RetailChain> found = retailChainRepository.searchByText(null, "SK", 20);
+    List<RetailChain> found = retailChainRepository.searchByText(null, "SK", 50);
 
-    assertThat(found).isEmpty();
+    assertThat(found).isNotEmpty().allMatch(c -> "SK".equals(c.getCountry()));
   }
 
   @Test

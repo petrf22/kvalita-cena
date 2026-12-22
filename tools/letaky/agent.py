@@ -19,6 +19,7 @@ import argparse
 import json
 import logging
 import os
+import re
 import sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -52,16 +53,26 @@ def page_context(chain_name: str | None, chains: list[dict], today: date, page: 
 
 
 def match_chain(name: str | None, chains: list[dict]) -> int | None:
-    """Řetězec podle názvu z letáku — jen jednoznačná shoda (celý název, bez ohledu na velikost
-    písmen a diakritiku na okraji). Nejednoznačné nechá na moderátorovi."""
+    """Řetězec podle názvu z letáku — jen jednoznačná shoda (celý název, jinak celá slova názvu,
+    bez ohledu na velikost písmen). Nejednoznačné nechá na moderátorovi. `chains` už musí být
+    jen z jedné země (`chains_in`): stejný název mívá v každé zemi jiný řetězec."""
     if not name:
         return None
     wanted = name.strip().lower()
     exact = [c for c in chains if c["name"].strip().lower() == wanted]
     if len(exact) == 1:
         return exact[0]["id"]
-    contained = [c for c in chains if c["name"].strip().lower() in wanted or wanted in c["name"].strip().lower()]
+    def words_in(part: str, whole: str) -> bool:
+        return re.search(rf"(?<!\w){re.escape(part)}(?!\w)", whole) is not None
+
+    names = [(c, c["name"].strip().lower()) for c in chains]
+    contained = [c for c, known in names if words_in(known, wanted) or words_in(wanted, known)]
     return contained[0]["id"] if len(contained) == 1 else None
+
+
+def chains_in(country: str | None, chains: list[dict]) -> list[dict]:
+    """Řetězce země letáku. Starší server zemi neposílá, pak platí celý seznam."""
+    return [c for c in chains if c.get("country") == country] if country else chains
 
 
 def majority(values: list) -> object | None:
@@ -130,6 +141,7 @@ def build_result(headers: list[dict], items: list[dict], chains: list[dict], lea
 
 def process_leaflet(api: LeafletApi, client: VisionClient, job: dict, chains: list[dict], today: date) -> None:
     lease_until = job.get("leaseUntil")
+    chains = chains_in(job.get("country"), chains)
     try:
         content = api.file(job["id"])
         kind = fetch.kind_of(content)

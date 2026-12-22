@@ -1,6 +1,7 @@
 package cz.kvalitacena.service;
 
 import cz.kvalitacena.config.NoticeProperties;
+import cz.kvalitacena.db.entity.ChainStatus;
 import cz.kvalitacena.db.entity.CodeType;
 import cz.kvalitacena.db.entity.NoticeKind;
 import cz.kvalitacena.db.entity.NoticeLinkStatus;
@@ -119,7 +120,7 @@ public class NoticeAgentService {
       String netContentUom, String matchedBy, double score) {
   }
 
-  public record ChainRef(Long id, String name) {
+  public record ChainRef(Long id, String name, String country) {
   }
 
   public record CandidatesResponse(List<Candidate> products, List<ChainRef> chains) {
@@ -361,8 +362,10 @@ public class NoticeAgentService {
             c.netContentUom(), "NAME", c.score()));
       }
     }
+    // Stejný název mívá v každé zemi jiný řetězec, proto i země.
     List<ChainRef> chains = chainRepository.findAll().stream()
-        .map(ch -> new ChainRef(ch.getId(), ch.getName()))
+        .filter(ch -> !ch.isHidden() && ChainStatus.SELECTABLE.contains(ch.getStatus()))
+        .map(ch -> new ChainRef(ch.getId(), ch.getName(), ch.getCountry()))
         .sorted((a, b) -> a.name().compareToIgnoreCase(b.name()))
         .toList();
     return new CandidatesResponse(result.values().stream().limit(size).toList(), chains);

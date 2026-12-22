@@ -1,0 +1,69 @@
+# 01-retail-chain-import.yaml — rozšíření číselníku řetězců o data z resources/data/retail_chains.json
+# (docs/retezce.md). Samotná data nejdou migrací: zapisuje je při startu RetailChainImportService,
+# aby šel soubor aktualizovat opakovaně bez nového changesetu a bez přepsání ručních úprav.
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-22-01-retail-chain-import-columns
+      author: Petr F.
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE core.retail_chain
+                -- id ze souboru (např. cz-lidl); NULL = řetězec, který v souboru není
+                ADD COLUMN external_id VARCHAR(60),
+                ADD COLUMN brand_key VARCHAR(60),
+                ADD COLUMN category VARCHAR(30),
+                ADD COLUMN format VARCHAR(20),
+                ADD COLUMN owner VARCHAR(120),
+                ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+                -- NULL = nezjištěno, ne nula
+                ADD COLUMN store_count INT,
+                ADD COLUMN store_count_qualifier VARCHAR(10),
+                ADD COLUMN store_count_as_of VARCHAR(7),
+                ADD COLUMN aliases TEXT[] NOT NULL DEFAULT '{}',
+                -- interní poznámka, veřejné API ji nevydává
+                ADD COLUMN note TEXT,
+                ADD COLUMN verified BOOLEAN NOT NULL DEFAULT FALSE,
+                ADD COLUMN source_url VARCHAR(500),
+                -- přepínač správce, import na něj nesahá
+                ADD COLUMN hidden BOOLEAN NOT NULL DEFAULT FALSE,
+                -- pole upravená správcem, import je přeskakuje
+                ADD COLUMN locked_fields TEXT[] NOT NULL DEFAULT '{}',
+                ADD COLUMN updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                ADD CONSTRAINT uq_retail_chain_external_id UNIQUE (external_id),
+                ADD CONSTRAINT chk_retail_chain_category CHECK (category IN ('GROCERY', 'DRUGSTORE', 'ELECTRONICS', 'DIY', 'FURNITURE', 'GENERAL_DISCOUNT', 'SPORT', 'FASHION')),
+                ADD CONSTRAINT chk_retail_chain_format CHECK (format IN ('SUPERMARKET', 'HYPERMARKET', 'DISCOUNT', 'CONVENIENCE', 'COOPERATIVE', 'FRANCHISE', 'WHOLESALE', 'ONLINE', 'ORGANIC')),
+                ADD CONSTRAINT chk_retail_chain_status CHECK (status IN ('ACTIVE', 'OWNERSHIP_CHANGE', 'CLOSING', 'PLANNED', 'DEFUNCT')),
+                ADD CONSTRAINT chk_retail_chain_qualifier CHECK (store_count_qualifier IN ('EXACT', 'MIN', 'APPROX')),
+                ADD CONSTRAINT chk_retail_chain_store_count CHECK (store_count >= 0);
+      rollback:
+        - sql:
+            sql: |
+              ALTER TABLE core.retail_chain
+                DROP COLUMN external_id, DROP COLUMN brand_key, DROP COLUMN category, DROP COLUMN format,
+                DROP COLUMN owner, DROP COLUMN status, DROP COLUMN store_count,
+                DROP COLUMN store_count_qualifier, DROP COLUMN store_count_as_of, DROP COLUMN aliases,
+                DROP COLUMN note, DROP COLUMN verified, DROP COLUMN source_url, DROP COLUMN hidden,
+                DROP COLUMN locked_fields, DROP COLUMN updated_at;
+
+  # Pět řádků ze seedu 2026-08-29 má jiný slug než soubor, podle země a slugu by se nespárovaly
+  # a vznikl by duplikát. Slug ani název se nemění (drží se jich čtení účtenek a testy).
+  - changeSet:
+      id: 2026-12-22-01-retail-chain-import-mapping
+      author: Petr F.
+      changes:
+        - sql:
+            sql: |
+              UPDATE core.retail_chain c
+              SET external_id = m.external_id, locked_fields = ARRAY['name']
+              FROM (VALUES
+                ('penny-market', 'cz-penny'),
+                ('dm-drogerie-markt', 'cz-dm'),
+                ('teta-drogerie', 'cz-teta'),
+                ('rohlik-cz', 'cz-rohlik'),
+                ('kosik-cz', 'cz-kosik')
+              ) AS m(slug, external_id)
+              WHERE c.country = 'CZ' AND c.slug = m.slug;
+      rollback:
+        - sql:
+            sql: UPDATE core.retail_chain SET external_id = NULL, locked_fields = '{}'
