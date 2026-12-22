@@ -127,8 +127,8 @@ web `store-picker`/`price-entry-page`, mobil `ui/common/StorePicker.kt`/
 `features/store-detail`, mobil `ui/store/StoreDetailScreen.kt` + `StoreFormScreen.kt` v režimu
 editace, oba volají `updateStore`) — obchod má i nepovinné pole `url` (odkaz na jeho stránku
 u řetězce), stejnou cestou přes `core.store_user_edit` jako street/postalCode. **Výběr řetězce
-při zakládání/editaci obchodu je od 2026-08-29 hotový** — fixní kurátorský číselník
-`core.retail_chain` naplněný migrací (`2026-08-29/03-retail-chain-seed.yaml`, zatím jen CZ),
+při zakládání/editaci obchodu je od 2026-08-29 hotový** — číselník
+`core.retail_chain` (od 2026-12-22 import pro 7 zemí a správa na `/admin/chains`, `docs/retezce.md`),
 našeptávač `Query.chains` (`ChainCatalogService`/`RetailChainRepository.searchByText`,
 `core.norm_text` jako u `searchStores`) a pole na obou klientech (web `shared/store-form.ts`,
 mobil `ui/store/StoreFormViewModel.kt` + `SearchableDropdown.kt`) — výběr předvyplní název

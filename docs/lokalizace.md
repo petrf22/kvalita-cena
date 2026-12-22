@@ -82,8 +82,8 @@ REST (`GlobalExceptionHandler`) nese totéž v `ProblemDetail.properties.code`.
 
 ## Volba jazyka je na klientovi, server ji zná jen pro asynchronní výstup
 
-`auth.app_user.locale`/`country` existují **výhradně proto, aby server uměl poslat OTP e-mail
-ve správném jazyce v době, kdy žádný request neběží** — appka je nepoužívá k žádnému
+`auth.app_user.locale` existuje **výhradně proto, aby server uměl poslat OTP e-mail
+ve správném jazyce v době, kdy žádný request neběží** — appka ho nepoužívá k žádnému
 rozhodování o tom, co klient uvidí. Volba na klientovi (`localStorage` na webu,
 `AppCompatDelegate.setApplicationLocales()` na mobilu) je vždy autoritativní a jen se **posílá**
 na server (`setLocale` mutace), nikdy se z něj nestahuje zpátky. Tím odpadá celá kategorie „co
@@ -93,12 +93,13 @@ vyhraje, když se klient a server neshodnou" — nikdy nemůžou, server o tom n
 `SecurityContextHolder` → uložený `locale` přihlášeného uživatele (Caffeine cache, 5 min TTL,
 invalidace v `setLocale`) → `Accept-Language` hlavička → `cs`.
 
-Totéž platí pro `country`, jen s jiným účelem: `searchProducts`/`searchFacets`/`geocodeAddress`/
+**Země je výjimka: patří k účtu** (od 2026-12-22, „Country selector v UI" níž) a klienti si ji
+ze serveru přebírají. Do dotazů ji ale dál posílají výslovně: `searchProducts`/`searchFacets`/`geocodeAddress`/
 `companyByIco` (`CountryResolver.resolve`, viz „Country selector v UI" níž) berou explicitní
 argument klienta jako AUTORITATIVNÍ, `auth.app_user.country` je jen fallback pro klienty, kteří
-argument nepošlou (starší build appky), nikdy zdroj pravdy — přesně stejné rozdělení
-zodpovědnosti jako u `locale`/`setLocale` výš, žádná výjimka z pravidla „server o volbě klienta
-nerozhoduje".
+argument nepošlou (starší build appky), nikdy tichá volba za
+klienta. Dotaz bez země na webu ukázal prázdný číselník řetězců, protože účet měl jinou zemi než
+obrazovka.
 
 ## Backend
 
@@ -186,9 +187,12 @@ jako český, a všem jeho budoucím cenám se navěky dosadila CZK. Řeší:
   `agg.price_daily` mají v PK jen `currency`, ne `country`, a `uq_store_identity` výš zemi řeší
   přes `core.store.country`, ne přes měnu.
 - Web (`CountryService`, `services/country-service.ts`) i mobil (`CountryStore`,
-  `ui/settings/CountryStore.kt`) drží preferenci lokálně (localStorage/SharedPreferences) a
-  posílají ji `setLocale` mutací jen když je uživatel přihlášený — stejný vzor jako zbytek téhle
-  kapitoly, appka se ze serveru nikdy nestahuje zpátky. Ovlivňuje výchozí zemi formuláře obchodu
+  `ui/settings/CountryStore.kt`) drží zemi v zařízení, u přihlášeného ji ale srovnávají s účtem
+  (`Viewer.country`, na mobilu `CountrySync`): při startu, přihlášení, návratu do popředí a
+  obnovení sítě se převezme země účtu, účet bez země ji dostane ze zařízení. Platí poslední volba
+  z kteréhokoli zařízení. Volba bez sítě se označí jako neodeslaná, pošle se později a do té doby
+  ji server nepřepíše. Dřív se jen zapisovala, takže web ukazoval Česko a mobil i server Slovensko.
+  `setLocale` bez `country` (změna jazyka) uloženou zemi nemění. Ovlivňuje výchozí zemi formuláře obchodu
   a `country` filtr hledání; `shared/store-label.ts`/`ui/common/StoreLabel.kt` přilepí kód země
   k názvu obchodu jen když se liší od zvolené domácí země.
 

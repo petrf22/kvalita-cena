@@ -133,7 +133,7 @@
     <string name="settings_title">Settings</string>
     <string name="settings_language">Language</string>
     <string name="settings_country">Country</string>
-    <string name="settings_country_note">Affects which stores the app suggests in default search and the default country/currency when creating a new store — independent of language.</string>
+    <string name="settings_country_note">Affects which stores the app suggests in default search and the default country/currency when creating a new store — independent of language. When you are signed in, it applies on the web and in the mobile app.</string>
     <string name="country_name_cz">Czechia</string>
     <string name="country_name_sk">Slovakia</string>
     <string name="country_name_pl">Poland</string>

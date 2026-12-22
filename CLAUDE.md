@@ -128,8 +128,9 @@ Klíčové před změnou v katalogu/cenách:
   být vždy platný K DATU CENY, nikdy dnešní — jinak by graf vývoje ceny v cizí měně mísil pohyb
   ceny s pohybem kurzu. USD je jen zobrazovací, nejde v ní zapsat cenu (`app.fx.display-
   currencies` ≠ `app.i18n.country-currency`).
-- **Volba jazyka je na klientovi.** `auth.app_user.locale`/`country` slouží výhradně
-  asynchronnímu výstupu (OTP e-mail) — appka z nich nikdy nerozhoduje, co klient uvidí, jen se
+- **Volba jazyka je na klientovi, země patří k účtu.** Zemi si web i mobil přebírají z
+  `auth.app_user.country` a do dotazů ji posílají výslovně. `auth.app_user.locale` slouží výhradně
+  asynchronnímu výstupu (OTP e-mail) — appka z něj nikdy nerozhoduje, co klient uvidí, jen se
   tam volba klienta uloží.
 - **`values/` na Androidu je čeština** (zdroj i fallback), ne angličtina — vědomé rozhodnutí,
   appka vznikla pro český trh.

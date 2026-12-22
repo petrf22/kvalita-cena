@@ -133,7 +133,7 @@
     <string name="settings_title">Ustawienia</string>
     <string name="settings_language">Język</string>
     <string name="settings_country">Kraj</string>
-    <string name="settings_country_note">Wpływa na to, które sklepy aplikacja proponuje w domyślnym wyszukiwaniu oraz domyślny kraj/walutę przy dodawaniu nowego sklepu — niezależnie od języka.</string>
+    <string name="settings_country_note">Wpływa na to, które sklepy aplikacja proponuje w domyślnym wyszukiwaniu oraz domyślny kraj/walutę przy dodawaniu nowego sklepu — niezależnie od języka. Po zalogowaniu obowiązuje w wersji webowej i w aplikacji mobilnej.</string>
     <string name="country_name_cz">Czechy</string>
     <string name="country_name_sk">Słowacja</string>
     <string name="country_name_pl">Polska</string>
