@@ -380,6 +380,7 @@ navíc jediný způsob, jak umožnit rebase/fixup PR před schválením bez dopa
 - **Server**: `./ops/deploy.sh X.Y.Z` (viz `ops/README.md`) — aktualizuje repo na tag, sekvenčně
   sestaví backend a web (`docs/nasazeni.md`, „Sekvenční build"), před migrací zazálohuje
   databázi a média, spustí a ověří `/actuator/health`/`/actuator/info` proti `version`/`commit`.
+  Nakonec sestaví a ověří nastavené agenty (`ops/README.md`, „Agenti").
   Cesta zpět je `./ops/rollback.sh <předchozí verze> [--restore-db]` (`ops/README.md`,
   „rollback.sh" — kdy stačí vrátit kód a kdy je potřeba i databáze). Ruční ekvivalent, když je potřeba
   krok po kroku: `git checkout vX.Y.Z`, `export GIT_SHA=$(git rev-parse --short HEAD)`,

@@ -26,6 +26,14 @@ a nechává tři nejnovější (`KEEP_IMAGE_VERSIONS`), aktuální a předchozí
 předtím a která záloha vznikla před migrací, zapisuje do `$BACKUP_ROOT/deploy-state.env` —
 odtud čte `rollback.sh`. Při selhaném ověření skript vypíše hotový příkaz k návratu.
 
+**Agenti.** Po ověřené appce skript sestaví a ověří agenty (`notice-agent`, `leaflet-agent`), kteří
+mají na serveru `/etc/kvalitacena/<agent>.env`; ostatní přeskočí. Kontrola spustí
+`agent.py --check`: závislosti v image, klíč modelu a API appky s tokenem agenta. Model nevolá,
+takže nic nestojí, ale neplatný klíč modelu proto nepozná. Neběžící timer jen ohlásí. Když agent
+selže, server a web běží dál a skript skončí chybou bez návodu k návratu. Image agentů se číslují
+stejně jako backend a web a `rollback.sh` je vrací s nimi. První instalace agenta (token, env
+soubor, timer) zůstává ruční, viz `tools/upozorneni/README.md` a `tools/letaky/README.md`.
+
 **Skript se po checkoutu spustí znovu ze souboru nového tagu.** Spouští se totiž z checkoutu
 předchozí verze — bez přespuštění by nasazení verze N řídil skript z N−1 a oprava nasazovacího
 postupu by se projevila až o vydání později.

@@ -3,7 +3,8 @@
 # postup). Spustit na serveru z checkoutu repa: aktualizuje repo na zadaný tag, sekvenčně sestaví
 # backend a web (ne najednou — docs/nasazeni.md, "Sekvenční build", malá instance by se sestavením
 # obou naráz vedle Postgresu mohla dostat do OOM), ZAZÁLOHUJE databázi a média, appku nastartuje
-# a ověří, že běží na správné verzi. Cesta zpět je ops/rollback.sh (ops/README.md).
+# a ověří, že běží na správné verzi. Pak sestaví a ověří nastavené agenty. Cesta zpět je
+# ops/rollback.sh (ops/README.md).
 #
 # Použití:
 #   ./ops/deploy.sh <verze>          # např. ./ops/deploy.sh 0.3.0  nebo  ./ops/deploy.sh v0.3.0
@@ -158,10 +159,24 @@ compose up -d
 FAILED=0
 verify_deploy "$VERSION" "$GIT_SHA" || FAILED=1
 
+# Agenti až po ověřené appce: při selhaném nasazení zůstanou ve verzi, na kterou se bude vracet,
+# a chyba nepovinného agenta (výpadek npm/PyPI při sestavení) nezablokuje opravu serveru.
+AGENTS_FAILED=0
+if [ "$FAILED" -eq 0 ]; then
+  deploy_agents "$VERSION" "$PREV_VERSION" || AGENTS_FAILED=1
+fi
+
 echo
 if [ "$FAILED" -eq 0 ]; then
   echo "Uklízím staré verze image (nechávám $KEEP_IMAGE_VERSIONS nejnovější)..."
   prune_image_versions "$VERSION" "$PREV_VERSION"
+  if [ "$AGENTS_FAILED" -ne 0 ]; then
+    echo "Server a web $TAG (commit $GIT_SHA) běží a ověření prošlo, ALE agent selhal — viz výš." >&2
+    echo "Návrat na starší verzi není potřeba; po opravě agenta znovu sestav a ověř:" >&2
+    echo "  docker compose -f compose.prod.yaml --profile jobs build <agent>" >&2
+    echo "  docker compose -f compose.prod.yaml --profile jobs run --rm <agent> --check" >&2
+    exit 1
+  fi
   echo "Nasazení $TAG (commit $GIT_SHA) proběhlo a ověření prošlo."
 else
   echo "Nasazení $TAG (commit $GIT_SHA) doběhlo, ALE aspoň jedno ověření selhalo — viz výš." >&2

@@ -172,6 +172,14 @@ fi
 
 docker tag "$BACKEND_IMAGE:$VERSION" "$BACKEND_IMAGE:latest"
 docker tag "$WEB_IMAGE:$VERSION" "$WEB_IMAGE:latest"
+# Agenti s verzí serveru; jsou nepovinní, chybějící image návrat nezastaví.
+for agent in "${AGENTS[@]}"; do
+  if image_exists "kvalitacena-$agent:$VERSION"; then
+    docker tag "kvalitacena-$agent:$VERSION" "kvalitacena-$agent:latest"
+  elif image_exists "kvalitacena-$agent:latest"; then
+    echo "Pozor: agent $agent nemá image verze $VERSION, zůstává na dosavadní." >&2
+  fi
+done
 
 # Zálohu před nasazením ze stavu vyřadit: patřila k přechodu, který se právě vrátil, a další
 # `--restore-db` bez `--backup` by ji mohl omylem použít pro jiný návrat.
