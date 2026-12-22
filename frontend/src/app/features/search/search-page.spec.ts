@@ -128,5 +128,15 @@ describe('SearchPage — změna země za běhu', () => {
     expect(page['items']()).toEqual([]);
     responses[1].next({ items: [{ product: { id: 'sk' } }], totalCount: 1 });
     expect(page['items']()).toHaveLength(1);
+
+    // Rozběhnuté hledání, smazaný text a pak změna země — opožděná odpověď se nesmí ukázat.
+    page['runSearch']();
+    page['query'].set('');
+    country.set('PL');
+    TestBed.tick();
+    responses[2].next({ items: [{ product: { id: 'sk' } }], totalCount: 1 });
+    expect(page['items']()).toEqual([]);
+    expect(page['hasSearched']()).toBe(false);
+    expect(searches).toHaveLength(3);
   });
 });

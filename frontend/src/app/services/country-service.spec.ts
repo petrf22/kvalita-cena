@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from './auth-service';
 import { ConnectivityService } from './connectivity-service';
 import { CountryService } from './country-service';
@@ -154,6 +154,69 @@ describe('CountryService', () => {
     localStorage.setItem('kac.country.pending.u1', 'DE:newer');
     slow.next({});
     expect(localStorage.getItem('kac.country.pending.u1')).toBe('DE:newer');
+  });
+
+  it('waits for the write of another tab and then sends the newest choice', async () => {
+    let release = () => {};
+    const otherTab = new Promise<void>((resolve) => (release = resolve));
+    const locks = { request: (_: string, run: () => Promise<void>) => otherTab.then(run) };
+    vi.stubGlobal('navigator', { locks, languages: ['cs'], onLine: true });
+    try {
+      loggedIn = true;
+      accountCountry = 'CZ';
+      const service = TestBed.inject(CountryService);
+      TestBed.tick();
+      service.setCountry('PL');
+      expect(setLocaleCalls).toEqual([]);
+      // Uživatel mezitím vybral v druhé záložce něco jiného.
+      localStorage.setItem('kac.country.pending.u1', 'DE:other-tab');
+      release();
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(setLocaleCalls).toEqual([['cs', 'DE']]);
+      expect(service.country()).toBe('DE');
+      expect(localStorage.getItem('kac.country.pending.u1')).toBeNull();
+      service.setCountry('SK');
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(accountCountry).toBe('SK');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('never has two writes in flight, the last choice is written last', () => {
+    loggedIn = true;
+    accountCountry = 'CZ';
+    const service = TestBed.inject(CountryService);
+    TestBed.tick();
+    const sent: Array<{ country: string; response: Subject<unknown> }> = [];
+    TestBed.inject(ViewerService).setLocale = ((_: string, country: string) => {
+      const response = new Subject<unknown>();
+      sent.push({ country, response });
+      return response;
+    }) as never;
+
+    service.setCountry('PL');
+    service.setCountry('DE');
+    service.setCountry('SK');
+    reconnected.next();
+    expect(sent.map((s) => s.country)).toEqual(['PL']);
+
+    sent[0].response.next({});
+    expect(sent.map((s) => s.country)).toEqual(['PL', 'SK']);
+    expect(service.country()).toBe('SK');
+    sent[1].response.next({});
+    expect(sent).toHaveLength(2);
+    expect(localStorage.getItem('kac.country.pending.u1')).toBeNull();
+  });
+
+  it('offers known countries when the list fails and loads it again after reconnecting', () => {
+    const service = TestBed.inject(CountryService);
+    TestBed.tick();
+    expect(service.countryCodes()).toContain('SK');
+    TestBed.inject(GraphQlService).execute = (() =>
+      of({ countries: [{ code: 'CZ' }, { code: 'XX' }] })) as never;
+    reconnected.next();
+    expect(service.countryCodes()).toEqual(['CZ', 'XX']);
   });
 
   it('a choice made while the account is loading wins over the late response', () => {

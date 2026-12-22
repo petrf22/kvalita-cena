@@ -47,7 +47,7 @@ describe('ChainSelect', () => {
         },
         {
           provide: CountryService,
-          useValue: { country: () => 'SK', countries: () => [{ code: 'CZ' }, { code: 'SK' }] },
+          useValue: { country: () => 'SK', countryCodes: () => ['CZ', 'SK'] },
         },
         { provide: LanguageService, useValue: { lang: () => 'cs' } },
       ],

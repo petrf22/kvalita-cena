@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import cz.kvalitacena.AppContainer
 import cz.kvalitacena.R
 import cz.kvalitacena.network.NoticeBadge
 import cz.kvalitacena.network.ProductNotice
@@ -288,7 +289,7 @@ fun NoticeCard(
       }
       chainLinks.forEach { link ->
         val chain = link.chain ?: return@forEach
-        Text(stringResource(R.string.notice_chain_link, chain.name), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.notice_chain_link, chainLabel(chain, AppContainer.countryStore.country)), style = MaterialTheme.typography.bodySmall)
       }
       notice.validUntil?.let {
         Text(stringResource(R.string.notice_valid_until, formatShortDate(it)), style = MaterialTheme.typography.bodySmall)
@@ -344,7 +345,7 @@ private fun noticeLinkDetail(link: ProductNoticeLink): String? {
   val lot = link.lotText?.trim()?.takeIf { it.isNotEmpty() }
   val parts = listOfNotNull(
     lot?.let { stringResource(R.string.notice_lot, it) },
-    link.chain?.let { stringResource(R.string.notice_chain_only, it.name) },
+    link.chain?.let { stringResource(R.string.notice_chain_only, chainLabel(it, AppContainer.countryStore.country)) },
   )
   return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
 }

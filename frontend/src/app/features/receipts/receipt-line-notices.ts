@@ -1,4 +1,5 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { CountryService } from '../../services/country-service';
+import { Component, computed, input, signal, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoPipe } from '@jsverse/transloco';
 import { NzIconModule } from 'ng-zorro-antd/icon';
@@ -134,6 +135,7 @@ import {
   `,
 })
 export class ReceiptLineNotices {
+  private readonly countryService = inject(CountryService);
   readonly line = input.required<ReceiptLine>();
 
   /** `null` = uživatel ještě neklikl, platí výchozí stav (rozbaleno jen u HIGH). */
@@ -145,7 +147,11 @@ export class ReceiptLineNotices {
     return line.notices.map((notice) => ({
       notice,
       kindKey: NOTICE_KIND_KEYS[notice.kind],
-      scopes: productId ? noticeScopesForProduct(notice, productId).map(noticeScopeText) : [],
+      scopes: productId
+        ? noticeScopesForProduct(notice, productId, this.countryService.country()).map(
+            noticeScopeText,
+          )
+        : [],
     }));
   });
   protected readonly badge = computed(() => badgeFromNotices(this.line().notices));

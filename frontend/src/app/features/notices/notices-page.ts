@@ -145,9 +145,11 @@ export class NoticesPage {
       const tone = noticeTone(notice);
       const products = noticeProducts(notice).map((product) => ({
         product,
-        scopes: noticeScopesForProduct(notice, product.id).map(noticeScopeText),
+        scopes: noticeScopesForProduct(notice, product.id, this.countryService.country()).map(
+          noticeScopeText,
+        ),
       }));
-      const chainNames = noticeChainOnlyNames(notice);
+      const chainNames = noticeChainOnlyNames(notice, this.countryService.country());
       return {
         notice,
         tone,
