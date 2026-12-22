@@ -60,6 +60,7 @@
     "CHAIN_REQUIRES_ADMIN": "Reťazce spravuje len administrátor.",
     "CHAIN_DUPLICATE": "Reťazec s týmto názvom už v danej krajine je.",
     "CHAIN_INVALID": "Reťazec potrebuje názov a stav, počet predajní nesmie byť záporný, dátum má tvar RRRR alebo RRRR-MM a zdroj musí byť webová adresa.",
+    "CHAIN_CHANGED": "Reťazec medzitým niekto zmenil. Zavri formulár a otvor ho znova.",
     "PRODUCT_NAME_REQUIRED": "Názov tovaru je povinný",
     "PRODUCT_NAME_EMPTY": "Názov tovaru nesmie byť prázdny",
     "PRODUCT_NAME_LANG_UNSUPPORTED": "Tento jazyk aplikácia nepodporuje",
@@ -450,7 +451,6 @@
     "loadFailed": "Reťazce sa nepodarilo načítať.",
     "retry": "Skúsiť znova",
     "notFound": "V krajine {{country}} taký reťazec nie je. Skús inú krajinu alebo iný názov.",
-    "notFoundShort": "Taký reťazec tu nie je. Hľadá sa v krajine z Nastavení.",
     "missing": "Reťazec chýba?",
     "manage": "Spravovať reťazce"
   }

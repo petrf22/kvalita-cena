@@ -1,3 +1,4 @@
+import type { ChainChoice } from '../../shared/chain-select';
 import type {
   LeafletBbox,
   LeafletDetail,
@@ -351,7 +352,7 @@ export function confidenceLevel(confidence: number, threshold: number): Confiden
 // --- hlavička a schválení letáku
 
 export interface LeafletHeaderDraft {
-  chain: { id: string; name: string } | null;
+  chain: ChainChoice | null;
   title: string;
   validFrom: string | null;
   validTo: string | null;
@@ -359,7 +360,9 @@ export interface LeafletHeaderDraft {
 
 export function headerDraftFromLeaflet(leaflet: LeafletDetail): LeafletHeaderDraft {
   return {
-    chain: leaflet.chain ? { id: leaflet.chain.id, name: leaflet.chain.name } : null,
+    chain: leaflet.chain
+      ? { id: leaflet.chain.id, name: leaflet.chain.name, country: leaflet.chain.country }
+      : null,
     title: leaflet.title ?? '',
     validFrom: leaflet.validFrom,
     validTo: leaflet.validTo,

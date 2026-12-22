@@ -17,27 +17,26 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzPopconfirmModule } from 'ng-zorro-antd/popconfirm';
 import { NzRadioModule } from 'ng-zorro-antd/radio';
-import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { Observable, Subscription, of, switchMap } from 'rxjs';
 import { Viewer } from '../../models/auth';
-import type { LeafletDetail, LeafletItem, RetailChain } from '../../models/catalog';
+import type { LeafletDetail, LeafletItem } from '../../models/catalog';
 import { ErrorCode, LeafletItemStatus, LeafletStatus } from '../../models/generated/enums';
 import { AuthService } from '../../services/auth-service';
 import { ConnectivityService, isNetworkError } from '../../services/connectivity-service';
-import { CountryService } from '../../services/country-service';
 import { FormatService } from '../../services/format-service';
 import { GraphQlAppError } from '../../services/graphql-service';
 import { LanguageService } from '../../services/language-service';
 import { LeafletService, LeafletSettings } from '../../services/leaflet-service';
 import { ProductService } from '../../services/product-service';
-import { StoreService } from '../../services/store-service';
 import { ViewerService } from '../../services/viewer-service';
 import { onAccountChange } from '../../shared/account-change';
 import { CategoryOption } from '../../shared/category-tree';
 import { LEAFLET_ITEM_STATUS_KEYS, LEAFLET_STATUS_KEYS } from '../../shared/enum-labels';
+import { ChainSelect } from '../../shared/chain-select';
+import { chainLabel } from '../../shared/store-label';
 import { translateError } from '../../shared/error-message';
 import { leafletPriceText } from '../../shared/leaflet-price';
 import { toIsoDate } from '../../shared/price-rows';
@@ -76,9 +75,6 @@ type LeafletBusy = 'header' | 'approve' | 'reject' | 'requeue' | 'bulk' | 'refre
 
 /** Id konceptu ručně přidávané položky (ještě nemá id ze serveru). */
 const NEW_ITEM = 'new';
-/** Kurátorský číselník řetězců je malý — server stejně ořízne na 50 (`ChainCatalogService`). */
-const CHAIN_LIMIT = 50;
-const CHAIN_SEARCH_DEBOUNCE_MS = 300;
 
 /**
  * Detail akčního letáku v moderaci (`/moderation/leaflets/:id`, docs/letaky.md, „Moderace"):
@@ -93,6 +89,7 @@ const CHAIN_SEARCH_DEBOUNCE_MS = 300;
 @Component({
   selector: 'app-leaflet-detail-page',
   imports: [
+    ChainSelect,
     FormsModule,
     RouterLink,
     TranslocoDirective,
@@ -106,7 +103,6 @@ const CHAIN_SEARCH_DEBOUNCE_MS = 300;
     NzModalModule,
     NzPopconfirmModule,
     NzRadioModule,
-    NzSelectModule,
     NzSpinModule,
     NzSwitchModule,
     NzTagModule,
@@ -127,13 +123,12 @@ export class LeafletDetailPage {
   private readonly leafletService = inject(LeafletService);
   private readonly pageImages = inject(LeafletPageImages);
   private readonly productService = inject(ProductService);
-  private readonly storeService = inject(StoreService);
-  private readonly countryService = inject(CountryService);
   private readonly viewerService = inject(ViewerService);
   private readonly transloco = inject(TranslocoService);
   protected readonly auth = inject(AuthService);
   protected readonly connectivity = inject(ConnectivityService);
   protected readonly format = inject(FormatService);
+  protected readonly chainLabel = chainLabel;
   private readonly language = inject(LanguageService);
 
   protected readonly statusKeys = LEAFLET_STATUS_KEYS;
@@ -178,11 +173,6 @@ export class LeafletDetailPage {
   protected readonly withdrawReason = signal('');
   protected readonly withdrawError = signal<string | null>(null);
 
-  private readonly chainResults = signal<RetailChain[]>([]);
-  protected readonly chainSearching = signal(false);
-  protected readonly chainsFailed = signal(false);
-  private chainTimer?: ReturnType<typeof setTimeout>;
-  private chainSubscription: Subscription | null = null;
   private loadSubscription: Subscription | null = null;
 
   protected readonly editable = computed(() => {
@@ -287,15 +277,6 @@ export class LeafletDetailPage {
     return this.selectedId() === NEW_ITEM ? this.newDraft() : null;
   });
 
-  /** Nabídka řetězců — výsledek hledání a k tomu vybraný řetězec, ať ho select umí pojmenovat. */
-  protected readonly chainOptions = computed(() => {
-    const byId = new Map<string, { id: string; name: string }>();
-    const current = this.headerDraft()?.chain;
-    if (current) byId.set(current.id, current);
-    for (const chain of this.chainResults()) byId.set(chain.id, chain);
-    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
-  });
-
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(() => this.init());
     this.connectivity.reconnected$.pipe(takeUntilDestroyed()).subscribe(() => {
@@ -303,8 +284,6 @@ export class LeafletDetailPage {
     });
     onAccountChange(() => this.init());
     inject(DestroyRef).onDestroy(() => {
-      clearTimeout(this.chainTimer);
-      this.chainSubscription?.unsubscribe();
       this.loadSubscription?.unsubscribe();
     });
   }
@@ -383,7 +362,6 @@ export class LeafletDetailPage {
         error: () => this.categories.set([]),
       });
     }
-    if (this.editable() && this.chainResults().length === 0) this.searchChains('');
   }
 
   /** Obnova po návratu agenta (leták ve frontě) — bez spinneru přes celou stránku. */
@@ -671,11 +649,6 @@ export class LeafletDetailPage {
     this.headerDraft.update((draft) => (draft ? { ...draft, ...changes } : draft));
   }
 
-  protected setHeaderChain(chainId: string | null): void {
-    const chain = chainId ? (this.chainOptions().find((c) => c.id === chainId) ?? null) : null;
-    this.patchHeader({ chain });
-  }
-
   protected onHeaderDate(field: 'validFrom' | 'validTo', date: Date | null): void {
     this.patchHeader({ [field]: date ? toIsoDate(date) : null });
   }
@@ -698,30 +671,6 @@ export class LeafletDetailPage {
         this.actionMessage.set(this.transloco.translate('moderation.leaflets.headerSaved'));
       },
     );
-  }
-
-  protected onChainSearch(query: string): void {
-    clearTimeout(this.chainTimer);
-    this.chainTimer = setTimeout(() => this.searchChains(query), CHAIN_SEARCH_DEBOUNCE_MS);
-  }
-
-  private searchChains(query: string): void {
-    this.chainSubscription?.unsubscribe();
-    this.chainSearching.set(true);
-    this.chainsFailed.set(false);
-    this.chainSubscription = this.storeService
-      .chains(query.trim() || null, this.countryService.country(), CHAIN_LIMIT)
-      .subscribe({
-        next: (chains) => {
-          this.chainResults.set(chains);
-          this.chainSearching.set(false);
-        },
-        // Nabídka jen pomáhá — vybraný řetězec zůstává vidět i bez ní.
-        error: () => {
-          this.chainsFailed.set(true);
-          this.chainSearching.set(false);
-        },
-      });
   }
 
   // --- schválení, zamítnutí, nové rozpoznání

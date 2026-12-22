@@ -228,7 +228,7 @@
               [chain]="form().chain"
               [label]="t('admin-leaflet-sources.chainLabel')"
               [placeholder]="t('admin-leaflet-sources.chainPlaceholder')"
-              [invalid]="hasProblem('chain')"
+              [status]="hasProblem('chain') ? 'error' : ''"
               [disabled]="saving()"
               [manageLink]="true"
               (chainChange)="patch({ chain: $event })"

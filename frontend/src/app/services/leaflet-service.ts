@@ -18,6 +18,7 @@ export const leafletSummaryFieldsFragment = graphql(`
       id
       name
       chainType
+      country
     }
     title
     validFrom
@@ -92,7 +93,9 @@ export const leafletDetailFieldsFragment = graphql(`
       id
       name
       chainType
+      country
     }
+    country
     title
     validFrom
     validTo
@@ -299,9 +302,15 @@ export class LeafletService {
    * Typ souboru server pozná podle obsahu, ne podle přípony. Události průběhu jdou ven — leták
    * má klidně desítky MB.
    */
-  upload(file: File, chainId: string | null): Observable<HttpEvent<LeafletUploadResponse>> {
+  upload(
+    file: File,
+    chainId: string | null,
+    country: string,
+  ): Observable<HttpEvent<LeafletUploadResponse>> {
     const formData = new FormData();
     formData.append('file', file, file.name);
+    // I bez řetězce: agent ho pak hledá v téhle zemi a určí se podle ní měna.
+    formData.append('country', country);
     if (chainId) formData.append('chainId', chainId);
     return this.http.post<LeafletUploadResponse>('/api/leaflets', formData, {
       reportProgress: true,

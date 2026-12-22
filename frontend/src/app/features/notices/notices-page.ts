@@ -213,6 +213,19 @@ export class NoticesPage {
       this.filter.set(noticeListFilterFromParams(params));
       this.load();
     });
+    // Výchozí země zdroje se řídí zemí appky, a ta se může změnit i za běhu (převzetí z účtu).
+    let loadedCountry: string | null = null;
+    effect(() => {
+      const country = this.appCountry();
+      untracked(() => {
+        if (loadedCountry !== null) {
+          const filter = this.filter();
+          if (filter.page > 1) this.navigate({ ...filter, page: 1 });
+          else this.load();
+        }
+        loadedCountry = country;
+      });
+    });
     // Vlastní zboží: po přihlášení/odhlášení a po změně kategorií znovu.
     effect(() => {
       const loggedIn = this.auth.isLoggedIn();

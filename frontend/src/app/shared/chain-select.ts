@@ -1,4 +1,13 @@
-import { Component, DestroyRef, OnInit, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -28,7 +37,7 @@ export const CHAIN_SEARCH_DEBOUNCE_MS = 300;
   selector: 'app-chain-select',
   imports: [FormsModule, RouterLink, TranslocoPipe, NzButtonModule, NzSelectModule],
   template: `
-    <div class="chain-row">
+    <div class="chain-row" [class.compact]="compact()">
       <label class="chain-country">
         <span class="chain-label">{{ 'chainSelect.country' | transloco }}</span>
         <nz-select
@@ -52,7 +61,7 @@ export const CHAIN_SEARCH_DEBOUNCE_MS = 300;
           [nzAllowClear]="allowClear()"
           [nzPlaceHolder]="placeholder()"
           [nzLoading]="searching()"
-          [nzStatus]="invalid() ? 'error' : ''"
+          [nzStatus]="status()"
           [nzDisabled]="disabled()"
           [nzNotFoundContent]="notFound"
           [ngModel]="chain()?.id ?? null"
@@ -110,6 +119,13 @@ export const CHAIN_SEARCH_DEBOUNCE_MS = 300;
       font-weight: 600;
     }
 
+    /* Vedle polí s drobným popiskem (detail letáku, vazby upozornění). */
+    .compact .chain-label {
+      font-size: var(--kc-font-xs);
+      font-weight: 400;
+      color: var(--kc-text-secondary);
+    }
+
     .chain-full {
       width: 100%;
     }
@@ -136,7 +152,7 @@ export const CHAIN_SEARCH_DEBOUNCE_MS = 300;
     }
   `,
 })
-export class ChainSelect implements OnInit {
+export class ChainSelect {
   private readonly storeService = inject(StoreService);
   private readonly countryService = inject(CountryService);
   private readonly language = inject(LanguageService);
@@ -145,11 +161,16 @@ export class ChainSelect implements OnInit {
   readonly label = input.required<string>();
   readonly placeholder = input('');
   readonly disabled = input(false);
-  readonly invalid = input(false);
+  readonly status = input<'' | 'error' | 'warning'>('');
+  /** Výchozí země bez vybraného řetězce (např. země letáku); jinak země uživatele. */
+  readonly defaultCountry = input<string | null>(null);
   readonly allowClear = input(false);
+  readonly compact = input(false);
   /** Odkaz na správu řetězců — jen kde je uživatel správce. */
   readonly manageLink = input(false);
   readonly chainChange = output<ChainChoice | null>();
+  /** Zvolená země — i když řetězec vybraný není. */
+  readonly countryChange = output<string>();
 
   protected readonly country = signal('');
   protected readonly searching = signal(false);
@@ -158,17 +179,33 @@ export class ChainSelect implements OnInit {
   protected query = '';
   private timer?: ReturnType<typeof setTimeout>;
   private subscription: Subscription | null = null;
+  private loaded = false;
 
   constructor() {
+    // Vybraný řetězec se může vyměnit i zvenku (uložení, obnova letáku) — země jde s ním. Zrušení
+    // výběru zemi nechává být, jinak by se po změně země vrátila zpátky.
+    effect(() => {
+      const country =
+        this.chain()?.country ??
+        untracked(() => this.country() || this.defaultCountry() || this.countryService.country());
+      untracked(() => this.useCountry(country));
+    });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
       this.subscription?.unsubscribe();
     });
   }
 
-  ngOnInit(): void {
-    this.country.set(this.chain()?.country ?? this.countryService.country());
-    this.search('');
+  private useCountry(code: string): void {
+    if (code === this.country()) return;
+    this.subscription?.unsubscribe();
+    clearTimeout(this.timer);
+    this.country.set(code);
+    this.results.set([]);
+    this.searching.set(false);
+    this.failed.set(false);
+    this.loaded = false;
+    this.countryChange.emit(code);
   }
 
   /** Vybraný řetězec zůstává v nabídce, i když ho hledání nevrátí (jinak by select zobrazil id). */
@@ -191,10 +228,8 @@ export class ChainSelect implements OnInit {
 
   protected onCountryChange(code: string): void {
     if (code === this.country()) return;
-    this.country.set(code);
-    this.results.set([]);
+    this.useCountry(code);
     if (this.chain()) this.chainChange.emit(null);
-    this.search('');
   }
 
   protected onSelect(id: string | null): void {
@@ -207,9 +242,10 @@ export class ChainSelect implements OnInit {
     this.timer = setTimeout(() => this.search(query), CHAIN_SEARCH_DEBOUNCE_MS);
   }
 
-  /** Po zavření nabídky zůstane poslední filtr — při dalším otevření se nabídne zase celá. */
+  /** Načítá se až při otevření (vazeb upozornění může být hodně); po zavření zůstane poslední
+   *  filtr, další otevření nabídne zase všechno. */
   protected onOpenChange(open: boolean): void {
-    if (open && this.query) this.search('');
+    if (open && (!this.loaded || this.query)) this.search('');
   }
 
   protected search(query: string): void {
@@ -223,6 +259,7 @@ export class ChainSelect implements OnInit {
       .subscribe({
         next: (chains) => {
           this.results.set(chains);
+          this.loaded = true;
           this.searching.set(false);
         },
         error: () => {

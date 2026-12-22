@@ -60,6 +60,7 @@
     "CHAIN_REQUIRES_ADMIN": "Řetězce spravuje jen administrátor.",
     "CHAIN_DUPLICATE": "Řetězec s tímto názvem už v dané zemi je.",
     "CHAIN_INVALID": "Řetězec potřebuje název a stav, počet prodejen nesmí být záporný, datum má tvar RRRR nebo RRRR-MM a zdroj musí být webová adresa.",
+    "CHAIN_CHANGED": "Řetězec mezitím někdo změnil. Zavři formulář a otevři ho znovu.",
     "PRODUCT_NAME_REQUIRED": "Název zboží je povinný",
     "PRODUCT_NAME_EMPTY": "Název zboží nesmí být prázdný",
     "PRODUCT_NAME_LANG_UNSUPPORTED": "Tento jazyk aplikace nepodporuje",
@@ -450,7 +451,6 @@
     "loadFailed": "Řetězce se nepodařilo načíst.",
     "retry": "Zkusit znovu",
     "notFound": "V zemi {{country}} takový řetězec není. Zkus jinou zemi nebo jiný název.",
-    "notFoundShort": "Takový řetězec tu není. Hledá se v zemi z Nastavení.",
     "missing": "Řetězec chybí?",
     "manage": "Spravovat řetězce"
   }

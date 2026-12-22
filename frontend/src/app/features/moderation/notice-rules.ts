@@ -1,9 +1,9 @@
+import type { ChainChoice } from '../../shared/chain-select';
 import type {
   ModerationNotice,
   ModerationNoticeLink,
   ModerationNoticeTranslation,
   ProductSummary,
-  RetailChain,
 } from '../../models/catalog';
 import {
   ErrorCode,
@@ -86,7 +86,7 @@ export type NoticeLinkProduct = ProductSummary & {
 export interface NoticeLinkDraft {
   key: string;
   product: NoticeLinkProduct | null;
-  chain: RetailChain | null;
+  chain: ChainChoice | null;
   lotText: string;
   confirmed: boolean;
   /** Jistota (0–1) a zdůvodnění od agenta — jen ke čtení. Server je drží podle dvojice

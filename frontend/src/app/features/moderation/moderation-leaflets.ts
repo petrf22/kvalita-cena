@@ -20,6 +20,7 @@ import { LEAFLET_STATUS_KEYS } from '../../shared/enum-labels';
 import { translateError } from '../../shared/error-message';
 import { LeafletUpload } from './leaflet-upload';
 import { LEAFLET_LIST_FILTERS, LeafletListFilter } from './leaflet-rules';
+import { chainLabel } from '../../shared/store-label';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from './moderation-paging';
 
 type ListState = 'loading' | 'ready' | 'error' | 'offline';
@@ -69,6 +70,7 @@ export class ModerationLeaflets {
   private readonly leafletService = inject(LeafletService);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
+  protected readonly chainLabel = chainLabel;
   protected readonly connectivity = inject(ConnectivityService);
   protected readonly format = inject(FormatService);
 

@@ -10,6 +10,7 @@ import { NzProgressModule } from 'ng-zorro-antd/progress';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { Subscription } from 'rxjs';
 import { ConnectivityService, isNetworkError } from '../../services/connectivity-service';
+import { CountryService } from '../../services/country-service';
 import { FormatService } from '../../services/format-service';
 import {
   LeafletService,
@@ -57,6 +58,8 @@ export class LeafletUpload implements OnInit {
   protected readonly settingsState = signal<'loading' | 'ready' | 'error' | 'offline'>('loading');
   protected readonly file = signal<File | null>(null);
   protected readonly chain = signal<ChainChoice | null>(null);
+  /** Země z výběru řetězce — posílá se i bez něj, agent v ní řetězec hledá. */
+  protected readonly country = signal(inject(CountryService).country());
   protected readonly uploading = signal(false);
   protected readonly progress = signal<number | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -115,26 +118,28 @@ export class LeafletUpload implements OnInit {
     this.uploading.set(true);
     this.progress.set(0);
     this.error.set(null);
-    this.uploadSubscription = this.leafletService.upload(file, this.chain()?.id ?? null).subscribe({
-      next: (event) => {
-        if (event.type === HttpEventType.UploadProgress && event.total) {
-          this.progress.set(Math.round((event.loaded / event.total) * 100));
-        } else if (event.type === HttpEventType.Response && event.body) {
+    this.uploadSubscription = this.leafletService
+      .upload(file, this.chain()?.id ?? null, this.country())
+      .subscribe({
+        next: (event) => {
+          if (event.type === HttpEventType.UploadProgress && event.total) {
+            this.progress.set(Math.round((event.loaded / event.total) * 100));
+          } else if (event.type === HttpEventType.Response && event.body) {
+            this.uploading.set(false);
+            // Server posílá id jako číslo (Long), appka pracuje s id jako s textem.
+            this.uploaded.emit({ ...event.body, id: String(event.body.id) });
+          }
+        },
+        error: (err: unknown) => {
           this.uploading.set(false);
-          // Server posílá id jako číslo (Long), appka pracuje s id jako s textem.
-          this.uploaded.emit({ ...event.body, id: String(event.body.id) });
-        }
-      },
-      error: (err: unknown) => {
-        this.uploading.set(false);
-        this.progress.set(null);
-        this.error.set(
-          isNetworkError(err)
-            ? this.transloco.translate('moderation.leaflets.uploadOffline')
-            : translateError(err, this.transloco),
-        );
-      },
-    });
+          this.progress.set(null);
+          this.error.set(
+            isNetworkError(err)
+              ? this.transloco.translate('moderation.leaflets.uploadOffline')
+              : translateError(err, this.transloco),
+          );
+        },
+      });
   }
 
   protected close(): void {

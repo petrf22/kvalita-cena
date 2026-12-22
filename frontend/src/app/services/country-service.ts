@@ -15,8 +15,11 @@ export interface CountryOption {
 }
 
 const STORAGE_KEY = 'kac.country';
-/** Účet (`accountUid`), kterému se ještě nepodařilo poslat zemi zvolenou na tomhle zařízení. */
-const PENDING_KEY = 'kac.country.pending';
+/**
+ * Neodeslaná volba účtu: `<země>:<jedinečná značka>`. Nese i hodnotu, protože ji může dokončit jiná
+ * záložka, která má v paměti ještě starou zemi; značka pozná, že ji mezitím nahradila novější volba.
+ */
+const pendingKey = (account: string) => `kac.country.pending.${account}`;
 
 /** Jen výchozí HÁDANKA, než si uživatel zemi sám nastaví nebo se převezme z účtu — nikdy zdroj pravdy. */
 const LANG_TO_COUNTRY: Record<string, string> = {
@@ -79,7 +82,7 @@ export class CountryService {
   setCountry(country: string): void {
     if (country === this.country()) return;
     this.country.set(country);
-    this.push();
+    this.queue(country);
   }
 
   /** Srovná zemi s účtem — viz popis třídy. Výpadek se tiše přejde, zkusí se to příště. */
@@ -87,33 +90,46 @@ export class CountryService {
     this.syncSubscription?.unsubscribe();
     const account = this.auth.accountUid();
     if (account === null) return;
-    if (localStorage.getItem(PENDING_KEY) === account) {
-      this.push();
-      return;
-    }
+    if (this.push(account)) return;
     this.syncSubscription = this.viewerService.me().subscribe({
       next: (viewer) => {
         if (!viewer || this.auth.accountUid() !== account) return;
+        // Jiná záložka mohla mezitím zapsat novější volbu.
+        if (this.push(account)) return;
         if (viewer.country) this.country.set(viewer.country);
-        else this.push();
+        else this.queue(this.country());
       },
       error: () => undefined,
     });
   }
 
-  private push(): void {
+  private queue(country: string): void {
+    const account = this.auth.accountUid();
+    if (account === null) return;
+    localStorage.setItem(pendingKey(account), `${country}:${Date.now()}-${Math.random()}`);
+    this.push(account);
+  }
+
+  /** Odešle neodeslanou volbu účtu; `false`, když žádná není. */
+  private push(account: string): boolean {
+    const pending = localStorage.getItem(pendingKey(account));
+    if (pending === null) return false;
     // Rozběhnuté načtení by přineslo hodnotu z doby před volbou.
     this.syncSubscription?.unsubscribe();
     this.pushSubscription?.unsubscribe();
-    const account = this.auth.accountUid();
-    if (account === null) return;
-    localStorage.setItem(PENDING_KEY, account);
+    const country = pending.split(':')[0];
+    this.country.set(country);
     this.pushSubscription = this.viewerService
-      .setLocale(this.languageService.lang(), this.country())
+      .setLocale(this.languageService.lang(), country)
       .subscribe({
-        next: () => localStorage.removeItem(PENDING_KEY),
+        next: () => {
+          if (localStorage.getItem(pendingKey(account)) === pending) {
+            localStorage.removeItem(pendingKey(account));
+          }
+        },
         error: () => undefined,
       });
+    return true;
   }
 
   private loadCountries(): void {

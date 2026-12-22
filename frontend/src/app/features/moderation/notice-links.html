@@ -68,36 +68,20 @@
             </p>
           }
           <div class="link-fields">
-            <div class="link-field">
-              <span class="link-label">{{ t('moderation.notices.link.chainLabel') }}</span>
-              <nz-select
-                class="field-full"
-                nzShowSearch
-                nzServerSearch
-                nzAllowClear
-                [nzPlaceHolder]="
-                  link.product
-                    ? t('moderation.notices.link.chainAny')
-                    : t('moderation.notices.link.chainPick')
-                "
-                [nzStatus]="linkIssues().incomplete.has(link.key) ? 'error' : ''"
-                [nzLoading]="chainSearching()"
-                [nzDisabled]="locked()"
-                [attr.aria-label]="t('moderation.notices.link.chainLabel')"
-                [ngModel]="link.chain?.id ?? null"
-                (ngModelChange)="setLinkChain(link.key, $event)"
-                [nzNotFoundContent]="
-                  (chainsFailed() ? 'chainSelect.loadFailed' : 'chainSelect.notFoundShort')
-                    | transloco
-                "
-                (nzOnSearch)="onChainSearch($event)"
-                (nzOpenChange)="onChainOpenChange($event)"
-              >
-                @for (chain of chainOptions(); track chain.id) {
-                  <nz-option [nzValue]="chain.id" [nzLabel]="chain.name" />
-                }
-              </nz-select>
-            </div>
+            <app-chain-select
+              [allowClear]="true"
+              [compact]="true"
+              [chain]="link.chain"
+              [label]="t('moderation.notices.link.chainLabel')"
+              [placeholder]="
+                link.product
+                  ? t('moderation.notices.link.chainAny')
+                  : t('moderation.notices.link.chainPick')
+              "
+              [status]="linkIssues().incomplete.has(link.key) ? 'error' : ''"
+              [disabled]="locked()"
+              (chainChange)="updateLink(link.key, { chain: $event })"
+            />
             <div class="link-field">
               <span class="link-label">{{ t('moderation.notices.link.lotLabel') }}</span>
               <input

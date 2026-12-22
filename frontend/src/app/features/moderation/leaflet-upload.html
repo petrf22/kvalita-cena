@@ -57,6 +57,7 @@
               [placeholder]="t('moderation.leaflets.uploadChainPlaceholder')"
               [disabled]="uploading()"
               (chainChange)="chain.set($event)"
+              (countryChange)="country.set($event)"
             />
             <p class="upload-hint">{{ t('moderation.leaflets.uploadChainHint') }}</p>
           </div>

@@ -131,6 +131,31 @@ describe('CountryService', () => {
     expect(setLocaleCalls).toHaveLength(2);
   });
 
+  it('finishes the choice another tab left pending instead of its own old country', () => {
+    loggedIn = true;
+    accountCountry = 'SK';
+    const service = TestBed.inject(CountryService);
+    TestBed.tick();
+    localStorage.setItem('kac.country.pending.u1', 'PL:other-tab');
+    reconnected.next();
+    expect(accountCountry).toBe('PL');
+    expect(service.country()).toBe('PL');
+    expect(localStorage.getItem('kac.country.pending.u1')).toBeNull();
+  });
+
+  it('confirming an older request does not drop a newer pending choice', () => {
+    loggedIn = true;
+    accountCountry = 'SK';
+    const service = TestBed.inject(CountryService);
+    TestBed.tick();
+    const slow = new Subject<unknown>();
+    TestBed.inject(ViewerService).setLocale = (() => slow) as never;
+    service.setCountry('PL');
+    localStorage.setItem('kac.country.pending.u1', 'DE:newer');
+    slow.next({});
+    expect(localStorage.getItem('kac.country.pending.u1')).toBe('DE:newer');
+  });
+
   it('a choice made while the account is loading wins over the late response', () => {
     loggedIn = true;
     const late = new Subject<{ country: string | null }>();

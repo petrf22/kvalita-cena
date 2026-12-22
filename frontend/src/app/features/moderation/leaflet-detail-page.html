@@ -89,7 +89,11 @@
             </nz-tag>
           </header>
           <p class="detail-meta">
-            {{ leaflet.chain?.name ?? t('moderation.leaflets.chainUnknown') }}
+            {{
+              leaflet.chain
+                ? chainLabel(leaflet.chain, null)
+                : t('moderation.leaflets.chainUnknown')
+            }}
             ·
             @if (leaflet.validFrom && leaflet.validTo) {
               {{ format.date(leaflet.validFrom) }} – {{ format.date(leaflet.validTo) }}
@@ -208,33 +212,18 @@
                 <div class="card-body">
                   @if (editable() && headerDraft(); as header) {
                     <div class="lf-grid">
-                      <div class="lf-field lf-wide">
-                        <span class="lf-label">{{ t('moderation.leaflets.chainLabel') }}</span>
-                        <nz-select
-                          class="lf-full"
-                          nzShowSearch
-                          nzServerSearch
-                          nzAllowClear
-                          [nzPlaceHolder]="t('moderation.leaflets.chainPlaceholder')"
-                          [nzLoading]="chainSearching()"
-                          [nzStatus]="header.chain ? '' : 'warning'"
-                          [nzDisabled]="busy() !== null"
-                          [attr.aria-label]="t('moderation.leaflets.chainLabel')"
-                          [ngModel]="header.chain?.id ?? null"
-                          (ngModelChange)="setHeaderChain($event)"
-                          [nzNotFoundContent]="
-                            (chainsFailed()
-                              ? 'chainSelect.loadFailed'
-                              : 'chainSelect.notFoundShort'
-                            ) | transloco
-                          "
-                          (nzOnSearch)="onChainSearch($event)"
-                        >
-                          @for (chain of chainOptions(); track chain.id) {
-                            <nz-option [nzValue]="chain.id" [nzLabel]="chain.name" />
-                          }
-                        </nz-select>
-                      </div>
+                      <app-chain-select
+                        class="lf-wide"
+                        [allowClear]="true"
+                        [compact]="true"
+                        [chain]="header.chain"
+                        [defaultCountry]="leaflet.country ?? null"
+                        [label]="t('moderation.leaflets.chainLabel')"
+                        [placeholder]="t('moderation.leaflets.chainPlaceholder')"
+                        [status]="header.chain ? '' : 'warning'"
+                        [disabled]="busy() !== null"
+                        (chainChange)="patchHeader({ chain: $event })"
+                      />
                       <label class="lf-field lf-wide">
                         <span class="lf-label">{{ t('moderation.leaflets.titleLabel') }}</span>
                         <input
@@ -304,7 +293,7 @@
                     <dl class="lf-summary">
                       <div>
                         <dt>{{ t('moderation.leaflets.chainLabel') }}</dt>
-                        <dd>{{ leaflet.chain?.name ?? '—' }}</dd>
+                        <dd>{{ leaflet.chain ? chainLabel(leaflet.chain, null) : '—' }}</dd>
                       </div>
                       <div>
                         <dt>{{ t('moderation.leaflets.titleLabel') }}</dt>

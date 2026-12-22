@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Subscription, forkJoin } from 'rxjs';
@@ -141,6 +141,7 @@ export class SearchPage {
   protected readonly codeLookup = signal<ProductLookupResult['status'] | null>(null);
   private searchRequest: Subscription | null = null;
   private lookupRequest: Subscription | null = null;
+  private facetsRequest: Subscription | null = null;
   /**
    * Stažení z prodeje (HIGH) u zboží nalezeného podle EANu — ukáže se hned u výsledku, ne až
    * na detailu (docs/upozorneni.md, fáze 3). Výsledek hledání nese jen `noticeBadge`, titulek
@@ -180,6 +181,7 @@ export class SearchPage {
     inject(DestroyRef).onDestroy(() => {
       desktopQuery.removeEventListener('change', onDesktopQueryChange);
       this.cancelRequests();
+      this.facetsRequest?.unsubscribe();
     });
     // Výsledky můžou nést vlastní nepotvrzené zboží, které anonym ani jiný účet vidět nemá —
     // a odhlášení na téhle stránce komponentu nezahodí (navigace na stejnou adresu nic neudělá).
@@ -188,10 +190,15 @@ export class SearchPage {
     // country jde vždy explicitně z CountryService (klient je autoritativní, docs/lokalizace.md)
     // — bez toho by appka spadla na app_user.country/Accept-Language na serveru, což by se
     // rozešlo s tím, co si uživatel zvolil v Nastavení (Čech žijící v Polsku).
-    this.productService.searchFacets(this.countryService.country()).subscribe({
-      // Filtry jsou volitelný doplněk hledání — chyba tady nesmí zablokovat samotné hledání.
-      next: (facets) => this.facets.set(facets),
-      error: () => {},
+    // Země se může změnit i za běhu (převzetí z účtu, CountryService.sync).
+    let searchedCountry: string | null = null;
+    effect(() => {
+      const country = this.countryService.country();
+      untracked(() => {
+        this.loadFacets(country);
+        if (searchedCountry !== null) this.onCountryChange();
+        searchedCountry = country;
+      });
     });
     // Číselník kategorií jde přes Query.categories, ne přes SearchFacets — je to fixní
     // kurátorský strom, ne datově odvozený seznam jako obchody/města (a strom potřebuje
@@ -200,6 +207,27 @@ export class SearchPage {
       next: (categories) => this.categories.set(categories),
       error: () => {},
     });
+  }
+
+  private loadFacets(country: string): void {
+    this.facetsRequest?.unsubscribe();
+    this.facets.set({ stores: [], cities: [] });
+    this.facetsRequest = this.productService.searchFacets(country).subscribe({
+      // Filtry jsou volitelný doplněk hledání — chyba tady nesmí zablokovat samotné hledání.
+      next: (facets) => this.facets.set(facets),
+      error: () => {},
+    });
+  }
+
+  /** Obchod a město patří staré zemi a její výsledky nesmí zůstat pod novou. */
+  private onCountryChange(): void {
+    this.storeId.set(null);
+    this.city.set(null);
+    if (!this.hasSearched()) return;
+    this.items.set([]);
+    this.totalCount.set(0);
+    this.pageIndex.set(1);
+    this.runSearch();
   }
 
   search(): void {

@@ -60,6 +60,7 @@
     "CHAIN_REQUIRES_ADMIN": "Only an administrator can manage chains.",
     "CHAIN_DUPLICATE": "A chain with this name already exists in that country.",
     "CHAIN_INVALID": "A chain needs a name and a status, the store count must not be negative, the date is YYYY or YYYY-MM and the source must be a web address.",
+    "CHAIN_CHANGED": "Someone changed this chain in the meantime. Close the form and open it again.",
     "PRODUCT_NAME_REQUIRED": "Product name is required",
     "PRODUCT_NAME_EMPTY": "Product name must not be empty",
     "PRODUCT_NAME_LANG_UNSUPPORTED": "This language is not supported by the app",
@@ -450,7 +451,6 @@
     "loadFailed": "Chains could not be loaded.",
     "retry": "Try again",
     "notFound": "There is no such chain in {{country}}. Try another country or name.",
-    "notFoundShort": "No such chain. The search uses the country from Settings.",
     "missing": "Chain missing?",
     "manage": "Manage chains"
   }

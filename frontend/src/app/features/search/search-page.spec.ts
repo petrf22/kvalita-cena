@@ -72,3 +72,61 @@ describe('SearchPage — odhlášení na stránce hledání', () => {
     expect(page['loading']()).toBe(false);
   });
 });
+
+describe('SearchPage — změna země za běhu', () => {
+  it('načte filtry nové země, zruší obchod staré a zahodí její opožděné výsledky', () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const country = signal('CZ');
+    const facetCountries: string[] = [];
+    const searches: Array<{ country: string; storeId: string | null; offset: number }> = [];
+    const responses: Subject<unknown>[] = [];
+    TestBed.configureTestingModule({
+      providers: [
+        SearchPage,
+        { provide: AuthService, useValue: { accountUid: signal('a') } },
+        { provide: Router, useValue: {} },
+        { provide: CountryService, useValue: { country } },
+        { provide: LanguageService, useValue: { lang: signal('cs') } },
+        { provide: NoticeFeedService, useValue: {} },
+        { provide: NoticeService, useValue: {} },
+        { provide: FeedbackPromptService, useValue: { refresh: () => {} } },
+        {
+          provide: ProductService,
+          useValue: {
+            searchFacets: (code: string) => {
+              facetCountries.push(code);
+              return of({ stores: [{ id: code }], cities: [] });
+            },
+            categories: () => NEVER,
+            searchProducts: (args: { country: string; storeId: string | null; offset: number }) => {
+              searches.push(args);
+              const response = new Subject<unknown>();
+              responses.push(response);
+              return response;
+            },
+          },
+        },
+      ],
+    });
+    const page = TestBed.inject(SearchPage);
+    TestBed.tick();
+    page['query'].set('máslo');
+    page['storeId'].set('cz-obchod');
+    page['pageIndex'].set(3);
+    page['runSearch']();
+
+    country.set('SK');
+    TestBed.tick();
+
+    expect(facetCountries).toEqual(['CZ', 'SK']);
+    expect(searches.at(-1)).toMatchObject({ country: 'SK', storeId: null, offset: 0 });
+    responses[0].next({ items: [{ product: { id: 'cz' } }], totalCount: 1 });
+    expect(page['items']()).toEqual([]);
+    responses[1].next({ items: [{ product: { id: 'sk' } }], totalCount: 1 });
+    expect(page['items']()).toHaveLength(1);
+  });
+});

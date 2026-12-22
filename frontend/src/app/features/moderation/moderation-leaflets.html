@@ -118,7 +118,11 @@
                     statusKeys[row.leaflet.status] | transloco
                   }}</nz-tag>
                   <span class="leaflet-chain">
-                    {{ row.leaflet.chain?.name ?? t('moderation.leaflets.chainUnknown') }}
+                    {{
+                      row.leaflet.chain
+                        ? chainLabel(row.leaflet.chain, null)
+                        : t('moderation.leaflets.chainUnknown')
+                    }}
                   </span>
                 </div>
                 <a class="leaflet-title" [routerLink]="['/moderation/leaflets', row.leaflet.id]">

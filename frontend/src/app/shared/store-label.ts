@@ -14,3 +14,11 @@ export function storeLabel(
   const base = `${store.name} — ${store.city}`;
   return store.country && store.country !== homeCountry ? `${base} (${store.country})` : base;
 }
+
+/** Řetězec se zemí, když není domácí — stejný název mívá v každé zemi jiná síť s jinou měnou. */
+export function chainLabel(
+  chain: { name: string; country: string },
+  homeCountry: string | null | undefined,
+): string {
+  return chain.country !== homeCountry ? `${chain.name} (${chain.country})` : chain.name;
+}

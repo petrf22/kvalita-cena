@@ -60,6 +60,7 @@
     "CHAIN_REQUIRES_ADMIN": "Handelsketten verwaltet nur ein Administrator.",
     "CHAIN_DUPLICATE": "Eine Handelskette mit diesem Namen gibt es in diesem Land bereits.",
     "CHAIN_INVALID": "Eine Handelskette braucht einen Namen und einen Status, die Filialzahl darf nicht negativ sein, das Datum hat das Format JJJJ oder JJJJ-MM und die Quelle muss eine Webadresse sein.",
+    "CHAIN_CHANGED": "Jemand hat diese Kette inzwischen geändert. Schließe das Formular und öffne es erneut.",
     "PRODUCT_NAME_REQUIRED": "Der Name des Produkts ist erforderlich",
     "PRODUCT_NAME_EMPTY": "Der Name des Produkts darf nicht leer sein",
     "PRODUCT_NAME_LANG_UNSUPPORTED": "Diese Sprache unterstützt die App nicht",
@@ -450,7 +451,6 @@
     "loadFailed": "Handelsketten konnten nicht geladen werden.",
     "retry": "Erneut versuchen",
     "notFound": "In diesem Land ({{country}}) gibt es keine solche Kette. Versuche ein anderes Land oder einen anderen Namen.",
-    "notFoundShort": "Keine solche Kette. Gesucht wird im Land aus den Einstellungen.",
     "missing": "Handelskette fehlt?",
     "manage": "Handelsketten verwalten"
   }

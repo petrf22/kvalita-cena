@@ -60,6 +60,7 @@
     "CHAIN_REQUIRES_ADMIN": "Sieciami zarządza tylko administrator.",
     "CHAIN_DUPLICATE": "Sieć o tej nazwie już istnieje w tym kraju.",
     "CHAIN_INVALID": "Sieć wymaga nazwy i statusu, liczba sklepów nie może być ujemna, data ma format RRRR lub RRRR-MM, a źródło musi być adresem internetowym.",
+    "CHAIN_CHANGED": "Ktoś w międzyczasie zmienił tę sieć. Zamknij formularz i otwórz go ponownie.",
     "PRODUCT_NAME_REQUIRED": "Nazwa produktu jest wymagana",
     "PRODUCT_NAME_EMPTY": "Nazwa produktu nie może być pusta",
     "PRODUCT_NAME_LANG_UNSUPPORTED": "Ten język nie jest obsługiwany przez aplikację",
@@ -450,7 +451,6 @@
     "loadFailed": "Nie udało się wczytać sieci.",
     "retry": "Spróbuj ponownie",
     "notFound": "Nie ma takiej sieci w kraju: {{country}}. Spróbuj innego kraju lub nazwy.",
-    "notFoundShort": "Nie ma takiej sieci. Wyszukiwanie używa kraju z Ustawień.",
     "missing": "Brakuje sieci?",
     "manage": "Zarządzaj sieciami"
   }
