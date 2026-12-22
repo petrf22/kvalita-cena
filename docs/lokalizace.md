@@ -188,16 +188,18 @@ jako český, a všem jeho budoucím cenám se navěky dosadila CZK. Řeší:
   přes `core.store.country`, ne přes měnu.
 - Web (`CountryService`, `services/country-service.ts`) i mobil (`CountryStore`,
   `ui/settings/CountryStore.kt`) drží zemi v zařízení, u přihlášeného ji ale srovnávají s účtem
-  (`Viewer.country`, na mobilu `CountrySync`): při startu, přihlášení, návratu do popředí a
-  obnovení sítě se převezme země účtu, účet bez země ji dostane ze zařízení. Platí poslední volba
-  z kteréhokoli zařízení. Při téměř současné
-  změně na dvou zařízeních platí ta, která na server dorazí poslední (rozhodnuto 2026-12-22),
-  časy zařízení se neporovnávají. Volba bez sítě se označí jako neodeslaná, pošle se později a do té doby
-  ji server nepřepíše. Zápisy jdou po jednom, aby starší
-  požadavek nedoběhl po novějším. Dřív se země jen zapisovala, takže web ukazoval Česko a mobil i server Slovensko.
-  `setLocale` bez `country` (změna jazyka) uloženou zemi nemění. Ovlivňuje výchozí zemi formuláře obchodu
-  a `country` filtr hledání; `shared/store-label.ts`/`ui/common/StoreLabel.kt` přilepí kód země
-  k názvu obchodu jen když se liší od zvolené domácí země.
+  (`Viewer.country`, na mobilu `CountrySync`) při startu, přihlášení, návratu do popředí a obnovení
+  sítě. Dřív se země jen zapisovala, takže web ukazoval Česko a mobil i server Slovensko. Pravidla:
+  - Platí poslední volba z kteréhokoli zařízení. Při téměř současné změně na dvou zařízeních platí
+    ta, která na server dorazí poslední (rozhodnuto 2026-12-22), časy zařízení se neporovnávají.
+  - Volba bez sítě se označí jako neodeslaná, pošle se později a do té doby ji server nepřepíše.
+    Zápisy jdou po jednom, aby starší požadavek nedoběhl po novějším.
+  - Účet bez země dostane výchozí ze zařízení přes `setLocale(initialCountry:)`. Není to volba
+    uživatele: server ji uloží, jen když je země pořád prázdná, a neúspěch se nikam nezapisuje.
+  - Změna jazyka (`setLocale` bez země) zemi nemění ani neodhaduje. Server zapisuje jazyk a zemi
+    cíleným `UPDATE` (`AccountLocaleService`), ne uložením celé entity.
+- Země ovlivňuje výchozí zemi formuláře obchodu a `country` filtr hledání; `shared/store-label.ts`/
+  `ui/common/StoreLabel.kt` přilepí kód země k názvu obchodu jen když se liší od domácí země.
 
 ### Kurzovní lístek a zobrazovací měna
 

@@ -35,7 +35,7 @@ produkci. **Aktualizace = upravit soubor a nasadit**, nová migrace není potře
   ho čtení účtenek (`tools/uctenky/profiles/`).
 - Řetězce, které v souboru chybí, nemaže. COOP TIP, Tuty, Terno, Diskont a Jednota jsou záměrně
   samostatné vedle `cz-coop`.
-- Nesedí-li `count`, opakuje-li se `id` nebo je hodnota či alias neplatný, nezapíše se **nic**; chyba je
+- Nesedí-li `count`, opakuje-li se `id` nebo je hodnota neplatná (stejná pravidla jako ve správě, `RetailChainFields.isValid`), nezapíše se **nic**; chyba je
   v logu a server běží dál.
 - Výsledek je v logu: „Import řetězců <verze>: X nových, Y změněných, Z beze změny".
 - Pět řádků ze staršího seedu má jiný slug než soubor (`penny-market` → `cz-penny`…), spojila je
@@ -48,6 +48,8 @@ produkci. **Aktualizace = upravit soubor a nasadit**, nová migrace není potře
 - Klient **vždy posílá zemi**. V Německu jsou dvě sítě Netto a dvě Aldi, vybírá uživatel.
 - Automatické předvyplnění (účtenka, mapa, agent letáků) platí jen pro jednoznačný název: nesmí být
   zároveň v `aliases` jiného řetězce téže země.
+- Řetězec obchodu musí být ze stejné země jako obchod (`CHAIN_COUNTRY_MISMATCH`); změna země ve
+  formuláři ho zruší.
 - Zkratka (`slug`) je jedinečná jen v rámci země — dotaz podle ní musí mít i `country`.
 - Řetězec cizí země se zobrazuje s kódem země („Billa (SK)").
 - `null` u počtu prodejen znamená nezjištěno, ne nulu.
