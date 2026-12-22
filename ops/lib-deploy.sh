@@ -15,6 +15,10 @@
 
 BACKEND_IMAGE="kvalitacena-backend"
 WEB_IMAGE="kvalitacena-web"
+# Agenti pod compose profilem `jobs`: služba `<jméno>`, image `kvalitacena-<jméno>`, nastavení
+# `$AGENT_ENV_DIR/<jméno>.env`, timer `kvalitacena-<jméno>.timer`. Nový agent = nové jméno sem.
+AGENTS=(notice-agent leaflet-agent)
+AGENT_ENV_DIR="${AGENT_ENV_DIR:-/etc/kvalitacena}"
 BACKUP_ROOT="${BACKUP_ROOT:-/var/backups/kvalitacena}"
 DEPLOY_STATE_FILE="${DEPLOY_STATE_FILE:-$BACKUP_ROOT/deploy-state.env}"
 # Kolik očíslovaných verzí image nechat na disku (aktuální a předchozí zůstávají vždy).
@@ -84,7 +88,7 @@ image_versions() {
 # jmenovku — vrstvy sdílené s jiným tagem (typicky `:latest`) zůstanou.
 prune_image_versions() {
   local image version kept
-  for image in "$BACKEND_IMAGE" "$WEB_IMAGE"; do
+  for image in "$BACKEND_IMAGE" "$WEB_IMAGE" "${AGENTS[@]/#/kvalitacena-}"; do
     kept=0
     while read -r version; do
       [[ -n "$version" ]] || continue
@@ -95,6 +99,52 @@ prune_image_versions() {
       docker rmi "$image:$version" >/dev/null || true
     done < <(image_versions "$image")
   done
+}
+
+# deploy_agents <verze> <předchozí verze> — sestaví a ověří agenty, které jsou na serveru nastavené
+# (mají env soubor; bez něj jsou nepovinní a přeskočí se). Vrací 1, když aspoň jeden selže. Volá
+# se jako `deploy_agents || …`, `set -e` tu proto neplatí a chyby se hlídají výslovně.
+deploy_agents() {
+  local version="$1" prev_version="$2" agent image env_file failed=0
+  for agent in "${AGENTS[@]}"; do
+    image="kvalitacena-$agent"
+    env_file="$AGENT_ENV_DIR/$agent.env"
+    if [[ ! -e "$env_file" ]]; then
+      echo "Agent $agent není nastavený (chybí $env_file) — přeskakuji."
+      continue
+    fi
+    if [[ ! -r "$env_file" ]]; then
+      echo "Agent $agent: $env_file nejde přečíst (vlastník a práva: tools/*/README.md)." >&2
+      failed=1
+      continue
+    fi
+    # Image z doby, kdy ho deploy.sh ještě nečísloval — ať má rollback.sh kam couvnout.
+    if [[ -n "$prev_version" && "$prev_version" != "$version" ]] \
+      && image_exists "$image:latest" && ! image_exists "$image:$prev_version"; then
+      docker tag "$image:latest" "$image:$prev_version"
+    fi
+    echo "Stavím agenta $agent..."
+    if ! compose --profile jobs build "$agent"; then
+      echo "Agent $agent se nesestavil, dál poběží jeho dosavadní image." >&2
+      failed=1
+      continue
+    fi
+    docker tag "$image:latest" "$image:$version" || failed=1
+    # --check nic nezpracuje a nevolá model (nic nestojí): závislosti v image, klíč modelu, API
+    # appky s tokenem agenta. --no-deps: backend už běží a kontrola ho nesmí restartovat.
+    echo "Ověřuji agenta $agent..."
+    if compose --profile jobs run --rm --no-deps -T "$agent" --check </dev/null; then
+      echo "  $agent OK"
+    else
+      echo "  $agent NEPROŠEL kontrolou — viz výš" >&2
+      failed=1
+    fi
+    if command -v systemctl >/dev/null \
+      && ! systemctl is-active --quiet "kvalitacena-$agent.timer"; then
+      echo "Pozor: timer kvalitacena-$agent.timer neběží, agent se sám nespustí (nezastavuje ověření)."
+    fi
+  done
+  return "$failed"
 }
 
 # verify_deploy <verze> [commit] — ověří běžící appku; vrací 1, když aspoň jedna kontrola selže.

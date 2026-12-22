@@ -222,12 +222,36 @@ def debug_file(path: Path, client: VisionClient) -> None:
     print(json.dumps({"headers": headers, "items": items, "dropped": dropped}, ensure_ascii=False, indent=2))
 
 
+def check() -> int:
+    """Kontrola po sestavení image (ops/deploy.sh): 0 = agent se může pustit do práce."""
+    try:
+        import PIL.Image  # noqa: F401, PLC0415 — render.py je načítá až při práci
+        import pypdfium2  # noqa: F401, PLC0415
+
+        client = VisionClient(os.environ.get("KC_LLM_PROFILE", "deepseek"))
+        OffPeak.from_env(os.environ)
+        token = os.environ.get("KC_LEAFLET_TOKEN")
+        if not token:
+            raise ValueError("chybí KC_LEAFLET_TOKEN")
+        chains = LeafletApi(os.environ.get("KC_API_URL", "http://localhost:8080"), token).chains()
+    except Exception as error:  # noqa: BLE001 — jakákoli chyba = kontrola neprošla
+        log.error("kontrola selhala: %s: %s", type(error).__name__, error)
+        return 1
+    log.info("kontrola OK: model %s, řetězců %d", client.model, len(chains))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--now", action="store_true", help="nečekat na okno mimo špičku")
     parser.add_argument("--file", type=Path, help="jen přečíst soubor a vypsat výsledek (nic neposílá)")
+    parser.add_argument("--check", action="store_true",
+                        help="jen ověřit závislosti, klíč modelu a API appky (model nevolá, nic nezpracuje)")
     args = parser.parse_args(argv)
     logging.basicConfig(level=os.environ.get("KC_LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(message)s")
+
+    if args.check:
+        return check()
 
     client = VisionClient(os.environ.get("KC_LLM_PROFILE", "deepseek"))
     if args.file:

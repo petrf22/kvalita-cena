@@ -26,6 +26,7 @@ import hashlib
 import json
 import logging
 import os
+import subprocess
 import sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -434,6 +435,28 @@ def _report(call, item: RawItem) -> None:
         log.warning("Stav položky %s nejde nahlásit: %s", item.url, error)
 
 
+def check() -> int:
+    """Kontrola po sestavení image (ops/deploy.sh): 0 = agent se může pustit do práce."""
+    try:
+        from llm import ClaudeCli  # noqa: PLC0415
+
+        llm = ClaudeCli()
+        if not any(llm.env.get(k) for k in ("ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")):
+            raise ValueError("chybí klíč modelu pro zvolený KC_LLM_PROFILE")
+        subprocess.run([llm.command, "--version"], check=True, capture_output=True, timeout=60)
+        OffPeak.from_env(os.environ)
+        load_sources()
+        token = os.environ.get("KC_NOTICE_TOKEN")
+        if not token:
+            raise ValueError("chybí KC_NOTICE_TOKEN")
+        NoticeApi(os.environ.get("KC_API_URL", "http://localhost:8080"), token).cursors()
+    except Exception as error:  # noqa: BLE001 — jakákoli chyba = kontrola neprošla
+        log.error("kontrola selhala: %s: %s", type(error).__name__, error)
+        return 1
+    log.info("kontrola OK: profil %s", os.environ.get("KC_LLM_PROFILE") or "z prostředí")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true", help="vše zpracovat a vypsat, nic nezapsat ani nezveřejnit")
@@ -441,8 +464,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-tests", action="store_true", help="bez hledání výsledků testů na webu")
     parser.add_argument("--scheduled", action="store_true",
                         help="spuštění z timeru: začít jen mimo špičku (KC_OFFPEAK_*) a nejvýš jednou za den")
+    parser.add_argument("--check", action="store_true",
+                        help="jen ověřit závislosti, klíč modelu a API appky (model nevolá, nic nezpracuje)")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
+    if args.check:
+        return check()
 
     token = os.environ.get("KC_NOTICE_TOKEN")
     if not token:

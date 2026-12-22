@@ -221,6 +221,25 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(summary["sources"]["sources"], 1)
 
 
+class CheckTest(unittest.TestCase):
+    """`--check` po nasazení (ops/deploy.sh): kód ukončení, bez modelu a bez zpracování."""
+
+    ENV = {"KC_LLM_PROFILE": "deepseek", "DEEPSEEK_API_KEY": "sk-test", "KC_LEAFLET_TOKEN": "kcw_test"}
+
+    def _check(self, env: dict, **chains) -> int:
+        modules = {name: mock.MagicMock() for name in ("PIL", "PIL.Image", "pypdfium2")}
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch.dict(sys.modules, modules), \
+                mock.patch.object(api.LeafletApi, "chains", **chains):
+            return agent.main(["--check"])
+
+    def test_exit_code(self) -> None:
+        self.assertEqual(self._check(self.ENV, return_value=[]), 0)
+        self.assertEqual(self._check(self.ENV, side_effect=api.ApiError(401, "")), 1)
+        for missing in ("DEEPSEEK_API_KEY", "KC_LEAFLET_TOKEN"):
+            env = {k: v for k, v in self.ENV.items() if k != missing}
+            self.assertEqual(self._check(env, return_value=[]), 1, missing)
+
+
 class ApiTest(unittest.TestCase):
     def test_page_batches_respect_part_and_size_limits(self) -> None:
         pages = [(b"x" * 10, "image/jpeg")] * 55

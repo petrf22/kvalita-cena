@@ -8,10 +8,12 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import sys
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -661,6 +663,27 @@ class ScheduledTest(unittest.TestCase):
 
     def test_profile_without_windows_runs_any_time(self):
         self.assertIsNone(agent.scheduled_skip(FakeApi(), profile_env("anthropic"), utc(17, 7, 0)))
+
+
+class CheckTest(unittest.TestCase):
+    """`--check` po nasazení (ops/deploy.sh): kód ukončení, bez modelu a bez zpracování."""
+
+    ENV = {"KC_LLM_PROFILE": "deepseek", "DEEPSEEK_API_KEY": "sk-test", "KC_NOTICE_TOKEN": "kcw_test",
+           "KC_CLAUDE_BIN": "true"}
+
+    def _check(self, env, **cursors):
+        with mock.patch.dict(os.environ, env, clear=True), \
+                mock.patch.object(agent.NoticeApi, "cursors", **cursors):
+            return agent.main(["--check"])
+
+    def test_exit_code(self):
+        path = {"PATH": os.environ.get("PATH", "")}
+        self.assertEqual(self._check({**self.ENV, **path}, return_value={}), 0)
+        self.assertEqual(self._check({**self.ENV, **path}, side_effect=agent.ApiError(401, "")), 1)
+        self.assertEqual(self._check({**self.ENV, **path, "KC_CLAUDE_BIN": "/neexistuje"}, return_value={}), 1)
+        for missing in ("DEEPSEEK_API_KEY", "KC_NOTICE_TOKEN"):
+            env = {k: v for k, v in {**self.ENV, **path}.items() if k != missing}
+            self.assertEqual(self._check(env, return_value={}), 1, missing)
 
 
 if __name__ == "__main__":
