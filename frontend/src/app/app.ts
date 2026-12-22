@@ -11,6 +11,7 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { Subscription, filter, map } from 'rxjs';
 import { Viewer } from './models/auth';
 import { AdminFeedbackService } from './services/admin-feedback-service';
+import { CountryService } from './services/country-service';
 import { AuthService } from './services/auth-service';
 import { FeedbackPromptService } from './services/feedback-prompt-service';
 import { FeedbackService } from './services/feedback-service';
@@ -96,6 +97,8 @@ export class App {
     // Nenápadná výzva ke zpětné vazbě počítá dny od PRVNÍHO spuštění appky — služba si ho
     // zapíše při vytvoření, proto už tady, ne až na úvodní stránce hledání.
     inject(FeedbackPromptService);
+    // Země účtu se musí převzít hned při startu, ne až s první obrazovkou, která ji potřebuje.
+    inject(CountryService);
     // Jiný účet nesmí v menu vidět identitu a role předchozího, ani z opožděné odpovědi.
     onAccountChange((account) => {
       this.accountLoad.unsubscribe();

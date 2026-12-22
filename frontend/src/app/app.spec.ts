@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { provideNzIcons } from 'ng-zorro-antd/icon';
+import { CountryService } from './services/country-service';
 import { App } from './app';
 import { icons } from './icons-provider';
 
@@ -35,7 +36,12 @@ describe('App', () => {
           translocoConfig: { availableLangs: ['cs'], defaultLang: 'cs' },
         }),
       ],
-      providers: [provideRouter([]), provideHttpClient(), provideNzIcons(icons)],
+      providers: [
+        { provide: CountryService, useValue: {} },
+        provideRouter([]),
+        provideHttpClient(),
+        provideNzIcons(icons),
+      ],
     }).compileComponents();
   });
 

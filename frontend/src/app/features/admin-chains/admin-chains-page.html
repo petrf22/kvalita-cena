@@ -36,10 +36,11 @@
       <span class="field-label">{{ t('admin-chains.country') }}</span>
       <nz-select
         nzShowSearch
+        nzAllowClear
+        [nzPlaceHolder]="t('admin-chains.allCountries')"
         [ngModel]="country()"
         (ngModelChange)="country.set($event); applyFilter()"
       >
-        <nz-option [nzValue]="null" [nzLabel]="t('admin-chains.allCountries')" />
         @for (code of countryOptions(); track code) {
           <nz-option [nzValue]="code" [nzLabel]="countryName(code)" />
         }
@@ -47,8 +48,12 @@
     </label>
     <label class="field filter">
       <span class="field-label">{{ t('admin-chains.status') }}</span>
-      <nz-select [ngModel]="status()" (ngModelChange)="status.set($event); applyFilter()">
-        <nz-option [nzValue]="null" [nzLabel]="t('admin-chains.all')" />
+      <nz-select
+        nzAllowClear
+        [nzPlaceHolder]="t('admin-chains.all')"
+        [ngModel]="status()"
+        (ngModelChange)="status.set($event); applyFilter()"
+      >
         @for (value of statuses; track value) {
           <nz-option [nzValue]="value" [nzLabel]="statusKeys[value] | transloco" />
         }
@@ -56,8 +61,12 @@
     </label>
     <label class="field filter">
       <span class="field-label">{{ t('admin-chains.visibility') }}</span>
-      <nz-select [ngModel]="hidden()" (ngModelChange)="hidden.set($event); applyFilter()">
-        <nz-option [nzValue]="null" [nzLabel]="t('admin-chains.all')" />
+      <nz-select
+        nzAllowClear
+        [nzPlaceHolder]="t('admin-chains.all')"
+        [ngModel]="hidden()"
+        (ngModelChange)="hidden.set($event); applyFilter()"
+      >
         <nz-option [nzValue]="false" [nzLabel]="t('admin-chains.onlyVisible')" />
         <nz-option [nzValue]="true" [nzLabel]="t('admin-chains.onlyHidden')" />
       </nz-select>

@@ -2,7 +2,7 @@
   "title": "Nastavenia",
   "languageLabel": "Jazyk",
   "countryLabel": "Krajina",
-  "countryNote": "Ovplyvňuje, ktoré obchody appka ponúka vo východiskovom hľadaní a východiskovú krajinu/menu pri zakladaní nového obchodu — nezávislé od jazyka.",
+  "countryNote": "Ovplyvňuje, ktoré obchody appka ponúka vo východiskovom hľadaní a východiskovú krajinu/menu pri zakladaní nového obchodu — nezávislé od jazyka. Pri prihlásenom účte platí na webe aj v mobile.",
   "country": {
     "CZ": "Česko",
     "SK": "Slovensko",

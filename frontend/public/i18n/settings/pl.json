@@ -2,7 +2,7 @@
   "title": "Ustawienia",
   "languageLabel": "Język",
   "countryLabel": "Kraj",
-  "countryNote": "Wpływa na to, które sklepy aplikacja proponuje w domyślnym wyszukiwaniu oraz domyślny kraj/walutę przy dodawaniu nowego sklepu — niezależnie od języka.",
+  "countryNote": "Wpływa na to, które sklepy aplikacja proponuje w domyślnym wyszukiwaniu oraz domyślny kraj/walutę przy dodawaniu nowego sklepu — niezależnie od języka. Po zalogowaniu obowiązuje w wersji webowej i w aplikacji mobilnej.",
   "country": {
     "CZ": "Czechy",
     "SK": "Słowacja",
