@@ -47,7 +47,14 @@ data class Brand(val id: String, val name: String, val slug: String)
 data class Category(val id: String, val name: String, val slug: String, val path: String, val sortOrder: Int = 0)
 
 @Serializable
-data class RetailChain(val id: String, val name: String, val chainType: String)
+data class RetailChain(
+  val id: String,
+  val name: String,
+  val chainType: String,
+  // Vyplněné jen v dotazech, které o ně žádají (akce z letáku, našeptávač řetězců).
+  val country: String? = null,
+  val aliases: List<String> = emptyList(),
+)
 
 @Serializable
 data class Store(

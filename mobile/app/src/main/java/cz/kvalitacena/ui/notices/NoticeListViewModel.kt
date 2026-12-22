@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cz.kvalitacena.R
@@ -25,6 +26,7 @@ import java.time.Instant
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -148,6 +150,10 @@ class NoticeListViewModel(
   init {
     refresh()
     loadOptions()
+    // Výchozí země zdroje se řídí zemí appky, a ta se může změnit i za běhu (CountrySync).
+    viewModelScope.launch {
+      snapshotFlow { countries }.drop(1).collect { reloadFromStart() }
+    }
   }
 
   fun refresh() {
@@ -218,7 +224,8 @@ class NoticeListViewModel(
     val oldCategories = categories
     filterStore.selectCountries(countriesOverrideFor(selectedCountries, appCountry))
     filterStore.selectCategories(selectedCategories)
-    if (countries != oldCountries || categories != oldCategories) reloadFromStart()
+    // Změnu zemí zachytí sledování v init.
+    if (countries == oldCountries && categories != oldCategories) reloadFromStart()
     if (categories != oldCategories && (ownLoaded || ownError != null)) loadOwn()
   }
 

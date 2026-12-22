@@ -18,9 +18,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import cz.kvalitacena.AppContainer
 import cz.kvalitacena.R
 import cz.kvalitacena.network.PriceAnnouncement
 import cz.kvalitacena.ui.common.LabelValueRow
+import cz.kvalitacena.ui.common.chainLabel
 import cz.kvalitacena.ui.common.formatShortDate
 import cz.kvalitacena.ui.common.priceKindLabel
 import cz.kvalitacena.ui.common.rememberMoneyFormatter
@@ -68,7 +70,7 @@ private fun PriceAnnouncementRow(announcement: PriceAnnouncement, display: Annou
     LabelValueRow(
       label = {
         Text(
-          "${announcement.chain.name} — ${priceKindLabel(announcement.priceKind)}",
+          "${chainLabel(announcement.chain, AppContainer.countryStore.country)} — ${priceKindLabel(announcement.priceKind)}",
           style = MaterialTheme.typography.bodyMedium,
         )
         if (display.unitPrice != null && display.unitPriceUnit != null) {
