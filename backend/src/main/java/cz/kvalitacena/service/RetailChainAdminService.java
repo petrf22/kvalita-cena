@@ -59,18 +59,23 @@ public class RetailChainAdminService {
     return repository.save(chain);
   }
 
+  /**
+   * {@code version} je z načteného formuláře. Posílá se celý řetězec, takže bez kontroly by druhý
+   * správce vrátil změny prvního a ještě je zamkl před importem.
+   */
   @Transactional
-  public RetailChain update(Long id, RetailChainInput input) {
+  public RetailChain update(Long id, int version, RetailChainInput input) {
     RetailChain source = toChain(input);
     repository.lockForWrite();
     RetailChain chain = require(id);
+    if (chain.getVersion() != version) throw new ValidationException(ErrorCode.CHAIN_CHANGED);
     if (!source.getName().equals(chain.getName())) requireFreeName(chain.getCountry(), source.getName(), id);
     Set<String> locked = new LinkedHashSet<>(chain.getLockedFields());
     for (RetailChainFields.Field<?> field : RetailChainFields.ALL) {
       if (field.copy(source, chain)) locked.add(field.name());
     }
     chain.setLockedFields(List.copyOf(locked));
-    return chain;
+    return repository.saveAndFlush(chain);
   }
 
   @Transactional
@@ -78,7 +83,7 @@ public class RetailChainAdminService {
     repository.lockForWrite();
     RetailChain chain = require(id);
     chain.setHidden(hidden);
-    return chain;
+    return repository.saveAndFlush(chain);
   }
 
   private RetailChain require(Long id) {

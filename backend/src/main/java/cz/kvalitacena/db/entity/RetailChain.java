@@ -105,6 +105,11 @@ public class RetailChain implements Persistable<Long> {
   @Builder.Default
   private List<String> lockedFields = List.of();
 
+  /** Verze záznamu — správa podle ní pozná zastaralý formulář. */
+  @Version
+  @Column(name = "version", nullable = false)
+  private int version;
+
   @Column(name = "updated_at", nullable = false, columnDefinition = "TIMESTAMPTZ")
   private OffsetDateTime updatedAt;
 

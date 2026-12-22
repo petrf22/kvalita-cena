@@ -23,6 +23,7 @@ public enum ErrorCode {
   CHAIN_REQUIRES_ADMIN("error.chain.requiresAdmin"),
   CHAIN_DUPLICATE("error.chain.duplicate"),
   CHAIN_INVALID("error.chain.invalid"),
+  CHAIN_CHANGED("error.chain.changed"),
 
   // --- katalog: validace založení/úpravy zboží
   PRODUCT_NAME_REQUIRED("error.product.nameRequired"),

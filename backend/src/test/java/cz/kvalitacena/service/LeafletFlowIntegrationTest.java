@@ -222,8 +222,8 @@ class LeafletFlowIntegrationTest {
   void sameFileIsDeduplicatedAndStaleLeaseResultIgnored() throws IOException {
     Long chainId = czChainId();
     byte[] pdf = ("%PDF-1.4 test " + UUID.randomUUID()).getBytes();
-    RegisterResult created = leafletService.register(pdf, "letak.pdf", null, null, chainId, null);
-    RegisterResult again = leafletService.register(pdf, "letak.pdf", null, null, chainId, null);
+    RegisterResult created = leafletService.register(pdf, "letak.pdf", null, null, chainId, null, null);
+    RegisterResult again = leafletService.register(pdf, "letak.pdf", null, null, chainId, null, null);
     assertThat(created.created()).isTrue();
     assertThat(again.created()).isFalse();
     assertThat(again.id()).isEqualTo(created.id());
@@ -368,7 +368,7 @@ class LeafletFlowIntegrationTest {
   @Test
   void pagesArriveInBatchesAndFailedBatchKeepsPreviousFiles() throws IOException {
     RegisterResult registered = leafletService.register(png("davky-" + UUID.randomUUID()), "letak.png", null, null,
-        czChainId(), null);
+        czChainId(), null, null);
     LeaseJob job = leaseUntil(registered.id());
     String seed = UUID.randomUUID().toString();
     assertThat(leafletService.storePages(registered.id(), job.leaseUntil(), 0, List.of(png(seed + 1), png(seed + 2))))
@@ -399,6 +399,29 @@ class LeafletFlowIntegrationTest {
     for (String key : keys) {
       assertThat(Files.exists(mediaRoot.resolve(key))).as(key).isFalse();
     }
+  }
+
+  @Test
+  void uploadedCountryDecidesChainAndCurrencyWithoutChosenChain() throws IOException {
+    Authentication moderator = persist(b -> b.moderator(true));
+    for (String billa : List.of("CZ", "SK")) {
+      Long chainId = jdbcTemplate.queryForObject(
+          "SELECT id FROM core.retail_chain WHERE country = ? AND name = 'Billa'", Long.class, billa);
+      RegisterResult registered = leafletService.register(png("zeme-" + UUID.randomUUID()), "letak.png", null, null,
+          null, "SK", null);
+      LeaseJob job = leaseUntil(registered.id());
+      assertThat(job.country()).isEqualTo("SK");
+      leafletService.submitResult(registered.id(), new ResultRequest(job.leaseUntil(), chainId, null, today,
+          today.plusDays(6), List.of(), null));
+
+      LeafletDetailView detail = api.moderationLeaflet(registered.id(), moderator);
+      assertThat(detail.currency()).isEqualTo("EUR");
+      // Českou Billu (starší agent páruje jen podle názvu) slovenský leták nepřevezme.
+      if (billa.equals("SK")) assertThat(detail.chain().getId()).isEqualTo(chainId);
+      else assertThat(detail.chain()).isNull();
+    }
+    assertError(() -> leafletService.register("x".getBytes(), "x.png", null, null, null, "XX", null),
+        ErrorCode.UNSUPPORTED_COUNTRY);
   }
 
   private List<String> pageKeys(Long leafletId) {
@@ -457,7 +480,7 @@ class LeafletFlowIntegrationTest {
   }
 
   private Long recognized(Long chainId, String seed, List<ResultItem> items) throws IOException {
-    RegisterResult registered = leafletService.register(png(seed), "letak.png", null, null, chainId, null);
+    RegisterResult registered = leafletService.register(png(seed), "letak.png", null, null, chainId, null, null);
     LeaseJob job = leaseUntil(registered.id());
     leafletService.storePages(registered.id(), job.leaseUntil(), List.of(png(seed + "1"), png(seed + "2")));
     leafletService.submitResult(registered.id(), new ResultRequest(job.leaseUntil(), null, "Týden", today,

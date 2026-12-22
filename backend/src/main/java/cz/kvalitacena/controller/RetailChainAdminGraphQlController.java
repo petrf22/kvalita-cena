@@ -38,9 +38,10 @@ public class RetailChainAdminGraphQlController {
   }
 
   @MutationMapping
-  public RetailChain updateChain(@Argument Long id, @Argument RetailChainInput input, Authentication authentication) {
+  public RetailChain updateChain(@Argument Long id, @Argument int version, @Argument RetailChainInput input,
+      Authentication authentication) {
     requireAdmin(authentication);
-    return service.update(id, input);
+    return service.update(id, version, input);
   }
 
   @MutationMapping
