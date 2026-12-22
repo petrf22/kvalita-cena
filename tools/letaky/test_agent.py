@@ -3,12 +3,15 @@ zdroje, odhad řetězce a platnosti, rendering (jen s nainstalovanými requireme
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
+import os
 import sys
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -255,7 +258,6 @@ class VisionTest(unittest.TestCase):
             return Response(json.dumps({"content": [{"type": "text", "text": '{"polozky": []}'}],
                                         "usage": {"input_tokens": 900, "output_tokens": 50}}).encode())
 
-        import os
         os.environ["DEEPSEEK_API_KEY"] = "sk-test"
         client = vision.VisionClient("deepseek", opener=opener)
         self.assertEqual(client.read_page(b"\xff\xd8\xff", "kontext"), {"polozky": []})
@@ -263,6 +265,32 @@ class VisionTest(unittest.TestCase):
         self.assertEqual(content[0]["type"], "image")
         self.assertEqual(captured["key"], "sk-test")
         self.assertEqual(client.usage.input_tokens, 900)
+
+    def _read(self, profile: str, payload: dict, env: dict | None = None) -> dict:
+        """Tělo požadavku, který klient poslal; model odpoví `payload`."""
+        captured = {}
+
+        def opener(request, timeout):
+            captured.update(json.loads(request.data))
+            return contextlib.nullcontext(io.BytesIO(json.dumps(payload).encode()))
+
+        keys = {"DEEPSEEK_API_KEY": "sk-test", "ANTHROPIC_API_KEY": "sk-test", "KC_VISION_MAX_TOKENS": ""}
+        with mock.patch.dict(os.environ, {**keys, **(env or {})}):
+            vision.VisionClient(profile, opener=opener).read_page(b"\xff\xd8\xff", "kontext")
+        return captured
+
+    def test_thinking_and_max_tokens(self) -> None:
+        answer = {"content": [{"type": "text", "text": '{"polozky": []}'}]}
+        body = self._read("deepseek", answer)
+        self.assertEqual(body["thinking"], {"type": "disabled"})
+        self.assertEqual(body["max_tokens"], 16000)
+        self.assertNotIn("thinking", self._read("anthropic", answer))
+        self.assertEqual(self._read("deepseek", answer, {"KC_VISION_MAX_TOKENS": "9000"})["max_tokens"], 9000)
+
+    def test_truncated_answer_reports_tokens_and_blocks(self) -> None:
+        with self.assertRaisesRegex(vision.VisionError, r"max_tokens=16000 .*tokenů: 16000, bloky: thinking"):
+            self._read("deepseek", {"stop_reason": "max_tokens", "content": [{"type": "thinking"}],
+                                    "usage": {"output_tokens": 16000}})
 
 
 class RenderTest(unittest.TestCase):

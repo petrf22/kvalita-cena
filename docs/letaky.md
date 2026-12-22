@@ -196,6 +196,11 @@ Ceník ověřený 2026-12-20:
 Záloha je Claude Haiku 5.5 přes Anthropic API. Přepíná se profilem jako u upozornění
 (`KC_LLM_PROFILE`, `tools/letaky/README.md`).
 
+DeepSeek má thinking ve výchozím stavu zapnutý. Profil ho vypíná (`VISION_THINKING=disabled`):
+přepis stránky do JSON ho nepotřebuje a platí se jako výstup. Strop odpovědi na stránku je 16 000
+tokenů (`KC_VISION_MAX_TOKENS`). Uťatá odpověď stránku neuloží, chyba u letáku uvede počet
+výstupních tokenů a typy bloků odpovědi.
+
 Je to **stejná vědomá výjimka** z `docs/ai.md`, „Proč lokálně“, jako u upozornění. Do modelu
 jde výhradně **veřejný leták obchodu** a seznam řetězců. Žádný uživatelský obsah, ceny od lidí,
 účtenky ani katalog. Párování na zboží dělá server. Ruční nahrání moderátorem na tom nic nemění:

@@ -7,6 +7,11 @@ i v mobilu vznikají z něj přes `tools/version/sync.mjs`, needituj je ručně.
 být na jednom řádku** — parser víceřádkové položky neumí, dlouhý řádek je tu žádoucí kompromis
 za jednoduchost skriptu.
 
+## [Nezveřejněno]
+
+### Opraveno
+- Čtení akčního letáku už nemá končit chybou „odpověď uťatá na max_tokens“ u stránek s více nabídkami (agent letáků)
+
 ## [0.15.2] – 2026-12-22
 
 ### Přidáno
