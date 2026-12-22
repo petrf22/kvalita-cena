@@ -119,6 +119,12 @@ class RetailChainImportIntegrationTest {
     ObjectNode wrongId = file();
     row(wrongId, "cz-billa").put("id", "cz-lidl");
     assertThatThrownBy(() -> run(wrongId)).isInstanceOf(IllegalArgumentException.class);
+    ObjectNode nullAlias = file();
+    row(nullAlias, "cz-billa").put("name", "Jiná").putArray("aliases").addNull();
+    assertThatThrownBy(() -> run(nullAlias)).isInstanceOf(IllegalArgumentException.class);
+    ObjectNode blankAlias = file();
+    row(blankAlias, "cz-billa").put("name", "Jiná").putArray("aliases").add(" ");
+    assertThatThrownBy(() -> run(blankAlias)).isInstanceOf(IllegalArgumentException.class);
     assertThat(byExternalId("cz-billa").getName()).isEqualTo("Billa");
   }
 
