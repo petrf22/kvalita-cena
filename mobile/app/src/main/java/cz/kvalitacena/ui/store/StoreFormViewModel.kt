@@ -274,8 +274,7 @@ class StoreFormViewModel(
     val query = brand?.trim()?.takeIf { it.isNotBlank() } ?: return
     viewModelScope.launch {
       try {
-        val match = graphQlClient.chains(query = query, country = country)
-          .firstOrNull { it.name.equals(query, ignoreCase = true) } ?: return@launch
+        val match = unambiguousChain(query, graphQlClient.chains(query = query, country = country)) ?: return@launch
         onChainSelect(match)
         // Název stejný jako řetězec jen jinak psaný (OCR účtenky čte „ALBERT") — převzít
         // zápis z číselníku.

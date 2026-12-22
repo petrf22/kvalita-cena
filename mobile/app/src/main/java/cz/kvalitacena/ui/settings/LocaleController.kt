@@ -46,4 +46,8 @@ fun currentAppLang(): AppLang {
  * samo o sobě Compose nevyžaduje, jen `currentAppLang()` kvůli `LocalConfiguration`.
  */
 fun currentLangTag(): String =
-  AppCompatDelegate.getApplicationLocales().get(0)?.language ?: Locale.getDefault().language
+  supportedLangTag(AppCompatDelegate.getApplicationLocales().get(0)?.language ?: Locale.getDefault().language)
+
+/** Jazyk systému, který appka nemá (maďarština), se zobrazuje česky — a server jiný nepřijme. */
+internal fun supportedLangTag(language: String): String =
+  (AppLang.entries.firstOrNull { it.tag == language } ?: AppLang.CS).tag

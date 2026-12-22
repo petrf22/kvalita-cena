@@ -1,5 +1,6 @@
 package cz.kvalitacena.ui.common
 
+import cz.kvalitacena.network.RetailChain
 import cz.kvalitacena.network.Store
 
 /**
@@ -18,3 +19,7 @@ fun storeLabel(store: Store, homeCountry: String?): String {
   val base = if (nameAndStreet.isEmpty()) store.city else "$nameAndStreet — ${store.city}"
   return if (store.country != homeCountry) "$base (${store.country})" else base
 }
+
+/** Řetězec se zemí, když není domácí — stejný název mívá v každé zemi jiná síť s jinou měnou. */
+fun chainLabel(chain: RetailChain, homeCountry: String?): String =
+  if (chain.country != null && chain.country != homeCountry) "${chain.name} (${chain.country})" else chain.name

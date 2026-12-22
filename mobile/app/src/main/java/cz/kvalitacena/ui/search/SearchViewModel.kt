@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cz.kvalitacena.R
@@ -20,6 +21,10 @@ import cz.kvalitacena.ui.common.categoryBreadcrumb
 import cz.kvalitacena.ui.common.toUiText
 import cz.kvalitacena.ui.settings.CountryStore
 import cz.kvalitacena.ui.settings.SearchFilterStore
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import cz.kvalitacena.ui.common.classifyCodeQuery
 import cz.kvalitacena.ui.common.CodeQuery
@@ -88,8 +93,36 @@ class SearchViewModel(
   var facets by mutableStateOf(SearchFacets())
     private set
 
+  private var facetsJob: Job? = null
+  /** Běžící hledání nebo donačtení — nové ho ruší, ať opožděná odpověď nepřepíše novější stav. */
+  private var searchJob: Job? = null
+
   init {
+    loadFacets()
+    // Země se může změnit i za běhu (převzetí z účtu, CountrySync); první hodnota je ta výchozí.
     viewModelScope.launch {
+      snapshotFlow { countryStore.country }.drop(1).collect { onCountryChange() }
+    }
+    loadCategories()
+  }
+
+  /** Obchod a město patří staré zemi a její výsledky se nesmí smíchat s novými. */
+  private fun onCountryChange() {
+    selectedStoreId = null
+    filterStore.selectStoreId(null)
+    selectedCity = null
+    filterStore.selectCity(null)
+    facets = SearchFacets()
+    loadFacets()
+    items = emptyList()
+    totalCount = 0
+    hasMore = false
+    if (hasSearched) search()
+  }
+
+  private fun loadFacets() {
+    facetsJob?.cancel()
+    facetsJob = viewModelScope.launch {
       // Filtry jsou volitelný doplněk hledání — chyba tady nesmí zablokovat samotné hledání.
       // country jde vždy explicitně z CountryStore (appka je autoritativní, docs/lokalizace.md).
       runCatching { facets = graphQlClient.searchFacets(country = countryStore.country) }
@@ -102,6 +135,9 @@ class SearchViewModel(
           if (selectedStoreId != filterStore.storeId) selectedStoreId = filterStore.storeId
         }
     }
+  }
+
+  private fun loadCategories() {
     viewModelScope.launch {
       // Číselník kategorií je fixní/kurátorský (docs/rozvoj.md), ale mezi vydáními se může
       // přečíslovat — uložené id, které v aktuálním stromu není, by backend odmítl jako
@@ -120,7 +156,9 @@ class SearchViewModel(
   }
 
   fun search() {
+    searchJob?.cancel()
     if (query.isBlank()) {
+      loading = false
       items = emptyList()
       totalCount = 0
       hasMore = false
@@ -134,7 +172,7 @@ class SearchViewModel(
     // Server číselný dotaz hledá i jako GTIN sám; tohle jen rozhodne, co nabídnout bez výsledku.
     searchedCode = classifyCodeQuery(query)
     val code = (searchedCode as? CodeQuery.Ean)?.code
-    viewModelScope.launch {
+    searchJob = viewModelScope.launch {
       try {
         // Vlastní nepotvrzené (DRAFT) zboží uvidí ve výsledcích jen přihlášený autor. Že se
         // dotaz nezeptá omylem jako anonym, hlídá `AuthRepository.validAccessToken` v síťové
@@ -157,13 +195,16 @@ class SearchViewModel(
           codeRecall = runCatching { graphQlClient.productLookupByCode(code).product }.getOrNull()
             ?.takeIf { product -> product.notices.any { it.tone == NoticeTone.ALERT } }
         }
+      } catch (e: CancellationException) {
+        throw e
       } catch (e: Exception) {
         // Serverovou chybu (GraphQlAppException/HttpAppException) ukázat s jejím lokalizovaným
         // textem, ne s obecnou hláškou — ta zůstává jen fallback pro síťový výpadek/parse chybu
         // (GraphQlClient.execute() zároveň zaloguje detail do logcatu).
         errorMessage = e.toUiText(fallback = R.string.search_failed)
       } finally {
-        loading = false
+        // Zrušené hledání nesmí zhasnout kolečko tomu, které ho nahradilo.
+        if (isActive) loading = false
       }
     }
   }
@@ -171,7 +212,7 @@ class SearchViewModel(
   fun loadMore() {
     if (loading || !hasMore) return
     loading = true
-    viewModelScope.launch {
+    searchJob = viewModelScope.launch {
       try {
         val result = graphQlClient.searchProducts(
           query = query.trim(),
@@ -186,10 +227,13 @@ class SearchViewModel(
         items = items + result.items
         totalCount = result.totalCount
         hasMore = result.hasMore
+      } catch (e: CancellationException) {
+        throw e
       } catch (e: Exception) {
         // Donačítání zticha selže — první stránka výsledků zůstane vidět.
       } finally {
-        loading = false
+        // Zrušené hledání nesmí zhasnout kolečko tomu, které ho nahradilo.
+        if (isActive) loading = false
       }
     }
   }

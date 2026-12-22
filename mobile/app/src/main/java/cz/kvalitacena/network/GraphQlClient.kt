@@ -134,7 +134,7 @@ internal val PRODUCT_STORE_LABEL_FIELDS = """
  * [PRODUCT_DETAIL_FIELDS], který ho vkládá (pořadí inicializace top-level `val`).
  */
 internal val PRICE_ANNOUNCEMENT_FIELDS = """
-  id chain { id name chainType }
+  id chain { id name chainType country }
   priceAmount currency priceKind quantityBasis multibuyQty multibuyTotal regularPrice unitPrice
   converted { $CONVERTED_PRICE_FIELDS }
   validFrom validTo origin
@@ -608,7 +608,7 @@ class GraphQlClient(private val authRepository: AuthRepository, private val clie
   suspend fun chains(query: String? = null, country: String? = null, first: Int = 20): List<RetailChain> {
     val gql = """
       query(${'$'}query: String, ${'$'}country: String, ${'$'}first: Int) {
-        chains(query: ${'$'}query, country: ${'$'}country, first: ${'$'}first) { id name chainType }
+        chains(query: ${'$'}query, country: ${'$'}country, first: ${'$'}first) { id name chainType country aliases }
       }
     """
     val variables = buildJsonObject {
