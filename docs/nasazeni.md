@@ -444,9 +444,9 @@ důvěry na 0/0/1 pro OSOBNĚ pozvané lidi) jsou v repu hotové. Zbývá:
   přepisování adresy.
 
   Tohle se **netýká** číselníku samotných **řetězců** (`core.retail_chain`) pro našeptávání
-  při zakládání obchodu — ruční seznam ~30 značek (`2026-08-29/03-retail-chain-seed.yaml`) není
+  při zakládání obchodu — seznam necelých 300 značek ze 7 zemí (`docs/retezce.md`, plní se sám při startu serveru) není
   import poboček ani databáze ve smyslu směrnice 96/9/ES: jednotlivý název značky není chráněný
-  (chráněná je databáze, ne fakt), pár desítek řádků není podstatná část ničí databáze a užití
+  (chráněná je databáze, ne fakt), pár set řádků sebraných z mnoha zdrojů není podstatná část ničí databáze a užití
   názvu k označení reálné provozovny je nominativní užití (čl. 14 nařízení o OZ EU). Ověřeno
   proti [Name Suggestion Index](https://github.com/osmlab/name-suggestion-index) (kanonické
   názvy značek pro OSM, licence BSD-3-Clause, ne ODbL) — loga se nepřebírají, jen textové

@@ -133,7 +133,7 @@
     <string name="settings_title">Nastavenia</string>
     <string name="settings_language">Jazyk</string>
     <string name="settings_country">Krajina</string>
-    <string name="settings_country_note">Ovplyvňuje, ktoré obchody appka ponúka vo východiskovom hľadaní a východiskovú krajinu/menu pri zakladaní nového obchodu — nezávislé od jazyka.</string>
+    <string name="settings_country_note">Ovplyvňuje, ktoré obchody appka ponúka vo východiskovom hľadaní a východiskovú krajinu/menu pri zakladaní nového obchodu — nezávislé od jazyka. Pri prihlásenom účte platí na webe aj v mobile.</string>
     <string name="country_name_cz">Česko</string>
     <string name="country_name_sk">Slovensko</string>
     <string name="country_name_pl">Poľsko</string>

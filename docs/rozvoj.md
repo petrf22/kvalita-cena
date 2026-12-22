@@ -46,10 +46,9 @@ Kdo název vyplní: jde o úpravu existujícího obchodu/řetězce, takže přir
 vrstvy (`core.store_user_edit`, `CatalogEditService.updateStore`, `docs/datovy-model.md` —
 „Uživatelská vrstva nad globálními daty"). Klienti od 2026-08-29 nabízejí číselník řetězců
 k výběru při zakládání/editaci obchodu (`Query.chains`, `docs/stav-implementace.md`) — vazba
-`Store.chain` už tedy jde nastavit z UI. **Otevřená otázka zůstává jen u samotného řetězce:**
-`core.retail_chain` je pořád fixní kurátorský číselník naplněný migrací (žádná `createChain`/
-`updateChain` mutace), takže než půjde zapsat „Billa klub" na `RetailChain`, je potřeba nejdřív
-uživatelskou editaci řetězce vůbec zavést, nebo název dát jen na `core.store` a smířit se s tím,
+`Store.chain` už tedy jde nastavit z UI. Samotný řetězec upravuje od 2026-12-22 jen správce
+(`/admin/chains`, `docs/retezce.md`), takže „Billa klub" může být další pole tam;
+uživatelská editace řetězce není. Druhá možnost je název dát jen na `core.store` a smířit se s tím,
 že se zadává opakovaně za každou provozovnu jednoho řetězce.
 
 Agregace se nemění — jde čistě o zobrazovací text, klíč agregátu zůstává `price_kind`.

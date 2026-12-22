@@ -133,7 +133,7 @@
     <string name="settings_title">Einstellungen</string>
     <string name="settings_language">Sprache</string>
     <string name="settings_country">Land</string>
-    <string name="settings_country_note">Beeinflusst, welche Geschäfte die App in der Standardsuche vorschlägt, und das Standardland/die Standardwährung beim Anlegen eines neuen Geschäfts — unabhängig von der Sprache.</string>
+    <string name="settings_country_note">Beeinflusst, welche Geschäfte die App in der Standardsuche vorschlägt, und das Standardland/die Standardwährung beim Anlegen eines neuen Geschäfts — unabhängig von der Sprache. Wenn du angemeldet bist, gilt es im Web und in der mobilen App.</string>
     <string name="country_name_cz">Tschechien</string>
     <string name="country_name_sk">Slowakei</string>
     <string name="country_name_pl">Polen</string>

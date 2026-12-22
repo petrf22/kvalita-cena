@@ -9,6 +9,14 @@ za jednoduchost skriptu.
 
 ## [Nezveřejněno]
 
+### Přidáno
+- Obchodní řetězce pro Česko, Slovensko, Polsko, Maďarsko, Rumunsko, Rakousko a Německo; hledají se i podle dalších názvů (server, web, mobil)
+- Správa řetězců pro správce: přidání, úprava a skrytí řetězce; ruční změny další import nepřepíše (web, server)
+
+### Opraveno
+- Země v Nastavení je jedna pro celý účet: změna v mobilu se projeví na webu a naopak, změna jazyka ji už nepřepíše (web, mobil, server)
+- U zdrojů letáků a nahrání letáku jde vybrat země řetězce a appka řekne, když se řetězec nenašel nebo se seznam nepodařilo načíst (web)
+
 ### Změněno
 - Položka „Účet“ v menu rozbalí nabídku (profil, příspěvky, účtenky, administrace podle role, odhlášení) místo samostatné stránky s tlačítky; po přihlášení i odhlášení appka přejde na úvodní stránku (web)
 

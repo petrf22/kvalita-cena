@@ -246,7 +246,7 @@ Odpovědi jsou pro nástroj provozovatele, chyby nesou prostou zprávu (vzor
 | `POST /items/processed` | položky uzavře (irelevantní, přeskočené, duplicitní); `POST /drafts` uzavírá své položky sám |
 | `POST /items/failed` | zpracování selhalo — po `app.notice.max-item-failures` (3) selháních `seen` položku přestane vracet |
 | `POST /items/triage` | uloží výsledek třídění k položce (k ladění promptu) |
-| `GET /candidates?ean=&q=&limit=` | kandidáti z katalogu: EAN (normalizovaný na GTIN-14) přesně, jinak podobnost názvu; s nimi seznam řetězců |
+| `GET /candidates?ean=&q=&limit=` | kandidáti z katalogu: EAN (normalizovaný na GTIN-14) přesně, jinak podobnost názvu; s nimi seznam řetězců se zemí |
 | `GET /recent?days=` | upozornění všech stavů za posledních N dní (deduplikace návrhů) |
 | `POST /drafts` | založí `DRAFT` s vazbami `SUGGESTED`; zboží mimo katalog se zahodí, nikdy nepublikuje (starší cesta, denní agent používá `/findings`) |
 | `POST /findings?dryRun=` | dávka nálezů (max 200) — `NoticeMatchingService`, každý nález ve vlastní transakci; `dryRun=true` vše provede a odvolá, vrátí, co by se stalo (`PUBLISHED_LINKED`, `PUBLISHED_UNLINKED`, `QUEUED`, `DUPLICATE`, `ERROR`, nové zboží, vazby, zahozené EAN) |

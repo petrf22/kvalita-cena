@@ -73,6 +73,8 @@ Pravidla, která to drží čisté:
    a `feedback_rating` jen interní podnět — nic z toho není komunitní data. Úplný příkaz:
    `pg_dump --schema=core --schema=agg --exclude-table-data='core.receipt*'
    --exclude-table-data='core.feedback*'`.
+   V `core.retail_chain` je před zveřejněním exportu potřeba vyprázdnit `note` — interní poznámka
+   správce (`docs/retezce.md`).
 4. Aplikační DB uživatel má na `off`/`osm` jen `SELECT` mimo dedikovaný synchronizační job —
    technická pojistka, ne jen dohoda v hlavě. (U `osm` je to dnes bezpředmětné — schéma je
    prázdné.)
