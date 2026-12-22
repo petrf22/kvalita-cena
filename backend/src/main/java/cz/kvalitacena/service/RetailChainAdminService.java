@@ -12,13 +12,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.net.URI;
 import java.text.Normalizer;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * Správa řetězců — jen admin (docs/retezce.md). Upravená pole se zamknou, aby je další import
@@ -29,8 +27,6 @@ import java.util.regex.Pattern;
 public class RetailChainAdminService {
 
   private static final int MAX_FIRST = 100;
-  private static final int MAX_ALIASES = 30;
-  private static final Pattern AS_OF = Pattern.compile("\\d{4}(-(0[1-9]|1[0-2]))?");
 
   private final RetailChainRepository repository;
   private final CountryResolver countryResolver;
@@ -95,32 +91,23 @@ public class RetailChainAdminService {
   }
 
   private static RetailChain toChain(RetailChainInput in) {
-    String name = trim(in.name());
-    String asOf = trim(in.storeCountAsOf());
-    String sourceUrl = trim(in.sourceUrl());
-    List<String> aliases = in.aliases() == null ? List.of()
-        : in.aliases().stream().map(RetailChainAdminService::trim).filter(a -> a != null).distinct().toList();
-    if (tooLong(name, 120) || name == null || in.status() == null || tooLong(in.owner(), 120)
-        || (in.storeCount() != null && in.storeCount() < 0) || (asOf != null && !AS_OF.matcher(asOf).matches())
-        || aliases.size() > MAX_ALIASES || aliases.stream().anyMatch(a -> tooLong(a, 120))
-        || tooLong(in.note(), 2000) || tooLong(sourceUrl, 500) || !isWebUrl(sourceUrl)) {
-      throw new ValidationException(ErrorCode.CHAIN_INVALID);
-    }
     RetailChain chain = RetailChain.builder()
-        .name(name)
+        .name(in.name())
         .category(in.category())
-        .owner(trim(in.owner()))
+        .owner(in.owner())
         .status(in.status())
         .storeCount(in.storeCount())
-        // Upřesnění bez počtu nedává smysl.
-        .storeCountQualifier(in.storeCount() == null ? null : in.storeCountQualifier())
-        .storeCountAsOf(in.storeCount() == null ? null : asOf)
-        .aliases(aliases)
-        .note(trim(in.note()))
+        .storeCountQualifier(in.storeCountQualifier())
+        .storeCountAsOf(in.storeCountAsOf())
+        // Prázdný řádek ve formuláři není chyba.
+        .aliases(in.aliases() == null ? List.of() : in.aliases().stream().filter(a -> trim(a) != null).toList())
+        .note(in.note())
         .verified(Boolean.TRUE.equals(in.verified()))
-        .sourceUrl(sourceUrl)
+        .sourceUrl(in.sourceUrl())
         .build();
     RetailChainFields.setFormat(chain, in.format());
+    RetailChainFields.normalize(chain);
+    if (!RetailChainFields.isValid(chain)) throw new ValidationException(ErrorCode.CHAIN_INVALID);
     return chain;
   }
 
@@ -131,22 +118,6 @@ public class RetailChainAdminService {
     String slug = base;
     for (int i = 2; repository.existsByCountryAndSlug(country, slug); i++) slug = base + "-" + i;
     return slug;
-  }
-
-  /** Odkaz se vypisuje do {@code href}, proto jen http(s). */
-  private static boolean isWebUrl(String url) {
-    if (url == null) return true;
-    try {
-      URI uri = URI.create(url);
-      return ("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
-          && uri.getHost() != null;
-    } catch (IllegalArgumentException e) {
-      return false;
-    }
-  }
-
-  private static boolean tooLong(String value, int max) {
-    return value != null && value.trim().length() > max;
   }
 
   private static String trim(String value) {

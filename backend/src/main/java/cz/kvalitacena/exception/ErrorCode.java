@@ -24,6 +24,7 @@ public enum ErrorCode {
   CHAIN_DUPLICATE("error.chain.duplicate"),
   CHAIN_INVALID("error.chain.invalid"),
   CHAIN_CHANGED("error.chain.changed"),
+  CHAIN_COUNTRY_MISMATCH("error.chain.countryMismatch"),
 
   // --- katalog: validace založení/úpravy zboží
   PRODUCT_NAME_REQUIRED("error.product.nameRequired"),

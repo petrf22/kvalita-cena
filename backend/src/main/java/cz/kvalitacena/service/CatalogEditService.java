@@ -201,6 +201,8 @@ public class CatalogEditService {
     if (input.chainId() != null) {
       RetailChain chain = retailChainRepository.findById(input.chainId())
           .orElseThrow(() -> new NotFoundException(ErrorCode.CHAIN_NOT_FOUND));
+      String country = input.country() != null ? input.country().trim() : store.getCountry();
+      if (!chain.getCountry().equals(country)) throw new ValidationException(ErrorCode.CHAIN_COUNTRY_MISMATCH);
       Long globalChainId = store.getChain() == null ? null : store.getChain().getId();
       edit.setChainId(chain.getId().equals(globalChainId) ? null : chain.getId());
       cleared.remove("chain");

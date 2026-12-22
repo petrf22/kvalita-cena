@@ -33,8 +33,6 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class RetailChainImportService {
 
-  private static final int MAX_ALIAS = 120;
-
   private static final ObjectMapper MAPPER = JsonMapper.builder()
       .propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
       .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
@@ -58,6 +56,7 @@ public class RetailChainImportService {
   public ImportResult importFrom(InputStream json) throws IOException {
     ChainFile file = MAPPER.readValue(json, ChainFile.class);
     validate(file);
+    List<RetailChain> sources = file.chains().stream().map(RetailChainImportService::toChain).toList();
     repository.lockForWrite();
 
     Map<String, RetailChain> byExternalId = new HashMap<>();
@@ -69,9 +68,8 @@ public class RetailChainImportService {
 
     int created = 0;
     int updated = 0;
-    for (ChainRow row : file.chains()) {
-      RetailChain source = toChain(row);
-      RetailChain target = byExternalId.get(row.id());
+    for (RetailChain source : sources) {
+      RetailChain target = byExternalId.get(source.getExternalId());
       if (target == null) target = unlinkedBySlug.get(source.getCountry() + "/" + source.getSlug());
       if (target == null) {
         repository.save(source);
@@ -117,9 +115,6 @@ public class RetailChainImportService {
           || blank(row.category()) || blank(row.status())) {
         throw new IllegalArgumentException("Retail chain import: incomplete row " + row.id());
       }
-      if (row.aliases() != null && row.aliases().stream().anyMatch(a -> blank(a) || a.length() > MAX_ALIAS)) {
-        throw new IllegalArgumentException("Retail chain import: invalid alias of " + row.id());
-      }
       if (!ids.add(row.id())) {
         throw new IllegalArgumentException("Retail chain import: duplicate id " + row.id());
       }
@@ -135,7 +130,7 @@ public class RetailChainImportService {
     RetailChain chain = RetailChain.builder()
         .externalId(row.id())
         .slug(row.id().substring(row.country().length() + 1))
-        .name(row.name().trim())
+        .name(row.name())
         .brandKey(row.brandKey())
         .country(row.country())
         .category(parse(ChainCategory.class, row.category()))
@@ -150,6 +145,10 @@ public class RetailChainImportService {
         .sourceUrl(row.sourceUrl())
         .build();
     RetailChainFields.setFormat(chain, parse(ChainFormat.class, row.format()));
+    RetailChainFields.normalize(chain);
+    if (!RetailChainFields.isValid(chain)) {
+      throw new IllegalArgumentException("Retail chain import: invalid values of " + row.id());
+    }
     return chain;
   }
 

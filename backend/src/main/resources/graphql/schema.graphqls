@@ -512,12 +512,13 @@ type Mutation {
   deletePhoto(id: ID!): Boolean!
 
   """
-  Uloží preferovaný jazyk a zemi přihlášeného uživatele — používá se VÝHRADNĚ pro asynchronní
-  výstup (OTP e-mail, později notifikace). Synchronní odpovědi tohoto API se vždy řídí hlavičkou
+  Uloží jazyk a zemi přihlášeného uživatele. Jazyk se používá VÝHRADNĚ pro asynchronní výstup
+  (OTP e-mail, později notifikace), země je společná pro všechna zařízení účtu: country je výslovná
+  volba a přepíše ji, initialCountry se uloží jen účtu bez země, bez obou se země nemění. Synchronní odpovědi tohoto API se vždy řídí hlavičkou
   Accept-Language, ne touhle hodnotou (docs/lokalizace.md). Volba jazyka je autoritativně na
   klientovi, tahle mutace ji jen posílá na server. Vyžaduje přihlášení.
   """
-  setLocale(locale: String!, country: String): Viewer!
+  setLocale(locale: String!, country: String, initialCountry: String): Viewer!
 
   """
   Úprava profilu (jméno, příjmení, přezdívka, telefon, kontaktní e-mail, viditelnost) —
@@ -2352,6 +2353,7 @@ enum ErrorCode {
   CHAIN_DUPLICATE
   CHAIN_INVALID
   CHAIN_CHANGED
+  CHAIN_COUNTRY_MISMATCH
   PRODUCT_NAME_REQUIRED
   PRODUCT_NAME_EMPTY
   PRODUCT_NAME_LANG_UNSUPPORTED
