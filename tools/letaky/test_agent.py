@@ -144,6 +144,15 @@ class AgentTest(unittest.TestCase):
         self.assertIsNone(agent.match_chain("Alber", self.chains))  # Albert i Albert Hypermarket
         self.assertIsNone(agent.match_chain(None, self.chains))
 
+    def test_chain_match_respects_country_and_whole_words(self) -> None:
+        chains = [{"id": 1, "name": "Billa", "country": "CZ"}, {"id": 2, "name": "Billa", "country": "SK"},
+                  {"id": 3, "name": "dm", "country": "CZ"}]
+        self.assertIsNone(agent.match_chain("Billa", chains))
+        self.assertEqual(agent.match_chain("Billa", agent.chains_in("SK", chains)), 2)
+        self.assertEqual(agent.chains_in(None, chains), chains)
+        self.assertIsNone(agent.match_chain("Admiral", agent.chains_in("CZ", chains)))
+        self.assertEqual(agent.match_chain("dm drogerie", agent.chains_in("CZ", chains)), 3)
+
     def test_build_result_uses_majority_and_known_chain(self) -> None:
         headers = [{"chain": "Billa", "title": "Akce", "validFrom": "2026-12-23", "validTo": "2026-12-29"},
                    {"chain": "Billa", "title": None, "validFrom": None, "validTo": None},

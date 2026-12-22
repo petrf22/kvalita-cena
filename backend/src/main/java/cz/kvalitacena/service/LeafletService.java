@@ -3,6 +3,7 @@ package cz.kvalitacena.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import cz.kvalitacena.config.LeafletProperties;
+import cz.kvalitacena.db.entity.ChainStatus;
 import cz.kvalitacena.db.entity.Leaflet;
 import cz.kvalitacena.db.entity.LeafletItem;
 import cz.kvalitacena.db.entity.LeafletPage;
@@ -69,6 +70,7 @@ public class LeafletService {
   private final LeafletSourceRepository sourceRepository;
   private final RetailChainRepository chainRepository;
   private final MediaStorage mediaStorage;
+  private final CountryResolver countryResolver;
   private final LeafletProperties properties;
   private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -77,8 +79,9 @@ public class LeafletService {
   public record RegisterResult(Long id, boolean created, LeafletStatus status) {
   }
 
+  /** {@code country}: v ní agent hledá řetězec podle názvu z letáku (Billa je v CZ, SK i AT). */
   public record LeaseJob(Long id, String contentType, String originalName, String originalUrl,
-      Long chainId, String chainName, String sourceName, OffsetDateTime leaseUntil, String filePath) {
+      Long chainId, String chainName, String country, String sourceName, OffsetDateTime leaseUntil, String filePath) {
   }
 
   public record SourceDue(Long id, Long chainId, String chainName, String name, String fetchKind, String url,
@@ -173,6 +176,7 @@ public class LeafletService {
       RetailChain chain = leaflet.getChain();
       result.add(new LeaseJob(leaflet.getId(), leaflet.getFileContentType(), leaflet.getOriginalName(),
           leaflet.getOriginalUrl(), chain == null ? null : chain.getId(), chain == null ? null : chain.getName(),
+          chain == null ? countryResolver.resolve(null, leaflet.getUploadedByUserId()) : chain.getCountry(),
           leaflet.getSource() == null ? null : leaflet.getSource().getName(), leaseUntil,
           "/api/agent/leaflets/" + leaflet.getId() + "/file"));
     }
@@ -349,6 +353,7 @@ public class LeafletService {
   @Transactional(readOnly = true)
   public List<ChainInfo> chains() {
     return chainRepository.findAll().stream()
+        .filter(c -> !c.isHidden() && ChainStatus.SELECTABLE.contains(c.getStatus()))
         .map(c -> new ChainInfo(c.getId(), c.getName(), c.getCountry()))
         .sorted((a, b) -> a.name().compareToIgnoreCase(b.name()))
         .toList();

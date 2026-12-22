@@ -10,9 +10,7 @@ import java.util.List;
 
 /**
  * Číselník řetězců pro našeptávání při zakládání obchodu (docs/stav-implementace.md, "výběr
- * řetězce při zakládání obchodu"). Fixní kurátorský číselník naplněný migrací
- * (2026-08-29/03-retail-chain-seed.yaml) — createChain mutace záměrně neexistuje, stejný vzor
- * jako u kategorií (docs/rozvoj.md, "Číselník je pořád fixní, kurátorský"). Stejný ořez limitu
+ * řetězce při zakládání obchodu"). Plní ho import a správce (docs/retezce.md). Stejný ořez limitu
  * jako {@link StoreSearchService}, aby si klient nemohl vyžádat neomezenou stránku.
  */
 @Service

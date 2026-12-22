@@ -20,6 +20,9 @@ public enum ErrorCode {
   STORE_NOT_FOUND("error.store.notFound"),
   CATEGORY_NOT_FOUND("error.category.notFound"),
   CHAIN_NOT_FOUND("error.chain.notFound"),
+  CHAIN_REQUIRES_ADMIN("error.chain.requiresAdmin"),
+  CHAIN_DUPLICATE("error.chain.duplicate"),
+  CHAIN_INVALID("error.chain.invalid"),
 
   // --- katalog: validace založení/úpravy zboží
   PRODUCT_NAME_REQUIRED("error.product.nameRequired"),

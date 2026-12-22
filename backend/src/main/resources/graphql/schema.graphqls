@@ -71,9 +71,9 @@ type Query {
   searchStores(query: String, city: String, first: Int = 20, offset: Int = 0): StoreSearchResult!
 
   """
-  Číselník řetězců pro našeptávání při zakládání obchodu. Fixní kurátorský číselník naplněný
-  migrací — createChain mutace záměrně neexistuje, stejně jako u kategorií (docs/rozvoj.md).
-  Bez country server dosadí zemi vieweru (CountryResolver, docs/lokalizace.md).
+  Číselník řetězců pro výběr (docs/retezce.md) — hledá v názvu i dalších názvech, skryté,
+  plánované a zaniklé řetězce nenabízí. Bez country server dosadí zemi vieweru
+  (CountryResolver, docs/lokalizace.md); klienti ji posílají výslovně.
   """
   chains(query: String, country: String, first: Int = 20): [RetailChain!]!
 
@@ -380,6 +380,8 @@ type Query {
   leafletSettings: LeafletSettings!
   "Zdroje akčních letáků (docs/letaky.md, „Zdroje letáků\"). Jen admin."
   leafletSources: [LeafletSource!]!
+  "Správa řetězců včetně skrytých (docs/retezce.md); bez country všechny země. Jen admin."
+  adminChains(query: String, country: String, status: ChainStatus, hidden: Boolean, first: Int = 20, offset: Int = 0): RetailChainPage!
 }
 
 type Mutation {
@@ -646,6 +648,12 @@ type Mutation {
   deleteLeafletSource(id: ID!): Boolean!
   "Agent zdroj zkontroluje při nejbližším běhu. Jen admin."
   checkLeafletSourceNow(id: ID!): LeafletSource!
+  "Nový řetězec v číselníku. Jen admin."
+  createChain(country: String!, input: RetailChainInput!): AdminRetailChain!
+  "Změněná pole další import nepřepíše. Jen admin."
+  updateChain(id: ID!, input: RetailChainInput!): AdminRetailChain!
+  "Skrytý řetězec se nenabízí k výběru, obchody a ceny s ním fungují dál. Jen admin."
+  setChainHidden(id: ID!, hidden: Boolean!): AdminRetailChain!
 }
 
 "Druh upozornění ke zboží (docs/upozorneni.md, „Druhy a sentiment“)."
@@ -1974,6 +1982,95 @@ type RetailChain {
   id: ID!
   name: String!
   chainType: ChainType!
+  country: String!
+}
+
+"Sortiment řetězce."
+enum ChainCategory {
+  GROCERY
+  DRUGSTORE
+  ELECTRONICS
+  DIY
+  FURNITURE
+  GENERAL_DISCOUNT
+  SPORT
+  FASHION
+}
+
+"Formát prodejen."
+enum ChainFormat {
+  SUPERMARKET
+  HYPERMARKET
+  DISCOUNT
+  CONVENIENCE
+  COOPERATIVE
+  FRANCHISE
+  WHOLESALE
+  ONLINE
+  ORGANIC
+}
+
+"Stav na trhu — k výběru se nabízí jen ACTIVE, OWNERSHIP_CHANGE a CLOSING."
+enum ChainStatus {
+  ACTIVE
+  OWNERSHIP_CHANGE
+  CLOSING
+  PLANNED
+  DEFUNCT
+}
+
+"Přesnost počtu prodejen: ze zdroje, alespoň, přibližně."
+enum StoreCountQualifier {
+  EXACT
+  MIN
+  APPROX
+}
+
+"Řetězec se všemi údaji pro správu — interní pole veřejný RetailChain záměrně nemá."
+type AdminRetailChain {
+  id: ID!
+  "Klíč ze souboru importu — null u řetězce, který v něm není."
+  externalId: String
+  name: String!
+  country: String!
+  chainType: ChainType!
+  category: ChainCategory
+  format: ChainFormat
+  owner: String
+  status: ChainStatus!
+  "null = nezjištěno, ne nula."
+  storeCount: Int
+  storeCountQualifier: StoreCountQualifier
+  "RRRR nebo RRRR-MM."
+  storeCountAsOf: String
+  aliases: [String!]!
+  note: String
+  verified: Boolean!
+  sourceUrl: String
+  hidden: Boolean!
+  "Pole upravená správcem, import je nemění."
+  lockedFields: [String!]!
+  updatedAt: DateTime!
+}
+
+type RetailChainPage {
+  items: [AdminRetailChain!]!
+  total: Int!
+}
+
+input RetailChainInput {
+  name: String!
+  category: ChainCategory
+  format: ChainFormat
+  owner: String
+  status: ChainStatus!
+  storeCount: Int
+  storeCountQualifier: StoreCountQualifier
+  storeCountAsOf: String
+  aliases: [String!]
+  note: String
+  verified: Boolean
+  sourceUrl: String
 }
 
 enum GeoSource {
@@ -2247,6 +2344,9 @@ enum ErrorCode {
   STORE_NOT_FOUND
   CATEGORY_NOT_FOUND
   CHAIN_NOT_FOUND
+  CHAIN_REQUIRES_ADMIN
+  CHAIN_DUPLICATE
+  CHAIN_INVALID
   PRODUCT_NAME_REQUIRED
   PRODUCT_NAME_EMPTY
   PRODUCT_NAME_LANG_UNSUPPORTED
