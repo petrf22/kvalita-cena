@@ -165,7 +165,7 @@ Token `ApiTokenScope.LEAFLET_AGENT`, cesta `/api/agent/leaflets/**`
 | `POST /{id}/pages` (multipart `page`×N, `leaseUntil`, `offset`) | vyrenderované stránky (JPEG/PNG, celkem nejvýš `app.leaflet.max-pages`) po dávkách: `offset=0` nahradí stránky předchozího pokusu, další dávka navazuje přesně za poslední uloženou (jinak `LEAFLET_STATE_INVALID`). Dávka drží request pod `server.tomcat.max-part-count` a `max-request-size`. Nahrazené soubory se mažou až po commitu, nově zapsané se při rollbacku uklidí |
 | `POST /{id}/result` | položky, odhad platnosti a názvy modelů. Server dohledá kandidáty a nastaví `RECOGNIZED` |
 | `POST /{id}/fail` | chyba zpracování (`leaseUntil` jako identifikátor pronájmu) |
-| `GET /chains` | řetězce (id, název, země) pro odhad řetězce modelem; agent hledá jen v zemi úlohy (`country`, u ručního nahrání země účtu nahrávajícího), stejný název mívá v každé zemi jiný řetězec |
+| `GET /chains` | řetězce (id, název, země) pro odhad řetězce modelem; agent hledá jen v zemi úlohy (`country`, u ručního nahrání země zvolená v dialogu, `ai.leaflet.country`); řetězec jiné země server z výsledku nepřevezme, určoval by i měnu, stejný název mívá v každé zemi jiný řetězec |
 
 ## Prahy a konfigurace (`app.leaflet.*`)
 
