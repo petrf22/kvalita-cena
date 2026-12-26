@@ -843,6 +843,23 @@ class ReprocessTest(unittest.TestCase):
         self.assertIsNone(api.results[7]["model"])
         self.assertTrue(api.results[7]["lines"])
 
+    def test_jednorazovy_beh_po_requeue_docte_vsechny_vracene(self):
+        def batches(sizes, requeued):
+            left, calls = list(sizes), []
+
+            def batch():
+                calls.append(left.pop(0))
+                return calls[-1]
+
+            worker.run_once(batch, requeued)
+            return calls
+
+        self.assertEqual(batches([5, 1, 9], 6), [5, 1])
+        self.assertEqual(batches([5, 5], 5), [5])
+        # Bez --requeue jen jedna dávka, prázdná fronta nebo výpadek serveru končí hned.
+        self.assertEqual(batches([5, 5], 0), [5])
+        self.assertEqual(batches([0, 5], 6), [0])
+
     def test_prazdna_davka_se_v_jednorazovem_behu_ohlasi(self):
         logged = []
         self.assertEqual(worker.run_batch(FakeApi([]), FakeOcr(), 5, log=logged.append, announce_empty=True), 0)
