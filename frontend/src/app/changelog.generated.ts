@@ -20,6 +20,17 @@ export interface ChangelogRelease {
 
 // Nejnovější vydání první.
 export const CHANGELOG: ChangelogRelease[] = [
+  { version: "0.15.5", date: "2026-12-26", sections: [
+      { title: "Opraveno", items: [
+        { text: "Česká účtenka s vytištěným kurzem eura se už nevydává za slovenskou", parts: ["worker"] },
+        { text: "Stát se pozná i z českého a irského DIČ bez popisku; měna a čas nákupu sedí u všech států EU", parts: ["worker"] },
+        { text: "Přepočet účtenky bere kurz ke dni nákupu v místě obchodu a nové rozpoznání nepřepíše eura na koruny", parts: ["server"] },
+        { text: "Návrh obchodu u účtenky nepřehlédne správnou pobočku, když má řetězec hodně poboček v jiné zemi", parts: ["server"] },
+        { text: "Zemi podle mobilní sítě formulář nového obchodu jen nabídne; na server se dostane až po potvrzení", parts: ["mobil"] },
+        { text: "Appka nespadne na tabletu bez mobilního připojení", parts: ["mobil"] },
+        { text: "Nové rozpoznání více než pěti účtenek najednou zpracuje všechny, ne jen prvních pět", parts: ["worker"] },
+      ] },
+  ] },
   { version: "0.15.4", date: "2026-12-26", sections: [
       { title: "Přidáno", items: [
         { text: "Slovenské účtenky: appka pozná eura, celkovou částku, adresu prodejny i množství a ceny položek", parts: ["worker", "server"] },

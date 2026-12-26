@@ -7,7 +7,7 @@ i v mobilu vznikají z něj přes `tools/version/sync.mjs`, needituj je ručně.
 být na jednom řádku** — parser víceřádkové položky neumí, dlouhý řádek je tu žádoucí kompromis
 za jednoduchost skriptu.
 
-## [Nezveřejněno]
+## [0.15.5] – 2026-12-26
 
 ### Opraveno
 - Česká účtenka s vytištěným kurzem eura se už nevydává za slovenskou (worker)
