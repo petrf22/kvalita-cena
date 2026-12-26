@@ -58,6 +58,12 @@ co uživatel potvrdí ve formuláři (`docs/datovy-model.md`, pravidlo 1). Varia
 (`osmStoresAtAddress`, zakládání obchodu z účtenky) posílá Nominatimu a Overpassu adresu
 OBCHODU z hlavičky účtenky, ne polohu uživatele, a taky jen ze serveru.
 
+**Země mobilní sítě zůstává v telefonu.** Mobil ji čte bez oprávnění
+(`ui/common/NetworkCountry.kt`) a použije jen k výchozím volbám. Neukládá ji, neloguje a na server
+neposílá, ani s účtenkou: zemi a měnu účtenky určuje jen její text. Na server se dostane až země,
+kterou uživatel uloží u nového obchodu nebo potvrdí v nabídce přepnutí. Zapamatuje se jen
+odmítnutá nabídka, a to v telefonu.
+
 **Opačný směr (`reverseGeocode`, tlačítko „Použít mou polohu" při editaci obchodu) platí
 stejně** — parametrem je tady rovnou poloha UŽIVATELE, ne adresa obchodu, takže je pravidlo
 „jen ze serveru" o to důležitější. Dotaz jde výhradně z `GeocodingService`, souřadnice se

@@ -7,6 +7,19 @@ i v mobilu vznikají z něj přes `tools/version/sync.mjs`, needituj je ručně.
 být na jednom řádku** — parser víceřádkové položky neumí, dlouhý řádek je tu žádoucí kompromis
 za jednoduchost skriptu.
 
+## [Nezveřejněno]
+
+### Přidáno
+- Slovenské účtenky: appka pozná eura, celkovou částku, adresu prodejny i množství a ceny položek (worker, server)
+- Částky na účtence jsou v její měně a v závorce přepočtené do měny zvolené země kurzem ČNB ke dni nákupu (web, mobil, server)
+- Formulář nového obchodu předvyplní zemi podle účtenky (web, mobil) nebo podle mobilní sítě (mobil)
+- V zahraničí mobil nabídne přepnutí země a u nového zboží jazyk místního názvu; pozná to podle mobilní sítě, bez polohy a bez dalšího oprávnění (mobil)
+
+### Opraveno
+- Účtenku v eurech nejde omylem zveřejnit v obchodě s korunami a takový obchod se u ní ani nenavrhne (web, mobil, server)
+- Řádky s koncem čísla platební karty se z účtenky neodešlou, ani když se na ní nenajde celková částka (worker)
+- Datum kurzu u přepočtu z koruny nebo na korunu je den kurzovního lístku, ne den ceny (server)
+
 ## [0.15.3] – 2026-12-22
 
 ### Opraveno

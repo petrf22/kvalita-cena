@@ -638,6 +638,10 @@ zboží na katalogovou položku"; soukromí: `docs/soukromi.md`, „Účtenky"; 
   `store_confirmed_at` je čas posledního potvrzení obchodu (`chk_receipt_store_confirmed_at`:
   vyplněný, kdykoli je `store_id`) — u stejné hlavičky z víc účtenek rozhoduje návrh poslední
   potvrzení, ne poslední nahrání (migrace `2026-11-07/`).
+  `store_country_raw` a `printed_currency` (migrace `2026-12-26/`) jsou jen údaje doložené
+  tiskem, `NULL` = účtenka je neprozradila. Jsou oddělené od `currency`, která může být odhad:
+  podle nich se vyřazují obchody z jiné země a zakazuje zápis cen v jiné měně, než je na papíře
+  (`docs/lokalizace.md`, „Multi-měna").
   `loyalty_card_used` (nullable, migrace `2026-11-08/`) je zaškrtnutí „Nakoupeno s věrnostní
   kartou" — určuje druh ceny po slevě při potvrzení řádku
   (`ReceiptReviewService.discountKind`): `TRUE` → `CLUB_CARD`, `FALSE` → `PROMO`, `NULL` →

@@ -516,6 +516,11 @@ Zadání a rozhodnutí: `docs/rozvoj.md` („Načtení celé účtenky", „Mapo
 datový model `docs/datovy-model.md`, „Účtenky"; soukromí `docs/soukromi.md`, „Účtenky"; worker,
 prahy a limity `docs/ai.md`, „Účtenky"; nasazení workeru `docs/nasazeni.md`.
 
+**Slovenské účtenky a eura (2026-12):** worker čte zemi a měnu z tisku a má slovenský profil
+(ověřeno na Kauflandu a na pokladně malých obchodů). Web i mobil ukazují částky v měně účtenky
+s přepočtem v závorce (`docs/lokalizace.md`, „Multi-měna"). U ostatních zemí je správně jen země
+a měna, rozbor řádků pro ně chybí.
+
 **Tok:** klient nafotí účtenku po dílech (mobil: CameraX + OpenCV, web: výběr souborů), uživatel
 zakryje citlivé údaje (maska vypálená do pixelů na zařízení), odsouhlasí zpracování a pošle
 `POST /api/receipts` → `core.receipt` + `ai.receipt_job` → worker na PC provozovatele

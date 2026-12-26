@@ -128,11 +128,20 @@ provozovny (`CurrencyResolver.forStore`). Výjimka: `SubmitObservationInput.curr
 validuje proti podporovaným měnám, neplatnou tiše ignoruje.
 
 Cena z účtenky tuhle výjimku nepoužívá: `ReceiptReviewService.confirmLines` posílá měnu
-`null`, takže platí měna obchodu, který uživatel u účtenky potvrdil. Worker zatím čte jen
-české účtenky a `currency: CZK` posílá napevno podle profilu, nečte ji z tisku. Kdyby prošla
-jako výjimka, přebila by zemi obchodu a 1,29 € ze slovenské účtenky by se zapsalo jako
-1,29 Kč. `receipt.currency` (měna zobrazeného součtu) se proto při výběru obchodu přepíše na
-měnu obchodu a nové rozpoznání ji už nezmění.
+`null`, takže platí měna obchodu, který uživatel u účtenky potvrdil. Že sedí s papírem, hlídá
+zvlášť `receipt.printed_currency`: worker ji vyplní, jen když je měna vytištěná u částky
+(`tools/uctenky/locale_detect.py`). Když se liší od měny obchodu, zveřejnění skončí na
+`RECEIPT_CURRENCY_MISMATCH` — jinak by se 1,29 € zapsalo jako 1,29 Kč. Ze stejného důvodu se
+obchod z jiné země nebo s jinou měnou ani nenavrhne.
+
+**Účtenka: původní měna a přepočet.** `receipt.currency` je měna všech zobrazených částek:
+vytištěná, jinak měna potvrzeného obchodu, jinak odhad workeru (stát z DIČ, nakonec CZK).
+Vytištěnou výběr obchodu nepřepíše. Klienti ukazují původní částku a v závorce přepočet:
+„13,89 € (337,53 Kč)" (`FormatService.receiptMoney`, `ReceiptMoney.kt`). Na rozdíl od cen
+v katalogu tu přepočet původní částku nenahrazuje, uživatel ji porovnává s papírem. Kurz je
+jeden na celou účtenku, `Receipt.conversion(country)`: platí ke dni nákupu, cílem je zobrazovací
+měna a bez ní měna země z Nastavení, kterou klient pošle výslovně. Bez data nákupu nebo kurzu
+se závorka neukáže. Neznámá měna se nikdy nevydává za koruny, ukáže se číslo bez měny.
 
 `currency` je **součástí primárního klíče** `agg.price_current`/`agg.price_daily`
 (`(product_id, store_id, price_kind, currency[, day])`) — jinak by vážený medián mísil CZK/EUR/
@@ -144,6 +153,18 @@ PLN do jednoho čísla, tichá datová korupce bez jakékoli chyby při zápisu.
 ceny řadilo CZK vedle PLN v jednom sloupci. `Product.stats`/`ProductSearchItem` vybírají
 **dominantní měnu** (nejvíc `n_obs`) mezi skupinami stejného produktu, ne naivní `.min()` napříč
 měnami — to by dovolilo 15 PLN vypadat levněji než 20 CZK jen proto, že číslo je menší.
+
+### Země mobilní sítě (jen Android)
+
+`ui/common/NetworkCountry.kt` čte `TelephonyManager.networkCountryIso`: v roamingu zemi, kde
+uživatel je, bez oprávnění a bez polohy. Je to jen nápověda pro výchozí volby, na server se
+neposílá (`docs/soukromi.md`) a uživatel ji vždy může přebít. Slouží ke třem věcem:
+
+- **Země nového obchodu** (`newStoreCountry`): účtenka (DIČ) → síť → Nastavení. Účtenka
+  v eurech bez státu nevezme zemi s jinou měnou, protože se běžně zpracovává až doma.
+- **Jazyk názvu zboží**: formulář nabídne jazyk země sítě, jinak země z Nastavení.
+- **Nabídka přepnout zemi** (`CountryOfferCard`): appka nikdy nepřepne sama, země patří k účtu.
+  „Teď ne" platí pro danou zemi, dokud se telefon nevrátí do sítě země z Nastavení.
 
 ### Country selector v UI
 
