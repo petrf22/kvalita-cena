@@ -113,6 +113,7 @@
     "RECEIPT_DAILY_LIMIT": "Dziennie można wysłać najwyżej {{p0}} paragonów. Spróbuj ponownie jutro.",
     "RECEIPT_NOT_PROCESSED": "Paragon nie został jeszcze przetworzony.",
     "RECEIPT_STORE_REQUIRED": "Najpierw potwierdź sklep, w którym były zakupy.",
+    "RECEIPT_CURRENCY_MISMATCH": "Paragon jest w {{p0}}, ale wybrany sklep ma ceny w {{p1}}. Wybierz sklep, w którym naprawdę były zakupy.",
     "RECEIPT_PURCHASE_TIME_REQUIRED": "Uzupełnij datę i godzinę zakupu.",
     "RECEIPT_PURCHASE_TIME_IN_FUTURE": "Data zakupu nie może być w przyszłości.",
     "RECEIPT_LINE_PRICE_MISSING": "Nie udało się odczytać ceny w tej pozycji.",

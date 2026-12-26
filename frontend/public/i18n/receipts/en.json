@@ -136,7 +136,10 @@
     "purchasedAtPlaceholder": "Choose date and time",
     "savePurchasedAt": "Save date",
     "purchasedAtMissing": "The date and time of purchase could not be read from the receipt. Please fill them in — prices cannot be recorded without them.",
-    "total": "Total"
+    "total": "Total",
+    "rateNote": "Converted amounts in brackets use the Czech National Bank rate valid on {{date}} and are only a guide. Prices are saved in the receipt currency.",
+    "currencyAssumed": "The currency on the receipt is not readable, so this is an estimate. Confirming the store will settle it.",
+    "currencyMismatch": "The receipt is in {{receipt}}, but this store uses {{store}}. Choose the store where you actually shopped."
   },
   "status": {
     "queuedTitle": "The receipt is waiting to be processed",
@@ -202,6 +205,7 @@
     "blocker": {
       "notProcessed": "The receipt has not been processed yet.",
       "storeMissing": "Confirm the store above first.",
+      "currencyMismatch": "The receipt currency does not match the store. Change the store above.",
       "purchaseTimeMissing": "Fill in the date and time of purchase above first.",
       "nothing": "Tick at least one line."
     },

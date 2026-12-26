@@ -47,12 +47,21 @@ describe('splitReceiptAddress', () => {
 });
 
 describe('receiptStorePrefill', () => {
+  it('převezme zemi, ale sama země k předvyplnění nestačí', () => {
+    const header = { storeNameRaw: null, storeAddressRaw: null, storeIcoRaw: null };
+    expect(receiptStorePrefill({ ...header, storeCountryRaw: 'SK' })).toBeNull();
+    expect(
+      receiptStorePrefill({ ...header, storeNameRaw: 'Potraviny', storeCountryRaw: 'SK' })?.country,
+    ).toBe('SK');
+  });
+
   it('vezme celou hlavičku', () => {
     expect(
       receiptStorePrefill({
         storeNameRaw: ' albert ',
         storeAddressRaw: 'Nádražní 1, 100 00 Vzorov',
         storeIcoRaw: '12345678',
+        storeCountryRaw: null,
       }),
     ).toEqual({
       name: 'albert',
@@ -60,15 +69,26 @@ describe('receiptStorePrefill', () => {
       postalCode: '100 00',
       city: 'Vzorov',
       ico: '12345678',
+      country: null,
     });
   });
 
   it('bez hlavičky není čím předvyplnit', () => {
     expect(
-      receiptStorePrefill({ storeNameRaw: null, storeAddressRaw: null, storeIcoRaw: null }),
+      receiptStorePrefill({
+        storeNameRaw: null,
+        storeAddressRaw: null,
+        storeIcoRaw: null,
+        storeCountryRaw: null,
+      }),
     ).toBeNull();
     expect(
-      receiptStorePrefill({ storeNameRaw: ' ', storeAddressRaw: '', storeIcoRaw: ' ' }),
+      receiptStorePrefill({
+        storeNameRaw: ' ',
+        storeAddressRaw: '',
+        storeIcoRaw: ' ',
+        storeCountryRaw: null,
+      }),
     ).toBeNull();
   });
 });

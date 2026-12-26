@@ -136,7 +136,10 @@
     "purchasedAtPlaceholder": "Vyber datum a čas",
     "savePurchasedAt": "Uložit datum",
     "purchasedAtMissing": "Datum a čas nákupu se z účtenky nepodařilo přečíst. Doplň je — bez nich ceny zapsat nejde.",
-    "total": "Celkem"
+    "total": "Celkem",
+    "rateNote": "Přepočet v závorce kurzem ČNB platným k {{date}}, jen pro představu. Cena se zapíše v měně účtenky.",
+    "currencyAssumed": "Měna na účtence není čitelná, bereme ji jako odhad. Upřesní se potvrzením obchodu.",
+    "currencyMismatch": "Účtenka je v {{receipt}}, ale tenhle obchod má ceny v {{store}}. Vyber obchod, kde nákup opravdu proběhl."
   },
   "status": {
     "queuedTitle": "Účtenka čeká na zpracování",
@@ -202,6 +205,7 @@
     "blocker": {
       "notProcessed": "Účtenka ještě není zpracovaná.",
       "storeMissing": "Nejdřív potvrď obchod nahoře.",
+      "currencyMismatch": "Měna účtenky nesedí s obchodem. Změň obchod nahoře.",
       "purchaseTimeMissing": "Nejdřív doplň datum a čas nákupu nahoře.",
       "nothing": "Zaškrtni aspoň jeden řádek."
     },

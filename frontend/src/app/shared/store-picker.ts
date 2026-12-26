@@ -35,7 +35,8 @@ const SEARCH_DEBOUNCE_MS = 300;
 const VISIBLE_OSM_COUNT = 5;
 
 /** Adresa a název obchodu, kolem kterých nabídnout provozovny z OpenStreetMap. */
-export type OsmLookupAddress = Pick<StorePrefill, 'name' | 'street' | 'postalCode' | 'city'>;
+export type OsmLookupAddress = Pick<StorePrefill, 'name' | 'street' | 'postalCode' | 'city'> &
+  Partial<Pick<StorePrefill, 'country'>>;
 
 /**
  * Stav nabídky z OSM — čtyři stavy z docs/design.md. `unavailable` (OSM je mimo) se záměrně
@@ -308,7 +309,7 @@ export class StorePicker implements OnInit {
         street,
         city,
         address.postalCode?.trim() || null,
-        this.countryService.country(),
+        address.country ?? this.countryService.country(),
       )
       .subscribe({
         next: (result) => {

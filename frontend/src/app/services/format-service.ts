@@ -21,6 +21,24 @@ export class FormatService {
     return this.moneyFormatter(currency ?? 'CZK').format(amount);
   }
 
+  /**
+   * Částka z účtenky v PŮVODNÍ měně a v závorce přepočet kurzem ke dni nákupu
+   * (`Receipt.conversion`): „13,89 € (337,53 Kč)". Bez kurzu jen původní částka; bez známé měny
+   * číslo bez měny — vydávat ho za koruny by bylo horší. Mobil: `ui/common/ReceiptMoney.kt`.
+   */
+  receiptMoney(
+    amount: number | null | undefined,
+    currency: string | null | undefined,
+    conversion?: { currency: string; rate: number } | null,
+  ): string {
+    if (amount == null) return '—';
+    if (!currency) return this.number(amount, 2);
+    const original = this.money(amount, currency);
+    return conversion
+      ? `${original} (${this.money(amount * conversion.rate, conversion.currency)})`
+      : original;
+  }
+
   /** Jen symbol/kód měny (např. "Kč", "€") — pro popisky typu "Cena ({{currency}})". */
   currencySymbol(currency: string | null | undefined): string {
     const code = currency ?? 'CZK';

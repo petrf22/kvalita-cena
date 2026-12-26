@@ -136,7 +136,10 @@
     "purchasedAtPlaceholder": "Vyber dátum a čas",
     "savePurchasedAt": "Uložiť dátum",
     "purchasedAtMissing": "Dátum a čas nákupu sa z bločku nepodarilo prečítať. Doplň ich — bez nich ceny zapísať nejde.",
-    "total": "Spolu"
+    "total": "Spolu",
+    "rateNote": "Prepočet v zátvorke kurzom ČNB platným k {{date}}, len pre predstavu. Cena sa zapíše v mene bločka.",
+    "currencyAssumed": "Mena na bločku nie je čitateľná, berieme ju ako odhad. Spresní sa potvrdením obchodu.",
+    "currencyMismatch": "Bloček je v {{receipt}}, ale tento obchod má ceny v {{store}}. Vyber obchod, kde nákup naozaj prebehol."
   },
   "status": {
     "queuedTitle": "Bloček čaká na spracovanie",
@@ -202,6 +205,7 @@
     "blocker": {
       "notProcessed": "Bloček ešte nie je spracovaný.",
       "storeMissing": "Najprv potvrď obchod hore.",
+      "currencyMismatch": "Mena bločka nesedí s obchodom. Zmeň obchod hore.",
       "purchaseTimeMissing": "Najprv doplň dátum a čas nákupu hore.",
       "nothing": "Zaškrtni aspoň jeden riadok."
     },

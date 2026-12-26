@@ -74,6 +74,8 @@ export interface StorePrefill {
   postalCode: string | null;
   city: string | null;
   ico: string | null;
+  /** Země z DIČ na účtence — rozhoduje o měně všech budoucích cen obchodu. */
+  country: string | null;
 }
 
 /**
@@ -251,6 +253,8 @@ export class StoreForm {
     // vstup `osmCandidate` vynuluje a efekt by jinak zavírající se formulář přepsal.
     if (this.prefilled() || this.osmApplied()) return;
     this.prefilled.set(true);
+    // První: hledání řetězce i ověření IČO závisí na zemi.
+    this.applyReceiptCountry(prefill);
     if (prefill.name) this.name.set(prefill.name);
     if (prefill.street) this.street.set(prefill.street);
     if (prefill.city) this.city.set(prefill.city);
@@ -258,6 +262,11 @@ export class StoreForm {
     if (prefill.ico) this.ico.set(prefill.ico);
     this.onNameOrCityChange();
     this.prefillChain(prefill.name);
+  }
+
+  private applyReceiptCountry(prefill: StorePrefill): void {
+    const country = prefill.country;
+    if (country && this.countryOptions().includes(country)) this.changeCountry(country);
   }
 
   /**
@@ -283,6 +292,7 @@ export class StoreForm {
     this.city.set(values.city);
     this.postalCode.set(values.postalCode);
     if (values.country) this.changeCountry(values.country);
+    else if (receipt) this.applyReceiptCountry(receipt);
     const ico = receipt?.ico?.trim();
     if (ico) this.ico.set(ico);
     this.icoFromReceipt.set(!!ico);

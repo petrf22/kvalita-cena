@@ -369,6 +369,7 @@ export const ERROR_CODE_KEYS: Record<ErrorCode, string> = {
   [ErrorCode.ReceiptDailyLimit]: 'errors.RECEIPT_DAILY_LIMIT',
   [ErrorCode.ReceiptNotProcessed]: 'errors.RECEIPT_NOT_PROCESSED',
   [ErrorCode.ReceiptStoreRequired]: 'errors.RECEIPT_STORE_REQUIRED',
+  [ErrorCode.ReceiptCurrencyMismatch]: 'errors.RECEIPT_CURRENCY_MISMATCH',
   [ErrorCode.ReceiptPurchaseTimeRequired]: 'errors.RECEIPT_PURCHASE_TIME_REQUIRED',
   [ErrorCode.ReceiptPurchaseTimeInFuture]: 'errors.RECEIPT_PURCHASE_TIME_IN_FUTURE',
   [ErrorCode.ReceiptLinePriceMissing]: 'errors.RECEIPT_LINE_PRICE_MISSING',

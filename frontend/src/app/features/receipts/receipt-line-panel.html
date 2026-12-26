@@ -6,7 +6,7 @@
         <span>{{ quantity }}</span>
       }
       @if (current.lineTotal != null) {
-        <span>{{ current.lineTotal | money: currency() }}</span>
+        <span>{{ format.receiptMoney(current.lineTotal, currency(), conversion()) }}</span>
       }
       @if (lineRawLabel(current); as raw) {
         <span class="panel-code">{{ raw }}</span>

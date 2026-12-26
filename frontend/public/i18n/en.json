@@ -113,6 +113,7 @@
     "RECEIPT_DAILY_LIMIT": "You can send at most {{p0}} receipts per day. Please try again tomorrow.",
     "RECEIPT_NOT_PROCESSED": "The receipt has not been processed yet.",
     "RECEIPT_STORE_REQUIRED": "First confirm the store where you shopped.",
+    "RECEIPT_CURRENCY_MISMATCH": "The receipt is in {{p0}}, but the selected store uses {{p1}}. Choose the store where you actually shopped.",
     "RECEIPT_PURCHASE_TIME_REQUIRED": "Fill in the date and time of purchase.",
     "RECEIPT_PURCHASE_TIME_IN_FUTURE": "The purchase date cannot be in the future.",
     "RECEIPT_LINE_PRICE_MISSING": "The price on this line could not be read.",

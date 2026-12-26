@@ -4,6 +4,7 @@ import { Observable, map, tap } from 'rxjs';
 import { graphql } from '../models/generated';
 import type { ReceiptListFilter } from '../models/generated/enums';
 import { AuthService } from './auth-service';
+import { CountryService } from './country-service';
 import { GraphQlService } from './graphql-service';
 
 /** Pole účtenky pro řádek seznamu — bez řádků a obrázků, ty potřebuje jen detail. */
@@ -18,6 +19,12 @@ export const receiptListFieldsFragment = graphql(`
     storeNameRaw
     totalAmount
     currency
+    # Kurz ke dni nákupu pro částku v závorce — jen zobrazení (FormatService.moneyWithConversion).
+    conversion(country: $country) {
+      currency
+      rate
+      rateDate
+    }
     store {
       ...StoreFields
     }
@@ -91,6 +98,9 @@ export const receiptDetailFieldsFragment = graphql(`
     ...ReceiptListFields
     storeAddressRaw
     storeIcoRaw
+    storeCountryRaw
+    printedCurrency
+    storeCurrency
     # Kontrolní součet workeru — řídí jen upozornění nad seznamem řádků (receipt-status.ts, sumCheck).
     sumStatus
     computedTotal
@@ -135,6 +145,8 @@ export class ReceiptService {
   private readonly http = inject(HttpClient);
   private readonly graphQl = inject(GraphQlService);
   private readonly auth = inject(AuthService);
+  /** Země z Nastavení — do její měny server přepočítá částky účtenky, když není zobrazovací. */
+  private readonly country = inject(CountryService).country;
 
   private readonly unseenCountSignal = signal(0);
   private readonly consentVersionSignal = signal<number | null>(null);
@@ -192,7 +204,7 @@ export class ReceiptService {
    */
   myReceipts(first: number, offset: number, filter: ReceiptListFilter) {
     const document = graphql(`
-      query MyReceipts($first: Int, $offset: Int, $filter: ReceiptListFilter) {
+      query MyReceipts($first: Int, $offset: Int, $filter: ReceiptListFilter, $country: String) {
         myReceipts(first: $first, offset: $offset, filter: $filter) {
           items {
             ...ReceiptListFields
@@ -210,20 +222,22 @@ export class ReceiptService {
       }
     `);
     return this.graphQl
-      .execute(document, { first, offset, filter })
+      .execute(document, { first, offset, filter, country: this.country() })
       .pipe(map((data) => data.myReceipts));
   }
 
   /** Cizí i neexistující účtenka je `null` (server existenci neprozrazuje). */
   receipt(id: string) {
     const document = graphql(`
-      query Receipt($id: ID!) {
+      query Receipt($id: ID!, $country: String) {
         receipt(id: $id) {
           ...ReceiptDetailFields
         }
       }
     `);
-    return this.graphQl.execute(document, { id }).pipe(map((data) => data.receipt));
+    return this.graphQl
+      .execute(document, { id, country: this.country() })
+      .pipe(map((data) => data.receipt));
   }
 
   /** Bez `query` hledá server podle textu z účtenky v rozsahu obchodu účtenky. */
@@ -270,14 +284,19 @@ export class ReceiptService {
   /** Změna obchodu na serveru znovu spustí strojové párování řádků (jiný řetězec = jiné zkratky). */
   updateHeader(id: string, storeId: string | null, purchasedAt: string | null) {
     const document = graphql(`
-      mutation UpdateReceiptHeader($id: ID!, $storeId: ID, $purchasedAt: DateTime) {
+      mutation UpdateReceiptHeader(
+        $id: ID!
+        $storeId: ID
+        $purchasedAt: DateTime
+        $country: String
+      ) {
         updateReceiptHeader(id: $id, storeId: $storeId, purchasedAt: $purchasedAt) {
           ...ReceiptDetailFields
         }
       }
     `);
     return this.graphQl
-      .execute(document, { id, storeId, purchasedAt })
+      .execute(document, { id, storeId, purchasedAt, country: this.country() })
       .pipe(map((data) => data.updateReceiptHeader));
   }
 
@@ -287,14 +306,14 @@ export class ReceiptService {
    */
   setLoyaltyCard(id: string, used: boolean | null) {
     const document = graphql(`
-      mutation SetReceiptLoyaltyCard($id: ID!, $used: Boolean) {
+      mutation SetReceiptLoyaltyCard($id: ID!, $used: Boolean, $country: String) {
         setReceiptLoyaltyCard(id: $id, used: $used) {
           ...ReceiptDetailFields
         }
       }
     `);
     return this.graphQl
-      .execute(document, { id, used })
+      .execute(document, { id, used, country: this.country() })
       .pipe(map((data) => data.setReceiptLoyaltyCard));
   }
 
@@ -342,7 +361,12 @@ export class ReceiptService {
    */
   confirmLines(receiptId: string, lineIds: string[], publishUnmatched = true) {
     const document = graphql(`
-      mutation ConfirmReceiptLines($receiptId: ID!, $lineIds: [ID!]!, $publishUnmatched: Boolean) {
+      mutation ConfirmReceiptLines(
+        $receiptId: ID!
+        $lineIds: [ID!]!
+        $publishUnmatched: Boolean
+        $country: String
+      ) {
         confirmReceiptLines(
           receiptId: $receiptId
           lineIds: $lineIds
@@ -359,7 +383,7 @@ export class ReceiptService {
       }
     `);
     return this.graphQl
-      .execute(document, { receiptId, lineIds, publishUnmatched })
+      .execute(document, { receiptId, lineIds, publishUnmatched, country: this.country() })
       .pipe(map((data) => data.confirmReceiptLines));
   }
 

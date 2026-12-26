@@ -231,6 +231,7 @@ export const ErrorCode = {
   QualityRequiresLogin: 'QUALITY_REQUIRES_LOGIN',
   QualityStarsOutOfRange: 'QUALITY_STARS_OUT_OF_RANGE',
   ReceiptConsentRequired: 'RECEIPT_CONSENT_REQUIRED',
+  ReceiptCurrencyMismatch: 'RECEIPT_CURRENCY_MISMATCH',
   ReceiptDailyLimit: 'RECEIPT_DAILY_LIMIT',
   ReceiptImagesRequired: 'RECEIPT_IMAGES_REQUIRED',
   ReceiptItemLimit: 'RECEIPT_ITEM_LIMIT',

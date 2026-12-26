@@ -136,7 +136,10 @@
     "purchasedAtPlaceholder": "Datum und Uhrzeit wählen",
     "savePurchasedAt": "Datum speichern",
     "purchasedAtMissing": "Datum und Uhrzeit des Einkaufs ließen sich nicht vom Kassenbon lesen. Ergänze sie — ohne sie können keine Preise erfasst werden.",
-    "total": "Summe"
+    "total": "Summe",
+    "rateNote": "Umrechnung in Klammern zum ČNB-Kurs vom {{date}}, nur zur Orientierung. Der Preis wird in der Währung des Kassenbons gespeichert.",
+    "currencyAssumed": "Die Währung auf dem Kassenbon ist nicht lesbar und daher geschätzt. Sie steht fest, sobald du das Geschäft bestätigst.",
+    "currencyMismatch": "Der Kassenbon ist in {{receipt}}, dieses Geschäft hat aber Preise in {{store}}. Wähle das Geschäft, in dem du wirklich eingekauft hast."
   },
   "status": {
     "queuedTitle": "Der Kassenbon wartet auf die Verarbeitung",
@@ -202,6 +205,7 @@
     "blocker": {
       "notProcessed": "Der Kassenbon ist noch nicht verarbeitet.",
       "storeMissing": "Bestätige zuerst oben das Geschäft.",
+      "currencyMismatch": "Die Währung des Kassenbons passt nicht zum Geschäft. Ändere oben das Geschäft.",
       "purchaseTimeMissing": "Ergänze zuerst oben Datum und Uhrzeit des Einkaufs.",
       "nothing": "Hake mindestens eine Position an."
     },

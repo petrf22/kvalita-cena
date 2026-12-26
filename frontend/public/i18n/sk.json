@@ -113,6 +113,7 @@
     "RECEIPT_DAILY_LIMIT": "Za deň možno odoslať najviac {{p0}} bločkov. Skús to znova zajtra.",
     "RECEIPT_NOT_PROCESSED": "Bloček ešte nie je spracovaný.",
     "RECEIPT_STORE_REQUIRED": "Najprv potvrď obchod, v ktorom nákup prebehol.",
+    "RECEIPT_CURRENCY_MISMATCH": "Bloček je v {{p0}}, ale vybraný obchod má ceny v {{p1}}. Vyber obchod, kde nákup naozaj prebehol.",
     "RECEIPT_PURCHASE_TIME_REQUIRED": "Doplň dátum a čas nákupu.",
     "RECEIPT_PURCHASE_TIME_IN_FUTURE": "Dátum nákupu nesmie byť v budúcnosti.",
     "RECEIPT_LINE_PRICE_MISSING": "Na riadku sa nepodarilo prečítať cenu.",

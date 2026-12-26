@@ -136,7 +136,10 @@
     "purchasedAtPlaceholder": "Wybierz datę i godzinę",
     "savePurchasedAt": "Zapisz datę",
     "purchasedAtMissing": "Nie udało się odczytać z paragonu daty i godziny zakupu. Uzupełnij je — bez nich nie można zapisać cen.",
-    "total": "Razem"
+    "total": "Razem",
+    "rateNote": "Przeliczenie w nawiasie według kursu ČNB z dnia {{date}}, tylko orientacyjnie. Cena zapisze się w walucie paragonu.",
+    "currencyAssumed": "Waluta na paragonie jest nieczytelna, więc to tylko szacunek. Ustali ją potwierdzenie sklepu.",
+    "currencyMismatch": "Paragon jest w {{receipt}}, ale ten sklep ma ceny w {{store}}. Wybierz sklep, w którym naprawdę były zakupy."
   },
   "status": {
     "queuedTitle": "Paragon czeka na przetworzenie",
@@ -202,6 +205,7 @@
     "blocker": {
       "notProcessed": "Paragon nie został jeszcze przetworzony.",
       "storeMissing": "Najpierw potwierdź sklep powyżej.",
+      "currencyMismatch": "Waluta paragonu nie zgadza się ze sklepem. Zmień sklep powyżej.",
       "purchaseTimeMissing": "Najpierw uzupełnij datę i godzinę zakupu powyżej.",
       "nothing": "Zaznacz co najmniej jedną pozycję."
     },

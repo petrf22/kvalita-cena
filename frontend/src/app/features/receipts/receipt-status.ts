@@ -406,14 +406,39 @@ export function nextInGuide(
 }
 
 /** Proč hromadné potvrzení teď nejde — klíč do bundlu `receipts`, nebo `null`, když jde. */
-export type ConfirmBlocker = 'notProcessed' | 'storeMissing' | 'purchaseTimeMissing' | 'nothing';
+export type ConfirmBlocker =
+  'notProcessed' | 'storeMissing' | 'currencyMismatch' | 'purchaseTimeMissing' | 'nothing';
+
+/** Měna vytištěná na účtence se liší od měny potvrzeného obchodu — obchod je vybraný špatně. */
+export function hasCurrencyMismatch(
+  receipt: Pick<ReceiptDetail, 'printedCurrency' | 'storeCurrency'>,
+): boolean {
+  return (
+    !!receipt.printedCurrency &&
+    !!receipt.storeCurrency &&
+    receipt.printedCurrency !== receipt.storeCurrency
+  );
+}
+
+/** Měnu neprozradil tisk, stát obchodu ani vybraný obchod — je to jen předpoklad. */
+export function isCurrencyAssumed(
+  receipt: Pick<ReceiptDetail, 'currency' | 'printedCurrency' | 'storeCountryRaw' | 'store'>,
+): boolean {
+  return (
+    !!receipt.currency && !receipt.printedCurrency && !receipt.storeCountryRaw && !receipt.store
+  );
+}
 
 export function confirmBlocker(
-  receipt: Pick<ReceiptDetail, 'processingStatus' | 'store' | 'purchasedAt'>,
+  receipt: Pick<
+    ReceiptDetail,
+    'processingStatus' | 'store' | 'purchasedAt' | 'printedCurrency' | 'storeCurrency'
+  >,
   selectedCount: number,
 ): ConfirmBlocker | null {
   if (receipt.processingStatus !== ReceiptProcessingStatus.Processed) return 'notProcessed';
   if (!receipt.store) return 'storeMissing';
+  if (hasCurrencyMismatch(receipt)) return 'currencyMismatch';
   if (!receipt.purchasedAt) return 'purchaseTimeMissing';
   if (selectedCount === 0) return 'nothing';
   return null;

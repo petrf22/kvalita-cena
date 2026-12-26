@@ -113,6 +113,7 @@
     "RECEIPT_DAILY_LIMIT": "Za den jde odeslat nejvýš {{p0}} účtenek. Zkus to zase zítra.",
     "RECEIPT_NOT_PROCESSED": "Účtenka ještě není zpracovaná.",
     "RECEIPT_STORE_REQUIRED": "Nejdřív potvrď obchod, ve kterém nákup proběhl.",
+    "RECEIPT_CURRENCY_MISMATCH": "Účtenka je v {{p0}}, ale vybraný obchod má ceny v {{p1}}. Vyber obchod, kde nákup opravdu proběhl.",
     "RECEIPT_PURCHASE_TIME_REQUIRED": "Doplň datum a čas nákupu.",
     "RECEIPT_PURCHASE_TIME_IN_FUTURE": "Datum nákupu nesmí být v budoucnu.",
     "RECEIPT_LINE_PRICE_MISSING": "Na řádku se nepodařilo přečíst cenu.",
