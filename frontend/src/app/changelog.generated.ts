@@ -20,6 +20,11 @@ export interface ChangelogRelease {
 
 // Nejnovější vydání první.
 export const CHANGELOG: ChangelogRelease[] = [
+  { version: "0.15.6", date: "2026-12-26", sections: [
+      { title: "Opraveno", items: [
+        { text: "Účtenka nenabídne jinou pobočku řetězce, než jaká je na ní vytištěná, ani když je v katalogu jediná", parts: ["server"] },
+      ] },
+  ] },
   { version: "0.15.5", date: "2026-12-26", sections: [
       { title: "Opraveno", items: [
         { text: "Česká účtenka s vytištěným kurzem eura se už nevydává za slovenskou", parts: ["worker"] },

@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.15.6",
+    "date": "2026-12-26",
+    "sections": [
+      {
+        "title": "Opraveno",
+        "items": [
+          {
+            "text": "Účtenka nenabídne jinou pobočku řetězce, než jaká je na ní vytištěná, ani když je v katalogu jediná",
+            "parts": [
+              "server"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.15.5",
     "date": "2026-12-26",
     "sections": [
