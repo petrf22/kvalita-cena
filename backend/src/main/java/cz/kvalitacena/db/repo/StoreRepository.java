@@ -164,6 +164,10 @@ public interface StoreRepository extends JpaRepository<Store, Long> {
    * ({@code postalCode}/{@code city}) i ulice se posuzují ZVLÁŠŤ, protože v jednom řetězci by
    * prošla stejná ulice v jiném městě. PSČ stačí samo — název pošty a obce se může lišit.
    * Část, kterou účtenka ({@code null}) nebo obchod nemá, nic nevyřazuje.
+   *
+   * <p>Číslo domu se porovnává odděleně, v podobnosti textu se rozdíl ztratí („Hlavní 1"
+   * × „Hlavní 89" ≈ 0,78). Stačí shoda popisného NEBO orientačního („1520/3" × „3"), protože
+   * účtenka i katalog často uvádějí jen jedno. Číslo s tečkou je součást názvu („28. října").
    */
   @Query(value = """
       SELECT s.* FROM core.store s
@@ -179,6 +183,11 @@ public interface StoreRepository extends JpaRepository<Store, Long> {
                       word_similarity(core.norm_text(CAST(:city AS TEXT)), core.norm_text(s.city))) >= 0.5)
         AND (CAST(:street AS TEXT) IS NULL OR COALESCE(s.street, '') = ''
           OR word_similarity(core.norm_text(s.street), core.norm_text(CAST(:street AS TEXT))) >= 0.4)
+        AND COALESCE(
+          regexp_match(core.norm_text(s.street),
+              '[[:alpha:].] *([0-9]+)(?![0-9.])[a-z]?(?: *[/-] *([0-9]+))?')
+            && regexp_match(core.norm_text(CAST(:street AS TEXT)),
+              '[[:alpha:].] *([0-9]+)(?![0-9.])[a-z]?(?: *[/-] *([0-9]+))?'), TRUE)
       ORDER BY word_similarity(core.norm_text(COALESCE(s.street, '') || ' ' || s.city),
                                core.norm_text(COALESCE(CAST(:address AS TEXT), ''))) DESC,
                CASE WHEN s.ico = CAST(:ico AS TEXT) THEN 0 ELSE 1 END

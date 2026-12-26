@@ -546,6 +546,39 @@ class ReceiptFlowIntegrationTest {
   }
 
   @Test
+  void branchWithoutComparableAddressPartIsNotSuggested() {
+    Fixture f = fixture();
+    Store brno = branch(f, null, "Brno", null);
+    // Účtenka má jen ulici a brněnská pobočka ulici nemá — není co porovnat.
+    assertThat(suggestedFor(f, "Nádražní 5")).isNull();
+    // Město v textu bez PSČ i samotné město s PSČ ale stačí.
+    assertThat(suggestedFor(f, "Nádražní 5, Brno")).isEqualTo(brno.getId());
+    assertThat(suggestedFor(f, "Nádražní 5, 602 00 Brno")).isEqualTo(brno.getId());
+  }
+
+  @Test
+  void branchWithDifferentHouseNumberIsNotSuggested() {
+    Fixture f = fixture();
+    branch(f, "Nádražní 5", "Plzeň", null);
+    assertThat(suggestedFor(f, "Hlavní 89")).isNull();
+    assertThat(suggestedFor(f, "Hlavní 89, 110 00 Praha")).isNull();
+    assertThat(suggestedFor(f, "Hlavní 1, Praha 5")).isEqualTo(f.store().getId());
+  }
+
+  @Test
+  void houseNumberMatchesByEitherPartAndIgnoresNumberInStreetName() {
+    Fixture f = fixture();
+    Store slash = branch(f, "Dlouhá 1520/3a", "Kolín", null);
+    Store dated = branch(f, "28. října 12", "Ostrava", null);
+    assertThat(suggestedFor(f, "Dlouhá 3, 280 02 Kolín")).isEqualTo(slash.getId());
+    assertThat(suggestedFor(f, "Dlouhá 1520, 280 02 Kolín")).isEqualTo(slash.getId());
+    assertThat(suggestedFor(f, "Dlouhá, 280 02 Kolín")).isEqualTo(slash.getId());
+    assertThat(suggestedFor(f, "Dlouhá 15, 280 02 Kolín")).isNull();
+    assertThat(suggestedFor(f, "28. října 12, 702 00 Ostrava")).isEqualTo(dated.getId());
+    assertThat(suggestedFor(f, "28. října 99, 702 00 Ostrava")).isNull();
+  }
+
+  @Test
   void storeWithoutChainIsSuggestedEvenWithoutAddress() {
     String name = "Krámek " + UUID.randomUUID();
     Store store = storeRepository.saveAndFlush(Store.builder().name(name).street("Dlouhá 3").city("Brno")
