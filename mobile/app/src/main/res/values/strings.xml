@@ -865,6 +865,7 @@
     <string name="receipt_store">Obchod: %1$s</string>
     <string name="receipt_store_suggested">Navržený obchod: %1$s</string>
     <string name="receipt_store_confirm">Potvrdit obchod</string>
+    <string name="receipt_store_confirm_raw_hint">Údaje před uložením zkontroluješ. Obchod se pak nabídne i u dalších účtenek odtud.</string>
     <string name="receipt_store_other">Jiný obchod</string>
     <string name="receipt_store_raw">Na účtence: %1$s</string>
     <string name="receipt_store_ico">IČO %1$s</string>

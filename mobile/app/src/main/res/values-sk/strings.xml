@@ -776,6 +776,7 @@
     <string name="receipt_store">Obchod: %1$s</string>
     <string name="receipt_store_suggested">Navrhnutý obchod: %1$s</string>
     <string name="receipt_store_confirm">Potvrdiť obchod</string>
+    <string name="receipt_store_confirm_raw_hint">Údaje pred uložením skontroluješ. Obchod sa potom ponúkne aj pri ďalších bločkoch odtiaľ.</string>
     <string name="receipt_store_other">Iný obchod</string>
     <string name="receipt_store_raw">Na účtenke: %1$s</string>
     <string name="receipt_store_ico">IČO %1$s</string>

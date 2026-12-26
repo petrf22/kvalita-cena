@@ -482,6 +482,24 @@ private fun HeaderCard(
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
+          // Obchod v katalogu není, ale hlavička je přečtená: potvrzení otevře předvyplněný
+          // formulář, protože údaje četl stroj a obchod uvidí všichni. Po založení se na účtenku
+          // uloží sám (onStoreCreated). Webový protějšek: canConfirmRawStore.
+          val prefill = receiptStorePrefill(receipt)
+          if (store == null && suggested == null && prefill?.name != null) {
+            Button(
+              onClick = {
+                NavigationResults.storePrefill = prefill
+                onAddStore()
+              },
+              enabled = online && !viewModel.headerSaving,
+            ) { Text(stringResource(R.string.receipt_store_confirm)) }
+            Text(
+              stringResource(R.string.receipt_store_confirm_raw_hint),
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
           // Nabídka z OpenStreetMap kolem adresy z účtenky — GPS tu nedává smysl, účtenka se
           // zpracovává doma. Načte se sama, jakmile je výběr obchodu vidět, a znovu po návratu
           // připojení, pokud se kvůli výpadku ptát nešlo (ReceiptOsmOffer.kt).

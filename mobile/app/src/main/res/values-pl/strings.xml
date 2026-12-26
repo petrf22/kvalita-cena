@@ -776,6 +776,7 @@
     <string name="receipt_store">Sklep: %1$s</string>
     <string name="receipt_store_suggested">Proponowany sklep: %1$s</string>
     <string name="receipt_store_confirm">Potwierdź sklep</string>
+    <string name="receipt_store_confirm_raw_hint">Przed zapisaniem sprawdzisz dane. Sklep będzie potem proponowany także przy kolejnych paragonach stamtąd.</string>
     <string name="receipt_store_other">Inny sklep</string>
     <string name="receipt_store_raw">Na paragonie: %1$s</string>
     <string name="receipt_store_ico">Nr firmy %1$s</string>

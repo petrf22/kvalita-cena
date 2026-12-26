@@ -127,6 +127,8 @@
     "changeStore": "Zmeniť obchod",
     "suggestedStore": "Podľa bločku to vyzerá na",
     "confirmStore": "Potvrdiť",
+    "confirmRawStore": "Potvrdiť obchod",
+    "confirmRawStoreHint": "Údaje pred uložením skontroluješ. Obchod sa potom ponúkne aj pri ďalších bločkoch odtiaľ.",
     "otherStore": "Vybrať iný",
     "saveStore": "Uložiť obchod",
     "storeUnknown": "Obchod sa doplní po spracovaní.",

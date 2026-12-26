@@ -127,6 +127,8 @@
     "changeStore": "Geschäft ändern",
     "suggestedStore": "Laut Kassenbon sieht es aus nach",
     "confirmStore": "Bestätigen",
+    "confirmRawStore": "Geschäft bestätigen",
+    "confirmRawStoreHint": "Vor dem Speichern kannst du die Angaben prüfen. Danach wird das Geschäft auch bei weiteren Kassenbons von dort vorgeschlagen.",
     "otherStore": "Anderes wählen",
     "saveStore": "Geschäft speichern",
     "storeUnknown": "Das Geschäft wird nach der Verarbeitung ergänzt.",

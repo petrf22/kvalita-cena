@@ -102,6 +102,8 @@ export class StorePicker implements OnInit {
   @Output() readonly selectedStoreIdChange = new EventEmitter<string | null>();
   /** Celý objekt vedle ID — price-entry-page ho potřebuje kvůli store.country (měna zápisu). */
   @Output() readonly selectedStoreChange = new EventEmitter<Store | null>();
+  /** Obchod právě založený v modalu — účtenka ho uloží rovnou, bez dalšího potvrzování. */
+  @Output() readonly storeCreated = new EventEmitter<Store>();
 
   protected readonly suggestions = signal<Store[]>([]);
   protected readonly selectedStore = signal<Store | null>(null);
@@ -365,5 +367,6 @@ export class StorePicker implements OnInit {
     }
     this.suggestions.update((list) => [store, ...list]);
     this.onSelectId(store.id);
+    this.storeCreated.emit(store);
   }
 }
