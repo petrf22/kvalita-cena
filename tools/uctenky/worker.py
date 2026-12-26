@@ -129,6 +129,17 @@ def requeue(api: api_mod.WorkerApi, receipt_ids: list[int], since: date | None, 
     return len(requeued)
 
 
+def run_once(batch, requeued: int = 0) -> None:
+    """Jedna dávka; po --requeue tolik dávek, aby došlo na všechny vrácené účtenky.
+
+    Server je řadí do fronty se stejným časem, takže by z šesti jedna (kterákoli) tiše zbyla.
+    Počítají se i neúspěšné: vadná účtenka se nesmí vyzvedávat dokola, dokud nevyčerpá pokusy.
+    """
+    remaining = requeued
+    while (processed := batch()) and (remaining := remaining - processed) > 0:
+        pass
+
+
 def archive(api: api_mod.WorkerApi, target: Path, log=print) -> int:
     """Obrázky účtenek se souhlasem s archivací do lokální složky (mimo git)."""
     done = 0
@@ -159,7 +170,7 @@ def main() -> int:
                         default=Path(os.environ["ARCHIVE_DIR"]) if os.environ.get("ARCHIVE_DIR") else None)
     parser.add_argument("--batch", type=int, default=5)
     parser.add_argument("--interval", type=int, default=300, help="sekund mezi dávkami, když je fronta prázdná")
-    parser.add_argument("--once", action="store_true", help="jedna dávka a konec")
+    parser.add_argument("--once", action="store_true", help="jedna dávka (po --requeue všechny vrácené účtenky) a konec")
     parser.add_argument("--requeue", type=int, nargs="+", default=[], metavar="ID",
                         help="před dávkou vrátit tyto zpracované účtenky k novému rozpoznání")
     parser.add_argument("--requeue-since", type=date.fromisoformat, metavar="YYYY-MM-DD",
@@ -169,16 +180,18 @@ def main() -> int:
         parser.error("chybí token (--token nebo KC_WORKER_TOKEN) — viz docs/nasazeni.md, „Worker účtenek“")
 
     api = api_mod.WorkerApi(args.api, args.token)
+    requeued = 0
     if args.requeue or args.requeue_since:
         try:
-            requeue(api, args.requeue, args.requeue_since)
+            requeued = requeue(api, args.requeue, args.requeue_since)
         except (api_mod.ApiError, OSError) as error:
             print(f"!! nové rozpoznání se nepodařilo zařadit: {error}", file=sys.stderr)
             return 1
     extractor = ocr_mod.OllamaOcr(args.ollama, args.model)
     prettifier = ai_pretty.OllamaPrettifier(args.ollama, args.pretty_model) if args.pretty_model else None
     classifier = ai_classify.OllamaClassifier(args.ollama, args.classify_model) if args.classify_model else None
-    while True:
+
+    def batch() -> int:
         # Slovník se načítá před každou dávkou — úprava z curate.py platí bez restartu workeru.
         dictionary = pretty.load_dictionary()
         try:
@@ -189,10 +202,14 @@ def main() -> int:
         except (api_mod.ApiError, OSError) as error:
             # Výpadek serveru nebo sítě — degradace, ne pád (docs/ai.md).
             print(f"!! server nedostupný: {error}", file=sys.stderr)
-            processed = 0
-        if args.once:
             return 0
-        if processed == 0:
+        return processed
+
+    if args.once:
+        run_once(batch, requeued)
+        return 0
+    while True:
+        if batch() == 0:
             time.sleep(args.interval)
 
 

@@ -16,6 +16,7 @@ za jednoduchost skriptu.
 - Návrh obchodu u účtenky nepřehlédne správnou pobočku, když má řetězec hodně poboček v jiné zemi (server)
 - Zemi podle mobilní sítě formulář nového obchodu jen nabídne; na server se dostane až po potvrzení (mobil)
 - Appka nespadne na tabletu bez mobilního připojení (mobil)
+- Nové rozpoznání více než pěti účtenek najednou zpracuje všechny, ne jen prvních pět (worker)
 
 ## [0.15.4] – 2026-12-26
 
