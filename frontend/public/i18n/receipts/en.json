@@ -127,6 +127,8 @@
     "changeStore": "Change store",
     "suggestedStore": "According to the receipt this looks like",
     "confirmStore": "Confirm",
+    "confirmRawStore": "Confirm store",
+    "confirmRawStoreHint": "You can check the details before saving. The store will then be suggested for other receipts from there.",
     "otherStore": "Choose another",
     "saveStore": "Save store",
     "storeUnknown": "The store will be filled in after processing.",

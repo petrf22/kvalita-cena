@@ -776,6 +776,7 @@
     <string name="receipt_store">Geschäft: %1$s</string>
     <string name="receipt_store_suggested">Vorgeschlagenes Geschäft: %1$s</string>
     <string name="receipt_store_confirm">Geschäft bestätigen</string>
+    <string name="receipt_store_confirm_raw_hint">Vor dem Speichern kannst du die Angaben prüfen. Danach wird das Geschäft auch bei weiteren Kassenbons von dort vorgeschlagen.</string>
     <string name="receipt_store_other">Anderes Geschäft</string>
     <string name="receipt_store_raw">Auf dem Kassenbon: %1$s</string>
     <string name="receipt_store_ico">Firmennr. %1$s</string>

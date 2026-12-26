@@ -241,8 +241,11 @@ describe('StorePicker – nabídka z OpenStreetMap u adresy z účtenky', () => 
     const selected = vi.fn();
     picker.selectedStoreChange.subscribe(selected);
     const created = { id: '9', name: 'Albert', city: 'Vzorov', country: 'CZ' } as Store;
+    const createdSpy = vi.fn();
+    picker.storeCreated.subscribe(createdSpy);
     picker.onStoreCreated(created);
     expect(selected).toHaveBeenLastCalledWith(created);
+    expect(createdSpy).toHaveBeenCalledExactlyOnceWith(created);
     expect(picker['osmCandidates']().map((c) => c.osmRef)).toEqual(['node/2']);
     expect(picker['osmPick']()).toBeNull();
     picker.openNewStore();

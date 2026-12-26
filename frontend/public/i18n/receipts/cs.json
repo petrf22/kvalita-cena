@@ -127,6 +127,8 @@
     "changeStore": "Změnit obchod",
     "suggestedStore": "Podle účtenky to vypadá na",
     "confirmStore": "Potvrdit",
+    "confirmRawStore": "Potvrdit obchod",
+    "confirmRawStoreHint": "Údaje před uložením zkontroluješ. Obchod se pak nabídne i u dalších účtenek odtud.",
     "otherStore": "Vybrat jiný",
     "saveStore": "Uložit obchod",
     "storeUnknown": "Obchod se doplní po zpracování.",

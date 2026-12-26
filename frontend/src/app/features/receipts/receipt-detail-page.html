@@ -128,17 +128,43 @@
                     </div>
                   </div>
                 } @else if (receipt.processingStatus === 'PROCESSED') {
+                  @if (canConfirmRawStore()) {
+                    <!-- Obchod v katalogu není, ale hlavička je přečtená: potvrzení otevře
+                         předvyplněný formulář, protože údaje četl stroj a obchod uvidí všichni. -->
+                    <div class="suggested">
+                      <p class="suggested-text">
+                        {{ t('receipts.header.rawPrefix') }}
+                        <strong>{{ rawHeader(receipt) }}</strong>
+                      </p>
+                      <div class="actions">
+                        <button
+                          nz-button
+                          nzType="primary"
+                          type="button"
+                          [nzLoading]="savingHeader()"
+                          [disabled]="!connectivity.online()"
+                          (click)="picker.openNewStore()"
+                        >
+                          <span nz-icon nzType="check"></span>
+                          {{ t('receipts.header.confirmRawStore') }}
+                        </button>
+                      </div>
+                      <p class="raw-hint">{{ t('receipts.header.confirmRawStoreHint') }}</p>
+                    </div>
+                  }
                   <app-store-picker
+                    #picker
                     [restoreLast]="false"
                     [selectedStoreId]="pendingStore()?.id ?? null"
                     [prefill]="storePrefill()"
                     [osmAddress]="storePrefill()"
                     (selectedStoreChange)="pendingStore.set($event)"
+                    (storeCreated)="saveStore()"
                   />
                   <div class="actions">
                     <button
                       nz-button
-                      nzType="primary"
+                      [nzType]="canConfirmRawStore() && !pendingStore() ? 'default' : 'primary'"
                       type="button"
                       [nzLoading]="savingHeader()"
                       [disabled]="!pendingStore() || !connectivity.online()"
@@ -167,7 +193,10 @@
                     "
                   />
                 }
-                @if (receipt.storeNameRaw || receipt.storeAddressRaw || receipt.storeIcoRaw) {
+                @if (
+                  !canConfirmRawStore() &&
+                  (receipt.storeNameRaw || receipt.storeAddressRaw || receipt.storeIcoRaw)
+                ) {
                   <p class="raw-hint">
                     {{ t('receipts.header.rawPrefix') }}
                     <span class="raw-text">{{ rawHeader(receipt) }}</span>

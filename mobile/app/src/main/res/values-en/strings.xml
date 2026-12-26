@@ -774,6 +774,7 @@
     <string name="receipt_store">Shop: %1$s</string>
     <string name="receipt_store_suggested">Suggested shop: %1$s</string>
     <string name="receipt_store_confirm">Confirm shop</string>
+    <string name="receipt_store_confirm_raw_hint">You can check the details before saving. The store will then be suggested for other receipts from there.</string>
     <string name="receipt_store_other">Different shop</string>
     <string name="receipt_store_raw">On the receipt: %1$s</string>
     <string name="receipt_store_ico">Company ID %1$s</string>

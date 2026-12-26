@@ -127,6 +127,8 @@
     "changeStore": "Zmień sklep",
     "suggestedStore": "Według paragonu to wygląda na",
     "confirmStore": "Potwierdź",
+    "confirmRawStore": "Potwierdź sklep",
+    "confirmRawStoreHint": "Przed zapisaniem sprawdzisz dane. Sklep będzie potem proponowany także przy kolejnych paragonach stamtąd.",
     "otherStore": "Wybierz inny",
     "saveStore": "Zapisz sklep",
     "storeUnknown": "Sklep zostanie uzupełniony po przetworzeniu.",

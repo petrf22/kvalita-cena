@@ -22,7 +22,11 @@ import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
 import { Observable } from 'rxjs';
 import { Product, ProductSummary, ReceiptDetail, ReceiptLine, Store } from '../../models/catalog';
-import { QuantityUnit, ReceiptLineStatus } from '../../models/generated/enums';
+import {
+  QuantityUnit,
+  ReceiptLineStatus,
+  ReceiptProcessingStatus,
+} from '../../models/generated/enums';
 import { AuthService } from '../../services/auth-service';
 import { ConnectivityService, isNetworkError } from '../../services/connectivity-service';
 import { FormatService } from '../../services/format-service';
@@ -191,11 +195,24 @@ export class ReceiptDetailPage {
   /**
    * „Přidat nový obchod" se předvyplní z hlavičky účtenky, ať uživatel neopisuje. Z téže adresy
    * picker nabídne provozovny z OpenStreetMap — výběr jde přes formulář nového obchodu a na
-   * účtenku se pak ukládá stejně jako „+ Nový obchod" (`pendingStore` → `saveStore`).
+   * účtenku se pak rovnou uloží stejně jako „+ Nový obchod" (`storeCreated` → `saveStore`).
    */
   protected readonly storePrefill = computed(() => {
     const receipt = this.receipt();
     return receipt ? receiptStorePrefill(receipt) : null;
+  });
+  /**
+   * Účtenka bez obchodu i bez návrhu z katalogu, ale s přečteným názvem — nabídne se potvrzení
+   * údajů z hlavičky (založí obchod). Mobilní protějšek: ReceiptDetailScreen.
+   */
+  protected readonly canConfirmRawStore = computed(() => {
+    const receipt = this.receipt();
+    return (
+      receipt?.processingStatus === ReceiptProcessingStatus.Processed &&
+      !receipt.store &&
+      !receipt.suggestedStore &&
+      !!this.storePrefill()?.name
+    );
   });
   /** Vytištěná měna nesedí s obchodem — server by zveřejnění odmítl (RECEIPT_CURRENCY_MISMATCH). */
   protected readonly currencyMismatch = computed(() => {

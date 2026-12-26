@@ -11,13 +11,16 @@ za jednoduchost skriptu.
 
 ### Přidáno
 - Slovenské účtenky: appka pozná eura, celkovou částku, adresu prodejny i množství a ceny položek (worker, server)
+- Slovensko se pozná i z účtenky neplátce DPH, na které je jen IČO: podle PSČ, eur nebo slovenských slov (worker)
 - Datum a čas nákupu se čtou v časovém pásmu státu z účtenky, včetně maďarského zápisu data (worker)
 - Částky na účtence jsou v její měně a v závorce přepočtené do měny zvolené země kurzem ČNB ke dni nákupu (web, mobil, server)
 - Formulář nového obchodu předvyplní zemi podle účtenky (web, mobil) nebo podle mobilní sítě (mobil)
 - V zahraničí mobil nabídne přepnutí země a u nového zboží jazyk místního názvu; pozná to podle mobilní sítě, bez polohy a bez dalšího oprávnění (mobil)
+- U údajů obchodu přečtených z účtenky je tlačítko „Potvrdit obchod“, které ho založí a rovnou k účtence uloží (web, mobil)
 
 ### Opraveno
 - Účtenku v eurech nejde omylem zveřejnit v obchodě s korunami a takový obchod se u ní ani nenavrhne (web, mobil, server)
+- Další účtenka ze stejného obchodu dostane jeho návrh, i když se adresa nebo IČO přečetly trochu jinak (server)
 - Řádky s koncem čísla platební karty se z účtenky neodešlou, ani když se na ní nenajde celková částka (worker)
 - Datum kurzu u přepočtu z koruny nebo na korunu je den kurzovního lístku, ne den ceny (server)
 
