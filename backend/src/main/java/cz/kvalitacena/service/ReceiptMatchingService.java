@@ -109,13 +109,13 @@ public class ReceiptMatchingService {
       return Optional.empty();
     }
     Store best = candidates.getFirst();
-    if (candidates.size() == 1) {
-      // Jediná pobočka řetězce v katalogu neznamená, že je to ta z účtenky — bez adresy to nejde
-      // poznat. S adresou už pobočky, které jí odporují, vyřadil dotaz.
-      return address == null && best.getChain() != null ? Optional.empty() : Optional.of(best);
+    // Jediná pobočka řetězce, která zbyla, neznamená, že je to ta z účtenky: dotaz vyřadí jen
+    // pobočky, které adrese odporují, ne ty, u kterých nebylo co porovnat.
+    if (candidates.size() == 1 && (best.getChain() == null || addressCompared(best, parts))) {
+      return Optional.of(best);
     }
-    // Víc poboček téhož provozovatele — bez adresy, která jednu z nich jasně vybere, by návrh
-    // byl hádání a uživatel by ho snadno přehlédl.
+    // Víc poboček téhož provozovatele nebo neporovnaná adresa — bez adresy, která pobočku jasně
+    // vybere, by návrh byl hádání a uživatel by ho snadno přehlédl.
     if (address == null) {
       return Optional.empty();
     }
@@ -124,6 +124,11 @@ public class ReceiptMatchingService {
   }
 
   record HeaderAddress(String street, String postalCode, String city) {
+  }
+
+  /** Porovnal dotaz aspoň jednu část adresy? Město má obchod vždy, ulici mít nemusí. */
+  private static boolean addressCompared(Store store, HeaderAddress address) {
+    return address.city() != null || (address.street() != null && blankToNull(store.getStreet()) != null);
   }
 
   /**
