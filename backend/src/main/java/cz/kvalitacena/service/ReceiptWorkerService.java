@@ -275,6 +275,10 @@ public class ReceiptWorkerService {
     if (!reprocessing || printedCurrency != null) {
       receipt.setPrintedCurrency(printedCurrency);
     }
+    // Text bez patičky mohl o DIČ přijít: zůstane-li původní stát, platí i jeho měna — nový odhad
+    // workeru je bez státu jen výchozí CZK.
+    boolean countryLost = reprocessing && country(result.storeCountry()) == null
+        && receipt.getStoreCountryRaw() != null;
     if (!reprocessing || country(result.storeCountry()) != null) {
       receipt.setStoreCountryRaw(country(result.storeCountry()));
     }
@@ -282,7 +286,7 @@ public class ReceiptWorkerService {
     // obchod potvrzený uživatelem (ReceiptReviewService.updateHeader) — ta se tu nepřepisuje.
     if (receipt.getPrintedCurrency() != null) {
       receipt.setCurrency(receipt.getPrintedCurrency());
-    } else if (receipt.getStoreId() == null) {
+    } else if (receipt.getStoreId() == null && !(countryLost && receipt.getCurrency() != null)) {
       receipt.setCurrency(reprocessing
           ? firstNonNull(currency(result.currency()), receipt.getCurrency())
           : currency(result.currency()));
