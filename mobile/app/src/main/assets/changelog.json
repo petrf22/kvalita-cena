@@ -1,5 +1,99 @@
 [
   {
+    "version": "0.15.4",
+    "date": "2026-12-26",
+    "sections": [
+      {
+        "title": "Přidáno",
+        "items": [
+          {
+            "text": "Slovenské účtenky: appka pozná eura, celkovou částku, adresu prodejny i množství a ceny položek",
+            "parts": [
+              "worker",
+              "server"
+            ]
+          },
+          {
+            "text": "Stát účtenky se pozná z DIČ kterékoli země EU, i když je popisek v jiném jazyce nebo chybí",
+            "parts": [
+              "worker"
+            ]
+          },
+          {
+            "text": "Slovensko se pozná z IČ DPH i se špatně přečteným popiskem, a když na účtence chybí, podle IČO s PSČ, eur nebo slovenských slov",
+            "parts": [
+              "worker"
+            ]
+          },
+          {
+            "text": "Datum a čas nákupu se čtou v časovém pásmu státu z účtenky, včetně maďarského zápisu data",
+            "parts": [
+              "worker"
+            ]
+          },
+          {
+            "text": "Částky na účtence jsou v její měně a v závorce přepočtené do měny zvolené země kurzem ČNB ke dni nákupu",
+            "parts": [
+              "web",
+              "mobil",
+              "server"
+            ]
+          },
+          {
+            "text": "Formulář nového obchodu předvyplní zemi podle účtenky (web, mobil) nebo podle mobilní sítě",
+            "parts": [
+              "mobil"
+            ]
+          },
+          {
+            "text": "V zahraničí mobil nabídne přepnutí země a u nového zboží jazyk místního názvu; pozná to podle mobilní sítě, bez polohy a bez dalšího oprávnění",
+            "parts": [
+              "mobil"
+            ]
+          },
+          {
+            "text": "U údajů obchodu přečtených z účtenky je tlačítko „Potvrdit obchod“, které ho založí a rovnou k účtence uloží",
+            "parts": [
+              "web",
+              "mobil"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Opraveno",
+        "items": [
+          {
+            "text": "Účtenku v eurech nejde omylem zveřejnit v obchodě s korunami a takový obchod se u ní ani nenavrhne",
+            "parts": [
+              "web",
+              "mobil",
+              "server"
+            ]
+          },
+          {
+            "text": "Další účtenka ze stejného obchodu dostane jeho návrh, i když se adresa nebo IČO přečetly trochu jinak",
+            "parts": [
+              "server"
+            ]
+          },
+          {
+            "text": "Řádky s koncem čísla platební karty se z účtenky neodešlou, ani když se na ní nenajde celková částka",
+            "parts": [
+              "worker"
+            ]
+          },
+          {
+            "text": "Datum kurzu u přepočtu z koruny nebo na korunu je den kurzovního lístku, ne den ceny",
+            "parts": [
+              "server"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.15.3",
     "date": "2026-12-22",
     "sections": [
