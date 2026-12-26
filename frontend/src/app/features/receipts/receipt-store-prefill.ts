@@ -3,8 +3,11 @@ import type { StorePrefill } from '../../shared/store-form';
 
 /** PSČ a město — stejný regex, kterým je z účtenky čte worker (tools/uctenky/profiles). */
 const POSTAL_CITY = /^(\d{3}\s?\d{2})\s+(\D.*)$/;
-/** „ulice číslo, Město" bez PSČ (Billa). Číslo domu před čárkou ji odliší od „OC Galerie, Hlavní 5". */
-const STREET_CITY = /^(.*\s\d+(?:\/\d+)?[a-z]?),\s+([^\d,]+(?:\s\d{1,2})?)$/i;
+/**
+ * „ulice číslo, Město[, část]" bez PSČ (Billa) — ulice končí první čárkou za číslem domu, takže
+ * „OC Galerie, Hlavní 5" zůstane celá ulicí. Stejný vzor má server (ReceiptMatchingService) i mobil.
+ */
+const STREET_CITY = /^(.*?\s\d+(?:\/\d+)?[a-z]?),\s+(\D.*)$/i;
 
 export interface ReceiptAddress {
   street: string | null;

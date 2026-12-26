@@ -22,8 +22,11 @@ data class StorePrefill(
 /** PSČ a město — stejný regex, kterým je z účtenky čte worker (tools/uctenky/profiles). */
 private val POSTAL_CITY = Regex("""^(\d{3}\s?\d{2})\s+(\D.*)$""")
 
-/** „ulice číslo, Město" bez PSČ (Billa). Číslo domu před čárkou ji odliší od „OC Galerie, Hlavní 5". */
-private val STREET_CITY = Regex("""^(.*\s\d+(?:/\d+)?[a-zA-Z]?),\s+([^\d,]+(?:\s\d{1,2})?)$""")
+/**
+ * „ulice číslo, Město[, část]" bez PSČ (Billa) — ulice končí první čárkou za číslem domu, takže
+ * „OC Galerie, Hlavní 5" zůstane celá ulicí. Stejný vzor má server (ReceiptMatchingService) i web.
+ */
+private val STREET_CITY = Regex("""^(.*?\s\d+(?:/\d+)?[a-zA-Z]?),\s+(\D.*)$""")
 
 /** `null`, když hlavička účtenky nenese nic, čím by šlo formulář předvyplnit. */
 fun receiptStorePrefill(receipt: Receipt): StorePrefill? {
