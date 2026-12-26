@@ -170,6 +170,23 @@ class LocaleTest(unittest.TestCase):
     def test_mena_ze_statu_kdyz_neni_vytistena(self):
         self.check("IČ DPH: SK2020123456\nRožok 0,14", "SK", "EUR", False)
 
+    def test_cas_nakupu_je_v_pasmu_statu(self):
+        cases = {
+            ("DIČ: CZ64945880", "15.12.2026 14:57"): "2026-12-15T14:57:00+01:00",
+            ("IČ DPH: SK2020123456", "15-12-2026 14:57"): "2026-12-15T14:57:00+01:00",
+            ("VAT No. GB123456789", "15/12/2026 14:57"): "2026-12-15T14:57:00+00:00",
+            ("VAT No. GB123456789", "15/07/2026 14:57"): "2026-07-15T14:57:00+01:00",
+            ("VAT No. RO12345678", "15.12.2026 14:57"): "2026-12-15T14:57:00+02:00",
+            ("VAT No. BG123456789", "15.12.2026 14:57"): "2026-12-15T14:57:00+02:00",
+            ("VAT No. HU12345678", "2026.12.15. 14:57"): "2026-12-15T14:57:00+01:00",
+            ("VAT No. HU12345678", "2026. 12. 15. 14:57"): "2026-12-15T14:57:00+01:00",
+            ("Obchod bez DIČ", "15.12.2026 14:57"): "2026-12-15T14:57:00+01:00",
+        }
+        for (vat, printed), expected in cases.items():
+            with self.subTest(vat=vat, printed=printed):
+                document = parse.build_document(f"Obchod\n{vat}\nX 1,00 A\nSuma 1,00\n{printed}")
+                self.assertEqual(document["purchasedAt"], expected)
+
     def test_dic_az_v_paticce(self):
         self.check("LIDL\n" + "Brot 1,99 B\n" * 20 + "UST-ID-NR: DE813758711\nBetrag 2,16 EUR", "DE", "EUR", True)
 

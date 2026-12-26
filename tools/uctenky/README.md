@@ -257,6 +257,7 @@ strukturu ani syrový tisk a hlídá ji deterministická kontrola (`ai_pretty.ac
 určí jen značka u peněžního údaje (součet, cena za jednotku, hlavička sloupce). „EUR“ kdekoli
 jinde nestačí, protože česká pokladna umí pod součtem vytisknout přepočet na eura. Bez značky
 platí měna státu z DIČ a bez obojího předpoklad CZK (`locale.currencyPrinted = false`).
+Stát určuje i časové pásmo nákupu: vytištěná hodina je místní čas obchodu.
 
 Rozbor umí **české a slovenské** účtenky. Profily řetězců platí jen pro svou zemi, takže
 slovenské Tesco nečte český profil. Slovenský profil ([`profiles/slovak.py`](profiles/slovak.py))

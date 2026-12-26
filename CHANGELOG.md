@@ -11,6 +11,7 @@ za jednoduchost skriptu.
 
 ### Přidáno
 - Slovenské účtenky: appka pozná eura, celkovou částku, adresu prodejny i množství a ceny položek (worker, server)
+- Datum a čas nákupu se čtou v časovém pásmu státu z účtenky, včetně maďarského zápisu data (worker)
 - Částky na účtence jsou v její měně a v závorce přepočtené do měny zvolené země kurzem ČNB ke dni nákupu (web, mobil, server)
 - Formulář nového obchodu předvyplní zemi podle účtenky (web, mobil) nebo podle mobilní sítě (mobil)
 - V zahraničí mobil nabídne přepnutí země a u nového zboží jazyk místního názvu; pozná to podle mobilní sítě, bez polohy a bez dalšího oprávnění (mobil)

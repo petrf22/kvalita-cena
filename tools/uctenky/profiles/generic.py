@@ -78,6 +78,8 @@ _DATETIME_RES = (
                r"(?P<day>\d{1,2})[./](?P<month>\d{1,2})[./](?P<year>\d{4}|\d{2})\b"),
     # 13-12-2026 14:54:45 (slovenský Kaufland)
     re.compile(r"\b(?P<day>\d{1,2})-(?P<month>\d{1,2})-(?P<year>\d{4})\s+(?P<hour>\d{1,2}):(?P<minute>\d{2})"),
+    # 2026.12.15. 14:57 | 2026. 12. 15. 14:57 (Maďarsko)
+    re.compile(r"\b(?P<year>\d{4})\.\s?(?P<month>\d{1,2})\.\s?(?P<day>\d{1,2})\.?\s+(?P<hour>\d{1,2}):(?P<minute>\d{2})"),
 )
 
 
