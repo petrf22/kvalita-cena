@@ -99,6 +99,7 @@ public enum ErrorCode {
   RECEIPT_DAILY_LIMIT("error.receipt.dailyLimit"),   // {0} = max účtenek za den
   RECEIPT_NOT_PROCESSED("error.receipt.notProcessed"),
   RECEIPT_STORE_REQUIRED("error.receipt.storeRequired"),
+  RECEIPT_CURRENCY_MISMATCH("error.receipt.currencyMismatch"),   // {0} = měna účtenky, {1} = měna obchodu
   RECEIPT_PURCHASE_TIME_REQUIRED("error.receipt.purchaseTimeRequired"),
   RECEIPT_PURCHASE_TIME_IN_FUTURE("error.receipt.purchaseTimeInFuture"),
   RECEIPT_LINE_PRICE_MISSING("error.receipt.linePriceMissing"),

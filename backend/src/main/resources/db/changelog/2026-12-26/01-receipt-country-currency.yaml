@@ -1,0 +1,25 @@
+# 01-receipt-country-currency.yaml — země a měna doložené tiskem (docs/lokalizace.md, „Multi-měna").
+#
+# core.receipt.store_country_raw: země obchodu, kterou účtenka prozradila (DIČ, měna jediné
+# země). NULL = neznámá, nikdy předpoklad.
+# core.receipt.printed_currency: měna vytištěná u částky. Na rozdíl od `currency` (měna pro
+# zobrazení, může být odvozená) ji výběr obchodu nepřepíše a při rozporu s měnou obchodu
+# zakáže zápis cen (ReceiptReviewService.confirmLines) — 1,29 € se nesmí zapsat jako 1,29 Kč.
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-26-01-receipt-country-currency
+      author: Petr F.
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE core.receipt
+                ADD COLUMN store_country_raw VARCHAR(2),
+                ADD COLUMN printed_currency VARCHAR(3),
+                ADD CONSTRAINT chk_receipt_store_country_raw CHECK (store_country_raw IS NULL OR store_country_raw ~ '^[A-Z]{2}$'),
+                ADD CONSTRAINT chk_receipt_printed_currency CHECK (printed_currency IS NULL OR printed_currency ~ '^[A-Z]{3}$');
+      rollback:
+        - sql:
+            sql: |
+              ALTER TABLE core.receipt
+                DROP COLUMN IF EXISTS store_country_raw,
+                DROP COLUMN IF EXISTS printed_currency;

@@ -67,6 +67,7 @@ public class ReceiptMatchingService {
   private final OpenFoodFactsService offService;
   private final OffNetContentConverter netContentConverter;
   private final CategoryRepository categoryRepository;
+  private final CurrencyResolver currencyResolver;
 
   /**
    * Návrh obchodu z hlavičky — jen návrh, potvrdí ho uživatel (updateReceiptHeader). Počítá se
@@ -87,12 +88,16 @@ public class ReceiptMatchingService {
     if (address != null && receipt.getOwnerUserId() != null) {
       Optional<Store> confirmed = receiptRepository.findConfirmedStoreForHeader(receipt.getOwnerUserId(),
               receipt.getId() == null ? -1L : receipt.getId(), ico, name, address)
-          .flatMap(storeRepository::findById);
+          .flatMap(storeRepository::findById)
+          .filter(store -> agreesWithPrint(receipt, store));
       if (confirmed.isPresent()) {
         return confirmed;
       }
     }
-    List<Store> candidates = storeRepository.findReceiptCandidates(ico, name, address);
+    List<Store> candidates = storeRepository
+        .findReceiptCandidates(ico, name, address, receipt.getStoreCountryRaw()).stream()
+        .filter(store -> agreesWithPrint(receipt, store))
+        .toList();
     if (candidates.isEmpty()) {
       return Optional.empty();
     }
@@ -107,6 +112,17 @@ public class ReceiptMatchingService {
     }
     Double similarity = storeRepository.addressSimilarity(best.getId(), address);
     return similarity != null && similarity >= ADDRESS_SIMILARITY_MIN ? Optional.of(best) : Optional.empty();
+  }
+
+  /**
+   * Obchod neodporuje zemi ani měně vytištěné na účtence. Ceny z účtenky se zapisují v měně
+   * obchodu, takže český návrh u účtenky v eurech by vedl jen k odmítnutému zápisu.
+   */
+  private boolean agreesWithPrint(Receipt receipt, Store store) {
+    boolean country = receipt.getStoreCountryRaw() == null || receipt.getStoreCountryRaw().equals(store.getCountry());
+    boolean currency = receipt.getPrintedCurrency() == null
+        || receipt.getPrintedCurrency().equals(currencyResolver.forStore(store));
+    return country && currency;
   }
 
   /**

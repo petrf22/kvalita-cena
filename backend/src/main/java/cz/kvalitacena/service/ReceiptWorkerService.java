@@ -271,9 +271,18 @@ public class ReceiptWorkerService {
       receipt.setSumStatus(sum.status());
       receipt.setComputedTotal(sum.computedTotal());
     }
-    // Měnu z workeru jen předpokládá profil (dnes vždy CZK, tools/uctenky/README.md), kdežto
-    // obchod potvrzený uživatelem ji určuje (ReceiptReviewService.updateHeader) — ta se nepřepisuje.
-    if (receipt.getStoreId() == null) {
+    String printedCurrency = Boolean.TRUE.equals(result.currencyPrinted()) ? currency(result.currency()) : null;
+    if (!reprocessing || printedCurrency != null) {
+      receipt.setPrintedCurrency(printedCurrency);
+    }
+    if (!reprocessing || country(result.storeCountry()) != null) {
+      receipt.setStoreCountryRaw(country(result.storeCountry()));
+    }
+    // Vytištěná měna platí vždy. Nedoloženou (odvozenou ze země nebo předpokládanou) přebije
+    // obchod potvrzený uživatelem (ReceiptReviewService.updateHeader) — ta se tu nepřepisuje.
+    if (receipt.getPrintedCurrency() != null) {
+      receipt.setCurrency(receipt.getPrintedCurrency());
+    } else if (receipt.getStoreId() == null) {
       receipt.setCurrency(reprocessing
           ? firstNonNull(currency(result.currency()), receipt.getCurrency())
           : currency(result.currency()));
@@ -476,6 +485,10 @@ public class ReceiptWorkerService {
 
   private static String currency(String value) {
     return value != null && value.matches("[A-Z]{3}") ? value : null;
+  }
+
+  private static String country(String value) {
+    return value != null && value.matches("[A-Z]{2}") ? value : null;
   }
 
   private static <T> T firstNonNull(T value, T fallback) {
