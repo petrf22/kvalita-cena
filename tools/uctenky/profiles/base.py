@@ -51,3 +51,6 @@ class Profile:
     # položky společné skládání (lines.parse_item_lines) neumí — typicky číslované položky
     # s EAN na druhém řádku. None = společné skládání.
     parse_items: Callable[[list[str]], object] | None = None
+    # Profil se použije jen pro účtenky z téhle země (profiles.detect) — stejný řetězec tiskne
+    # v každé zemi jinak a v jiné měně.
+    country: str = "CZ"

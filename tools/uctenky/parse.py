@@ -11,6 +11,7 @@ from decimal import Decimal
 from difflib import SequenceMatcher
 
 import lines as lines_mod
+import locale_detect
 import normalize
 import profiles
 from profiles import generic
@@ -105,11 +106,23 @@ def _cut_line(fragment: str, full: str) -> bool:
     return SequenceMatcher(None, fragment_text, full_text).ratio() >= LINE_SIMILARITY
 
 
-def _profile_for(raw_lines: list[str], profile_name: str | None):
-    profile = profiles.by_name(profile_name) if profile_name else profiles.detect(raw_lines)
+def _profile_for(raw_lines: list[str], profile_name: str | None,
+                 locale: locale_detect.ReceiptLocale | None = None):
+    if profile_name:
+        profile = profiles.by_name(profile_name)
+    else:
+        locale = locale or locale_detect.detect(["\n".join(raw_lines)])
+        profile = profiles.detect(raw_lines, _profile_country(locale))
     if profile is None:
         raise ValueError("neznámý profil: " + str(profile_name))
     return profile
+
+
+def _profile_country(locale: locale_detect.ReceiptLocale) -> str:
+    """Země, jejíž profily účtenku čtou. Bez známé země česká; v eurech česká být nemůže."""
+    if locale.country:
+        return locale.country
+    return "SK" if locale.currency == "EUR" else locale_detect.DEFAULT_COUNTRY
 
 
 def server_text(texts: list[str] | str, profile_name: str | None = None) -> str | None:
@@ -119,8 +132,9 @@ def server_text(texts: list[str] | str, profile_name: str | None = None) -> str 
     v dokumentu; bez řádku s celkovou částkou se nedá oddělit, a tak se text neposílá
     vůbec. Řádky s maskovaným číslem karty vypadnou i nad patičkou.
     """
-    raw_lines = merge_segments([texts] if isinstance(texts, str) else texts)
-    _, footer = _profile_for(raw_lines, profile_name).split_body(raw_lines)
+    texts = [texts] if isinstance(texts, str) else texts
+    raw_lines = merge_segments(texts)
+    _, footer = _profile_for(raw_lines, profile_name, locale_detect.detect(texts)).split_body(raw_lines)
     if footer.total_index is None:
         return None
     kept = raw_lines[: footer.total_index + 1]
@@ -129,11 +143,16 @@ def server_text(texts: list[str] | str, profile_name: str | None = None) -> str 
 
 def build_document(texts: list[str] | str, profile_name: str | None = None) -> dict:
     """OCR text (jedna nebo víc částí) na dokument s řádky a kontrolou součtu."""
-    raw_lines = merge_segments([texts] if isinstance(texts, str) else texts)
-    profile = _profile_for(raw_lines, profile_name)
+    texts = [texts] if isinstance(texts, str) else texts
+    raw_lines = merge_segments(texts)
+    locale = locale_detect.detect(texts)
+    profile = _profile_for(raw_lines, profile_name, locale)
 
     header = profile.read_header(raw_lines)
     body, footer = profile.split_body(raw_lines)
+    # Bez nalezeného součtu patička neskončí a platba by přišla jako zboží — číslo karty nesmí
+    # na server ani tudy (docs/soukromi.md).
+    body = [line for line in body if not normalize.is_sensitive(line)]
     parsed = (profile.parse_items or lines_mod.parse_item_lines)(body)
 
     computed = sum((line.line_total for line in parsed.lines if line.line_total is not None), footer.rounding)
@@ -148,17 +167,18 @@ def build_document(texts: list[str] | str, profile_name: str | None = None) -> d
     if footer.purchased_at is None:
         warnings.append("na účtence se nenašlo datum nákupu")
 
-    # Stát podle prefixu DIČ / VAT ID má přednost před státem profilu. Když se liší, profil čte
-    # účtenku cizího obchodu s českými pravidly (měna, časové pásmo) — musí to být vidět.
-    vat_country = generic.find_vat_country(raw_lines)
-    if vat_country and header.country and vat_country != header.country:
-        warnings.append(f"podle DIČ je obchod ze státu {vat_country}, profil {profile.name} čte účtenky "
-                        f"ze státu {header.country} (měna {profile.currency})")
+    # Země bez vlastního profilu se čte cizími pravidly (popisky součtu, tvar řádků) — země
+    # a měna jsou správně z tisku, ale rozbor je jen pokus a musí to být vidět.
+    if locale.country and locale.country != profile.country:
+        warnings.append(f"obchod je ze státu {locale.country}, profil {profile.name} čte účtenky "
+                        f"ze státu {profile.country}")
+    # Předpoklad profilu se nevydává za zemi účtenky, když mu měna odporuje (EUR bez DIČ).
+    country = locale.country or (header.country if locale.currency == "CZK" else None)
 
     merchant = {
         "rawName": header.raw_name,
         "chainSlug": header.chain_slug,
-        "country": vat_country or header.country,
+        "country": country,
         "street": header.street,
         "postalCode": header.postal_code,
         "city": header.city,
@@ -168,7 +188,9 @@ def build_document(texts: list[str] | str, profile_name: str | None = None) -> d
         "profile": profile.name,
         "merchant": {key: value for key, value in merchant.items() if value is not None},
         "purchasedAt": footer.purchased_at.isoformat() if footer.purchased_at else None,
-        "currency": profile.currency,
+        "currency": locale.currency,
+        # Jen doložené údaje: server podle nich vyřazuje obchody z jiné země a s jinou měnou.
+        "locale": {"country": locale.country, "currencyPrinted": locale.currency_printed},
         "printedTotal": normalize.format_amount(footer.printed_total) if footer.printed_total else None,
         "computedTotal": normalize.format_amount(computed),
         "totalMatches": matches,

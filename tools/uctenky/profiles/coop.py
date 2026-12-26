@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 import lines as lines_mod
-from normalize import AMOUNT, is_sensitive, parse_amount
+from normalize import AMOUNT, CURRENCY_MARK, is_sensitive, parse_amount
 from profiles import generic
 from profiles.base import Footer, Profile, ReceiptHeader
 
@@ -63,7 +63,7 @@ _COOP_COMPANY_RE = re.compile(rf"^{_COOP_WORD}\b.*dru[žz]stvo", re.IGNORECASE)
 # „SD Zboží Množství Kč/MJ Cena Kč" — OCR čte první sloupec jako „%D", „5D"…
 _COLUMN_HEADER_RE = re.compile(r"^\S{1,2}\s+zbo[žz][ií]\s+mno[žz]stv[ií]", re.IGNORECASE)
 _STORE_RE = re.compile(r"^PJ\s*:\s*\d+\s+(?P<store>.+?)(?:\s+(?P<format>[A-Z]{3,}))?\s*$")
-_TOTAL_RE = re.compile(rf"^celkem\b\D*(?P<total>{AMOUNT})\s*(?:Kč|Kc|CZK)?\s*$", re.IGNORECASE)
+_TOTAL_RE = re.compile(rf"^celkem\b\D*(?P<total>{AMOUNT})\s*{CURRENCY_MARK}\s*$", re.IGNORECASE)
 _POSTAL_CITY_RE = re.compile(r"^(?P<postal>\d{3}\s?\d{2})\s+(?P<city>\D.*)$")
 _BLOCK_END_RE = re.compile(r"^(?:I[ČC]O?|DI[ČC]|termin[aá]l)\b", re.IGNORECASE)
 

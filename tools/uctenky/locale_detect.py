@@ -1,0 +1,76 @@
+"""Země a měna účtenky z jejího textu — bez nápovědy zvenku.
+
+Rozhoduje jen to, co je na papíře. Samotné „EUR" kdekoli na účtence NESTAČÍ: česká pokladna
+umí pod součtem v korunách vytisknout i přepočet na eura. Měna se proto bere jen ze značky
+u peněžního údaje — celková částka, cena za jednotku („Kč/kg") nebo hlavička cenového
+sloupce — a platí první v pořadí tisku (přepočet stojí až pod součtem). Když je známá země
+a její měna je na účtence kdekoli vytištěná, má přednost.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+import normalize
+from normalize import fold
+from profiles import generic
+
+DEFAULT_COUNTRY = "CZ"
+
+# Zrcadlí app.i18n.country-currency na backendu (docs/lokalizace.md).
+COUNTRY_CURRENCY = {
+    "CZ": "CZK", "SK": "EUR", "PL": "PLN", "DE": "EUR", "AT": "EUR", "FR": "EUR", "ES": "EUR",
+    "IT": "EUR", "HR": "EUR", "SI": "EUR", "BG": "EUR", "HU": "HUF", "RO": "RON", "GB": "GBP",
+    "CH": "CHF", "RS": "RSD",
+}
+# Měny jediné země — z nich jde zemi odvodit. EUR platí ve víc zemích, zemi neurčí.
+_CURRENCY_COUNTRY = {"CZK": "CZ", "PLN": "PL", "HUF": "HU", "RON": "RO", "RSD": "RS"}
+
+_MARKS = {"kc": "CZK", "czk": "CZK", "eur": "EUR", "€": "EUR", "zl": "PLN", "pln": "PLN"}
+_MARK = r"(?P<mark>kc|czk|eur|€|zl|pln)"
+_WORD_MARK_RE = re.compile(rf"(?<![a-z]){_MARK}(?![a-z])")
+_AMOUNT = r"-?\d[\d ]*[.,]\d{2}"
+_TOTAL_RE = re.compile(
+    r"^(?:celkem|celkom|k uhrad|na uhradu|k zaplaceni|na zaplatenie|soucet|spolu|suma|summe|zu zahlen|do zaplaty|"
+    r"razem|total)")
+_UNIT_PRICE_RE = re.compile(rf"(?<![a-z]){_MARK}\s*/\s*(?:kg|ks|g|l|ml|mj|szt)\b")
+_COLUMN_RE = re.compile(rf"^(?:.*\b(?:cena|cenou)\s*)?{_MARK}$")
+
+
+@dataclass(frozen=True)
+class ReceiptLocale:
+    """`country` je None, když ji účtenka neprozradí. `currency_printed` False = jen odvozená
+    ze země, nebo (bez jediného vodítka) předpoklad české účtenky."""
+
+    country: str | None
+    currency: str
+    currency_printed: bool
+
+
+def _price_mark(line: str) -> str | None:
+    """Měna vytištěná u peněžního údaje na (složeném) řádku."""
+    unit = _UNIT_PRICE_RE.search(line)
+    if unit:
+        return _MARKS[unit["mark"]]
+    if _TOTAL_RE.match(line) and re.search(_AMOUNT, line):
+        mark = _WORD_MARK_RE.search(line)
+        return _MARKS[mark["mark"]] if mark else None
+    column = _COLUMN_RE.match(line.strip(" \t-_=.·•~"))
+    return _MARKS[column["mark"]] if column else None
+
+
+def detect(texts: list[str]) -> ReceiptLocale:
+    """`texts` je SYROVÉ OCR — normalize.clean_lines hlavičku sloupce („EUR") zahazuje."""
+    lines = [clean for text in texts for line in text.splitlines() if (clean := normalize.clean_line(line))]
+    country = generic.find_vat_country(lines) or generic.find_vat_country(lines, whole=True)
+    folded = [fold(line) for line in lines]
+
+    domestic = COUNTRY_CURRENCY.get(country)
+    printed = {_MARKS[match["mark"]] for line in folded for match in _WORD_MARK_RE.finditer(line)}
+    if domestic in printed:
+        return ReceiptLocale(country, domestic, True)
+    currency = next((mark for line in folded if (mark := _price_mark(line))), None)
+    if currency:
+        return ReceiptLocale(country or _CURRENCY_COUNTRY.get(currency), currency, True)
+    return ReceiptLocale(country, domestic or COUNTRY_CURRENCY[DEFAULT_COUNTRY], False)

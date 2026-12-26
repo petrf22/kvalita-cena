@@ -7,7 +7,7 @@ jen detekci a tři metody, ne vlastní parser.
 
 from __future__ import annotations
 
-from profiles import albert, coop, generic, pocet_cena, tamda, tesco, winshop
+from profiles import albert, coop, generic, pocet_cena, slovak, tamda, tesco, winshop
 from profiles.base import Profile, ReceiptHeader
 
 # WinShop a pocet-cena jsou pokladny poznané podle tvaru účtenky, ne řetězce — až za profily
@@ -16,16 +16,20 @@ _PROFILES: tuple[Profile, ...] = (albert.PROFILE, tamda.PROFILE, coop.PROFILE, t
                                  pocet_cena.PROFILE)
 
 
-def detect(raw_lines: list[str]) -> Profile:
-    """Vrátí první profil, který se hlásí k hlavičce účtenky, jinak obecný profil."""
+# Obecný profil země. Země bez vlastního profilu čte český obecný (s varováním v parse.py).
+_GENERIC: dict[str, Profile] = {"CZ": generic.PROFILE, "SK": slovak.PROFILE}
+
+
+def detect(raw_lines: list[str], country: str = "CZ") -> Profile:
+    """Vrátí první profil dané země, který se hlásí k hlavičce účtenky, jinak obecný profil."""
     for profile in _PROFILES:
-        if profile.matches(raw_lines):
+        if profile.country == country and profile.matches(raw_lines):
             return profile
-    return generic.PROFILE
+    return _GENERIC.get(country, generic.PROFILE)
 
 
 def by_name(name: str) -> Profile | None:
-    for profile in (*_PROFILES, generic.PROFILE):
+    for profile in (*_PROFILES, *_GENERIC.values()):
         if profile.name == name:
             return profile
     return None

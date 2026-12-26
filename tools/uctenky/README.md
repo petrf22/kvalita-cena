@@ -253,17 +253,22 @@ strukturu ani syrový tisk a hlídá ji deterministická kontrola (`ai_pretty.ac
 **U váhového zboží je cena za kg/l, nikdy zaplacená částka.** Z řádku
 `0,302 kg x 289,00 Kč/kg 87,30` jde na server cena 289,00 za kg.
 
-**Worker čte jen české účtenky.** Profily mají napevno zemi CZ, měnu CZK a pásmo
-`Europe/Prague`. Česky je i OCR prompt a regexy (celková částka, „Kč“ u položek, PSČ, IČO).
-Cizí účtenka se proto přečte špatně, nebo vůbec. Se špatnou měnou se ale neuloží: měnu
-ceny určuje obchod, který uživatel u účtenky potvrdí, ne `currency` z workeru
-(`docs/lokalizace.md`, „Multi-měna“). Profil další země potřebuje vlastní zemi, měnu
-i časové pásmo a reálnou anonymizovanou účtenku jako fixture.
+**Země a měna se čtou z tisku, ne z profilu** ([`locale_detect.py`](locale_detect.py)). Měnu
+určí jen značka u peněžního údaje (součet, cena za jednotku, hlavička sloupce). „EUR“ kdekoli
+jinde nestačí, protože česká pokladna umí pod součtem vytisknout přepočet na eura. Bez značky
+platí měna státu z DIČ a bez obojího předpoklad CZK (`locale.currencyPrinted = false`).
+
+Rozbor umí **české a slovenské** účtenky. Profily řetězců platí jen pro svou zemi, takže
+slovenské Tesco nečte český profil. Slovenský profil ([`profiles/slovak.py`](profiles/slovak.py))
+je ověřený na Kauflandu a na pokladně malých obchodů. Účtenka z jiné země dostane správnou
+měnu, ale řádky se čtou českými pravidly a worker na to upozorní. Profil další země potřebuje
+reálnou anonymizovanou účtenku jako fixture. Cenu dál zapisuje server v měně potvrzeného
+obchodu (`docs/lokalizace.md`, „Multi-měna“).
 
 Stát provozovatele se pozná podle prefixu DIČ / VAT ID (`CZ64945880` → CZ). Hledá se pod
 českým popiskem DIČ i pod obdobami v dalších jazycích: VAT No./Number, USt-IdNr. (DE), UID
-(AT), IČ DPH (SK) a NIP (PL). Zjištěný stát jde do `extraction.merchant.country`. Když se liší
-od státu profilu, worker vypíše varování: účtenka cizího obchodu se pak čte českými pravidly.
+(AT), IČ DPH (SK) a NIP (PL), a když v hlavičce není, i v patičce. Zjištěný stát jde na server
+jako `storeCountry`.
 
 **IČO z hlavičky** (`profiles/generic.py`, `find_ico`) se hledá v tomto pořadí:
 1. pod popiskem IČO/IČ;

@@ -61,6 +61,8 @@ _TOKEN_RE = re.compile(
 )
 # Znaky, které pokladna přidává za název a nic nenesou („LAHEV PILS.URQ.0,5L*").
 _TRAILING_NOISE = "*#"
+# Číslo zboží, které slovenská pokladna tiskne před název („1052 - Horalka 50 g").
+_ITEM_CODE_RE = re.compile(r"^\d{3,6}\s+-\s+(?=[^\W\d_])")
 
 # Znaky, které unaccent v PostgreSQL rozloží jinak než Unicode NFD (core.norm_label).
 _UNACCENT_EXTRA = str.maketrans({"ß": "ss", "ł": "l", "Ł": "L", "ø": "o", "Ø": "O", "đ": "d", "Đ": "D",
@@ -272,6 +274,8 @@ def pretty_label(raw: str, chain: str | None, dictionary: Dictionary) -> Pretty:
     if override:
         return Pretty(override, SOURCE_DICT, (), hint)
 
+    if _ITEM_CODE_RE.match(raw):
+        return pretty_label(_ITEM_CODE_RE.sub("", raw), chain, dictionary)
     if not _is_shouting(raw):
         # Obchod název napsal čitelně sám — pravidla by ho jen kazila (velikost písmen
         # značek, „59PD"). Sjednotí se jen mezery.

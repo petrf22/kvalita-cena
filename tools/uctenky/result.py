@@ -17,7 +17,7 @@ import pretty
 
 _BASIS_TO_UNIT = {lines_mod.PER_KG: "KG", lines_mod.PER_L: "L", lines_mod.PACKAGE: "PCS"}
 # „CC" na začátku řádku slevy je Tesco Clubcard (profiles/tesco.py).
-_CLUB_RE = re.compile(r"klub|club|karta|card|lidl\s*plus|moje\s*billa|albert\s*plus|penny\s*karta|^cc\b",
+_CLUB_RE = re.compile(r"klub|club|karta|card|lidl\s*plus|moje\s*billa|xtra|albert\s*plus|penny\s*karta|^cc\b",
                       re.IGNORECASE)
 
 
@@ -73,6 +73,8 @@ def to_payload(document: dict, raw_text: str | None, model: str,
         "purchasedAt": document["purchasedAt"],
         "totalAmount": document["printedTotal"],
         "currency": document["currency"],
+        "currencyPrinted": document["locale"]["currencyPrinted"],
+        "storeCountry": document["locale"]["country"],
     })
 
     by_no: dict[int, dict] = {}

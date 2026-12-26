@@ -1,0 +1,102 @@
+{
+  "profile": "obecny-sk",
+  "merchant": {
+    "rawName": "Kaufland Slovenská republika v.o.s.",
+    "country": "SK",
+    "street": "Vzorová ulica 12/3",
+    "postalCode": "22222",
+    "city": "Vzorová Nová Ves",
+    "ico": "12345679"
+  },
+  "purchasedAt": "2026-12-13T14:54:00+01:00",
+  "currency": "EUR",
+  "locale": {
+    "country": "SK",
+    "currencyPrinted": true
+  },
+  "printedTotal": "13.89",
+  "computedTotal": "13.89",
+  "totalMatches": true,
+  "hasAmounts": true,
+  "lines": [
+    {
+      "lineNo": 1,
+      "kind": "ITEM",
+      "rawLabel": "Jablko Evelina",
+      "quantity": "0.662",
+      "quantityBasis": "PER_KG",
+      "unitPrice": "1.69",
+      "lineTotal": "1.12",
+      "vatCode": "E"
+    },
+    {
+      "lineNo": 2,
+      "kind": "ITEM",
+      "rawLabel": "Nescafé 3v1 155 g",
+      "quantity": "2",
+      "quantityBasis": "PACKAGE",
+      "unitPrice": "2.99",
+      "lineTotal": "5.98",
+      "vatCode": "G"
+    },
+    {
+      "lineNo": 3,
+      "kind": "DISCOUNT",
+      "rawLabel": "Kaufland XTRA",
+      "lineTotal": "-1.20",
+      "vatCode": "G",
+      "appliesToLineNo": 2
+    },
+    {
+      "lineNo": 4,
+      "kind": "ITEM",
+      "rawLabel": "Jablko Granny Smith",
+      "quantity": "0.642",
+      "quantityBasis": "PER_KG",
+      "unitPrice": "1.55",
+      "lineTotal": "1.00",
+      "vatCode": "E"
+    },
+    {
+      "lineNo": 5,
+      "kind": "ITEM",
+      "rawLabel": "Vysočina saláma 75 g",
+      "quantity": "1",
+      "quantityBasis": "PACKAGE",
+      "unitPrice": "0.59",
+      "lineTotal": "0.59",
+      "vatCode": "F"
+    },
+    {
+      "lineNo": 6,
+      "kind": "ITEM",
+      "rawLabel": "LRD Original pl.260g",
+      "quantity": "1",
+      "quantityBasis": "PACKAGE",
+      "unitPrice": "4.89",
+      "lineTotal": "4.89",
+      "vatCode": "F"
+    },
+    {
+      "lineNo": 7,
+      "kind": "ITEM",
+      "rawLabel": "K.Eidam plat.45%150g",
+      "quantity": "1",
+      "quantityBasis": "PACKAGE",
+      "unitPrice": "0.95",
+      "lineTotal": "0.95",
+      "vatCode": "F"
+    },
+    {
+      "lineNo": 8,
+      "kind": "ITEM",
+      "rawLabel": "Rožok bez \"E\" 50 g",
+      "quantity": "4",
+      "quantityBasis": "PACKAGE",
+      "unitPrice": "0.14",
+      "lineTotal": "0.56",
+      "vatCode": "E"
+    }
+  ],
+  "warnings": []
+}

@@ -40,7 +40,7 @@ import re
 from decimal import Decimal
 
 import lines as lines_mod
-from normalize import parse_amount
+from normalize import CURRENCY_MARK, parse_amount
 from profiles import generic
 from profiles.base import Footer, Profile, ReceiptHeader
 
@@ -59,7 +59,7 @@ ITEM_HEAD_RE = re.compile(
     rf"^(?P<vat>{_VAT})\s*%?\s+(?P<qty>\d+(?:[.,]\d+)?)\s*x\s+(?P<unit>{_AMT})\s+(?P<total>{_AMT})\s*$",
     re.IGNORECASE,
 )
-_TOTAL_RE = re.compile(rf"^celkem\s+(?P<total>{_AMT})\s*(?:Kč|Kc|CZK)?\s*$", re.IGNORECASE)
+_TOTAL_RE = re.compile(rf"^celkem\s+(?P<total>{_AMT})\s*{CURRENCY_MARK}\s*$", re.IGNORECASE)
 _ROUNDING_RE = re.compile(rf"^zaokrouhlen\w*\b.*?\s(?P<amount>{_AMT})\s*$", re.IGNORECASE)
 # Daňový rozpis pod „Celkem" — tam končí hledání zaokrouhlení.
 _VAT_SUMMARY_RE = re.compile(r"^sazba\b", re.IGNORECASE)

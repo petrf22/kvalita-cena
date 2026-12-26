@@ -1,0 +1,36 @@
+Jablko Granny Smith
+0,642 KG * 1,55 1,00 E
+Vysočina saláma 75 g 1 ks 0,59 F
+LRD Original pl.260g 1 ks 4,89 F
+K.Eidam plat.45%150g 1 ks 0,95 F
+Rožok bez "E" 50 g
+4 ks * 0,14 0,56 E
+
+NA UHRADU EUR 13,89
+KARTA 13,89
+
+Sadzba: Základ: DPH:
+
+E 05% 2,55 0,13
+F 19% 5,40 1,03
+G 23% 3,89 0,89
+
+SPOLU: 11,84 2,05
+
+Kaufland Card XTRA: xxxxx1234
+
+Platba kartou
+
+Kaufland SK 0000
+Doklad zákaznika
+TID:00000000 MID:000000
+
+Platba
+DEBIT MASTERCARD CTLS
+
+Online 1234
+TRX:000000 REC:0000
+RRN:0000 000000 AUTCOD:XXXXXX
+AID: A0000000041010
+Date: 13.12.26 Time: 14:55
+Transakcija úspeň
