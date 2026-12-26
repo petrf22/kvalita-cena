@@ -1,0 +1,61 @@
+{
+  "profile": "billa",
+  "merchant": {
+    "rawName": "BILLA",
+    "chainSlug": "billa",
+    "country": "CZ",
+    "street": "HLAVNÍ 12",
+    "city": "VZOROV",
+    "ico": "00685976"
+  },
+  "purchasedAt": "2026-09-07T10:15:00+02:00",
+  "currency": "CZK",
+  "locale": {
+    "country": "CZ",
+    "currencyPrinted": true
+  },
+  "printedTotal": "151.32",
+  "computedTotal": "151.32",
+  "totalMatches": true,
+  "hasAmounts": true,
+  "lines": [
+    {
+      "lineNo": 1,
+      "kind": "ITEM",
+      "rawLabel": "TANVALD. HOUSKA 50G",
+      "quantity": "3",
+      "quantityBasis": "PACKAGE",
+      "unitPrice": "3.84",
+      "lineTotal": "11.52",
+      "vatCode": "B"
+    },
+    {
+      "lineNo": 2,
+      "kind": "ITEM",
+      "rawLabel": "EXOTIC MIX",
+      "quantity": "1",
+      "quantityBasis": "PACKAGE",
+      "unitPrice": "79.90",
+      "lineTotal": "79.90",
+      "vatCode": "B"
+    },
+    {
+      "lineNo": 3,
+      "kind": "ITEM",
+      "rawLabel": "SIRUP CERNY BEZ",
+      "quantity": "1",
+      "quantityBasis": "PACKAGE",
+      "unitPrice": "94.90",
+      "lineTotal": "94.90",
+      "vatCode": "B"
+    },
+    {
+      "lineNo": 4,
+      "kind": "DISCOUNT",
+      "rawLabel": "SLEVA",
+      "lineTotal": "-35.00",
+      "appliesToLineNo": 3
+    }
+  ],
+  "warnings": []
+}

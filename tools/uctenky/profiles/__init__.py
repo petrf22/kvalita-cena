@@ -7,13 +7,13 @@ jen detekci a tři metody, ne vlastní parser.
 
 from __future__ import annotations
 
-from profiles import albert, coop, generic, pocet_cena, slovak, tamda, tesco, winshop
+from profiles import albert, billa, coop, generic, pocet_cena, slovak, tamda, tesco, winshop
 from profiles.base import Profile, ReceiptHeader
 
 # WinShop a pocet-cena jsou pokladny poznané podle tvaru účtenky, ne řetězce — až za profily
 # řetězců, které by je mohly používat.
-_PROFILES: tuple[Profile, ...] = (albert.PROFILE, tamda.PROFILE, coop.PROFILE, tesco.PROFILE, winshop.PROFILE,
-                                 pocet_cena.PROFILE)
+_PROFILES: tuple[Profile, ...] = (albert.PROFILE, billa.PROFILE, tamda.PROFILE, coop.PROFILE, tesco.PROFILE,
+                                 winshop.PROFILE, pocet_cena.PROFILE)
 
 
 # Obecný profil země. Země bez vlastního profilu čte český obecný (s varováním v parse.py).

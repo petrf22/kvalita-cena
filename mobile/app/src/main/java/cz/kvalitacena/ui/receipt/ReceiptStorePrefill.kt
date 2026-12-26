@@ -22,6 +22,9 @@ data class StorePrefill(
 /** PSČ a město — stejný regex, kterým je z účtenky čte worker (tools/uctenky/profiles). */
 private val POSTAL_CITY = Regex("""^(\d{3}\s?\d{2})\s+(\D.*)$""")
 
+/** „ulice číslo, Město" bez PSČ (Billa). Číslo domu před čárkou ji odliší od „OC Galerie, Hlavní 5". */
+private val STREET_CITY = Regex("""^(.*\s\d+(?:/\d+)?[a-zA-Z]?),\s+([^\d,]+(?:\s\d{1,2})?)$""")
+
 /** `null`, když hlavička účtenky nenese nic, čím by šlo formulář předvyplnit. */
 fun receiptStorePrefill(receipt: Receipt): StorePrefill? {
   val address = splitReceiptAddress(receipt.storeAddressRaw)
@@ -83,8 +86,8 @@ data class ReceiptAddress(val street: String?, val postalCode: String?, val city
 
 /**
  * Rozloží `storeAddressRaw` zpátky na části. Server dostává od workeru jeden řetězec ve tvaru
- * `"[ulice, ]PSČ Město"`, případně jen `"ulice"`, když parser PSČ nenašel
- * (tools/uctenky/result.py) — PSČ a město tam chodí vždy spolu. Webový protějšek:
+ * `"[ulice, ]PSČ Město"`, bez vytištěného PSČ `"ulice, Město"`, případně jen `"ulice"`
+ * (tools/uctenky/result.py). Webový protějšek:
  * frontend features/receipts/receipt-store-prefill.ts.
  */
 fun splitReceiptAddress(raw: String?): ReceiptAddress {
@@ -92,7 +95,11 @@ fun splitReceiptAddress(raw: String?): ReceiptAddress {
   val comma = text.lastIndexOf(", ")
   val head = if (comma >= 0) text.substring(0, comma).trim() else null
   val tail = if (comma >= 0) text.substring(comma + 2).trim() else text
-  val match = POSTAL_CITY.matchEntire(tail) ?: return ReceiptAddress(text, null, null)
+  val match = POSTAL_CITY.matchEntire(tail)
+  if (match == null) {
+    val streetCity = STREET_CITY.matchEntire(text) ?: return ReceiptAddress(text, null, null)
+    return ReceiptAddress(streetCity.groupValues[1].trim(), null, streetCity.groupValues[2].trim())
+  }
   return ReceiptAddress(
     street = head?.ifBlank { null },
     postalCode = match.groupValues[1],

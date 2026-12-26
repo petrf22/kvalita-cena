@@ -39,6 +39,15 @@ describe('splitReceiptAddress', () => {
     expect(splitReceiptAddress('OC Galerie, Hlavní 5').street).toBe('OC Galerie, Hlavní 5');
   });
 
+  it('ulice s číslem a město bez PSČ', () => {
+    expect(splitReceiptAddress('Hlavní 12, Vzorov')).toEqual({
+      street: 'Hlavní 12',
+      postalCode: null,
+      city: 'Vzorov',
+    });
+    expect(splitReceiptAddress('Hlavní 12/3a, Praha 4').city).toBe('Praha 4');
+  });
+
   it('prázdná adresa', () => {
     const empty = { street: null, postalCode: null, city: null };
     expect(splitReceiptAddress(null)).toEqual(empty);

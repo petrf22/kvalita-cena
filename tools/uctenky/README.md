@@ -452,6 +452,9 @@ Pátý je [`profiles/pocet_cena.py`](profiles/pocet_cena.py) pro pokladnu se slo
 (`395`, `181,2`), které obecná `normalize.AMOUNT` nebere, a volnější částku smí brát jen řádek
 ukotvený sazbou DPH a „x". Desetinné množství bez jednotky je cena za kg, zaokrouhlení stojí
 pod „Celkem".
+Šestý je [`profiles/billa.py`](profiles/billa.py): mění jen hlavičku. Nahoře je sídlo firmy,
+prodejna je na řádku „FIL město, ulice" bez PSČ. Sídlo se jako adresa neposílá nikdy — mají ho
+všechny Billy a server by podle něj nabízel prodejnu potvrzenou u jiné účtenky.
 
 **EAN z účtenky** jde na server jako `internalCode` a server podle něj spáruje zboží
 (`ReceiptMatchingService.byCode`). Server kontroluje jen formát, proto worker posílá jen
