@@ -251,7 +251,12 @@ IČO, bez IČO na jedné z nich stejný název, a vždy stejná adresa — bez i
 s tolerancí k překlepu OCR v písmenech, číslice ale musí sedět všechny; cizí potvrzení se
 nepoužívají; při víc shodách vyhrává poslední POTVRZENÍ podle `core.receipt.store_confirmed_at`,
 ne poslední nahraná účtenka, jinak by oprava obchodu u starší účtenky prohrála s chybnou volbou
-z novější), pak textová shoda IČO/názvu s katalogem a adresa mezi pobočkami. Kromě
+z novější), pak textová shoda IČO/názvu s katalogem a adresa mezi pobočkami. Pobočka, která
+adrese z účtenky odporuje, se nenavrhne, ani když je z řetězce v katalogu jediná: musí sedět
+město (stejné PSČ, nebo podobnost názvu aspoň 0,5) a zvlášť ulice (podobnost aspoň 0,4); co na
+účtence nebo u obchodu chybí, se neposuzuje. Bez přečtené adresy se jediný kandidát navrhne jen
+u obchodu bez řetězce. Malý obchod, který tiskne sídlo firmy místo provozovny, tak první návrh
+nedostane, další už zajistí vlastní potvrzení. Kromě
 rozpoznání se počítá znovu, když vlastník potvrdí obchod u jiné účtenky (`updateHeader` →
 `ReceiptStoreResuggester`, jen neuzavřené účtenky bez obchodu) — jinak by účtenka rozpoznaná
 dřív, než obchod někdo založil, zůstala bez návrhu natrvalo. Přepočet běží až po commitu

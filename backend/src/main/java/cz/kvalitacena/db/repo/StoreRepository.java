@@ -159,6 +159,11 @@ public interface StoreRepository extends JpaRepository<Store, Long> {
    * hledá podle názvu a adresy. Vrací kandidáty seřazené, práh posuzuje volající.
    * {@code countries} je literál pole ({@code {SK,DE}}, {@code null} = bez omezení) podle země
    * a měny účtenky — týž řetězec má v každé zemi stejný název a pobočky jinde by zaplnily LIMIT.
+   *
+   * <p>Ze stejného důvodu se už tady vyřadí pobočky, které odporují adrese z účtenky: město
+   * ({@code postalCode}/{@code city}) i ulice se posuzují ZVLÁŠŤ, protože v jednom řetězci by
+   * prošla stejná ulice v jiném městě. PSČ stačí samo — název pošty a obce se může lišit.
+   * Část, kterou účtenka ({@code null}) nebo obchod nemá, nic nevyřazuje.
    */
   @Query(value = """
       SELECT s.* FROM core.store s
@@ -167,13 +172,21 @@ public interface StoreRepository extends JpaRepository<Store, Long> {
         AND ((CAST(:ico AS TEXT) IS NOT NULL AND s.ico = CAST(:ico AS TEXT))
           OR (CAST(:name AS TEXT) IS NOT NULL
               AND word_similarity(core.norm_text(s.name), core.norm_text(CAST(:name AS TEXT))) > 0.5))
+        AND (CAST(:city AS TEXT) IS NULL
+          OR regexp_replace(COALESCE(s.postal_code, ''), '[^0-9]', '', 'g')
+              = regexp_replace(CAST(:postalCode AS TEXT), '[^0-9]', '', 'g')
+          OR GREATEST(word_similarity(core.norm_text(s.city), core.norm_text(CAST(:city AS TEXT))),
+                      word_similarity(core.norm_text(CAST(:city AS TEXT)), core.norm_text(s.city))) >= 0.5)
+        AND (CAST(:street AS TEXT) IS NULL OR COALESCE(s.street, '') = ''
+          OR word_similarity(core.norm_text(s.street), core.norm_text(CAST(:street AS TEXT))) >= 0.4)
       ORDER BY word_similarity(core.norm_text(COALESCE(s.street, '') || ' ' || s.city),
                                core.norm_text(COALESCE(CAST(:address AS TEXT), ''))) DESC,
                CASE WHEN s.ico = CAST(:ico AS TEXT) THEN 0 ELSE 1 END
       LIMIT 5
       """, nativeQuery = true)
   List<Store> findReceiptCandidates(@Param("ico") String ico, @Param("name") String name,
-      @Param("address") String address, @Param("countries") String countries);
+      @Param("address") String address, @Param("street") String street, @Param("postalCode") String postalCode,
+      @Param("city") String city, @Param("countries") String countries);
 
   @Query(value = "SELECT word_similarity(core.norm_text(COALESCE(s.street, '') || ' ' || s.city), "
       + "core.norm_text(:address)) FROM core.store s WHERE s.id = :storeId", nativeQuery = true)
