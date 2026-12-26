@@ -268,7 +268,9 @@ obchodu (`docs/lokalizace.md`, „Multi-měna“).
 
 Stát provozovatele se pozná podle prefixu DIČ / VAT ID (`CZ64945880` → CZ). Hledá se pod
 českým popiskem DIČ i pod obdobami v dalších jazycích: VAT No./Number, USt-IdNr. (DE), UID
-(AT), IČ DPH (SK) a NIP (PL), a když v hlavičce není, i v patičce. Zjištěný stát jde na server
+(AT), IČ DPH (SK) a NIP (PL), a když v hlavičce není, i v patičce. Pod jiným popiskem (TVA, P.IVA,
+BTW…) nebo bez něj rozhodne tvar čísla daného státu (`_VAT_SHAPES`); krátká čísla popisek
+potřebují a stát nesmí odporovat vytištěné měně. Zjištěný stát jde na server
 jako `storeCountry`.
 
 Slovenské IČ DPH (`SK` + 10 číslic) platí i pod popiskem, který OCR zkomolilo. Když na účtence

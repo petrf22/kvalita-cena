@@ -11,6 +11,7 @@ za jednoduchost skriptu.
 
 ### Přidáno
 - Slovenské účtenky: appka pozná eura, celkovou částku, adresu prodejny i množství a ceny položek (worker, server)
+- Stát účtenky se pozná z DIČ kterékoli země EU, i když je popisek v jiném jazyce nebo chybí (worker)
 - Slovensko se pozná z IČ DPH i se špatně přečteným popiskem, a když na účtence chybí, podle IČO s PSČ, eur nebo slovenských slov (worker)
 - Datum a čas nákupu se čtou v časovém pásmu státu z účtenky, včetně maďarského zápisu data (worker)
 - Částky na účtence jsou v její měně a v závorce přepočtené do měny zvolené země kurzem ČNB ke dni nákupu (web, mobil, server)

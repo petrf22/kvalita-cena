@@ -187,6 +187,28 @@ class LocaleTest(unittest.TestCase):
         self.check("Vzor\nIBAN SK31 1200 0000 1987 4263 7541\nCELKOM: 9.91 EUR", None, "EUR", True)
         self.check("Vzor\nIBAN SK3112000000198742637541\nCELKOM: 9.91 EUR", None, "EUR", True)
 
+    def test_stat_z_dic_pod_popiskem_v_jinem_jazyce_i_bez_nej(self):
+        cases = {
+            "ATU12345678": "AT", "BTW BE 0123.456.789": "BE", "BG123456789": "BG", "DE123456789": "DE",
+            "CVR/moms DK12345678": "DK", "NIF: ESB12345678": "ES", "ALV FI12345678": "FI",
+            "N° TVA: FR40303265045": "FR", "TVA FR 40 303265045": "FR", "PDV ID: HR12345678901": "HR",
+            "OIB: 12345678901": "HR", "Adószám: HU12345678": "HU", "P.IVA IT12345678901": "IT",
+            "Partita IVA: 12345678901": "IT", "PVM LT123456789": "LT", "PVN LV12345678901": "LV",
+            "BTW NL123456789B01": "NL", "NIP: 123-456-78-90": "PL", "NIF PT123456789": "PT",
+            "CIF: RO12345678": "RO", "SE123456789001": "SE", "ID za DDV: SI12345678": "SI", "EL123456789": "GR",
+            "VAT No GB 123 4567 89": "GB", "CHE-123.456.789 MWST": "CH",
+        }
+        for line, country in cases.items():
+            with self.subTest(line=line):
+                self.assertEqual(locale_detect.detect([f"Vzor\n{line}\nX 1,00"]).country, country)
+
+    def test_cislo_podobne_dic_stat_neurci(self):
+        for line in ("Doklad SI12345678", "DE89370400440532013000", "Tel de 912 345 678", "KOD123456789"):
+            with self.subTest(line=line):
+                self.assertIsNone(locale_detect.detect([f"Vzor\n{line}\nX 1,00"]).country)
+        # DIČ německého dodavatele na české účtence.
+        self.check("Vzor\nDE123456789\nCelkem 49,90 Kč", "CZ", "CZK", True)
+
     def test_ceska_uctenka_bez_dic_neni_slovenska(self):
         self.check("Vzor\n111 11 Praha\nIČO: 45656789\nROHLIK 3,90\nCelkem 3,90", None, "CZK", False)
         self.check("Vzor\n111 11 Praha\nIČO: 45656789\nCelkem EUR 0,31", None, "EUR", True)
