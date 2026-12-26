@@ -13,7 +13,9 @@ import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Přepočet mezi měnami kurzem ČNB platným k danému dni (docs/lokalizace.md, "Kurzovní lístek a
@@ -71,7 +73,26 @@ public class FxRateService {
    */
   @Transactional(readOnly = true)
   public Optional<Converted> convert(BigDecimal amount, String from, String to, LocalDate at) {
-    if (amount == null || from == null || to == null || at == null || from.equals(to)) {
+    if (amount == null) {
+      return Optional.empty();
+    }
+    return crossRate(from, to, at).map(rate -> new Converted(
+        amount.multiply(rate.fromCzk(), MC).divide(rate.toCzk(), RESULT_SCALE, RoundingMode.HALF_UP),
+        to, rate.rateDate()));
+  }
+
+  /**
+   * Samotný kurz {@code from} → {@code to} platný k {@code at} — pro víc částek téhož dne
+   * (účtenka), které si klient vynásobí sám. Empty za stejných podmínek jako {@link #convert}.
+   */
+  @Transactional(readOnly = true)
+  public Optional<Rate> rate(String from, String to, LocalDate at) {
+    return crossRate(from, to, at)
+        .map(rate -> new Rate(rate.fromCzk().divide(rate.toCzk(), MC), to, rate.rateDate()));
+  }
+
+  private Optional<CrossRate> crossRate(String from, String to, LocalDate at) {
+    if (from == null || to == null || at == null || from.equals(to)) {
       return Optional.empty();
     }
 
@@ -84,16 +105,21 @@ public class FxRateService {
 
     // rateDate = nejmladší ze dvou skutečně použitých lístků (u páru zahrnujícího CZK je to
     // prostě datum toho druhého) — ať UI vždy popíše přepočet tím čerstvějším ze dvou kurzů.
-    LocalDate fromDate = "CZK".equals(from) ? at : rateAt(from, at).map(RateAt::rateDate).orElse(at);
-    LocalDate toDate = "CZK".equals(to) ? at : rateAt(to, at).map(RateAt::rateDate).orElse(at);
-    LocalDate rateDate = fromDate.isAfter(toDate) ? fromDate : toDate;
-
-    BigDecimal converted = amount.multiply(fromCzk.get(), MC)
-        .divide(toCzk.get(), RESULT_SCALE, RoundingMode.HALF_UP);
-    return Optional.of(new Converted(converted, to, rateDate));
+    LocalDate rateDate = Stream.of(from, to)
+        .filter(currency -> !"CZK".equals(currency))
+        .flatMap(currency -> rateAt(currency, at).map(RateAt::rateDate).stream())
+        .max(Comparator.naturalOrder()).orElse(at);
+    return Optional.of(new CrossRate(fromCzk.get(), toCzk.get(), rateDate));
   }
 
   public record Converted(BigDecimal amount, String currency, LocalDate rateDate) {
+  }
+
+  /** {@code value} jednotek {@code currency} za jednotku původní měny. */
+  public record Rate(BigDecimal value, String currency, LocalDate rateDate) {
+  }
+
+  private record CrossRate(BigDecimal fromCzk, BigDecimal toCzk, LocalDate rateDate) {
   }
 
   private record CacheKey(String currency, LocalDate at) {

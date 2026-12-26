@@ -176,8 +176,8 @@ class ReceiptFlowIntegrationTest {
 
   @Test
   void priceCurrencyFollowsStoreNotWorkerAssumption() {
-    // Worker zatím čte jen české účtenky a CZK posílá napevno (tools/uctenky/profiles). Cena
-    // ze slovenského obchodu se přesto musí zapsat v eurech, ne jako stejné číslo v Kč.
+    // Měna, která na účtence není vytištěná, je jen předpoklad workeru (CZK). Cena ze slovenského
+    // obchodu se přesto musí zapsat v eurech, ne jako stejné číslo v Kč.
     Fixture f = fixture();
     Store slovak = storeRepository.saveAndFlush(Store.builder()
         .name("Predajňa " + f.ico()).street("Hlavná 1").city("Bratislava").country("SK").chain(f.chain())
@@ -204,6 +204,53 @@ class ReceiptFlowIntegrationTest {
         "test-model-2", "raw2", null, null, null, null, null, new BigDecimal("0.15"), "CZK", List.of(
             line("ROHLIK", "1", QuantityUnit.PCS, "0.15", "0.15", null, PriceKind.REGULAR))));
     assertThat(receiptRepository.findById(receiptId).orElseThrow().getCurrency()).isEqualTo("EUR");
+  }
+
+  @Test
+  void printedEuroIsNeverPublishedInCzechStore() {
+    Fixture f = fixture();
+    AppUser owner = persistUser();
+    Long receiptId = uploadPrinted(owner, f, "SK", "EUR");
+    // Český obchod se stejným názvem i IČO se nenabídne — účtenka je ze Slovenska.
+    assertThat(receiptRepository.findById(receiptId).orElseThrow().getSuggestedStoreId()).isNull();
+    // Bez známé země rozhodne samotná měna.
+    assertThat(receiptRepository.findById(uploadPrinted(owner, f, null, "EUR")).orElseThrow()
+        .getSuggestedStoreId()).isNull();
+
+    updateHeader(owner.getPublicUid(), receiptId, f.store().getId(), null);
+    assertThat(receiptRepository.findById(receiptId).orElseThrow().getCurrency()).isEqualTo("EUR");
+    ReceiptLine line = lines(receiptId).getFirst();
+    reviewService.matchLine(owner.getPublicUid(), line.getId(), f.rohlik().getId(), false);
+    assertThatThrownBy(() -> reviewService.confirmLines(owner.getPublicUid(), receiptId, List.of(line.getId()),
+        ObservationSource.WEB)).isInstanceOfSatisfying(ValidationException.class,
+            e -> assertThat(e.getCode()).isEqualTo(cz.kvalitacena.exception.ErrorCode.RECEIPT_CURRENCY_MISMATCH));
+
+    Store slovak = storeRepository.saveAndFlush(Store.builder()
+        .name(f.store().getName()).street("Hlavná 1").city("Bratislava").country("SK").chain(f.chain())
+        .status(StoreStatus.ACTIVE).build());
+    updateHeader(owner.getPublicUid(), receiptId, slovak.getId(), null);
+    reviewService.matchLine(owner.getPublicUid(), line.getId(), f.rohlik().getId(), false);
+    assertThat(reviewService.confirmLines(owner.getPublicUid(), receiptId, List.of(line.getId()),
+        ObservationSource.WEB).confirmed()).isEqualTo(1);
+    assertThat(jdbcTemplate.queryForObject(
+        "SELECT currency FROM core.price_observation WHERE product_id = ? AND store_id = ?",
+        String.class, f.rohlik().getId(), slovak.getId())).isEqualTo("EUR");
+  }
+
+  @Test
+  void reprocessingCorrectsAssumedCurrencyEvenWithConfirmedStore() {
+    Fixture f = fixture();
+    AppUser owner = persistUser();
+    Long receiptId = uploadAndProcess(owner, f, List.of(
+        line("ROHLIK", "1", QuantityUnit.PCS, "0.15", "0.15", null, PriceKind.REGULAR)));
+    updateHeader(owner.getPublicUid(), receiptId, f.store().getId(), null);
+    workerService.requeue(List.of(receiptId), null);
+    workerService.lease(10);
+    workerService.submitResult(receiptId, printed(f, "SK", "EUR"));
+    Receipt receipt = receiptRepository.findById(receiptId).orElseThrow();
+    assertThat(receipt.getCurrency()).isEqualTo("EUR");
+    assertThat(receipt.getPrintedCurrency()).isEqualTo("EUR");
+    assertThat(receipt.getStoreCountryRaw()).isEqualTo("SK");
   }
 
   @Test
@@ -1968,6 +2015,20 @@ class ReceiptFlowIntegrationTest {
         "test-model", "raw", Map.of("k", "v"), f.store().getName(), "Hlavní 1, Praha", "CZ" + f.ico(),
         OffsetDateTime.now().minusHours(2), new BigDecimal("46.52"), "CZK", lines));
     return receipt.getId();
+  }
+
+  private Long uploadPrinted(AppUser owner, Fixture f, String country, String currency) {
+    Receipt receipt = receiptService.upload(owner.getPublicUid(), List.of(jpeg()), 1, false, OffsetDateTime.now(), null);
+    workerService.lease(10);
+    workerService.submitResult(receipt.getId(), printed(f, country, currency));
+    return receipt.getId();
+  }
+
+  /** Výsledek se zemí a měnou doloženou tiskem, jinak s hlavičkou českého obchodu z {@code f}. */
+  private static WorkerReceiptResult printed(Fixture f, String country, String currency) {
+    return new WorkerReceiptResult(ReceiptProcessingStatus.PROCESSED, "test-model", "raw", null, f.store().getName(),
+        "Hlavní 1, Praha", f.ico(), OffsetDateTime.now().minusHours(2), new BigDecimal("0.15"), currency,
+        List.of(line("ROHLIK", "1", QuantityUnit.PCS, "0.15", "0.15", null, PriceKind.REGULAR)), country, true);
   }
 
   /**

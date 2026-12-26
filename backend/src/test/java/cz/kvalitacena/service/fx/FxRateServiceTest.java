@@ -98,6 +98,23 @@ class FxRateServiceTest {
     assertThat(converted.get().rateDate()).isEqualTo(FRIDAY);
   }
 
+  /** Kurz pro celou účtenku: k neděli páteční lístek a v obráceném směru bez ztráty přesnosti. */
+  @Test
+  void rateKeepsPrecisionAndUsesLastPublishedRate() {
+    when(exchangeRateRepository.findTopByCurrencyAndRateDateLessThanEqualOrderByRateDateDesc("EUR", SUNDAY))
+        .thenReturn(Optional.of(ExchangeRate.builder()
+            .rateDate(FRIDAY).currency("EUR").czkPerUnit(new BigDecimal("24.000000")).build()));
+
+    assertThat(service.rate("EUR", "CZK", SUNDAY)).hasValueSatisfying(rate -> {
+      assertThat(rate.value()).isEqualByComparingTo("24");
+      assertThat(rate.rateDate()).isEqualTo(FRIDAY);
+    });
+    assertThat(service.rate("CZK", "EUR", SUNDAY)).hasValueSatisfying(rate ->
+        assertThat(rate.value().doubleValue()).isCloseTo(1 / 24.0, org.assertj.core.data.Offset.offset(1e-12)));
+    assertThat(service.rate("EUR", "EUR", SUNDAY)).isEmpty();
+    assertThat(service.rate("EUR", "CZK", null)).isEmpty();
+  }
+
   @Test
   void convertToCzkNeedsNoLookupOfCzkItself() {
     when(exchangeRateRepository.findTopByCurrencyAndRateDateLessThanEqualOrderByRateDateDesc("EUR", FRIDAY))

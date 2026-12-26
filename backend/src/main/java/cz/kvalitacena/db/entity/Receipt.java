@@ -74,8 +74,17 @@ public class Receipt implements Persistable<Long> {
   @Column(name = "total_amount", precision = 10, scale = 2)
   private BigDecimal totalAmount;
 
+  /** Měna, ve které se částky účtenky zobrazují — vytištěná, jinak měna obchodu nebo odhad workeru. */
   @Column(name = "currency", length = 3)
   private String currency;
+
+  /** Měna vytištěná u částky; {@code null} = na účtence není. Výběr obchodu ji nepřepíše. */
+  @Column(name = "printed_currency", length = 3)
+  private String printedCurrency;
+
+  /** Země obchodu doložená tiskem (DIČ); {@code null} = neznámá, nikdy předpoklad. */
+  @Column(name = "store_country_raw", length = 2)
+  private String storeCountryRaw;
 
   /** Kontrolní součet workeru — řídí předvýběr řádků ke zveřejnění, nic nezakazuje. */
   @Enumerated(EnumType.STRING)

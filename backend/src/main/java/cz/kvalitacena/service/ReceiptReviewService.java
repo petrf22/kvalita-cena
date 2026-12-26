@@ -130,8 +130,11 @@ public class ReceiptReviewService {
       receipt.setStoreId(store.getId());
       // Návrh obchodu u dalších účtenek se řídí posledním potvrzením, ne posledním nahráním.
       receipt.setStoreConfirmedAt(OffsetDateTime.now());
-      // Součet účtenky se zobrazuje v měně obchodu — stejné, v jaké se pak zapíšou ceny.
-      receipt.setCurrency(currencyResolver.forStore(store));
+      // Nevytištěná měna je jen odhad, obchod ji zpřesní. Vytištěná platí: výběr českého obchodu
+      // nesmí z eur na papíře udělat koruny (rozpor zastaví confirmLines).
+      if (receipt.getPrintedCurrency() == null) {
+        receipt.setCurrency(currencyResolver.forStore(store));
+      }
       // Jiný obchod = jiný rozsah označení i vnitroobchodních kódů — strojové návrhy znovu.
       if (receipt.getProcessingStatus() == ReceiptProcessingStatus.PROCESSED) {
         List<ReceiptLine> lines = lineRepository.findByReceiptIdOrderByLineNoAsc(receiptId);
@@ -231,6 +234,14 @@ public class ReceiptReviewService {
     }
     if (receipt.getPurchasedAt() == null) {
       throw new ValidationException(ErrorCode.RECEIPT_PURCHASE_TIME_REQUIRED);
+    }
+    if (receipt.getPrintedCurrency() != null) {
+      // Cena se zapíše v měně obchodu — jiná měna na papíře znamená špatně vybraný obchod.
+      String storeCurrency = storeRepository.findById(receipt.getStoreId()).map(currencyResolver::forStore)
+          .orElseThrow(() -> new NotFoundException(ErrorCode.STORE_NOT_FOUND));
+      if (!receipt.getPrintedCurrency().equals(storeCurrency)) {
+        throw new ValidationException(ErrorCode.RECEIPT_CURRENCY_MISMATCH, receipt.getPrintedCurrency(), storeCurrency);
+      }
     }
 
     // Všechny řádky se ověří DŘÍV, než se zapíše první cena — neexistující nebo cizí řádek
@@ -342,9 +353,9 @@ public class ReceiptReviewService {
       throw new ValidationException(ErrorCode.OBSERVATION_PRICE_KIND_ALREADY_SUBMITTED_TODAY,
           rows.prices().getFirst().priceKind().name());
     }
-    // Měna null = měna provozovny (CurrencyResolver.forStore). receipt.currency NE: měnu
-    // z tisku worker nečte, profil ji jen předpokládá (CZK), a jako input.currency by prošla
-    // whitelistem a přebila zemi obchodu — 1,29 € ze slovenské účtenky by se zapsalo jako Kč.
+    // Měna null = měna provozovny (CurrencyResolver.forStore). receipt.currency NE: může být jen
+    // odhad a jako input.currency by prošla whitelistem a přebila zemi obchodu. Shodu vytištěné
+    // měny s obchodem ověřil confirmLines.
     List<PriceObservation> saved = priceObservationService.submit(new SubmitObservationsInput(
             product.getId(), receipt.getStoreId(), rows.basis(), receipt.getPurchasedAt(), null,
             null, prices, null),

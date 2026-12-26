@@ -1,5 +1,6 @@
 package cz.kvalitacena.controller;
 
+import cz.kvalitacena.config.FxProperties;
 import cz.kvalitacena.db.entity.ObservationSource;
 import cz.kvalitacena.db.entity.PriceKind;
 import cz.kvalitacena.db.entity.Product;
@@ -22,6 +23,8 @@ import cz.kvalitacena.exception.ErrorCode;
 import cz.kvalitacena.exception.NotFoundException;
 import cz.kvalitacena.security.ViewerContext;
 import cz.kvalitacena.security.ViewerContextResolver;
+import cz.kvalitacena.service.CountryResolver;
+import cz.kvalitacena.service.CurrencyResolver;
 import cz.kvalitacena.service.ProductOverlayService;
 import cz.kvalitacena.service.NewProductDefaultsService;
 import cz.kvalitacena.service.ReceiptItemRematchService;
@@ -30,16 +33,20 @@ import cz.kvalitacena.service.ReceiptMatchingService;
 import cz.kvalitacena.service.ReceiptReviewService;
 import cz.kvalitacena.service.ReceiptService;
 import cz.kvalitacena.service.StoreOverlayService;
+import cz.kvalitacena.service.fx.FxRateService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.BatchMapping;
+import org.springframework.graphql.data.method.annotation.ContextValue;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.graphql.data.method.annotation.SchemaMapping;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -75,6 +82,10 @@ public class ReceiptGraphQlController {
   private final ReceiptItemRematchService rematchService;
   private final ReceiptLineChecks lineChecks;
   private final HttpServletRequest servletRequest;
+  private final CurrencyResolver currencyResolver;
+  private final CountryResolver countryResolver;
+  private final FxRateService fxRateService;
+  private final FxProperties fxProperties;
 
   // --- dotazy
 
@@ -224,6 +235,27 @@ public class ReceiptGraphQlController {
   @SchemaMapping(typeName = "Receipt", field = "suggestedStore")
   public Store suggestedStore(Receipt receipt, Authentication authentication) {
     return overlaidStore(receipt.getSuggestedStoreId(), authentication);
+  }
+
+  @SchemaMapping(typeName = "Receipt", field = "storeCurrency")
+  public String storeCurrency(Receipt receipt) {
+    return receipt.getStoreId() == null ? null
+        : storeRepository.findById(receipt.getStoreId()).map(currencyResolver::forStore).orElse(null);
+  }
+
+  /** Kurz ke dni NÁKUPU, ne dnešní (docs/lokalizace.md) — jeden pro celou účtenku. */
+  @SchemaMapping(typeName = "Receipt", field = "conversion")
+  public ReceiptConversion conversion(Receipt receipt, @Argument String country,
+      @ContextValue(name = "displayCurrency", required = false) String displayCurrency) {
+    String target = displayCurrency != null ? displayCurrency
+        : countryResolver.isSupported(country) ? currencyResolver.forCountry(country) : null;
+    if (target == null || receipt.getPurchasedAt() == null) {
+      return null;
+    }
+    LocalDate day = receipt.getPurchasedAt().atZoneSameInstant(ZoneId.of(fxProperties.getZone())).toLocalDate();
+    return fxRateService.rate(receipt.getCurrency(), target, day)
+        .map(rate -> new ReceiptConversion(rate.currency(), rate.value(), rate.rateDate()))
+        .orElse(null);
   }
 
   @SchemaMapping(typeName = "Receipt", field = "imagePaths")

@@ -2405,6 +2405,7 @@ enum ErrorCode {
   RECEIPT_DAILY_LIMIT
   RECEIPT_NOT_PROCESSED
   RECEIPT_STORE_REQUIRED
+  RECEIPT_CURRENCY_MISMATCH
   RECEIPT_PURCHASE_TIME_REQUIRED
   RECEIPT_PURCHASE_TIME_IN_FUTURE
   RECEIPT_LINE_PRICE_MISSING
@@ -2603,8 +2604,21 @@ type Receipt {
   storeNameRaw: String
   storeAddressRaw: String
   storeIcoRaw: String
+  "Země obchodu doložená tiskem (DIČ); null = účtenka ji neprozradila. Výchozí země nového obchodu z účtenky."
+  storeCountryRaw: String
   totalAmount: BigDecimal
+  "Měna všech částek účtenky — vytištěná, jinak měna potvrzeného obchodu nebo odhad."
   currency: String
+  "Měna vytištěná na účtence; null = currency je jen odvozená."
+  printedCurrency: String
+  "Měna potvrzeného obchodu. Liší-li se od printedCurrency, ceny nejdou zveřejnit (RECEIPT_CURRENCY_MISMATCH)."
+  storeCurrency: String
+  """
+  Kurz pro přepočet částek účtenky do zobrazovací měny (X-Display-Currency), bez ní do měny
+  země `country`. Platí ke dni nákupu, nikdy dnešní. Jen pro zobrazení vedle původní částky.
+  Null, když je měna stejná, chybí datum nákupu nebo kurz neznáme.
+  """
+  conversion(country: String): ReceiptConversion
   """
   Kontrolní součet — řídí jen předvýběr řádků ke zveřejnění. MATCH: všechno předem zaškrtnout;
   jinak taky, ale s upozorněním na rozdíl (totalAmount − computedTotal) a podezřelé řádky.
@@ -2625,6 +2639,14 @@ type Receipt {
   unseen: Boolean!
   lineCounts: ReceiptLineCounts!
   lines: [ReceiptLine!]!
+}
+
+type ReceiptConversion {
+  currency: String!
+  "Částka v měně účtenky × rate = částka v currency."
+  rate: BigDecimal!
+  "Datum použitého kurzovního lístku — o víkendu a ve svátek starší než den nákupu."
+  rateDate: Date!
 }
 
 type ReceiptLineCounts {
