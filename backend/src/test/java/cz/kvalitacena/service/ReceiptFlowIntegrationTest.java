@@ -513,6 +513,61 @@ class ReceiptFlowIntegrationTest {
   }
 
   @Test
+  void branchWithSameStreetElsewhereOrOtherStreetInSameCityIsNotSuggested() {
+    Fixture f = fixture();
+    branch(f, "Plzeňská 1100", "Rokycany", "337 01");
+    assertThat(suggestedFor(f, "Nádražní 5, 251 01 Říčany")).isNull();
+    // Stejná ulice v jiném městě a jiná ulice ve stejném městě.
+    assertThat(suggestedFor(f, "Plzeňská 1100, 301 00 Plzeň")).isNull();
+    assertThat(suggestedFor(f, "Krátká 9, 337 01 Rokycany")).isNull();
+  }
+
+  @Test
+  void singleBranchInCatalogIsStillCheckedAgainstAddress() {
+    Fixture f = fixture();
+    // V katalogu je z řetězce jen „Hlavní 1, Praha" (účtenky 54 a 55).
+    assertThat(suggestedFor(f, "Nádražní 5, 251 01 Říčany")).isNull();
+    assertThat(suggestedFor(f, "251 01 Říčany")).isNull();
+    // Bez adresy se nedá poznat, jestli je to tahle pobočka.
+    assertThat(suggestedFor(f, null)).isNull();
+    assertThat(suggestedFor(f, "Hlavni 1, 110 00 Praha 1")).isEqualTo(f.store().getId());
+    assertThat(suggestedFor(f, "110 00 PRAHA")).isEqualTo(f.store().getId());
+  }
+
+  @Test
+  void matchingBranchIsSuggestedDespiteOcrTypoAndManyOtherBranches() {
+    Fixture f = fixture();
+    for (int i = 1; i <= 7; i++) {
+      branch(f, "Nádražní 5", "Brno " + i, null);
+    }
+    Store right = branch(f, "Nádražní 5", "Říčany", "251 01");
+    assertThat(suggestedFor(f, "Nadrazni 5, 251 01 Ricany")).isEqualTo(right.getId());
+    assertThat(suggestedFor(f, "Nádražnf 5, 251 01 Rícary")).isEqualTo(right.getId());
+  }
+
+  @Test
+  void storeWithoutChainIsSuggestedEvenWithoutAddress() {
+    String name = "Krámek " + UUID.randomUUID();
+    Store store = storeRepository.saveAndFlush(Store.builder().name(name).street("Dlouhá 3").city("Brno")
+        .country("CZ").status(StoreStatus.ACTIVE).build());
+    Long receiptId = uploadWithHeader(persistUser(), name, null, null, List.of(
+        line("ROHLIK", "1", QuantityUnit.PCS, "2.90", "2.90", null, PriceKind.REGULAR)));
+    assertThat(receiptRepository.findById(receiptId).orElseThrow().getSuggestedStoreId()).isEqualTo(store.getId());
+  }
+
+  private Store branch(Fixture f, String street, String city, String postalCode) {
+    return storeRepository.saveAndFlush(Store.builder().name(f.store().getName()).street(street).city(city)
+        .postalCode(postalCode).country("CZ").chain(f.chain()).ico(f.ico()).status(StoreStatus.ACTIVE).build());
+  }
+
+  /** Návrh obchodu pro účtenku řetězce s danou adresou v hlavičce, od nového uživatele. */
+  private Long suggestedFor(Fixture f, String address) {
+    Long receiptId = uploadWithHeader(persistUser(), f.store().getName(), address, f.ico(), List.of(
+        line("ROHLIK", "1", QuantityUnit.PCS, "2.90", "2.90", null, PriceKind.REGULAR)));
+    return receiptRepository.findById(receiptId).orElseThrow().getSuggestedStoreId();
+  }
+
+  @Test
   void duplicateSameDayIsSkippedWithoutFailingOtherLines() {
     Fixture f = fixture();
     AppUser owner = persistUser();
@@ -2173,8 +2228,10 @@ class ReceiptFlowIntegrationTest {
         .name("Řetězec " + suffix).slug("retezec-" + suffix)
         .chainType(cz.kvalitacena.db.entity.ChainType.CHAIN).country("CZ").build());
     String ico = String.valueOf(10_000_000 + Math.abs(suffix.hashCode() % 89_999_999));
+    // Celé UUID: s krátkou příponou by si názvy obchodů z různých testů byly dost podobné na to,
+    // aby se návrh obchodu náhodně počítal i z cizích poboček.
     Store store = storeRepository.saveAndFlush(Store.builder()
-        .name("Prodejna " + suffix).street("Hlavní 1").city("Praha").country("CZ").chain(chain).ico(ico)
+        .name("Prodejna " + UUID.randomUUID()).street("Hlavní 1").city("Praha").country("CZ").chain(chain).ico(ico)
         .status(StoreStatus.ACTIVE).build());
     Category category = categoryRepository.saveAndFlush(Category.builder()
         .name("Účtenky " + suffix).slug("uctenky-" + suffix).path("uctenky-" + suffix).build());

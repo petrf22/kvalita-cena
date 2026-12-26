@@ -32,6 +32,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -57,6 +59,10 @@ public class ReceiptMatchingService {
   private static final int FUZZY_CANDIDATES = 6;
   /** Kratší dotaz (po odebrání čísel) je na odhad příliš obecný („Rum", „Bio"). */
   private static final int FUZZY_MIN_LETTERS = 4;
+
+  /** „[ulice, ]PSČ Město" — tvar, který skládá worker (tools/uctenky/result.py). */
+  private static final Pattern STREET_POSTAL_CITY =
+      Pattern.compile("^(?:(?<street>.*),\\s+)?(?<postal>\\d{3}\\s?\\d{2})\\s+(?<city>\\D.*)$");
 
   private final StoreRepository storeRepository;
   private final ReceiptRepository receiptRepository;
@@ -96,13 +102,17 @@ public class ReceiptMatchingService {
         return confirmed;
       }
     }
-    List<Store> candidates = storeRepository.findReceiptCandidates(ico, name, address, countries);
+    HeaderAddress parts = splitAddress(address);
+    List<Store> candidates = storeRepository.findReceiptCandidates(ico, name, address, parts.street(),
+        parts.postalCode(), parts.city(), countries);
     if (candidates.isEmpty()) {
       return Optional.empty();
     }
     Store best = candidates.getFirst();
     if (candidates.size() == 1) {
-      return Optional.of(best);
+      // Jediná pobočka řetězce v katalogu neznamená, že je to ta z účtenky — bez adresy to nejde
+      // poznat. S adresou už pobočky, které jí odporují, vyřadil dotaz.
+      return address == null && best.getChain() != null ? Optional.empty() : Optional.of(best);
     }
     // Víc poboček téhož provozovatele — bez adresy, která jednu z nich jasně vybere, by návrh
     // byl hádání a uživatel by ho snadno přehlédl.
@@ -111,6 +121,24 @@ public class ReceiptMatchingService {
     }
     Double similarity = storeRepository.addressSimilarity(best.getId(), address);
     return similarity != null && similarity >= ADDRESS_SIMILARITY_MIN ? Optional.of(best) : Optional.empty();
+  }
+
+  record HeaderAddress(String street, String postalCode, String city) {
+  }
+
+  /**
+   * Rozloží adresu z hlavičky stejně jako klienti při předvyplnění obchodu
+   * (receipt-store-prefill.ts, ReceiptStorePrefill.kt). Bez PSČ je celý text ulice a město
+   * neznámé.
+   */
+  static HeaderAddress splitAddress(String address) {
+    if (address == null) {
+      return new HeaderAddress(null, null, null);
+    }
+    Matcher match = STREET_POSTAL_CITY.matcher(address);
+    return match.matches()
+        ? new HeaderAddress(blankToNull(match.group("street")), match.group("postal"), match.group("city").trim())
+        : new HeaderAddress(address, null, null);
   }
 
   /**
