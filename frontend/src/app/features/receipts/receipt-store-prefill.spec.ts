@@ -48,6 +48,14 @@ describe('splitReceiptAddress', () => {
     expect(splitReceiptAddress('Hlavní 12/3a, Praha 4').city).toBe('Praha 4');
   });
 
+  it('městská část bez PSČ patří k městu, ne k ulici', () => {
+    expect(splitReceiptAddress('HLAVNÍ 12, PRAHA 4, NUSLE')).toEqual({
+      street: 'HLAVNÍ 12',
+      postalCode: null,
+      city: 'PRAHA 4, NUSLE',
+    });
+  });
+
   it('prázdná adresa', () => {
     const empty = { street: null, postalCode: null, city: null };
     expect(splitReceiptAddress(null)).toEqual(empty);

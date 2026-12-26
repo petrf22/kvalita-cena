@@ -63,6 +63,12 @@ public class ReceiptMatchingService {
   /** „[ulice, ]PSČ Město" — tvar, který skládá worker (tools/uctenky/result.py). */
   private static final Pattern STREET_POSTAL_CITY =
       Pattern.compile("^(?:(?<street>.*),\\s+)?(?<postal>\\d{3}\\s?\\d{2})\\s+(?<city>\\D.*)$");
+  /**
+   * „ulice číslo, Město[, část]" bez PSČ (Billa) — ulice končí první čárkou za číslem domu, takže
+   * „OC Galerie, Hlavní 5" zůstane celá ulicí. Stejný vzor mají oba klienti ({@link #splitAddress}).
+   */
+  private static final Pattern STREET_CITY =
+      Pattern.compile("^(?<street>.*?\\s\\d+(?:/\\d+)?[a-z]?),\\s+(?<city>\\D.*)$", Pattern.CASE_INSENSITIVE);
 
   private final StoreRepository storeRepository;
   private final ReceiptRepository receiptRepository;
@@ -133,16 +139,20 @@ public class ReceiptMatchingService {
 
   /**
    * Rozloží adresu z hlavičky stejně jako klienti při předvyplnění obchodu
-   * (receipt-store-prefill.ts, ReceiptStorePrefill.kt). Bez PSČ je celý text ulice a město
-   * neznámé.
+   * (receipt-store-prefill.ts, ReceiptStorePrefill.kt). Bez PSČ se město pozná
+   * jen za číslem domu, jinak je celý text ulice a město neznámé.
    */
   static HeaderAddress splitAddress(String address) {
     if (address == null) {
       return new HeaderAddress(null, null, null);
     }
     Matcher match = STREET_POSTAL_CITY.matcher(address);
-    return match.matches()
-        ? new HeaderAddress(blankToNull(match.group("street")), match.group("postal"), match.group("city").trim())
+    if (match.matches()) {
+      return new HeaderAddress(blankToNull(match.group("street")), match.group("postal"), match.group("city").trim());
+    }
+    Matcher noPostal = STREET_CITY.matcher(address);
+    return noPostal.matches()
+        ? new HeaderAddress(noPostal.group("street").trim(), null, noPostal.group("city").trim())
         : new HeaderAddress(address, null, null);
   }
 
