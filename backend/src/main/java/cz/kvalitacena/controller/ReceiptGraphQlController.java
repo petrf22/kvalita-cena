@@ -1,6 +1,5 @@
 package cz.kvalitacena.controller;
 
-import cz.kvalitacena.config.FxProperties;
 import cz.kvalitacena.db.entity.ObservationSource;
 import cz.kvalitacena.db.entity.PriceKind;
 import cz.kvalitacena.db.entity.Product;
@@ -32,6 +31,7 @@ import cz.kvalitacena.service.ReceiptLineChecks;
 import cz.kvalitacena.service.ReceiptMatchingService;
 import cz.kvalitacena.service.ReceiptReviewService;
 import cz.kvalitacena.service.ReceiptService;
+import cz.kvalitacena.service.ReceiptTimezone;
 import cz.kvalitacena.service.StoreOverlayService;
 import cz.kvalitacena.service.fx.FxRateService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -46,7 +46,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -85,7 +84,6 @@ public class ReceiptGraphQlController {
   private final CurrencyResolver currencyResolver;
   private final CountryResolver countryResolver;
   private final FxRateService fxRateService;
-  private final FxProperties fxProperties;
 
   // --- dotazy
 
@@ -243,7 +241,7 @@ public class ReceiptGraphQlController {
         : storeRepository.findById(receipt.getStoreId()).map(currencyResolver::forStore).orElse(null);
   }
 
-  /** Kurz ke dni NÁKUPU, ne dnešní (docs/lokalizace.md) — jeden pro celou účtenku. */
+  /** Kurz ke dni NÁKUPU v místě obchodu, ne dnešní (docs/lokalizace.md) — jeden pro celou účtenku. */
   @SchemaMapping(typeName = "Receipt", field = "conversion")
   public ReceiptConversion conversion(Receipt receipt, @Argument String country,
       @ContextValue(name = "displayCurrency", required = false) String displayCurrency) {
@@ -252,7 +250,8 @@ public class ReceiptGraphQlController {
     if (target == null || receipt.getPurchasedAt() == null) {
       return null;
     }
-    LocalDate day = receipt.getPurchasedAt().atZoneSameInstant(ZoneId.of(fxProperties.getZone())).toLocalDate();
+    LocalDate day = receipt.getPurchasedAt()
+        .atZoneSameInstant(ReceiptTimezone.forCountry(receipt.getStoreCountryRaw())).toLocalDate();
     return fxRateService.rate(receipt.getCurrency(), target, day)
         .map(rate -> new ReceiptConversion(rate.currency(), rate.value(), rate.rateDate()))
         .orElse(null);
