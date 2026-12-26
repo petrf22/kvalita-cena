@@ -254,6 +254,53 @@ class ReceiptFlowIntegrationTest {
   }
 
   @Test
+  void reprocessingWithoutFooterKeepsCurrencyOfKnownCountry() {
+    // Stát z DIČ v patičce, kterou uložený text už nemá: nový rozbor vrátí jen výchozí CZK.
+    Fixture f = fixture();
+    AppUser owner = persistUser();
+    Receipt uploaded = receiptService.upload(owner.getPublicUid(), List.of(jpeg()), 1, false, OffsetDateTime.now(), null);
+    workerService.lease(10);
+    List<WorkerReceiptResult.Line> lines = List.of(
+        line("BROT", "1", QuantityUnit.PCS, "1.99", "1.99", null, PriceKind.REGULAR));
+    workerService.submitResult(uploaded.getId(), new WorkerReceiptResult(ReceiptProcessingStatus.PROCESSED,
+        "test-model", "raw", null, f.store().getName(), null, null, OffsetDateTime.now().minusHours(2),
+        new BigDecimal("1.99"), "EUR", lines, "DE", false));
+    reprocess(uploaded.getId(), f, lines);
+    Receipt receipt = receiptRepository.findById(uploaded.getId()).orElseThrow();
+    assertThat(receipt.getStoreCountryRaw()).isEqualTo("DE");
+    assertThat(receipt.getCurrency()).isEqualTo("EUR");
+  }
+
+  @Test
+  void storesWithOtherCurrencyDoNotCrowdOutMatchingBranch() {
+    Fixture f = fixture();
+    // Víc českých poboček, než kolik kandidátů dotaz vrací, všechny s lepší shodou adresy.
+    for (int i = 2; i <= 7; i++) {
+      storeRepository.saveAndFlush(Store.builder().name(f.store().getName()).street("Hlavní 1").city("Praha " + i)
+          .country("CZ").chain(f.chain()).ico(f.ico()).status(StoreStatus.ACTIVE).build());
+    }
+    Store slovak = storeRepository.saveAndFlush(Store.builder()
+        .name(f.store().getName()).street("Hlavná 1").city("Bratislava").country("SK").chain(f.chain())
+        .status(StoreStatus.ACTIVE).build());
+    assertThat(receiptRepository.findById(uploadPrinted(persistUser(), f, null, "EUR")).orElseThrow()
+        .getSuggestedStoreId()).isEqualTo(slovak.getId());
+  }
+
+  @Test
+  void laterConfirmationInOtherCurrencyDoesNotHideMatchingOne() {
+    Fixture f = fixture();
+    AppUser owner = persistUser();
+    // Jiný název než na účtence — najde ho jen vlastní dřívější potvrzení, ne textová shoda.
+    Store slovak = storeRepository.saveAndFlush(Store.builder()
+        .name("Úplne iný obchod " + f.ico()).street("Dlhá 9").city("Košice").country("SK")
+        .status(StoreStatus.ACTIVE).build());
+    updateHeader(owner.getPublicUid(), uploadPrinted(owner, f, null, "EUR"), slovak.getId(), null);
+    updateHeader(owner.getPublicUid(), uploadPrinted(owner, f, null, "EUR"), f.store().getId(), null);
+    assertThat(receiptRepository.findById(uploadPrinted(owner, f, null, "EUR")).orElseThrow()
+        .getSuggestedStoreId()).isEqualTo(slovak.getId());
+  }
+
+  @Test
   void storeConfirmedOnOneReceiptIsSuggestedForOtherOpenReceipts() {
     Fixture f = fixture();
     AppUser owner = persistUser();

@@ -32,6 +32,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Kaskáda párování účtenky (docs/rozvoj.md, „Mapování obchodního označení zboží na
@@ -83,21 +85,18 @@ public class ReceiptMatchingService {
     if (ico == null && name == null) {
       return Optional.empty();
     }
+    String countries = countriesOnPrint(receipt);
     // Krok 0: stejnou hlavičku už vlastník u jiné účtenky potvrdil — jeho volba má přednost
     // před textovou shodou, která obchod pojmenovaný jinak než na účtence nenajde.
     if (address != null && receipt.getOwnerUserId() != null) {
       Optional<Store> confirmed = receiptRepository.findConfirmedStoreForHeader(receipt.getOwnerUserId(),
-              receipt.getId() == null ? -1L : receipt.getId(), ico, name, address)
-          .flatMap(storeRepository::findById)
-          .filter(store -> agreesWithPrint(receipt, store));
+              receipt.getId() == null ? -1L : receipt.getId(), ico, name, address, countries)
+          .flatMap(storeRepository::findById);
       if (confirmed.isPresent()) {
         return confirmed;
       }
     }
-    List<Store> candidates = storeRepository
-        .findReceiptCandidates(ico, name, address, receipt.getStoreCountryRaw()).stream()
-        .filter(store -> agreesWithPrint(receipt, store))
-        .toList();
+    List<Store> candidates = storeRepository.findReceiptCandidates(ico, name, address, countries);
     if (candidates.isEmpty()) {
       return Optional.empty();
     }
@@ -115,14 +114,21 @@ public class ReceiptMatchingService {
   }
 
   /**
-   * Obchod neodporuje zemi ani měně vytištěné na účtence. Ceny z účtenky se zapisují v měně
-   * obchodu, takže český návrh u účtenky v eurech by vedl jen k odmítnutému zápisu.
+   * Země, ve kterých obchod smí být, aby neodporoval zemi ani měně vytištěné na účtence — literál
+   * pole PostgreSQL, {@code null} bez omezení. Ceny z účtenky se zapisují v měně obchodu, takže
+   * český návrh u účtenky v eurech by vedl jen k odmítnutému zápisu. Filtruje se už v SQL: dotazy
+   * mají LIMIT a nevyhovující pobočky by z něj tu správnou vytlačily.
    */
-  private boolean agreesWithPrint(Receipt receipt, Store store) {
-    boolean country = receipt.getStoreCountryRaw() == null || receipt.getStoreCountryRaw().equals(store.getCountry());
-    boolean currency = receipt.getPrintedCurrency() == null
-        || receipt.getPrintedCurrency().equals(currencyResolver.forStore(store));
-    return country && currency;
+  private String countriesOnPrint(Receipt receipt) {
+    String country = receipt.getStoreCountryRaw();
+    String currency = receipt.getPrintedCurrency();
+    if (country == null && currency == null) {
+      return null;
+    }
+    // Jen kódy [A-Z]{2} z konfigurace nebo ověřené v ReceiptWorkerService, ne volný text.
+    Stream<String> allowed = currency == null ? Stream.of(country)
+        : currencyResolver.countriesWith(currency).stream().filter(c -> country == null || country.equals(c));
+    return allowed.collect(Collectors.joining(",", "{", "}"));
   }
 
   /**

@@ -156,13 +156,14 @@ public interface StoreRepository extends JpaRepository<Store, Long> {
   /**
    * Návrh obchodu pro hlavičku účtenky (ReceiptMatchingService) — IČO z účtenky identifikuje
    * provozovatele (u řetězce stejné pro všechny pobočky), rozhodne až adresa. Bez IČO se
-   * hledá podle názvu a adresy. Vrací kandidáty seřazené, práh posuzuje volající. Známá země
-   * účtenky vyřadí obchody jinde — týž řetězec má v každé zemi stejný název.
+   * hledá podle názvu a adresy. Vrací kandidáty seřazené, práh posuzuje volající.
+   * {@code countries} je literál pole ({@code {SK,DE}}, {@code null} = bez omezení) podle země
+   * a měny účtenky — týž řetězec má v každé zemi stejný název a pobočky jinde by zaplnily LIMIT.
    */
   @Query(value = """
       SELECT s.* FROM core.store s
       WHERE s.status IN ('ACTIVE', 'PENDING') AND s.hidden_at IS NULL
-        AND (CAST(:country AS TEXT) IS NULL OR s.country = CAST(:country AS TEXT))
+        AND (CAST(:countries AS TEXT) IS NULL OR s.country = ANY(CAST(:countries AS TEXT[])))
         AND ((CAST(:ico AS TEXT) IS NOT NULL AND s.ico = CAST(:ico AS TEXT))
           OR (CAST(:name AS TEXT) IS NOT NULL
               AND word_similarity(core.norm_text(s.name), core.norm_text(CAST(:name AS TEXT))) > 0.5))
@@ -172,7 +173,7 @@ public interface StoreRepository extends JpaRepository<Store, Long> {
       LIMIT 5
       """, nativeQuery = true)
   List<Store> findReceiptCandidates(@Param("ico") String ico, @Param("name") String name,
-      @Param("address") String address, @Param("country") String country);
+      @Param("address") String address, @Param("countries") String countries);
 
   @Query(value = "SELECT word_similarity(core.norm_text(COALESCE(s.street, '') || ' ' || s.city), "
       + "core.norm_text(:address)) FROM core.store s WHERE s.id = :storeId", nativeQuery = true)

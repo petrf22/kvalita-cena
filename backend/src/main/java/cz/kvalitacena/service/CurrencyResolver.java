@@ -5,6 +5,9 @@ import cz.kvalitacena.db.entity.Store;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+import java.util.Map;
+
 /**
  * Měna ceny je vlastnost PROVOZOVNY, ne přání zapisujícího (docs/lokalizace.md) — kdyby ji
  * posílal jen klient bez validace, dřív nebo později skončí "Kč" u polského Lidlu.
@@ -28,6 +31,12 @@ public class CurrencyResolver {
   public String forCountry(String country) {
     String currency = country == null ? null : i18nProperties.getCountryCurrency().get(country);
     return currency != null ? currency : defaultCurrency();
+  }
+
+  /** Země číselníku, kde se platí danou měnou. */
+  public List<String> countriesWith(String currency) {
+    return i18nProperties.getCountryCurrency().entrySet().stream()
+        .filter(e -> e.getValue().equals(currency)).map(Map.Entry::getKey).sorted().toList();
   }
 
   public boolean isSupported(String currency) {

@@ -142,12 +142,15 @@ public interface ReceiptRepository extends JpaRepository<Receipt, Long> {
    * .findReceiptCandidates}) nenašla. Jen vlastní účtenky — cizí potvrzení se nepoužívají.
    * Vyhrává poslední POTVRZENÍ ({@code store_confirmed_at}), ne poslední nahraná účtenka —
    * jinak by oprava obchodu u starší účtenky prohrála s chybnou volbou z novější.
+   * {@code countries} jako u {@code findReceiptCandidates} — potvrzení v jiné zemi nesmí zakrýt
+   * starší, které k účtence sedí.
    */
   @Query(value = """
       SELECT r.store_id FROM core.receipt r
       JOIN core.store s ON s.id = r.store_id
       WHERE r.owner_user_id = :ownerId AND r.id <> :receiptId
         AND s.status IN ('ACTIVE', 'PENDING') AND s.hidden_at IS NULL
+        AND (CAST(:countries AS TEXT) IS NULL OR s.country = ANY(CAST(:countries AS TEXT[])))
         AND r.store_address_raw IS NOT NULL
         AND (regexp_replace(core.norm_text(r.store_address_raw), '[^[:alnum:]]', '', 'g')
               = regexp_replace(core.norm_text(CAST(:address AS TEXT)), '[^[:alnum:]]', '', 'g')
@@ -166,5 +169,6 @@ public interface ReceiptRepository extends JpaRepository<Receipt, Long> {
       LIMIT 1
       """, nativeQuery = true)
   Optional<Long> findConfirmedStoreForHeader(@Param("ownerId") Long ownerId, @Param("receiptId") Long receiptId,
-      @Param("ico") String ico, @Param("name") String name, @Param("address") String address);
+      @Param("ico") String ico, @Param("name") String name, @Param("address") String address,
+      @Param("countries") String countries);
 }
