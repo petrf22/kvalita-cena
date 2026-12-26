@@ -41,6 +41,14 @@ _TOTAL_RE = re.compile(
 _UNIT_PRICE_RE = re.compile(rf"(?<![a-z]){_MARK}\s*/\s*(?:kg|ks|g|l|ml|mj|szt)\b")
 _COLUMN_RE = re.compile(rf"^(?:.*\b(?:cena|cenou)\s*)?{_MARK}$")
 
+# Slova, která tiskne jen slovenská pokladna (text bez diakritiky). „Spolu" a „celkom" sem
+# nepatří — jsou to popisky součtu, ne důkaz státu.
+_SLOVAK_RE = re.compile(
+    r"(?<![a-z])(?:ic dph|e-?kasa|prevadzka|dakujeme|kod pokladnice|dkp\s*:|okp\s*:)(?![a-z])")
+_ICO_LABEL_RE = re.compile(r"(?<![a-z])ico\s*[:.]?\s*\d{8}(?!\d)")
+_POSTAL_CITY_RE = re.compile(r"(?:^|,\s*)(?P<postal>\d{3} ?\d{2})\s+[a-z]")
+_ADDRESS_LINES = 20
+
 
 @dataclass(frozen=True)
 class ReceiptLocale:
@@ -69,14 +77,34 @@ def _price_mark(line: str) -> str | None:
     return _MARKS[column["mark"]] if column else None
 
 
+def _is_slovak(folded: list[str], printed: set[str]) -> bool:
+    """Slovenská účtenka bez DIČ s prefixem SK (neplátce DPH tiskne jen IČO).
+
+    Popisek „IČO" mají jen Česko a Slovensko; rozhodne mezi nimi PSČ (slovenské začíná 0, 8 nebo
+    9, české 1-7), a když se nepřečetlo, vytištěná eura. Koruny kdekoli Slovensko vylučují.
+    """
+    if "CZK" in printed:
+        return False
+    if any(_SLOVAK_RE.search(line) for line in folded):
+        return True
+    if not any(_ICO_LABEL_RE.search(line) for line in folded):
+        return False
+    postals = [match["postal"] for line in folded[:_ADDRESS_LINES] if (match := _POSTAL_CITY_RE.search(line))]
+    if postals:
+        return all(postal[0] in "089" for postal in postals)
+    return "EUR" in printed
+
+
 def detect(texts: list[str]) -> ReceiptLocale:
     """`texts` je SYROVÉ OCR — normalize.clean_lines hlavičku sloupce („EUR") zahazuje."""
     lines = [clean for text in texts for line in text.splitlines() if (clean := normalize.clean_line(line))]
     country = generic.find_vat_country(lines) or generic.find_vat_country(lines, whole=True)
     folded = [fold(line) for line in lines]
 
-    domestic = COUNTRY_CURRENCY.get(country)
     printed = {_MARKS[match["mark"]] for line in folded for match in _WORD_MARK_RE.finditer(line)}
+    if country is None and _is_slovak(folded, printed):
+        country = "SK"
+    domestic = COUNTRY_CURRENCY.get(country)
     if domestic in printed:
         return ReceiptLocale(country, domestic, True)
     currency = next((mark for line in folded if (mark := _price_mark(line))), None)
