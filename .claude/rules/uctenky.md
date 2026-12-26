@@ -57,4 +57,8 @@ paths:
   (`tools/uctenky/profiles/slovak.py`).
 - **Adresa v hlavičce může být sídlo řetězce** (Billa: Modletice, prodejna až na řádku „FIL").
   Sídlo a IČO sdílí všechny pobočky, takže poslané jako adresa prodejny přenese obchod potvrzený
-  u jedné účtenky na všechny ostatní (`findConfirmedStoreForHeader`).
+  u jedné účtenky na všechny ostatní (`findConfirmedStoreForHeader`). Chybějící adresa při novém
+  rozpoznání starou NEMAŽE; sídlo se zahodí, jen když profil pošle `headquarters_postal_code`.
+- **`storeAddressRaw` se rozkládá na třech místech stejně** — server
+  `ReceiptMatchingService.splitAddress`, web `receipt-store-prefill.ts`, mobil
+  `ReceiptStorePrefill.kt`. Tvar skládá `tools/uctenky/result.py`; změna patří do všech čtyř.

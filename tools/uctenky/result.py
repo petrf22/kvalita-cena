@@ -61,6 +61,7 @@ def to_payload(document: dict, raw_text: str | None, model: str,
     merchant = document["merchant"]
     # Tvar "[ulice, ]PSČ Město" (bez vytištěného PSČ "ulice, Město") zpátky rozkládají klienti při předvyplnění nového obchodu
     # (mobile ui/receipt/ReceiptStorePrefill.kt, frontend features/receipts/receipt-store-prefill.ts)
+    # a server při návrhu obchodu (ReceiptMatchingService.splitAddress)
     # — změna formátu musí jít ruku v ruce s nimi.
     address = ", ".join(part for part in (
         merchant.get("street"),
@@ -70,6 +71,7 @@ def to_payload(document: dict, raw_text: str | None, model: str,
         "storeName": merchant.get("rawName"),
         "storeAddress": address or None,
         "storeIco": merchant.get("ico"),
+        "storeHeadquartersPostalCode": merchant.get("headquartersPostalCode"),
         "purchasedAt": document["purchasedAt"],
         "totalAmount": document["printedTotal"],
         "currency": document["currency"],

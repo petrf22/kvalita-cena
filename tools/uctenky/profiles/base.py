@@ -20,6 +20,9 @@ class ReceiptHeader:
     city: str | None = None
     # IČO provozovatele — u řetězce stejné pro všechny pobočky, rozhodne až adresa (server).
     ico: str | None = None
+    # PSČ sídla, které řetězec tiskne místo adresy prodejny. Server podle něj při novém
+    # rozpoznání zahodí adresu sídla uloženou starší verzí profilu.
+    headquarters_postal_code: str | None = None
 
 
 @dataclass(frozen=True)
