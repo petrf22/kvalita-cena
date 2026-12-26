@@ -3,9 +3,8 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
-import { ProductSummary, ReceiptLine } from '../../models/catalog';
+import { ProductSummary, ReceiptDetail, ReceiptLine } from '../../models/catalog';
 import { FormatService } from '../../services/format-service';
-import { MoneyPipe } from '../../shared/money.pipe';
 import { badgeFromNotices } from '../../shared/notice-display';
 import { ProductThumb } from '../../shared/product-thumb';
 import { ReceiptItemTag, isReceiptItem } from '../../shared/receipt-item-tag';
@@ -31,7 +30,6 @@ import { isLineGuess, isLineOffSuggestion, lineGtin, lineRawLabel } from './rece
     TranslocoDirective,
     NzButtonModule,
     NzIconModule,
-    MoneyPipe,
     ProductThumb,
     ReceiptItemTag,
     ReceiptLineMatch,
@@ -40,11 +38,13 @@ import { isLineGuess, isLineOffSuggestion, lineGtin, lineRawLabel } from './rece
   styleUrl: './receipt-line-panel.css',
 })
 export class ReceiptLinePanel {
-  private readonly format = inject(FormatService);
+  protected readonly format = inject(FormatService);
   private readonly transloco = inject(TranslocoService);
 
   readonly line = input.required<ReceiptLine>();
   readonly currency = input<string | null | undefined>(null);
+  /** Kurz ke dni nákupu (`Receipt.conversion`) pro částku v závorce. */
+  readonly conversion = input<ReceiptDetail['conversion'] | null | undefined>(null);
   readonly quantityText = input('');
   /** Hledání místo navrženého zboží — u nespárovaného hned, u návrhu po „Jiné zboží". */
   readonly searching = input(false);

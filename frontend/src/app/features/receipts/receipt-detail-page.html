@@ -155,6 +155,18 @@
                 } @else {
                   <span class="muted">{{ t('receipts.header.storeUnknown') }}</span>
                 }
+                @if (currencyMismatch()) {
+                  <nz-alert
+                    nzType="warning"
+                    nzShowIcon
+                    [nzMessage]="
+                      t('receipts.header.currencyMismatch', {
+                        receipt: receipt.printedCurrency,
+                        store: receipt.storeCurrency,
+                      })
+                    "
+                  />
+                }
                 @if (receipt.storeNameRaw || receipt.storeAddressRaw || receipt.storeIcoRaw) {
                   <p class="raw-hint">
                     {{ t('receipts.header.rawPrefix') }}
@@ -206,8 +218,18 @@
                 <div class="field">
                   <span class="field-label">{{ t('receipts.header.total') }}</span>
                   <span class="field-value total">{{
-                    receipt.totalAmount | money: receipt.currency
+                    format.receiptMoney(receipt.totalAmount, receipt.currency, receipt.conversion)
                   }}</span>
+                  @if (receipt.conversion; as conversion) {
+                    <p class="raw-hint">
+                      {{
+                        t('receipts.header.rateNote', { date: format.date(conversion.rateDate) })
+                      }}
+                    </p>
+                  }
+                  @if (currencyAssumed()) {
+                    <p class="field-warning">{{ t('receipts.header.currencyAssumed') }}</p>
+                  }
                 </div>
               }
 
@@ -353,13 +375,25 @@
                       nzShowIcon
                       [nzMessage]="
                         t('receipts.sum.mismatchTitle', {
-                          computed: format.money(check.computed, receipt.currency),
-                          total: format.money(check.total, receipt.currency),
+                          computed: format.receiptMoney(
+                            check.computed,
+                            receipt.currency,
+                            receipt.conversion
+                          ),
+                          total: format.receiptMoney(
+                            check.total,
+                            receipt.currency,
+                            receipt.conversion
+                          ),
                         })
                       "
                       [nzDescription]="
                         t('receipts.sum.mismatchText', {
-                          difference: format.money(check.difference, receipt.currency),
+                          difference: format.receiptMoney(
+                            check.difference,
+                            receipt.currency,
+                            receipt.conversion
+                          ),
                         })
                       "
                       class="block"
@@ -435,7 +469,11 @@
                               <span class="line-label">{{ lineLabel(line) }}</span>
                               @if (line.lineTotal != null) {
                                 <span class="line-total">{{
-                                  line.lineTotal | money: receipt.currency
+                                  format.receiptMoney(
+                                    line.lineTotal,
+                                    receipt.currency,
+                                    receipt.conversion
+                                  )
                                 }}</span>
                               }
                             </div>
@@ -447,7 +485,11 @@
                                 <span class="line-discount"
                                   >{{
                                     t('receipts.line.discount', {
-                                      amount: format.money(line.discountAmount, receipt.currency),
+                                      amount: format.receiptMoney(
+                                        line.discountAmount,
+                                        receipt.currency,
+                                        receipt.conversion
+                                      ),
                                     })
                                   }}
                                   @if (line.discountPriceKind) {
@@ -817,6 +859,7 @@
         <app-receipt-line-panel
           [line]="line"
           [currency]="receipt()?.currency"
+          [conversion]="receipt()?.conversion"
           [quantityText]="quantityText(line)"
           [searching]="panelSearching()"
           [guideActive]="guideActive()"

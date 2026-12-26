@@ -26,7 +26,6 @@ import { FormatService } from '../../services/format-service';
 import { ReceiptService } from '../../services/receipt-service';
 import { RECEIPT_LIST_FILTER_KEYS } from '../../shared/enum-labels';
 import { translateError } from '../../shared/error-message';
-import { MoneyPipe } from '../../shared/money.pipe';
 import { requiresLogin, loginRedirect } from './receipt-auth';
 import {
   RECEIPT_LIST_FILTERS,
@@ -79,7 +78,6 @@ type ListState = 'loading' | 'ready' | 'error' | 'offline';
     NzRadioModule,
     NzSpinModule,
     NzTagModule,
-    MoneyPipe,
     ReceiptUpload,
   ],
   providers: [provideTranslocoScope('receipts')],

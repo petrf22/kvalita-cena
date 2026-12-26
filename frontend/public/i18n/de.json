@@ -113,6 +113,7 @@
     "RECEIPT_DAILY_LIMIT": "Pro Tag kannst du höchstens {{p0}} Kassenbons senden. Versuch es morgen wieder.",
     "RECEIPT_NOT_PROCESSED": "Der Kassenbon ist noch nicht verarbeitet.",
     "RECEIPT_STORE_REQUIRED": "Bestätige zuerst das Geschäft, in dem du eingekauft hast.",
+    "RECEIPT_CURRENCY_MISMATCH": "Der Kassenbon ist in {{p0}}, das gewählte Geschäft hat aber Preise in {{p1}}. Wähle das Geschäft, in dem du wirklich eingekauft hast.",
     "RECEIPT_PURCHASE_TIME_REQUIRED": "Ergänze Datum und Uhrzeit des Einkaufs.",
     "RECEIPT_PURCHASE_TIME_IN_FUTURE": "Das Kaufdatum darf nicht in der Zukunft liegen.",
     "RECEIPT_LINE_PRICE_MISSING": "Der Preis dieser Position konnte nicht gelesen werden.",

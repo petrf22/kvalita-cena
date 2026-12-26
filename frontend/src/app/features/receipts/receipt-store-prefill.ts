@@ -32,12 +32,18 @@ export function splitReceiptAddress(raw: string | null | undefined): ReceiptAddr
  * `null`, když hlavička nenese nic, čím by šlo formulář předvyplnit.
  */
 export function receiptStorePrefill(
-  receipt: Pick<ReceiptDetail, 'storeNameRaw' | 'storeAddressRaw' | 'storeIcoRaw'>,
+  receipt: Pick<
+    ReceiptDetail,
+    'storeNameRaw' | 'storeAddressRaw' | 'storeIcoRaw' | 'storeCountryRaw'
+  >,
 ): StorePrefill | null {
-  const prefill: StorePrefill = {
+  const prefill: Omit<StorePrefill, 'country'> = {
     name: receipt.storeNameRaw?.trim() || null,
     ...splitReceiptAddress(receipt.storeAddressRaw),
     ico: receipt.storeIcoRaw?.trim() || null,
   };
-  return Object.values(prefill).some((part) => part != null) ? prefill : null;
+  // Samotná země formulář nepředvyplňuje, jen doplňuje ostatní údaje.
+  return Object.values(prefill).some((part) => part != null)
+    ? { ...prefill, country: receipt.storeCountryRaw ?? null }
+    : null;
 }

@@ -29,7 +29,6 @@ import { FormatService } from '../../services/format-service';
 import { ReceiptService } from '../../services/receipt-service';
 import { QUANTITY_UNIT_KEYS, RECEIPT_LINE_STATUS_KEYS } from '../../shared/enum-labels';
 import { translateError } from '../../shared/error-message';
-import { MoneyPipe } from '../../shared/money.pipe';
 import {
   badgeFromNotices,
   highNotices,
@@ -52,6 +51,8 @@ import { ReceiptLinePanel } from './receipt-line-panel';
 import {
   type PublishSummary,
   confirmBlocker,
+  hasCurrencyMismatch,
+  isCurrencyAssumed,
   defaultSelectedLineIds,
   groupedLines,
   guideQueue,
@@ -125,7 +126,6 @@ type PageState = 'loading' | 'ready' | 'notFound' | 'error' | 'offline';
     NzSpinModule,
     NzTagModule,
     NzTooltipModule,
-    MoneyPipe,
     ProductForm,
     ProductThumb,
     ReceiptImages,
@@ -196,6 +196,15 @@ export class ReceiptDetailPage {
   protected readonly storePrefill = computed(() => {
     const receipt = this.receipt();
     return receipt ? receiptStorePrefill(receipt) : null;
+  });
+  /** Vytištěná měna nesedí s obchodem — server by zveřejnění odmítl (RECEIPT_CURRENCY_MISMATCH). */
+  protected readonly currencyMismatch = computed(() => {
+    const receipt = this.receipt();
+    return receipt != null && hasCurrencyMismatch(receipt);
+  });
+  protected readonly currencyAssumed = computed(() => {
+    const receipt = this.receipt();
+    return receipt != null && isCurrencyAssumed(receipt);
   });
   protected readonly awaiting = computed(() => {
     const receipt = this.receipt();
@@ -488,7 +497,9 @@ export class ReceiptDetailPage {
     const receipt = this.receipt();
     const unit = this.transloco.translate(QUANTITY_UNIT_KEYS[line.quantityUnit]);
     const price =
-      line.unitPrice != null ? this.format.money(line.unitPrice, receipt?.currency) : null;
+      line.unitPrice != null
+        ? this.format.receiptMoney(line.unitPrice, receipt?.currency, receipt?.conversion)
+        : null;
     const quantity = line.quantity != null ? this.format.number(line.quantity) : null;
     // U váhového zboží je jednotková cena za kg/l, ne zaplacená částka (docs/datovy-model.md).
     const weighed = line.quantityUnit !== QuantityUnit.Pcs;

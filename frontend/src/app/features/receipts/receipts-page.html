@@ -136,7 +136,10 @@
                     {{ t('receipts.uploadedAt', { date: format.dateTime(receipt.createdAt) }) }}
                   }
                   @if (receipt.totalAmount != null) {
-                    · {{ receipt.totalAmount | money: receipt.currency }}
+                    ·
+                    {{
+                      format.receiptMoney(receipt.totalAmount, receipt.currency, receipt.conversion)
+                    }}
                   }
                 </span>
                 @if (receipt.processingStatus === 'PROCESSED') {

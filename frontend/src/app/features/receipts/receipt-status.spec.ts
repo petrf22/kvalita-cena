@@ -336,7 +336,12 @@ describe('proč potvrzení nejde', () => {
     processingStatus: 'PROCESSED',
     store: { id: '1' },
     purchasedAt: '2026-09-01T10:00:00Z',
-  } as Pick<ReceiptDetail, 'processingStatus' | 'store' | 'purchasedAt'>;
+    printedCurrency: 'EUR',
+    storeCurrency: 'EUR',
+  } as Pick<
+    ReceiptDetail,
+    'processingStatus' | 'store' | 'purchasedAt' | 'printedCurrency' | 'storeCurrency'
+  >;
 
   it('chybí obchod, datum nebo výběr — v tomhle pořadí', () => {
     expect(confirmBlocker({ ...ready, processingStatus: 'QUEUED' }, 1)).toBe('notProcessed');
@@ -344,6 +349,11 @@ describe('proč potvrzení nejde', () => {
     expect(confirmBlocker({ ...ready, purchasedAt: null }, 1)).toBe('purchaseTimeMissing');
     expect(confirmBlocker(ready, 0)).toBe('nothing');
     expect(confirmBlocker(ready, 2)).toBeNull();
+  });
+
+  it('eura z účtenky nejdou zveřejnit v českém obchodě, nevytištěná měna nebrání', () => {
+    expect(confirmBlocker({ ...ready, storeCurrency: 'CZK' }, 1)).toBe('currencyMismatch');
+    expect(confirmBlocker({ ...ready, printedCurrency: null, storeCurrency: 'CZK' }, 1)).toBeNull();
   });
 });
 

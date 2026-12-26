@@ -151,6 +151,7 @@ describe('StoreForm – předvyplnění z účtenky', () => {
     postalCode: '100 00',
     city: 'Vzorov',
     ico: '12345678',
+    country: null,
   };
   let service: { chains: ReturnType<typeof vi.fn>; search: ReturnType<typeof vi.fn> };
   let form: StoreForm;
@@ -229,6 +230,7 @@ describe('StoreForm – převzetí provozovny z OpenStreetMap', () => {
     postalCode: '100 01',
     city: 'Vzorov',
     ico: '44012373',
+    country: null,
   };
   let service: {
     chains: ReturnType<typeof vi.fn>;
