@@ -15,7 +15,7 @@ data class StorePrefill(
   val ico: String?,
   /** Země z DIČ — rozhoduje o měně všech budoucích cen obchodu ([newStoreCountry]). */
   val country: String? = null,
-  /** Měna vytištěná na účtence — zúží zemi, když ji DIČ neprozradí. */
+  /** Měna vytištěná na účtence — vyřadí nabídku země sítě s jinou měnou ([newStoreCountrySuggestion]). */
   val currency: String? = null,
 )
 

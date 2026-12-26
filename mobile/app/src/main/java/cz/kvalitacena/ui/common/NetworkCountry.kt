@@ -16,7 +16,12 @@ class NetworkCountry(context: Context) {
 
   private val telephony = context.applicationContext.getSystemService(TelephonyManager::class.java)
 
-  fun current(): String? = normalizeNetworkCountry(telephony?.networkCountryIso)
+  /** Zařízení bez mobilního rádia (tablet jen s Wi-Fi) smí místo prázdné hodnoty vyhodit výjimku. */
+  fun current(): String? = try {
+    normalizeNetworkCountry(telephony?.networkCountryIso)
+  } catch (e: UnsupportedOperationException) {
+    null
+  }
 }
 
 /** Android vrací kód malými písmeny a bez sítě prázdný řetězec; země mimo číselník appky je `null`. */
@@ -24,16 +29,26 @@ fun normalizeNetworkCountry(iso: String?): String? =
   iso?.trim()?.uppercase(Locale.ROOT)?.takeIf { it in KNOWN_COUNTRIES }
 
 /**
- * Výchozí země NOVÉHO obchodu; uživatel ji ve formuláři může změnit. Pořadí: účtenka (DIČ) → síť
- * → Nastavení. Účtenka bez státu, ale s vytištěnou měnou, vezme síť i Nastavení jen tehdy, když
- * jejich měna sedí — účtenka ze Slovenska se běžně zpracovává doma v české síti a obchod by
- * napořád dostal koruny. Když nesedí nic, zůstane volba z Nastavení.
+ * Výchozí země NOVÉHO obchodu; uživatel ji ve formuláři může změnit. Účtenka (DIČ), jinak
+ * Nastavení. Země sítě sem nepatří: formulář podle téhle hodnoty hned hledá řetězec a adresu na
+ * serveru, a ten zemi sítě bez potvrzení dostat nesmí ([newStoreCountrySuggestion]).
  */
-fun newStoreCountry(network: String?, settings: String, receiptCountry: String? = null, receiptCurrency: String? = null): String {
-  receiptCountry?.takeIf { it in KNOWN_COUNTRIES }?.let { return it }
-  val candidates = listOfNotNull(network, settings)
-  if (receiptCurrency == null) return candidates.first()
-  return candidates.firstOrNull { currencyForCountry(it) == receiptCurrency } ?: settings
+fun newStoreCountry(settings: String, receiptCountry: String? = null): String =
+  receiptCountry?.takeIf { it in KNOWN_COUNTRIES } ?: settings
+
+/**
+ * Země sítě, kterou formulář nového obchodu jen NABÍDNE, nebo `null`. Stát z účtenky má
+ * přednost. Účtenka bez státu, ale s vytištěnou měnou, síť s jinou měnou vyřadí — běžně se
+ * zpracovává až doma a obchod by napořád dostal cizí měnu.
+ */
+fun newStoreCountrySuggestion(
+  network: String?,
+  settings: String,
+  receiptCountry: String? = null,
+  receiptCurrency: String? = null,
+): String? = network?.takeIf {
+  it != settings && receiptCountry !in KNOWN_COUNTRIES &&
+    (receiptCurrency == null || currencyForCountry(it) == receiptCurrency)
 }
 
 /** Země k nabídnutí přepnutí, nebo `null`. [dismissed] je země, kterou uživatel odmítl. */
