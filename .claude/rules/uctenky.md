@@ -44,3 +44,14 @@ paths:
   (`ReceiptReviewService.priceRows`). Cenu z účtenky zapisuje VÝHRADNĚ potvrzení uživatele
   (`confirmReceiptLines`), `evidence_kind` nastavuje jen server. Obrázky účtenek nejsou
   v `core.media` (ta je veřejná) — `docs/soukromi.md`, „Účtenky".
+- **„EUR" kdekoli na účtence neznamená účtenku v eurech** — česká pokladna umí pod součtem
+  vytisknout přepočet. Měnu určí jen značka u částky (`tools/uctenky/locale_detect.py`). Doložená
+  měna je `core.receipt.printed_currency`; `currency` může být odhad, takže se podle ní nesmí nic
+  zakazovat ani vyřazovat. Vytištěnou měnu výběr obchodu nepřepisuje a cena se v obchodě s jinou
+  měnou nezapíše.
+- **Částka z účtenky se na klientovi formátuje jen přes `FormatService.receiptMoney`
+  / `ReceiptMoney`** (původní měna, přepočet v závorce). `MoneyPipe` a `rememberMoneyFormatter`
+  vydávají neznámou měnu za koruny.
+- **Slovenské „SPOLU" nemusí být součet účtenky** — Kaufland ho tiskne až v rozpisu DPH. Nahoře na
+  účtence je navíc sídlo firmy, prodejna je pod „Prevádzka:" nebo druhá adresa
+  (`tools/uctenky/profiles/slovak.py`).
