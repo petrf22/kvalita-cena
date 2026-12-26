@@ -264,7 +264,7 @@ class ReceiptFlowIntegrationTest {
         line("BROT", "1", QuantityUnit.PCS, "1.99", "1.99", null, PriceKind.REGULAR));
     workerService.submitResult(uploaded.getId(), new WorkerReceiptResult(ReceiptProcessingStatus.PROCESSED,
         "test-model", "raw", null, f.store().getName(), null, null, OffsetDateTime.now().minusHours(2),
-        new BigDecimal("1.99"), "EUR", lines, "DE", false));
+        new BigDecimal("1.99"), "EUR", lines, "DE", false, null));
     reprocess(uploaded.getId(), f, lines);
     Receipt receipt = receiptRepository.findById(uploaded.getId()).orElseThrow();
     assertThat(receipt.getStoreCountryRaw()).isEqualTo("DE");
@@ -279,8 +279,9 @@ class ReceiptFlowIntegrationTest {
       storeRepository.saveAndFlush(Store.builder().name(f.store().getName()).street("Hlavní 1").city("Praha " + i)
           .country("CZ").chain(f.chain()).ico(f.ico()).status(StoreStatus.ACTIVE).build());
     }
+    // Stejná adresa jako na účtence, aby o návrhu rozhodla jen měna.
     Store slovak = storeRepository.saveAndFlush(Store.builder()
-        .name(f.store().getName()).street("Hlavná 1").city("Bratislava").country("SK").chain(f.chain())
+        .name(f.store().getName()).street("Hlavná 1").city("Praha").country("SK").chain(f.chain())
         .status(StoreStatus.ACTIVE).build());
     assertThat(receiptRepository.findById(uploadPrinted(persistUser(), f, null, "EUR")).orElseThrow()
         .getSuggestedStoreId()).isEqualTo(slovak.getId());
@@ -594,6 +595,57 @@ class ReceiptFlowIntegrationTest {
     Store jicin = branch(f, "Husova 1058", "Jičín", "506 01");
     Long next = uploadWithHeader(owner, f.store().getName(), "HUSOVA 1058, JIČIN", f.ico(), lines);
     assertThat(receiptRepository.findById(next).orElseThrow().getSuggestedStoreId()).isEqualTo(jicin.getId());
+  }
+
+  @Test
+  void sameStreetAndNumberInOtherCityIsNotSuggestedWithoutPostalCode() {
+    Fixture f = fixture();
+    branch(f, "Husova 1058", "Rokycany", null);
+    assertThat(suggestedFor(f, "HUSOVA 1058, JIČIN")).isNull();
+    Store jicin = branch(f, "Husova 1058", "Jičín", "506 01");
+    assertThat(suggestedFor(f, "HUSOVA 1058, JIČIN")).isEqualTo(jicin.getId());
+    assertThat(suggestedFor(f, "HLAVNÍ 1, PRAHA 4, NUSLE")).isEqualTo(f.store().getId());
+  }
+
+  @Test
+  void reprocessingDropsStoredHeadquartersAddress() {
+    Fixture f = fixture();
+    AppUser owner = persistUser();
+    String headquarters = "251 01 Říčany u Prahy";
+    List<WorkerReceiptResult.Line> lines = List.of(
+        line("ROHLIK", "1", QuantityUnit.PCS, "2.90", "2.90", null, PriceKind.REGULAR));
+    // Bez IČO: hlavičky se dřív lišily názvem z řádku „FIL", nový profil je sjednotí.
+    Long other = uploadWithHeader(owner, "BILLA", headquarters, null, lines);
+    updateHeader(owner.getPublicUid(), other, branch(f, "Plzeňská 1100", "Rokycany", null).getId(), null);
+    Long receiptId = uploadWithHeader(owner, "FIL JIČÍN HUSOVA 1058", headquarters, null, lines);
+
+    // Starší worker PSČ sídla neposílá — chybějící adresa pak znamená jen „nepřečteno".
+    reprocessWithoutAddress(receiptId, "FIL JIČÍN HUSOVA 1058", null, lines);
+    assertThat(receiptRepository.findById(receiptId).orElseThrow().getStoreAddressRaw()).isEqualTo(headquarters);
+
+    reprocessWithoutAddress(receiptId, "BILLA", "25101", lines);
+    Receipt receipt = receiptRepository.findById(receiptId).orElseThrow();
+    assertThat(receipt.getStoreAddressRaw()).isNull();
+    assertThat(receipt.getSuggestedStoreId()).isNull();
+  }
+
+  @Test
+  void reprocessingKeepsStoredBranchAddressWhenBranchLineIsUnreadable() {
+    List<WorkerReceiptResult.Line> lines = List.of(
+        line("ROHLIK", "1", QuantityUnit.PCS, "2.90", "2.90", null, PriceKind.REGULAR));
+    Long receiptId = uploadWithHeader(persistUser(), "BILLA", "HUSOVA 1058, JIČÍN", null, lines);
+    reprocessWithoutAddress(receiptId, "BILLA", "251 01", lines);
+    assertThat(receiptRepository.findById(receiptId).orElseThrow().getStoreAddressRaw())
+        .isEqualTo("HUSOVA 1058, JIČÍN");
+  }
+
+  private void reprocessWithoutAddress(Long receiptId, String storeName, String headquartersPostalCode,
+      List<WorkerReceiptResult.Line> lines) {
+    assertThat(workerService.requeue(List.of(receiptId), null).requeued()).containsExactly(receiptId);
+    workerService.lease(10);
+    workerService.submitResult(receiptId, new WorkerReceiptResult(ReceiptProcessingStatus.PROCESSED,
+        "test-model-2", "raw2", null, storeName, null, null, null, null, "CZK", lines, null, null,
+        headquartersPostalCode));
   }
 
   @Test
@@ -2206,7 +2258,7 @@ class ReceiptFlowIntegrationTest {
   private static WorkerReceiptResult printed(Fixture f, String country, String currency) {
     return new WorkerReceiptResult(ReceiptProcessingStatus.PROCESSED, "test-model", "raw", null, f.store().getName(),
         "Hlavní 1, Praha", f.ico(), OffsetDateTime.now().minusHours(2), new BigDecimal("0.15"), currency,
-        List.of(line("ROHLIK", "1", QuantityUnit.PCS, "0.15", "0.15", null, PriceKind.REGULAR)), country, true);
+        List.of(line("ROHLIK", "1", QuantityUnit.PCS, "0.15", "0.15", null, PriceKind.REGULAR)), country, true, null);
   }
 
   /**

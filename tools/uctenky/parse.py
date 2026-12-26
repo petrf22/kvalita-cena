@@ -187,6 +187,7 @@ def build_document(texts: list[str] | str, profile_name: str | None = None) -> d
         "postalCode": header.postal_code,
         "city": header.city,
         "ico": header.ico or generic.find_ico(raw_lines),
+        "headquartersPostalCode": header.headquarters_postal_code,
     }
     return {
         "profile": profile.name,

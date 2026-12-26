@@ -11,7 +11,9 @@ za jednoduchost skriptu.
 
 ### Opraveno
 - Účtenka z Billy nese adresu prodejny, ne sídla firmy, takže se nenabídne Billa potvrzená u jiné účtenky (worker)
-- Nový obchod z účtenky bez PSČ má předvyplněné i město, ne jen ulici (web, mobil)
+- Nový obchod z účtenky bez PSČ má předvyplněné i město včetně městské části, ne jen ulici (web, mobil)
+- Účtenka bez PSČ nenabídne pobočku ve stejné ulici a se stejným číslem v jiném městě (server)
+- Nové rozpoznání účtenky z Billy zahodí dřív uloženou adresu sídla firmy (server, worker)
 
 ## [0.15.6] – 2026-12-26
 

@@ -1090,7 +1090,16 @@ class BillaProfileTest(unittest.TestCase):
     def test_bez_radku_prodejny_se_sidlo_neposila(self):
         for branch in ("", "FIL.\n"):
             with self.subTest(branch=branch):
-                self.assertIsNone(self._payload(branch)["storeAddress"])
+                payload = self._payload(branch)
+                self.assertIsNone(payload["storeAddress"])
+                # Server podle PSČ sídla zahodí adresu, kterou uložila starší verze workeru.
+                self.assertEqual(payload["storeHeadquartersPostalCode"], "251 01")
+
+    def test_polozka_zacinajici_fil_neni_prodejna(self):
+        text = self.HEADER.format(branch="") + "FIL. LOSOS B 79,90\nCelkem Kč 79,90\n"
+        payload = result_mod.to_payload(parse.build_document(text), text, "glm-ocr")
+        self.assertIsNone(payload["storeAddress"])
+        self.assertEqual([line["label"] for line in payload["lines"]], ["FIL. LOSOS"])
 
     def test_zbozi_znacky_billa_v_jinem_obchode_profil_neprepne(self):
         document = parse.build_document("OBCHOD VZOR\n123 45 Vzorov\nBILLA BIO MLEKO B 24,90\nCelkem 24,90")

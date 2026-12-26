@@ -29,14 +29,17 @@ public record WorkerReceiptResult(
     // Země doložená tiskem (tools/uctenky/locale_detect.py); null = účtenka ji neprozradila.
     String storeCountry,
     // TRUE = `currency` je vytištěná u částky. Starší worker neposílá — jeho CZK je jen předpoklad.
-    Boolean currencyPrinted) {
+    Boolean currencyPrinted,
+    // PSČ sídla řetězce, které účtenka tiskne místo adresy prodejny (tools/uctenky/profiles/billa.py).
+    // Není to adresa prodejny; při novém rozpoznání se podle něj zahodí dřív uložená adresa sídla.
+    String storeHeadquartersPostalCode) {
 
   /** Výsledek bez země a doložené měny — starší worker. */
   public WorkerReceiptResult(ReceiptProcessingStatus status, String model, String rawText, Object extraction,
       String storeName, String storeAddress, String storeIco, OffsetDateTime purchasedAt, BigDecimal totalAmount,
       String currency, List<Line> lines) {
     this(status, model, rawText, extraction, storeName, storeAddress, storeIco, purchasedAt, totalAmount, currency,
-        lines, null, null);
+        lines, null, null, null);
   }
 
   public record Line(

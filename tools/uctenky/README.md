@@ -454,7 +454,9 @@ ukotvený sazbou DPH a „x". Desetinné množství bez jednotky je cena za kg, 
 pod „Celkem".
 Šestý je [`profiles/billa.py`](profiles/billa.py): mění jen hlavičku. Nahoře je sídlo firmy,
 prodejna je na řádku „FIL město, ulice" bez PSČ. Sídlo se jako adresa neposílá nikdy — mají ho
-všechny Billy a server by podle něj nabízel prodejnu potvrzenou u jiné účtenky.
+všechny Billy a server by podle něj nabízel prodejnu potvrzenou u jiné účtenky. Posílá se jen
+jeho PSČ (`storeHeadquartersPostalCode`), podle kterého server při `--requeue` zahodí adresu
+sídla uloženou starší verzí. Server proto nasaď dřív než worker a `--requeue` spusť až potom.
 
 **EAN z účtenky** jde na server jako `internalCode` a server podle něj spáruje zboží
 (`ReceiptMatchingService.byCode`). Server kontroluje jen formát, proto worker posílá jen

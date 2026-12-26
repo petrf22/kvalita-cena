@@ -251,7 +251,9 @@ public class ReceiptWorkerService {
       // Údaje, které potvrzuje uživatel (obchod, čas nákupu), se jen doplňují; syrová hlavička
       // se nahradí jen novou hodnotou — z textu bez patičky by např. datum nákupu chybělo.
       receipt.setStoreNameRaw(firstNonNull(truncate(result.storeName(), 200), receipt.getStoreNameRaw()));
-      receipt.setStoreAddressRaw(firstNonNull(truncate(result.storeAddress(), 300), receipt.getStoreAddressRaw()));
+      receipt.setStoreAddressRaw(firstNonNull(truncate(result.storeAddress(), 300),
+          isHeadquarters(receipt.getStoreAddressRaw(), result.storeHeadquartersPostalCode())
+              ? null : receipt.getStoreAddressRaw()));
       receipt.setStoreIcoRaw(firstNonNull(truncate(result.storeIco(), 20), receipt.getStoreIcoRaw()));
       if (receipt.getPurchasedAt() == null) {
         receipt.setPurchasedAt(purchasedAt(result, now));
@@ -493,6 +495,16 @@ public class ReceiptWorkerService {
 
   private static String country(String value) {
     return value != null && value.matches("[A-Z]{2}") ? value : null;
+  }
+
+  /**
+   * Uložená adresa je sídlo řetězce, ne prodejna — zapsal ji starší profil. Pozná se podle PSČ:
+   * profil, který PSČ sídla posílá, adresu prodejny s tímhle PSČ sám nikdy nepošle.
+   */
+  private static boolean isHeadquarters(String address, String headquartersPostalCode) {
+    String postalCode = ReceiptMatchingService.splitAddress(address).postalCode();
+    return postalCode != null && headquartersPostalCode != null
+        && postalCode.replaceAll("\\D", "").equals(headquartersPostalCode.replaceAll("\\D", ""));
   }
 
   private static <T> T firstNonNull(T value, T fallback) {
