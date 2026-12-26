@@ -7,6 +7,16 @@ i v mobilu vznikají z něj přes `tools/version/sync.mjs`, needituj je ručně.
 být na jednom řádku** — parser víceřádkové položky neumí, dlouhý řádek je tu žádoucí kompromis
 za jednoduchost skriptu.
 
+## [Nezveřejněno]
+
+### Opraveno
+- Česká účtenka s vytištěným kurzem eura se už nevydává za slovenskou (worker)
+- Stát se pozná i z českého a irského DIČ bez popisku; měna a čas nákupu sedí u všech států EU (worker)
+- Přepočet účtenky bere kurz ke dni nákupu v místě obchodu a nové rozpoznání nepřepíše eura na koruny (server)
+- Návrh obchodu u účtenky nepřehlédne správnou pobočku, když má řetězec hodně poboček v jiné zemi (server)
+- Zemi podle mobilní sítě formulář nového obchodu jen nabídne; na server se dostane až po potvrzení (mobil)
+- Appka nespadne na tabletu bez mobilního připojení (mobil)
+
 ## [0.15.4] – 2026-12-26
 
 ### Přidáno
