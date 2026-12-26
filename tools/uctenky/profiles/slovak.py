@@ -10,7 +10,7 @@ Od českých se liší hlavně třemi věcmi:
        0,662 KG * 1,69   1,12 E      množství × cena (Kaufland)
        2.50 *   0.774 KG   1.94 B    cena × množství (malé obchody)
 
-Datum bez pásma se čte jako Europe/Prague — Bratislava má totéž pásmo i přechody.
+Pásmo data doplní parse.py podle státu (Bratislava má totéž co Praha).
 """
 
 from __future__ import annotations

@@ -175,6 +175,10 @@ def build_document(texts: list[str] | str, profile_name: str | None = None) -> d
     # Předpoklad profilu se nevydává za zemi účtenky, když mu měna odporuje (EUR bez DIČ).
     country = locale.country or (header.country if locale.currency == "CZK" else None)
 
+    # Profily čtou čas v pásmu Prahy; vytištěná hodina platí v pásmu obchodu, takže se nepřepočítává,
+    # jen dostane správné pásmo.
+    purchased_at = footer.purchased_at and footer.purchased_at.replace(tzinfo=locale.timezone)
+
     merchant = {
         "rawName": header.raw_name,
         "chainSlug": header.chain_slug,
@@ -187,7 +191,7 @@ def build_document(texts: list[str] | str, profile_name: str | None = None) -> d
     return {
         "profile": profile.name,
         "merchant": {key: value for key, value in merchant.items() if value is not None},
-        "purchasedAt": footer.purchased_at.isoformat() if footer.purchased_at else None,
+        "purchasedAt": purchased_at.isoformat() if purchased_at else None,
         "currency": locale.currency,
         # Jen doložené údaje: server podle nich vyřazuje obchody z jiné země a s jinou měnou.
         "locale": {"country": locale.country, "currencyPrinted": locale.currency_printed},

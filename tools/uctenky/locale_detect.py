@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from zoneinfo import ZoneInfo
 
 import normalize
 from normalize import fold
@@ -26,6 +27,9 @@ COUNTRY_CURRENCY = {
 }
 # Měny jediné země — z nich jde zemi odvodit. EUR platí ve víc zemích, zemi neurčí.
 _CURRENCY_COUNTRY = {"CZK": "CZ", "PLN": "PL", "HUF": "HU", "RON": "RO", "RSD": "RS"}
+
+# Jen země s jiným pásmem než Praha; ostatní z COUNTRY_CURRENCY mají totéž i se změnou času.
+_COUNTRY_TIMEZONE = {"GB": "Europe/London", "RO": "Europe/Bucharest", "BG": "Europe/Sofia"}
 
 _MARKS = {"kc": "CZK", "czk": "CZK", "eur": "EUR", "€": "EUR", "zl": "PLN", "pln": "PLN"}
 _MARK = r"(?P<mark>kc|czk|eur|€|zl|pln)"
@@ -46,6 +50,11 @@ class ReceiptLocale:
     country: str | None
     currency: str
     currency_printed: bool
+
+    @property
+    def timezone(self) -> ZoneInfo:
+        """Pásmo obchodu — účtenka tiskne místní čas bez pásma."""
+        return ZoneInfo(_COUNTRY_TIMEZONE.get(self.country, "Europe/Prague"))
 
 
 def _price_mark(line: str) -> str | None:
