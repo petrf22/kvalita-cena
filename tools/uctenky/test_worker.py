@@ -179,6 +179,14 @@ class LocaleTest(unittest.TestCase):
         merchant = parse.build_document(header + "Rožok 1 KS 0.14 A\nCELKOM: 0.14 EUR")["merchant"]
         self.assertEqual((merchant["country"], merchant["postalCode"], merchant["ico"]), ("SK", "05566", "45656789"))
 
+    def test_slovenske_ic_dph_i_se_zkomolenym_popiskem(self):
+        for line in ("IČ DPH: SK2020123456", "lČ DPH: SK2020123456", "IČ. DPH: SK2020123456",
+                     "DlČ: SK2020123456", "DIČ:SK 2020 123 456", "SK2020123456"):
+            with self.subTest(line=line):
+                self.check(f"Vzor\n{line}\nCELKOM: 9.91 EUR", "SK", "EUR", True)
+        self.check("Vzor\nIBAN SK31 1200 0000 1987 4263 7541\nCELKOM: 9.91 EUR", None, "EUR", True)
+        self.check("Vzor\nIBAN SK3112000000198742637541\nCELKOM: 9.91 EUR", None, "EUR", True)
+
     def test_ceska_uctenka_bez_dic_neni_slovenska(self):
         self.check("Vzor\n111 11 Praha\nIČO: 45656789\nROHLIK 3,90\nCelkem 3,90", None, "CZK", False)
         self.check("Vzor\n111 11 Praha\nIČO: 45656789\nCelkem EUR 0,31", None, "EUR", True)

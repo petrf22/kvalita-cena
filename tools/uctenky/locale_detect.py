@@ -45,6 +45,9 @@ _COLUMN_RE = re.compile(rf"^(?:.*\b(?:cena|cenou)\s*)?{_MARK}$")
 # nepatří — jsou to popisky součtu, ne důkaz státu.
 _SLOVAK_RE = re.compile(
     r"(?<![a-z])(?:ic dph|e-?kasa|prevadzka|dakujeme|kod pokladnice|dkp\s*:|okp\s*:)(?![a-z])")
+# Slovenské IČ DPH pod popiskem, který OCR zkomolilo („lČ DPH", „IČ. DPH") nebo úplně chybí.
+# Číslo má vždy 10 číslic; IBAN („SK31 1200 0000…") neprojde.
+_SK_VAT_RE = re.compile(r"(?<![a-z0-9])sk ?\d{4} ?\d{3} ?\d{3}(?![\da-z])")
 _ICO_LABEL_RE = re.compile(r"(?<![a-z])ico\s*[:.]?\s*\d{8}(?!\d)")
 _POSTAL_CITY_RE = re.compile(r"(?:^|,\s*)(?P<postal>\d{3} ?\d{2})\s+[a-z]")
 _ADDRESS_LINES = 20
@@ -78,14 +81,14 @@ def _price_mark(line: str) -> str | None:
 
 
 def _is_slovak(folded: list[str], printed: set[str]) -> bool:
-    """Slovenská účtenka bez DIČ s prefixem SK (neplátce DPH tiskne jen IČO).
+    """Slovenská účtenka, u které stát neurčilo DIČ pod čitelným popiskem (generic.find_vat_country).
 
     Popisek „IČO" mají jen Česko a Slovensko; rozhodne mezi nimi PSČ (slovenské začíná 0, 8 nebo
     9, české 1-7), a když se nepřečetlo, vytištěná eura. Koruny kdekoli Slovensko vylučují.
     """
     if "CZK" in printed:
         return False
-    if any(_SLOVAK_RE.search(line) for line in folded):
+    if any(_SK_VAT_RE.search(line) or _SLOVAK_RE.search(line) for line in folded):
         return True
     if not any(_ICO_LABEL_RE.search(line) for line in folded):
         return False

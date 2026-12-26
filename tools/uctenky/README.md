@@ -271,7 +271,8 @@ Stát provozovatele se pozná podle prefixu DIČ / VAT ID (`CZ64945880` → CZ).
 (AT), IČ DPH (SK) a NIP (PL), a když v hlavičce není, i v patičce. Zjištěný stát jde na server
 jako `storeCountry`.
 
-Slovenský neplátce DPH prefix nemá. Slovensko se pak pozná podle slov, která tiskne jen slovenská
+Slovenské IČ DPH (`SK` + 10 číslic) platí i pod popiskem, který OCR zkomolilo. Když na účtence
+není nebo se nepřečetlo, Slovensko se pozná podle slov, která tiskne jen slovenská
 pokladna („Prevádzka", „eKasa", „Ďakujeme"), nebo podle popisku IČO spolu s PSČ na 0, 8 či 9
 (české začíná 1-7), bez PSČ s vytištěnými eury. „Kč" kdekoli na účtence Slovensko vylučuje. OSM se na
 stát neptáme: text stačí a adresa z účtenky kvůli tomu neopouští server.
