@@ -25,11 +25,22 @@ COUNTRY_CURRENCY = {
     "IT": "EUR", "HR": "EUR", "SI": "EUR", "BG": "EUR", "HU": "HUF", "RO": "RON", "GB": "GBP",
     "CH": "CHF", "RS": "RSD",
 }
+# Měna států, které detekce DIČ pozná navíc. Obchod v nich katalog založit neumí, ale účtenka
+# se nesmí vydávat za korunovou — COUNTRY_CURRENCY proto zůstává zrcadlem backendu.
+_RECEIPT_CURRENCY = COUNTRY_CURRENCY | {
+    "BE": "EUR", "CY": "EUR", "DK": "DKK", "EE": "EUR", "FI": "EUR", "GR": "EUR", "IE": "EUR", "LT": "EUR",
+    "LU": "EUR", "LV": "EUR", "MT": "EUR", "NL": "EUR", "PT": "EUR", "SE": "SEK",
+}
 # Měny jediné země — z nich jde zemi odvodit. EUR platí ve víc zemích, zemi neurčí.
 _CURRENCY_COUNTRY = {"CZK": "CZ", "PLN": "PL", "HUF": "HU", "RON": "RO", "RSD": "RS"}
 
-# Jen země s jiným pásmem než Praha; ostatní z COUNTRY_CURRENCY mají totéž i se změnou času.
-_COUNTRY_TIMEZONE = {"GB": "Europe/London", "RO": "Europe/Bucharest", "BG": "Europe/Sofia"}
+# Jen země s jiným pásmem než Praha; ostatní z _RECEIPT_CURRENCY mají totéž i se změnou času.
+# U Portugalska a Španělska pevnina. Zrcadlí ReceiptTimezone na backendu (den kurzu).
+_COUNTRY_TIMEZONE = {
+    "BG": "Europe/Sofia", "CY": "Asia/Nicosia", "EE": "Europe/Tallinn", "FI": "Europe/Helsinki",
+    "GB": "Europe/London", "GR": "Europe/Athens", "IE": "Europe/Dublin", "LT": "Europe/Vilnius",
+    "LV": "Europe/Riga", "PT": "Europe/Lisbon", "RO": "Europe/Bucharest",
+}
 
 _MARKS = {"kc": "CZK", "czk": "CZK", "eur": "EUR", "€": "EUR", "zl": "PLN", "pln": "PLN"}
 _MARK = r"(?P<mark>kc|czk|eur|€|zl|pln)"
@@ -41,12 +52,15 @@ _TOTAL_RE = re.compile(
 _UNIT_PRICE_RE = re.compile(rf"(?<![a-z]){_MARK}\s*/\s*(?:kg|ks|g|l|ml|mj|szt)\b")
 _COLUMN_RE = re.compile(rf"^(?:.*\b(?:cena|cenou)\s*)?{_MARK}$")
 
-# Tvar DIČ za prefixem státu (9 = číslice, X = číslice nebo písmeno, ostatní doslova). Prefix má
-# celá EU, popisek je ale v každém jazyce jiný, proto rozhoduje tvar čísla.
+# Tvar DIČ za prefixem státu (9 = číslice, X = číslice nebo písmeno, L = písmeno, ostatní
+# doslova). Prefix má celá EU, popisek je ale v každém jazyce jiný, proto rozhoduje tvar čísla.
 _VAT_SHAPES = {
     "AT": ("U99999999",), "BE": ("9999999999",), "BG": ("9999999999", "999999999"), "CY": ("99999999X",),
+    # Česká fyzická osoba má za CZ rodné číslo — bere se z něj jen stát, za IČO se nevydává.
+    "CZ": ("99999999", "999999999", "9999999999"),
     "DE": ("999999999",), "EE": ("999999999",), "EL": ("999999999",), "ES": ("X9999999X",),
-    "FR": ("XX999999999",), "GB": ("999999999",), "HR": ("99999999999",), "IT": ("99999999999",),
+    "FR": ("XX999999999",), "GB": ("999999999",), "HR": ("99999999999",),
+    "IE": ("9999999L", "9999999LL", "9X99999L"), "IT": ("99999999999",),
     "LT": ("999999999999", "999999999"), "LV": ("99999999999",), "NL": ("999999999B99",),
     "PL": ("9999999999",), "PT": ("999999999",), "SE": ("999999999999",), "SK": ("9999999999",),
 }
@@ -70,7 +84,7 @@ _NATIONAL_ID_RES = (
 def _vat_re(shapes: dict[str, tuple[str, ...]], separated: bool) -> re.Pattern:
     """`separated` snese mezery, tečky a pomlčky uvnitř čísla („BE 0123.456.789")."""
     gap = r"[ .\-]?" if separated else ""
-    chars = {"9": r"\d", "X": r"[\dA-Z]"}
+    chars = {"9": r"\d", "X": r"[\dA-Z]", "L": "[A-Z]"}
     numbers = [prefix + gap + gap.join(chars.get(char, char) for char in shape)
                for prefix, variants in shapes.items() for shape in variants]
     return re.compile(rf"(?<![A-Za-z0-9])(?:{'|'.join(numbers)})(?![A-Za-z0-9])")
@@ -126,16 +140,17 @@ def _vat_shape_country(lines: list[str], folded: list[str], printed: set[str]) -
         match = (_LABELLED_VAT_RE if labelled else _VAT_RE).search(line)
         country = VAT_PREFIX_COUNTRY[match[0][:2]] if match else next(
             (code for code, pattern in _NATIONAL_ID_RES if pattern.search(plain)), None)
-        if country and (not printed or COUNTRY_CURRENCY.get(country, "EUR") in printed):
+        if country and (not printed or _RECEIPT_CURRENCY[country] in printed):
             return country
     return None
 
 
-def _is_slovak(folded: list[str], printed: set[str]) -> bool:
+def _is_slovak(folded: list[str], printed: set[str], currency: str | None) -> bool:
     """Slovenská účtenka, u které stát neurčilo DIČ pod čitelným popiskem (generic.find_vat_country).
 
     Popisek „IČO" mají jen Česko a Slovensko; rozhodne mezi nimi PSČ (slovenské začíná 0, 8 nebo
-    9, české 1-7), a když se nepřečetlo, vytištěná eura. Koruny kdekoli Slovensko vylučují.
+    9, české 1-7), a když se nepřečetlo, eura u peněžního údaje (`currency`) — „Kurz 1 EUR = 25,00"
+    tiskne i česká pokladna. Koruny kdekoli Slovensko vylučují.
     """
     if "CZK" in printed:
         return False
@@ -146,7 +161,7 @@ def _is_slovak(folded: list[str], printed: set[str]) -> bool:
     postals = [match["postal"] for line in folded[:_ADDRESS_LINES] if (match := _POSTAL_CITY_RE.search(line))]
     if postals:
         return all(postal[0] in "089" for postal in postals)
-    return "EUR" in printed
+    return currency == "EUR"
 
 
 def detect(texts: list[str]) -> ReceiptLocale:
@@ -157,12 +172,12 @@ def detect(texts: list[str]) -> ReceiptLocale:
 
     printed = {_MARKS[match["mark"]] for line in folded for match in _WORD_MARK_RE.finditer(line)}
     country = country or _vat_shape_country(lines, folded, printed)
-    if country is None and _is_slovak(folded, printed):
+    currency = next((mark for line in folded if (mark := _price_mark(line))), None)
+    if country is None and _is_slovak(folded, printed, currency):
         country = "SK"
-    domestic = COUNTRY_CURRENCY.get(country)
+    domestic = _RECEIPT_CURRENCY.get(country)
     if domestic in printed:
         return ReceiptLocale(country, domestic, True)
-    currency = next((mark for line in folded if (mark := _price_mark(line))), None)
     if currency:
         return ReceiptLocale(country or _CURRENCY_COUNTRY.get(currency), currency, True)
     return ReceiptLocale(country, domestic or COUNTRY_CURRENCY[DEFAULT_COUNTRY], False)

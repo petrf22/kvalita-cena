@@ -166,6 +166,8 @@ class LocaleTest(unittest.TestCase):
 
     def test_eur_mimo_castku_menu_neurci(self):
         self.check("ROHLIK 3,90 A\nCelkem 3,90\nKurz 1 EUR = 25,00", None, "CZK", False)
+        # Popisek IČO sám nerozhodne a kurz není důkaz Slovenska.
+        self.check("IČO: 12345678\nROHLIK 5,00 A\nCelkem 5,00\nKurz 1 EUR = 25,00", None, "CZK", False)
 
     def test_mena_ze_statu_kdyz_neni_vytistena(self):
         self.check("IČ DPH: SK2020123456\nRožok 0,14", "SK", "EUR", False)
@@ -197,13 +199,28 @@ class LocaleTest(unittest.TestCase):
             "BTW NL123456789B01": "NL", "NIP: 123-456-78-90": "PL", "NIF PT123456789": "PT",
             "CIF: RO12345678": "RO", "SE123456789001": "SE", "ID za DDV: SI12345678": "SI", "EL123456789": "GR",
             "VAT No GB 123 4567 89": "GB", "CHE-123.456.789 MWST": "CH",
+            "CZ64945880": "CZ", "CZ1234567890": "CZ", "IE1234567T": "IE", "IE1234567TW": "IE", "IE1X23456T": "IE",
         }
         for line, country in cases.items():
             with self.subTest(line=line):
                 self.assertEqual(locale_detect.detect([f"Vzor\n{line}\nX 1,00"]).country, country)
 
+    def test_mena_a_pasmo_kazdeho_statu_z_dic(self):
+        for country in set(normalize.VAT_PREFIX_COUNTRY.values()):
+            self.assertIn(country, locale_detect._RECEIPT_CURRENCY)  # noqa: SLF001
+        self.check("Vzor\nNIF PT123456789\nX 1,00", "PT", "EUR", False)
+        self.check("Vzor\nSE123456789001\nX 1,00", "SE", "SEK", False)
+        self.check("Vzor\nmoms DK12345678\nX 1,00", "DK", "DKK", False)
+        # Euro u ceny švédskému DIČ odporuje — může být dodavatele.
+        self.check("Vzor\nSE123456789001\nTotal 1,00 EUR", None, "EUR", True)
+
+    def test_rodne_cislo_z_dic_se_neposila(self):
+        merchant = parse.build_document("Vzor\nCZ1234567890\nROHLIK 5,00 A\nCelkem 5,00")["merchant"]
+        self.assertEqual(merchant["country"], "CZ")
+        self.assertNotIn("ico", merchant)
+
     def test_cislo_podobne_dic_stat_neurci(self):
-        for line in ("Doklad SI12345678", "DE89370400440532013000", "Tel de 912 345 678", "KOD123456789"):
+        for line in ("IE12345678", "Doklad SI12345678", "DE89370400440532013000", "Tel de 912 345 678", "KOD123456789"):
             with self.subTest(line=line):
                 self.assertIsNone(locale_detect.detect([f"Vzor\n{line}\nX 1,00"]).country)
         # DIČ německého dodavatele na české účtence.
@@ -224,6 +241,12 @@ class LocaleTest(unittest.TestCase):
             ("VAT No. BG123456789", "15.12.2026 14:57"): "2026-12-15T14:57:00+02:00",
             ("VAT No. HU12345678", "2026.12.15. 14:57"): "2026-12-15T14:57:00+01:00",
             ("VAT No. HU12345678", "2026. 12. 15. 14:57"): "2026-12-15T14:57:00+01:00",
+            ("NIF PT123456789", "15.12.2026 14:57"): "2026-12-15T14:57:00+00:00",
+            ("VAT IE1234567T", "15.12.2026 14:57"): "2026-12-15T14:57:00+00:00",
+            ("ALV FI12345678", "15.12.2026 14:57"): "2026-12-15T14:57:00+02:00",
+            ("EL123456789", "15.12.2026 14:57"): "2026-12-15T14:57:00+02:00",
+            ("CY12345678X", "15.12.2026 14:57"): "2026-12-15T14:57:00+02:00",
+            ("PVM LT123456789", "15.12.2026 14:57"): "2026-12-15T14:57:00+02:00",
             ("Obchod bez DIČ", "15.12.2026 14:57"): "2026-12-15T14:57:00+01:00",
         }
         for (vat, printed), expected in cases.items():

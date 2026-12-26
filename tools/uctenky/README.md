@@ -257,7 +257,9 @@ strukturu ani syrový tisk a hlídá ji deterministická kontrola (`ai_pretty.ac
 určí jen značka u peněžního údaje (součet, cena za jednotku, hlavička sloupce). „EUR“ kdekoli
 jinde nestačí, protože česká pokladna umí pod součtem vytisknout přepočet na eura. Bez značky
 platí měna státu z DIČ a bez obojího předpoklad CZK (`locale.currencyPrinted = false`).
-Stát určuje i časové pásmo nákupu: vytištěná hodina je místní čas obchodu.
+Stát určuje i časové pásmo nákupu: vytištěná hodina je místní čas obchodu. Měnu a pásmo musí mít
+každý stát z `VAT_PREFIX_COUNTRY`, i když v něm katalog obchody nezná (`_RECEIPT_CURRENCY`,
+`_COUNTRY_TIMEZONE`); pásma zrcadlí `ReceiptTimezone` na serveru, který podle nich určuje den kurzu.
 
 Rozbor umí **české a slovenské** účtenky. Profily řetězců platí jen pro svou zemi, takže
 slovenské Tesco nečte český profil. Slovenský profil ([`profiles/slovak.py`](profiles/slovak.py))
@@ -276,7 +278,8 @@ jako `storeCountry`.
 Slovenské IČ DPH (`SK` + 10 číslic) platí i pod popiskem, který OCR zkomolilo. Když na účtence
 není nebo se nepřečetlo, Slovensko se pozná podle slov, která tiskne jen slovenská
 pokladna („Prevádzka", „eKasa", „Ďakujeme"), nebo podle popisku IČO spolu s PSČ na 0, 8 či 9
-(české začíná 1-7), bez PSČ s vytištěnými eury. „Kč" kdekoli na účtence Slovensko vylučuje. OSM se na
+(české začíná 1-7), bez PSČ s eury u peněžního údaje (kurz pod
+součtem nestačí). „Kč" kdekoli na účtence Slovensko vylučuje. OSM se na
 stát neptáme: text stačí a adresa z účtenky kvůli tomu neopouští server.
 
 **IČO z hlavičky** (`profiles/generic.py`, `find_ico`) se hledá v tomto pořadí:
