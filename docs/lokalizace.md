@@ -160,8 +160,10 @@ měnami — to by dovolilo 15 PLN vypadat levněji než 20 CZK jen proto, že č
 uživatel je, bez oprávnění a bez polohy. Je to jen nápověda pro výchozí volby, na server se
 neposílá (`docs/soukromi.md`) a uživatel ji vždy může přebít. Slouží ke třem věcem:
 
-- **Země nového obchodu** (`newStoreCountry`): účtenka (text, viz `locale_detect.py`) → síť → Nastavení. Účtenka
-  v eurech bez státu nevezme zemi s jinou měnou, protože se běžně zpracovává až doma.
+- **Země nového obchodu**: výchozí je účtenka (text, viz `locale_detect.py`), jinak Nastavení
+  (`newStoreCountry`). Zemi sítě formulář jen nabídne tlačítkem (`newStoreCountrySuggestion`), protože
+  podle vybrané země hned hledá řetězec a adresu na serveru. U účtenky v eurech bez státu nenabídne
+  zemi s jinou měnou, protože se běžně zpracovává až doma.
 - **Jazyk názvu zboží**: formulář nabídne jazyk země sítě, jinak země z Nastavení.
 - **Nabídka přepnout zemi** (`CountryOfferCard`): appka nikdy nepřepne sama, země patří k účtu.
   „Teď ne" platí pro danou zemi, dokud se telefon nevrátí do sítě země z Nastavení.

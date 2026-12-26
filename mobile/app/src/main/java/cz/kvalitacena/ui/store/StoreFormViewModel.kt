@@ -16,6 +16,7 @@ import cz.kvalitacena.network.Store
 import cz.kvalitacena.network.UpdateStoreInput
 import cz.kvalitacena.ui.common.KNOWN_COUNTRIES
 import cz.kvalitacena.ui.common.newStoreCountry
+import cz.kvalitacena.ui.common.newStoreCountrySuggestion
 import cz.kvalitacena.ui.common.UiText
 import cz.kvalitacena.ui.common.companyIdDigits
 import cz.kvalitacena.ui.common.companyIdLabelRes
@@ -85,10 +86,19 @@ class StoreFormViewModel(
    * teď může i ručně přepsat ve formuláři (dřív šla jen natvrdo 'CZ', přepsatelná jen skrz
    * reverseGeocode "Použít mou polohu" — slovenský obchod založený z domova se tak ukládal jako
    * český a dostal CZK navěky, viz docs/lokalizace.md "Country selector v UI"). V režimu editace
-   * jde ze store.country, při zakládání z účtenky, mobilní sítě nebo
+   * jde ze store.country, při zakládání z účtenky nebo
    * [CountryStore] ([newStoreCountry]).
    */
-  var country by mutableStateOf(newStoreCountry(networkCountry(), countryStore.country))
+  var country by mutableStateOf(newStoreCountry(countryStore.country))
+    private set
+
+  /**
+   * Země mobilní sítě k potvrzení klepnutím ([onCountryChange]). Do [country] se sama nedostane:
+   * ta jde hned do dotazů na server a země sítě smí ven až po potvrzení (docs/soukromi.md).
+   */
+  var suggestedCountry by mutableStateOf(
+    if (isEditing) null else newStoreCountrySuggestion(networkCountry(), countryStore.country),
+  )
     private set
 
   /** Vědomá volba země se nesmí přepsat reverzním geokódováním — u pohraničí mění i měnu zápisu. */
@@ -96,6 +106,7 @@ class StoreFormViewModel(
 
   fun onCountryChange(code: String) {
     countryTouched = true
+    suggestedCountry = null
     changeCountry(code)
     scheduleGeocode()
   }
@@ -242,7 +253,10 @@ class StoreFormViewModel(
     postalCode = candidate.postalCode.orEmpty()
     // Appka umí jen CZ/SK/PL; addr:country v OSM navíc často chybí. Neznámá země se ignoruje
     // a zůstane viewerova volba z Nastavení (docs/lokalizace.md).
-    if (candidate.country in KNOWN_COUNTRIES) changeCountry(candidate.country!!)
+    if (candidate.country in KNOWN_COUNTRIES) {
+      suggestedCountry = null
+      changeCountry(candidate.country!!)
+    }
     manualLat = candidate.lat
     manualLon = candidate.lon
     showMap = true
@@ -270,7 +284,9 @@ class StoreFormViewModel(
     val osm = osmCandidate
     // Země první: závisí na ní hledání řetězce i geokódování. Kandidát z OSM se zemí má přednost.
     if (!countryTouched && osm?.country !in KNOWN_COUNTRIES) {
-      changeCountry(newStoreCountry(networkCountry(), countryStore.country, prefill.country, prefill.currency))
+      suggestedCountry =
+        newStoreCountrySuggestion(networkCountry(), countryStore.country, prefill.country, prefill.currency)
+      changeCountry(newStoreCountry(countryStore.country, prefill.country))
     }
     if (osm != null) {
       val beside = prefill.besideOsmCandidate(candidateHasCity = !osm.city.isNullOrBlank()) ?: return
@@ -577,7 +593,10 @@ class StoreFormViewModel(
         street = merged(street, oldStreet, result.street)
         city = merged(city, oldCity, result.city)
         postalCode = merged(postalCode, oldPostalCode, result.postalCode)
-        if (!isEditing && !countryTouched && result.country in KNOWN_COUNTRIES) changeCountry(result.country!!)
+        if (!isEditing && !countryTouched && result.country in KNOWN_COUNTRIES) {
+          suggestedCountry = null
+          changeCountry(result.country!!)
+        }
         geocodeAttribution = result.attribution
         if (result.street.isNullOrBlank() && result.city.isNullOrBlank() && result.postalCode.isNullOrBlank())
           locationMessage = UiText.Res(R.string.store_location_not_found)

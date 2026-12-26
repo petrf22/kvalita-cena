@@ -520,6 +520,7 @@
     <string name="store_form_url_label">Web obchodu (voliteľné)</string>
     <string name="store_form_url_invalid">Odkaz musí začínať http:// alebo https://.</string>
     <string name="store_form_country_label">Krajina</string>
+    <string name="store_form_country_from_network">Použiť krajinu podľa mobilnej siete: %1$s</string>
     <string name="store_form_similar_warning">Nemyslíš skôr niektorý z týchto už existujúcich obchodov?</string>
     <string name="store_form_save_changes">Uložiť zmeny</string>
     <string name="store_form_create">Založiť obchod</string>

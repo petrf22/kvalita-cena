@@ -15,21 +15,24 @@ class NetworkCountryTest {
   }
 
   @Test
-  fun novyObchodBezUctenkyBereSitPakNastaveni() {
-    assertEquals("SK", newStoreCountry(network = "SK", settings = "CZ"))
-    assertEquals("CZ", newStoreCountry(network = null, settings = "CZ"))
+  fun zemeNovehoObchoduJeZUctenkyJinakZNastaveni() {
+    assertEquals("CZ", newStoreCountry(settings = "CZ"))
+    assertEquals("SK", newStoreCountry(settings = "CZ", receiptCountry = "SK"))
+    assertEquals("CZ", newStoreCountry(settings = "CZ", receiptCountry = "PT"))
   }
 
   @Test
-  fun zemeZUctenkyMaPrednostPredSiti() {
-    assertEquals("SK", newStoreCountry(network = "CZ", settings = "CZ", receiptCountry = "SK", receiptCurrency = "EUR"))
+  fun zemeSiteSeJenNabidne() {
+    assertEquals("SK", newStoreCountrySuggestion(network = "SK", settings = "CZ"))
+    assertNull(newStoreCountrySuggestion(network = "CZ", settings = "CZ"))
+    assertNull(newStoreCountrySuggestion(network = null, settings = "CZ"))
   }
 
   @Test
-  fun menaUctenkyVyradiSitSJinouMenou() {
-    assertEquals("SK", newStoreCountry(network = "CZ", settings = "SK", receiptCurrency = "EUR"))
-    assertEquals("SK", newStoreCountry(network = "SK", settings = "CZ", receiptCurrency = "EUR"))
-    assertEquals("CZ", newStoreCountry(network = "PL", settings = "CZ", receiptCurrency = "EUR"))
+  fun uctenkaVyradiSitKteraJiOdporuje() {
+    assertNull(newStoreCountrySuggestion(network = "PL", settings = "CZ", receiptCountry = "SK", receiptCurrency = "EUR"))
+    assertEquals("SK", newStoreCountrySuggestion(network = "SK", settings = "CZ", receiptCurrency = "EUR"))
+    assertNull(newStoreCountrySuggestion(network = "PL", settings = "CZ", receiptCurrency = "EUR"))
   }
 
   @Test

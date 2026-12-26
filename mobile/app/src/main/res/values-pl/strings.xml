@@ -520,6 +520,7 @@
     <string name="store_form_url_label">Strona sklepu (opcjonalnie)</string>
     <string name="store_form_url_invalid">Link musi zaczynać się od http:// lub https://.</string>
     <string name="store_form_country_label">Kraj</string>
+    <string name="store_form_country_from_network">Użyj kraju według sieci komórkowej: %1$s</string>
     <string name="store_form_similar_warning">Czy nie chodzi o jeden z tych już istniejących sklepów?</string>
     <string name="store_form_save_changes">Zapisz zmiany</string>
     <string name="store_form_create">Dodaj sklep</string>

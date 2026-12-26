@@ -520,6 +520,7 @@
     <string name="store_form_url_label">Website des Geschäfts (optional)</string>
     <string name="store_form_url_invalid">Der Link muss mit http:// oder https:// beginnen.</string>
     <string name="store_form_country_label">Land</string>
+    <string name="store_form_country_from_network">Land laut Mobilfunknetz übernehmen: %1$s</string>
     <string name="store_form_similar_warning">Meinst du nicht eher eines dieser bereits vorhandenen Geschäfte?</string>
     <string name="store_form_save_changes">Änderungen speichern</string>
     <string name="store_form_create">Geschäft anlegen</string>

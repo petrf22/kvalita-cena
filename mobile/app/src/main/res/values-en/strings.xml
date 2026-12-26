@@ -518,6 +518,7 @@
     <string name="store_form_url_label">Store website (optional)</string>
     <string name="store_form_url_invalid">The link must start with http:// or https://.</string>
     <string name="store_form_country_label">Country</string>
+    <string name="store_form_country_from_network">Use country from mobile network: %1$s</string>
     <string name="store_form_similar_warning">Did you mean one of these existing stores?</string>
     <string name="store_form_save_changes">Save changes</string>
     <string name="store_form_create">Create store</string>

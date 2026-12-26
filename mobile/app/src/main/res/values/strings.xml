@@ -609,6 +609,7 @@
     <string name="store_form_url_label">Web obchodu (volitelné)</string>
     <string name="store_form_url_invalid">Odkaz musí začínat http:// nebo https://.</string>
     <string name="store_form_country_label">Země</string>
+    <string name="store_form_country_from_network">Použít zemi podle mobilní sítě: %1$s</string>
     <string name="store_form_similar_warning">Nemyslíš spíš některý z těchhle už existujících obchodů?</string>
     <string name="store_form_save_changes">Uložit změny</string>
     <string name="store_form_create">Založit obchod</string>

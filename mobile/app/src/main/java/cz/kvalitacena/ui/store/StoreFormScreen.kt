@@ -26,6 +26,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -234,6 +235,11 @@ fun StoreFormScreen(storeId: String? = null, onDone: () -> Unit) {
     Gap()
 
     CountryDropdown(selected = viewModel.country, onSelect = { formDirty = true; viewModel.onCountryChange(it) })
+    viewModel.suggestedCountry?.let { network ->
+      TextButton(onClick = { formDirty = true; viewModel.onCountryChange(network) }) {
+        Text(stringResource(R.string.store_form_country_from_network, stringResource(countryNameRes(network))))
+      }
+    }
     Gap()
 
     if (viewModel.similarStores.isNotEmpty()) {
