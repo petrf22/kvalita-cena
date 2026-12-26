@@ -134,7 +134,10 @@ public interface ReceiptRepository extends JpaRepository<Receipt, Long> {
 
   /**
    * Obchod, který vlastník už potvrdil u jiné své účtenky se stejnou hlavičkou — stejné IČO
-   * (bez IČO stejný název) a stejná adresa, obojí po normalizaci. Pokryje i obchod pojmenovaný
+   * (když ho jedna z účtenek nemá, stejný název) a stejná adresa. Adresa se porovnává bez
+   * interpunkce a mezer a snese překlep OCR v písmenech („055 66 Smolnfk" = „05566 Smolník"),
+   * ale všechny číslice (číslo domu, PSČ) musí sedět — jinak by se spletly dvě pobočky v jedné
+   * ulici. Přesná shoda má přednost před přibližnou. Pokryje i obchod pojmenovaný
    * jinak, než ho tiskne účtenka, který by textová shoda ({@code StoreRepository
    * .findReceiptCandidates}) nenašla. Jen vlastní účtenky — cizí potvrzení se nepoužívají.
    * Vyhrává poslední POTVRZENÍ ({@code store_confirmed_at}), ne poslední nahraná účtenka —
@@ -146,12 +149,20 @@ public interface ReceiptRepository extends JpaRepository<Receipt, Long> {
       WHERE r.owner_user_id = :ownerId AND r.id <> :receiptId
         AND s.status IN ('ACTIVE', 'PENDING') AND s.hidden_at IS NULL
         AND r.store_address_raw IS NOT NULL
-        AND core.norm_text(r.store_address_raw) = core.norm_text(CAST(:address AS TEXT))
+        AND (regexp_replace(core.norm_text(r.store_address_raw), '[^[:alnum:]]', '', 'g')
+              = regexp_replace(core.norm_text(CAST(:address AS TEXT)), '[^[:alnum:]]', '', 'g')
+          OR (r.store_address_raw ~ '[0-9]'
+              AND regexp_replace(r.store_address_raw, '[^0-9]', '', 'g')
+                = regexp_replace(CAST(:address AS TEXT), '[^0-9]', '', 'g')
+              AND similarity(core.norm_text(r.store_address_raw), core.norm_text(CAST(:address AS TEXT))) >= 0.7))
         AND ((CAST(:ico AS TEXT) IS NOT NULL
               AND regexp_replace(COALESCE(r.store_ico_raw, ''), '[^0-9]', '', 'g') = CAST(:ico AS TEXT))
-          OR (CAST(:ico AS TEXT) IS NULL AND r.store_name_raw IS NOT NULL
+          OR ((CAST(:ico AS TEXT) IS NULL OR COALESCE(r.store_ico_raw, '') !~ '[0-9]')
+              AND r.store_name_raw IS NOT NULL
               AND core.norm_text(r.store_name_raw) = core.norm_text(CAST(:name AS TEXT))))
-      ORDER BY r.store_confirmed_at DESC, r.id DESC
+      ORDER BY (regexp_replace(core.norm_text(r.store_address_raw), '[^[:alnum:]]', '', 'g')
+                 = regexp_replace(core.norm_text(CAST(:address AS TEXT)), '[^[:alnum:]]', '', 'g')) DESC,
+               r.store_confirmed_at DESC, r.id DESC
       LIMIT 1
       """, nativeQuery = true)
   Optional<Long> findConfirmedStoreForHeader(@Param("ownerId") Long ownerId, @Param("receiptId") Long receiptId,
