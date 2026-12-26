@@ -170,6 +170,20 @@ class LocaleTest(unittest.TestCase):
     def test_mena_ze_statu_kdyz_neni_vytistena(self):
         self.check("IČ DPH: SK2020123456\nRožok 0,14", "SK", "EUR", False)
 
+    def test_slovensko_bez_dic_podle_ico_psc_a_slov(self):
+        header = "NK.SERVIS s.r.o.\nSmolník 477\n05566 Smolník\nIČO: 45656789\n"
+        self.check(header + "CELKOM: 9.91 EUR", "SK", "EUR", True)
+        self.check(header + "Rožok 0,14", "SK", "EUR", False)
+        self.check("Vzor\nIČO: 45656789\nCELKOM: 9.91 EUR", "SK", "EUR", True)
+        self.check("Vzor\nPrevádzka:\nCELKOM: 9.91 EUR", "SK", "EUR", True)
+        merchant = parse.build_document(header + "Rožok 1 KS 0.14 A\nCELKOM: 0.14 EUR")["merchant"]
+        self.assertEqual((merchant["country"], merchant["postalCode"], merchant["ico"]), ("SK", "05566", "45656789"))
+
+    def test_ceska_uctenka_bez_dic_neni_slovenska(self):
+        self.check("Vzor\n111 11 Praha\nIČO: 45656789\nROHLIK 3,90\nCelkem 3,90", None, "CZK", False)
+        self.check("Vzor\n111 11 Praha\nIČO: 45656789\nCelkem EUR 0,31", None, "EUR", True)
+        self.check("Vzor\nIČO: 45656789\nCelkem 249,00 Kč\nCelkem EUR 9,96", "CZ", "CZK", True)
+
     def test_cas_nakupu_je_v_pasmu_statu(self):
         cases = {
             ("DIČ: CZ64945880", "15.12.2026 14:57"): "2026-12-15T14:57:00+01:00",

@@ -135,7 +135,7 @@ zvlášť `receipt.printed_currency`: worker ji vyplní, jen když je měna vyti
 obchod z jiné země nebo s jinou měnou ani nenavrhne.
 
 **Účtenka: původní měna a přepočet.** `receipt.currency` je měna všech zobrazených částek:
-vytištěná, jinak měna potvrzeného obchodu, jinak odhad workeru (stát z DIČ, nakonec CZK).
+vytištěná, jinak měna potvrzeného obchodu, jinak odhad workeru (stát z DIČ, u Slovenska i z IČO s PSČ nebo ze slov na účtence, nakonec CZK).
 Vytištěnou výběr obchodu nepřepíše. Klienti ukazují původní částku a v závorce přepočet:
 „13,89 € (337,53 Kč)" (`FormatService.receiptMoney`, `ReceiptMoney.kt`). Na rozdíl od cen
 v katalogu tu přepočet původní částku nenahrazuje, uživatel ji porovnává s papírem. Kurz je
@@ -160,7 +160,7 @@ měnami — to by dovolilo 15 PLN vypadat levněji než 20 CZK jen proto, že č
 uživatel je, bez oprávnění a bez polohy. Je to jen nápověda pro výchozí volby, na server se
 neposílá (`docs/soukromi.md`) a uživatel ji vždy může přebít. Slouží ke třem věcem:
 
-- **Země nového obchodu** (`newStoreCountry`): účtenka (DIČ) → síť → Nastavení. Účtenka
+- **Země nového obchodu** (`newStoreCountry`): účtenka (text, viz `locale_detect.py`) → síť → Nastavení. Účtenka
   v eurech bez státu nevezme zemi s jinou měnou, protože se běžně zpracovává až doma.
 - **Jazyk názvu zboží**: formulář nabídne jazyk země sítě, jinak země z Nastavení.
 - **Nabídka přepnout zemi** (`CountryOfferCard`): appka nikdy nepřepne sama, země patří k účtu.
