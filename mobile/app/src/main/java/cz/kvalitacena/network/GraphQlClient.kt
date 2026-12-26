@@ -206,7 +206,8 @@ internal val RECEIPT_LINE_FIELDS = """
 /** Účtenka bez řádků — pro seznam; detail přidává `lines` (RECEIPT_DETAIL_FIELDS). */
 internal val RECEIPT_FIELDS = """
   id processingStatus reviewStatus createdAt processedAt purchasedAt
-  storeNameRaw storeAddressRaw storeIcoRaw totalAmount currency
+  storeNameRaw storeAddressRaw storeIcoRaw storeCountryRaw totalAmount currency printedCurrency storeCurrency
+  conversion(country: ${'$'}country) { currency rate rateDate }
   store { $STORE_FIELDS }
   suggestedStore { $STORE_FIELDS }
   imagePaths imagesDeletedAt unseen
@@ -233,7 +234,12 @@ internal val RECEIPT_DETAIL_FIELDS = """
  */
 internal const val OSM_AT_ADDRESS_READ_TIMEOUT_S = 30L
 
-class GraphQlClient(private val authRepository: AuthRepository, private val client: OkHttpClient) {
+class GraphQlClient(
+  private val authRepository: AuthRepository,
+  private val client: OkHttpClient,
+  /** Země z Nastavení — do její měny server přepočítá částky účtenek (`Receipt.conversion`). */
+  private val country: () -> String,
+) {
 
   private val json = Json { ignoreUnknownKeys = true }
   private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
@@ -1061,7 +1067,7 @@ class GraphQlClient(private val authRepository: AuthRepository, private val clie
    */
   suspend fun myReceipts(first: Int = 20, offset: Int = 0, filter: String = "ALL"): ReceiptPage {
     val gql = """
-      query(${'$'}first: Int, ${'$'}offset: Int, ${'$'}filter: ReceiptListFilter) {
+      query(${'$'}first: Int, ${'$'}offset: Int, ${'$'}filter: ReceiptListFilter, ${'$'}country: String) {
         myReceipts(first: ${'$'}first, offset: ${'$'}offset, filter: ${'$'}filter) {
           totalCount hasMore
           filterCounts { all toReview processing done failed }
@@ -1069,13 +1075,13 @@ class GraphQlClient(private val authRepository: AuthRepository, private val clie
         }
       }
     """
-    val variables = buildJsonObject { put("first", first); put("offset", offset); put("filter", filter) }
+    val variables = buildJsonObject { put("first", first); put("offset", offset); put("filter", filter); put("country", country()) }
     return execute(gql, variables, GraphQlResponse.serializer(MyReceiptsData.serializer())).myReceipts
   }
 
   suspend fun receipt(id: String): Receipt? {
-    val gql = "query(${'$'}id: ID!) { receipt(id: ${'$'}id) { $RECEIPT_DETAIL_FIELDS } }"
-    val variables = buildJsonObject { put("id", id) }
+    val gql = "query(${'$'}id: ID!, ${'$'}country: String) { receipt(id: ${'$'}id) { $RECEIPT_DETAIL_FIELDS } }"
+    val variables = buildJsonObject { put("id", id); put("country", country()) }
     return execute(gql, variables, GraphQlResponse.serializer(ReceiptData.serializer())).receipt
   }
 
@@ -1118,7 +1124,7 @@ class GraphQlClient(private val authRepository: AuthRepository, private val clie
   /** Potvrzení/změna obchodu a data nákupu; null pole server nemění. [purchasedAt] je ISO-8601 s offsetem. */
   suspend fun updateReceiptHeader(id: String, storeId: String? = null, purchasedAt: String? = null): Receipt {
     val gql = """
-      mutation(${'$'}id: ID!, ${'$'}storeId: ID, ${'$'}purchasedAt: DateTime) {
+      mutation(${'$'}id: ID!, ${'$'}storeId: ID, ${'$'}purchasedAt: DateTime, ${'$'}country: String) {
         updateReceiptHeader(id: ${'$'}id, storeId: ${'$'}storeId, purchasedAt: ${'$'}purchasedAt) { $RECEIPT_DETAIL_FIELDS }
       }
     """
@@ -1126,6 +1132,7 @@ class GraphQlClient(private val authRepository: AuthRepository, private val clie
       put("id", id)
       storeId?.let { put("storeId", it) }
       purchasedAt?.let { put("purchasedAt", it) }
+      put("country", country())
     }
     return execute(gql, variables, GraphQlResponse.serializer(UpdateReceiptHeaderData.serializer())).updateReceiptHeader
   }
@@ -1133,11 +1140,12 @@ class GraphQlClient(private val authRepository: AuthRepository, private val clie
   /** Nakoupeno s kartou obchodu ano/ne/nevyplněno — druh ceny po slevě u nepotvrzených řádků. */
   suspend fun setReceiptLoyaltyCard(id: String, used: Boolean?): Receipt {
     val gql = """
-      mutation(${'$'}id: ID!, ${'$'}used: Boolean) {
+      mutation(${'$'}id: ID!, ${'$'}used: Boolean, ${'$'}country: String) {
         setReceiptLoyaltyCard(id: ${'$'}id, used: ${'$'}used) { $RECEIPT_DETAIL_FIELDS }
       }
     """
     val variables = buildJsonObject {
+      put("country", country())
       put("id", id)
       put("used", used)
     }
@@ -1181,7 +1189,7 @@ class GraphQlClient(private val authRepository: AuthRepository, private val clie
     publishUnmatched: Boolean = false,
   ): ConfirmReceiptLinesResult {
     val gql = """
-      mutation(${'$'}receiptId: ID!, ${'$'}lineIds: [ID!]!, ${'$'}publishUnmatched: Boolean) {
+      mutation(${'$'}receiptId: ID!, ${'$'}lineIds: [ID!]!, ${'$'}publishUnmatched: Boolean, ${'$'}country: String) {
         confirmReceiptLines(receiptId: ${'$'}receiptId, lineIds: ${'$'}lineIds, publishUnmatched: ${'$'}publishUnmatched) {
           confirmed
           skipped { $RECEIPT_LINE_FIELDS }
@@ -1193,6 +1201,7 @@ class GraphQlClient(private val authRepository: AuthRepository, private val clie
       put("receiptId", receiptId)
       put("lineIds", json.encodeToJsonElement(lineIds))
       put("publishUnmatched", publishUnmatched)
+      put("country", country())
     }
     return execute(gql, variables, GraphQlResponse.serializer(ConfirmReceiptLinesData.serializer())).confirmReceiptLines
   }
@@ -1222,8 +1231,8 @@ class GraphQlClient(private val authRepository: AuthRepository, private val clie
   }
 
   suspend fun markReceiptSeen(id: String): Receipt {
-    val gql = "mutation(${'$'}id: ID!) { markReceiptSeen(id: ${'$'}id) { $RECEIPT_FIELDS } }"
-    val variables = buildJsonObject { put("id", id) }
+    val gql = "mutation(${'$'}id: ID!, ${'$'}country: String) { markReceiptSeen(id: ${'$'}id) { $RECEIPT_FIELDS } }"
+    val variables = buildJsonObject { put("id", id); put("country", country()) }
     return execute(gql, variables, GraphQlResponse.serializer(MarkReceiptSeenData.serializer())).markReceiptSeen
   }
 

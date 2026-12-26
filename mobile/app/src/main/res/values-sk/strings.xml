@@ -766,6 +766,12 @@
     <string name="receipt_detail_not_found_text">Možno bola zmazaná. Svoje účtenky nájdeš v Účte.</string>
     <string name="receipt_detail_offline">Si offline — účtenka sa načíta a zmeny pôjde uložiť po pripojení.</string>
     <string name="receipt_total">Spolu: %1$s</string>
+    <string name="country_offer_text">Podľa mobilnej siete si teraz v krajine: %1$s. Zobraziť miestne obchody a ceny? Voľba platí aj na webe a zmeníš ju v Nastaveniach.</string>
+    <string name="country_offer_switch">Prepnúť</string>
+    <string name="country_offer_later">Teraz nie</string>
+    <string name="receipt_rate_note">Prepočet v zátvorke kurzom ČNB platným k %1$s, len pre predstavu. Cena sa zapíše v mene bločka.</string>
+    <string name="receipt_currency_assumed">Mena na bločku nie je čitateľná, berieme ju ako odhad. Spresní sa potvrdením obchodu.</string>
+    <string name="receipt_currency_mismatch">Bloček je v %1$s, ale vybraný obchod má ceny v %2$s. Zmeň obchod hore.</string>
     <string name="receipt_rescan">Naskenovať znova</string>
     <string name="receipt_store">Obchod: %1$s</string>
     <string name="receipt_store_suggested">Navrhnutý obchod: %1$s</string>

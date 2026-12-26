@@ -17,6 +17,7 @@ import cz.kvalitacena.price.StoreCache
 import cz.kvalitacena.receipt.PendingReceiptStore
 import cz.kvalitacena.receipt.ReceiptDraftStore
 import cz.kvalitacena.receipt.ReceiptPrefs
+import cz.kvalitacena.ui.common.NetworkCountry
 import cz.kvalitacena.ui.settings.CountryStore
 import cz.kvalitacena.ui.settings.CountrySync
 import cz.kvalitacena.ui.settings.currentLangTag
@@ -50,6 +51,10 @@ object AppContainer {
     private set
 
   lateinit var countryStore: CountryStore
+    private set
+
+  /** Země mobilní sítě — jen nápověda pro výchozí volby, neopouští telefon. */
+  lateinit var networkCountry: NetworkCountry
     private set
 
   /** Srovnání země v zařízení se zemí účtu — volá MainActivity a Nastavení. */
@@ -107,6 +112,7 @@ object AppContainer {
     if (::authRepository.isInitialized) return
     displayCurrencyStore = DisplayCurrencyStore(context.applicationContext)
     countryStore = CountryStore(context.applicationContext)
+    networkCountry = NetworkCountry(context.applicationContext)
     priceEntryVisibilityStore = PriceEntryVisibilityStore(context.applicationContext)
     searchFilterStore = SearchFilterStore(context.applicationContext)
     lastStoreStore = LastStoreStore(context.applicationContext)
@@ -135,7 +141,7 @@ object AppContainer {
       .writeTimeout(10, TimeUnit.SECONDS)
       .build()
     authRepository = AuthRepository(context.applicationContext, httpClient)
-    graphQlClient = GraphQlClient(authRepository, httpClient)
+    graphQlClient = GraphQlClient(authRepository, httpClient, country = { countryStore.country })
     mediaClient = MediaClient(authRepository, httpClient)
     feedbackUnread = FeedbackUnreadCounter(graphQlClient, authRepository)
     countrySync = CountrySync(

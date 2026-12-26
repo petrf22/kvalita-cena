@@ -15,6 +15,7 @@ import cz.kvalitacena.network.RetailChain
 import cz.kvalitacena.network.Store
 import cz.kvalitacena.network.UpdateStoreInput
 import cz.kvalitacena.ui.common.KNOWN_COUNTRIES
+import cz.kvalitacena.ui.common.newStoreCountry
 import cz.kvalitacena.ui.common.UiText
 import cz.kvalitacena.ui.common.companyIdDigits
 import cz.kvalitacena.ui.common.companyIdLabelRes
@@ -51,6 +52,8 @@ class StoreFormViewModel(
   private val graphQlClient: GraphQlClient,
   private val editingStoreId: String? = null,
   private val countryStore: CountryStore,
+  /** Země mobilní sítě (NetworkCountry), `null` = neznámá. */
+  private val networkCountry: () -> String?,
 ) : ViewModel() {
 
   val isEditing: Boolean get() = editingStoreId != null
@@ -82,9 +85,10 @@ class StoreFormViewModel(
    * teď může i ručně přepsat ve formuláři (dřív šla jen natvrdo 'CZ', přepsatelná jen skrz
    * reverseGeocode "Použít mou polohu" — slovenský obchod založený z domova se tak ukládal jako
    * český a dostal CZK navěky, viz docs/lokalizace.md "Country selector v UI"). V režimu editace
-   * jde ze store.country, při zakládání z [CountryStore] (viewerova volba v Nastavení).
+   * jde ze store.country, při zakládání z účtenky, mobilní sítě nebo
+   * [CountryStore] ([newStoreCountry]).
    */
-  var country by mutableStateOf(countryStore.country)
+  var country by mutableStateOf(newStoreCountry(networkCountry(), countryStore.country))
     private set
 
   /** Vědomá volba země se nesmí přepsat reverzním geokódováním — u pohraničí mění i měnu zápisu. */
@@ -264,6 +268,10 @@ class StoreFormViewModel(
   fun applyReceiptPrefill(prefill: StorePrefill) {
     if (isEditing || prefilledFromReceipt) return
     val osm = osmCandidate
+    // Země první: závisí na ní hledání řetězce i geokódování. Kandidát z OSM se zemí má přednost.
+    if (!countryTouched && osm?.country !in KNOWN_COUNTRIES) {
+      changeCountry(newStoreCountry(networkCountry(), countryStore.country, prefill.country, prefill.currency))
+    }
     if (osm != null) {
       val beside = prefill.besideOsmCandidate(candidateHasCity = !osm.city.isNullOrBlank()) ?: return
       prefilledFromReceipt = true

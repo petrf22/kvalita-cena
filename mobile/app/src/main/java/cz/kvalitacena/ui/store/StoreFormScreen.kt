@@ -78,7 +78,11 @@ import kotlinx.coroutines.launch
 fun StoreFormScreen(storeId: String? = null, onDone: () -> Unit) {
   val viewModel: StoreFormViewModel = viewModel(
     factory = viewModelFactory {
-      initializer { StoreFormViewModel(AppContainer.graphQlClient, storeId, AppContainer.countryStore) }
+      initializer {
+        StoreFormViewModel(
+          AppContainer.graphQlClient, storeId, AppContainer.countryStore, AppContainer.networkCountry::current,
+        )
+      }
     },
   )
   val context = LocalContext.current

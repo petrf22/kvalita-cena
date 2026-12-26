@@ -56,7 +56,7 @@ import cz.kvalitacena.receipt.CODE_CONSENT_REQUIRED
 import cz.kvalitacena.receipt.CODE_REQUIRES_LOGIN
 import cz.kvalitacena.receipt.PendingReceipt
 import cz.kvalitacena.receipt.ReceiptWork
-import cz.kvalitacena.ui.common.rememberMoneyFormatter
+import cz.kvalitacena.ui.receipt.rememberReceiptMoney
 import cz.kvalitacena.ui.common.OfflineBanner
 import cz.kvalitacena.ui.receipt.ReceiptLoginRequired
 import cz.kvalitacena.ui.common.StateMessage
@@ -396,7 +396,7 @@ private fun PendingRow(
 @Composable
 private fun ReceiptRow(receipt: Receipt, onClick: () -> Unit, onDelete: () -> Unit) {
   var menuOpen by remember { mutableStateOf(false) }
-  val money = rememberMoneyFormatter(receipt.currency)
+  val money = rememberReceiptMoney(receipt)
   Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
     Row(Modifier.padding(start = Spacing.lg, top = Spacing.md, bottom = Spacing.md), verticalAlignment = Alignment.Top) {
       Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {

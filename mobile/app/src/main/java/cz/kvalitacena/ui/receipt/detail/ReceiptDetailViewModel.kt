@@ -17,6 +17,7 @@ import cz.kvalitacena.network.ReceiptLine
 import cz.kvalitacena.network.Store
 import cz.kvalitacena.network.toSummary
 import cz.kvalitacena.ui.common.CodeQuery
+import cz.kvalitacena.ui.common.KNOWN_COUNTRIES
 import cz.kvalitacena.ui.common.OsmState
 import cz.kvalitacena.ui.common.UiText
 import cz.kvalitacena.ui.common.classifyCodeQuery
@@ -275,9 +276,12 @@ class ReceiptDetailViewModel(
    * ([shouldAutoLoadOsmAtAddress]).
    */
   fun autoLoadOsmAtAddress() {
-    val countryChanged = osmCountry != null && osmCountry != country()
+    val countryChanged = osmCountry != null && osmCountry != osmSearchCountry()
     if (shouldAutoLoadOsmAtAddress(osmState, osmQuery != null, countryChanged)) loadOsmAtAddress()
   }
+
+  /** Země z účtenky má přednost před Nastavením — slovenská adresa se v Česku nenajde. */
+  private fun osmSearchCountry(): String = receipt?.storeCountryRaw?.takeIf { it in KNOWN_COUNTRIES } ?: country()
 
   /** Načtení i „Zkusit znovu". Bez sítě se neptá — stav [OsmState.Offline] to řekne místo chyby. */
   fun loadOsmAtAddress() {
@@ -287,7 +291,7 @@ class ReceiptDetailViewModel(
       osmState = OsmState.Offline
       return
     }
-    val searchCountry = country()
+    val searchCountry = osmSearchCountry()
     osmCountry = searchCountry
     osmState = OsmState.Loading
     osmJob = viewModelScope.launch {

@@ -766,6 +766,12 @@
     <string name="receipt_detail_not_found_text">Er wurde möglicherweise gelöscht. Deine Kassenbons findest du unter Konto.</string>
     <string name="receipt_detail_offline">Du bist offline — der Kassenbon wird geladen und Änderungen lassen sich speichern, sobald eine Verbindung besteht.</string>
     <string name="receipt_total">Summe: %1$s</string>
+    <string name="country_offer_text">Laut Mobilfunknetz bist du gerade in: %1$s. Geschäfte und Preise von dort anzeigen? Die Auswahl gilt auch im Web und lässt sich in den Einstellungen ändern.</string>
+    <string name="country_offer_switch">Wechseln</string>
+    <string name="country_offer_later">Nicht jetzt</string>
+    <string name="receipt_rate_note">Umrechnung in Klammern zum ČNB-Kurs vom %1$s, nur zur Orientierung. Der Preis wird in der Währung des Kassenbons gespeichert.</string>
+    <string name="receipt_currency_assumed">Die Währung auf dem Kassenbon ist nicht lesbar und daher geschätzt. Sie steht fest, sobald du das Geschäft bestätigst.</string>
+    <string name="receipt_currency_mismatch">Der Kassenbon ist in %1$s, das gewählte Geschäft hat aber Preise in %2$s. Ändere oben das Geschäft.</string>
     <string name="receipt_rescan">Erneut scannen</string>
     <string name="receipt_store">Geschäft: %1$s</string>
     <string name="receipt_store_suggested">Vorgeschlagenes Geschäft: %1$s</string>

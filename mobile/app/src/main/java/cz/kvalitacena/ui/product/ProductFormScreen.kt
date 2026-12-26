@@ -107,6 +107,7 @@ fun ProductFormScreen(
           AppContainer.graphQlClient,
           barcode,
           AppContainer.countryStore,
+          AppContainer.networkCountry::current,
           AppContainer.lastStoreStore,
           productId,
           initialName,

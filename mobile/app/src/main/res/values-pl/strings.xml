@@ -766,6 +766,12 @@
     <string name="receipt_detail_not_found_text">Mógł zostać usunięty. Swoje paragony znajdziesz w Koncie.</string>
     <string name="receipt_detail_offline">Jesteś offline — paragon wczyta się, a zmiany będzie można zapisać po połączeniu.</string>
     <string name="receipt_total">Razem: %1$s</string>
+    <string name="country_offer_text">Według sieci komórkowej jesteś teraz w kraju: %1$s. Pokazać miejscowe sklepy i ceny? Wybór działa też w wersji webowej, zmienisz go w Ustawieniach.</string>
+    <string name="country_offer_switch">Przełącz</string>
+    <string name="country_offer_later">Nie teraz</string>
+    <string name="receipt_rate_note">Przeliczenie w nawiasie według kursu ČNB z dnia %1$s, tylko orientacyjnie. Cena zapisze się w walucie paragonu.</string>
+    <string name="receipt_currency_assumed">Waluta na paragonie jest nieczytelna, więc to tylko szacunek. Ustali ją potwierdzenie sklepu.</string>
+    <string name="receipt_currency_mismatch">Paragon jest w %1$s, ale wybrany sklep ma ceny w %2$s. Zmień sklep powyżej.</string>
     <string name="receipt_rescan">Zeskanuj ponownie</string>
     <string name="receipt_store">Sklep: %1$s</string>
     <string name="receipt_store_suggested">Proponowany sklep: %1$s</string>

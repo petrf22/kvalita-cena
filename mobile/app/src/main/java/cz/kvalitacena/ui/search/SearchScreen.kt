@@ -254,6 +254,7 @@ fun SearchScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.xl, Alignment.CenterVertically),
           ) {
+            CountryOfferCard()
             Text(stringResource(R.string.search_hint), style = MaterialTheme.typography.bodyMedium)
             NoticesEntry(onClick = onOpenNotices)
             FeedbackPromptCard(onWriteFeedback = onWriteFeedback)

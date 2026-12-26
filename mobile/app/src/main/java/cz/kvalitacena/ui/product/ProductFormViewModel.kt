@@ -55,6 +55,8 @@ class ProductFormViewModel(
   private val graphQlClient: GraphQlClient,
   barcode: String?,
   private val countryStore: CountryStore,
+  /** Země mobilní sítě (NetworkCountry), `null` = neznámá. */
+  networkCountry: () -> String?,
   private val lastStoreStore: LastStoreStore,
   private val editingProductId: String? = null,
   // Předvyplnění z řádku účtenky (ReceiptDetailScreen „Založit nové zboží") — název z textu
@@ -86,16 +88,19 @@ class ProductFormViewModel(
   val nameLang: String = AppLang.entries.firstOrNull { it.tag == Locale.getDefault().language }?.tag
     ?: AppLang.CS.tag
 
+  /** Kde uživatel právě je — zjistí se jednou, ať se nabídka jazyků pod rukama nemění. */
+  private val currentCountry: String? = networkCountry()
+
   /**
-   * Jazyk zvolené ZEMĚ, když se liší od jazyka appky — jediný další jazyk, který formulář
+   * Jazyk ZEMĚ, kde uživatel právě je (mobilní síť), jinak zvolené v Nastavení, když se liší od jazyka appky — jediný další jazyk, který formulář
    * nabízí sám. Kdo má appku česky a nakupuje na Slovensku, opisuje z obalu slovenský název;
    * angličtina/polština/němčina jsou v takové chvíli šum a schovají se za „Další jazyky".
    * Zdroj je `CountryInfo.defaultLocale` ze serveru (app.i18n.country-locale) přes
    * [CountryStore], ne vlastní kopie mapy — dokud ji appka nestáhla, je null.
    */
   val countryLang: String?
-    get() = countryStore.countryLocale
-      ?.takeIf { it != nameLang && AppLang.entries.any { lang -> lang.tag == it } }
+    get() = listOfNotNull(countryStore.localeOf(currentCountry), countryStore.countryLocale)
+      .firstOrNull { it != nameLang && AppLang.entries.any { lang -> lang.tag == it } }
 
   /** Zbylé jazyky za druhým rozkliknutím — jazyk appky ani jazyk země mezi nimi znovu nejsou. */
   val moreLangs: List<String>

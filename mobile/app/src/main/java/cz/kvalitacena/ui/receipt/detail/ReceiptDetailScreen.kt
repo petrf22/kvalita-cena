@@ -85,7 +85,11 @@ import cz.kvalitacena.ui.common.StorePicker
 import cz.kvalitacena.ui.common.ZoomableImage
 import cz.kvalitacena.ui.common.globalGtinOrNull
 import cz.kvalitacena.ui.common.isReceiptItem
-import cz.kvalitacena.ui.common.rememberMoneyFormatter
+import cz.kvalitacena.ui.receipt.ReceiptMoney
+import cz.kvalitacena.ui.receipt.hasCurrencyMismatch
+import cz.kvalitacena.ui.receipt.isCurrencyAssumed
+import cz.kvalitacena.ui.receipt.rememberReceiptMoney
+import cz.kvalitacena.ui.common.formatShortDate
 import cz.kvalitacena.ui.common.rememberNetContentLabeler
 import cz.kvalitacena.ui.common.storeLabel
 import cz.kvalitacena.ui.common.OfflineBanner
@@ -222,7 +226,7 @@ fun ReceiptDetailScreen(
   viewModel.sheetLine?.let { line ->
     ReceiptLineSheet(
       line = line,
-      currency = receipt?.currency,
+      money = rememberReceiptMoney(receipt),
       viewModel = viewModel,
       onCreateProduct = {
         // EAN z hledání (naskenovaný z obalu) má přednost — účtenka sama EAN nenese.
@@ -287,6 +291,7 @@ private fun ReceiptContent(
   // Hotové a ignorované řádky jsou sbalené — zajímá to, co ještě potřebuje člověka.
   var expandedGroups by remember { mutableStateOf<Set<LineGroup>>(emptySet()) }
   val processed = receipt.processingStatus == "PROCESSED"
+  val money = rememberReceiptMoney(receipt)
   val canPublish = processed && receipt.lines.any { it.isPublishable() }
   // Upozornění na součet patří k tomu, co se teprve zveřejní — nad hotovou účtenkou už nic neřídí.
   val warning = sumWarning(receipt).takeIf { canPublish }
@@ -332,7 +337,7 @@ private fun ReceiptContent(
         }
         warning?.let {
           item(key = "sum-warning") {
-            SumWarningCard(it, suspiciousCount = receipt.lines.count { line -> line.needsCheck(it) }, currency = receipt.currency)
+            SumWarningCard(it, suspiciousCount = receipt.lines.count { line -> line.needsCheck(it) }, money = money)
           }
         }
         if (viewModel.guideCount > 0) {
@@ -358,7 +363,7 @@ private fun ReceiptContent(
             items(groupLines, key = { it.id }) { line ->
               LineRow(
                 line = line,
-                currency = receipt.currency,
+                money = money,
                 selected = line.id in viewModel.selected,
                 busy = line.id in viewModel.busyLineIds,
                 needsCheck = line.needsCheck(warning),
@@ -427,7 +432,7 @@ private fun HeaderCard(
   onRescan: () -> Unit,
 ) {
   val homeCountry = AppContainer.countryStore.country
-  val money = rememberMoneyFormatter(receipt.currency)
+  val money = rememberReceiptMoney(receipt)
   var pickingDate by remember { mutableStateOf(false) }
 
   Card(Modifier.fillMaxWidth()) {
@@ -443,6 +448,13 @@ private fun HeaderCard(
       )
       receipt.totalAmount?.let {
         Text(stringResource(R.string.receipt_total, money.format(it)), style = MaterialTheme.typography.bodyMedium)
+        val note = receipt.conversion?.let { rate ->
+          stringResource(R.string.receipt_rate_note, formatShortDate(rate.rateDate))
+        }
+        val assumed = if (receipt.isCurrencyAssumed) stringResource(R.string.receipt_currency_assumed) else null
+        listOfNotNull(note, assumed).forEach { text ->
+          Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
       }
       if (receipt.processingStatus != "PROCESSED") {
         Text(
@@ -646,7 +658,7 @@ private fun ImagesRow(receipt: Receipt, viewModel: ReceiptDetailViewModel, onOpe
 @Composable
 private fun LineRow(
   line: ReceiptLine,
-  currency: String?,
+  money: ReceiptMoney,
   selected: Boolean,
   busy: Boolean,
   needsCheck: Boolean,
@@ -675,7 +687,7 @@ private fun LineRow(
         // Syrový tisk a EAN hned pod názvem — podle nich server páruje, uživatel je porovná
         // s papírovou účtenkou a obalem. Vnitroobchodní kód se jako EAN neukazuje (globalGtinOrNull).
         LineSource(line.rawLabelIfDifferent, gtin)
-        LinePriceSummary(line, currency)
+        LinePriceSummary(line, money)
         line.product?.let { product ->
           Text(
             productLabel(product),
@@ -843,8 +855,7 @@ private fun ReceiptNoticeBanner(summary: ReceiptNoticeSummary, onProductClick: (
 
 /** Množství × jednotková cena, celkem a sleva — jeden blok pro řádek i spodní panel. */
 @Composable
-internal fun LinePriceSummary(line: ReceiptLine, currency: String?) {
-  val money = rememberMoneyFormatter(currency)
+internal fun LinePriceSummary(line: ReceiptLine, money: ReceiptMoney) {
   val locale = LocalConfiguration.current.locales[0]
   val quantityFormat = remember(locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 3 } }
   val unitPrice = line.unitPrice?.let { money.format(it) }
@@ -1009,8 +1020,7 @@ internal fun skipReasonText(reason: String?): String = stringResource(
  * ne chyba (stejně jako nespárovaný řádek).
  */
 @Composable
-private fun SumWarningCard(warning: SumWarning, suspiciousCount: Int, currency: String?) {
-  val money = rememberMoneyFormatter(currency)
+private fun SumWarningCard(warning: SumWarning, suspiciousCount: Int, money: ReceiptMoney) {
   val text = when (warning) {
     is SumWarning.Mismatch -> {
       val printed = warning.printedTotal
@@ -1055,6 +1065,7 @@ private fun SumWarningCard(warning: SumWarning, suspiciousCount: Int, currency: 
 private fun ConfirmBar(receipt: Receipt, viewModel: ReceiptDetailViewModel, online: Boolean) {
   val missingStore = receipt.store == null
   val missingDate = receipt.purchasedAt == null
+  val wrongCurrency = receipt.hasCurrencyMismatch
   val count = viewModel.publishCount
   val asItems = viewModel.publishAsReceiptItemCount
   Surface(tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
@@ -1062,6 +1073,13 @@ private fun ConfirmBar(receipt: Receipt, viewModel: ReceiptDetailViewModel, onli
       when {
         missingStore || missingDate -> Text(
           stringResource(if (missingStore) R.string.receipt_confirm_needs_store else R.string.receipt_confirm_needs_date),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.error,
+        )
+        wrongCurrency -> Text(
+          stringResource(
+            R.string.receipt_currency_mismatch, receipt.printedCurrency.orEmpty(), receipt.storeCurrency.orEmpty(),
+          ),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.error,
         )
@@ -1078,7 +1096,7 @@ private fun ConfirmBar(receipt: Receipt, viewModel: ReceiptDetailViewModel, onli
       }
       Button(
         onClick = viewModel::confirm,
-        enabled = !missingStore && !missingDate && online && count > 0 && !viewModel.confirming &&
+        enabled = !missingStore && !missingDate && !wrongCurrency && online && count > 0 && !viewModel.confirming &&
           !viewModel.loyaltyCardSaving,
         modifier = Modifier.fillMaxWidth(),
       ) {
