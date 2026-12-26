@@ -1,5 +1,42 @@
 [
   {
+    "version": "0.15.7",
+    "date": "2026-12-27",
+    "sections": [
+      {
+        "title": "Opraveno",
+        "items": [
+          {
+            "text": "Účtenka z Billy nese adresu prodejny, ne sídla firmy, takže se nenabídne Billa potvrzená u jiné účtenky",
+            "parts": [
+              "worker"
+            ]
+          },
+          {
+            "text": "Nový obchod z účtenky bez PSČ má předvyplněné i město včetně městské části, ne jen ulici",
+            "parts": [
+              "web",
+              "mobil"
+            ]
+          },
+          {
+            "text": "Účtenka bez PSČ nenabídne pobočku ve stejné ulici a se stejným číslem v jiném městě",
+            "parts": [
+              "server"
+            ]
+          },
+          {
+            "text": "Nové rozpoznání účtenky z Billy zahodí dřív uloženou adresu sídla firmy",
+            "parts": [
+              "server",
+              "worker"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.15.6",
     "date": "2026-12-26",
     "sections": [
