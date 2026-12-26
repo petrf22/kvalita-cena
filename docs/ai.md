@@ -247,7 +247,8 @@ papírové zboží), proto 14B. Ten se do 8 GB VRAM nevejde celý a běží zč�
 
 **Návrh obchodu** (`ReceiptMatchingService.suggestStore`, jen návrh — potvrzuje uživatel):
 nejdřív obchod, který vlastník už potvrdil u jiné SVÉ účtenky se stejnou hlavičkou (stejné
-IČO, bez IČO stejný název, a vždy stejná adresa — po `core.norm_text`; cizí potvrzení se
+IČO, bez IČO na jedné z nich stejný název, a vždy stejná adresa — bez interpunkce a mezer,
+s tolerancí k překlepu OCR v písmenech, číslice ale musí sedět všechny; cizí potvrzení se
 nepoužívají; při víc shodách vyhrává poslední POTVRZENÍ podle `core.receipt.store_confirmed_at`,
 ne poslední nahraná účtenka, jinak by oprava obchodu u starší účtenky prohrála s chybnou volbou
 z novější), pak textová shoda IČO/názvu s katalogem a adresa mezi pobočkami. Kromě
@@ -263,6 +264,10 @@ worker mohl návrh spočítat před potvrzením a commitnout až po něm, zámek
 commit a přepočítá už hotovou účtenku. Se změnou návrhu se
 znovu spárují strojové návrhy řádků; ruční volby zůstávají a zrušený návrh (`unmatchLine` →
 `rejected_product_id`/`code_rejected`) `matchLines` znovu nenabídne — ani při změně obchodu.
+
+Když návrh není a účtenka má přečtený název obchodu, web i mobil nabídnou u údajů z hlavičky
+„Potvrdit obchod": otevře předvyplněný formulář nového obchodu a po založení ho na účtenku rovnou
+uloží. Bez formuláře se obchod nezakládá — údaje četl stroj a katalog je společný.
 
 **Nové rozpoznání** (od 2026-11-03). Po opravě OCR nebo normalizace ve workeru vrátí
 provozovatel už zpracované účtenky do fronty: `worker.py --requeue ID…` nebo

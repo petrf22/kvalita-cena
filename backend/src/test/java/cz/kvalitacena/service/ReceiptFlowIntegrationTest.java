@@ -441,6 +441,31 @@ class ReceiptFlowIntegrationTest {
   }
 
   @Test
+  void confirmedStoreIsSuggestedDespiteSmallOcrDifferencesInHeader() {
+    AppUser owner = persistUser();
+    String ico = String.valueOf(java.util.concurrent.ThreadLocalRandom.current().nextInt(10_000_000, 100_000_000));
+    String name = "XYZ TRADE " + UUID.randomUUID();
+    List<WorkerReceiptResult.Line> lines = List.of(
+        line("ROHLIK", "1", QuantityUnit.PCS, "2.90", "2.90", null, PriceKind.REGULAR));
+    Long first = uploadWithHeader(owner, name, "Smolník 477, 05566 Smolník", ico, lines);
+    Long spaced = uploadWithHeader(owner, name, "Smolnik 477 055 66 Smolník", ico, lines);
+    Long typo = uploadWithHeader(owner, "XYZ TRAOE", "Smolnfk 477, 05566 Smolník", ico, lines);
+    Long withoutIco = uploadWithHeader(owner, name, "Smolník 477, 05566 Smolník", null, lines);
+    Long otherBranch = uploadWithHeader(owner, name, "Smolník 47, 05566 Smolník", ico, lines);
+    // Obchod bez IČO a s jiným názvem — textová shoda s katalogem ho nenajde.
+    Store created = storeRepository.saveAndFlush(Store.builder()
+        .name("Potraviny u mostu").street("Smolník 477").city("Smolník").country("CZ")
+        .status(StoreStatus.PENDING).build());
+
+    updateHeader(owner.getPublicUid(), first, created.getId(), null);
+
+    assertThat(List.of(spaced, typo, withoutIco)).allSatisfy(id ->
+        assertThat(receiptRepository.findById(id).orElseThrow().getSuggestedStoreId()).isEqualTo(created.getId()));
+    // Jiné číslo domu = jiná provozovna téhož provozovatele.
+    assertThat(receiptRepository.findById(otherBranch).orElseThrow().getSuggestedStoreId()).isNull();
+  }
+
+  @Test
   void duplicateSameDayIsSkippedWithoutFailingOtherLines() {
     Fixture f = fixture();
     AppUser owner = persistUser();
