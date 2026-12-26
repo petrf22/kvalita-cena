@@ -579,6 +579,24 @@ class ReceiptFlowIntegrationTest {
   }
 
   @Test
+  void confirmationWithHeadquartersAddressDoesNotLeakToOtherBranch() {
+    Fixture f = fixture();
+    AppUser owner = persistUser();
+    List<WorkerReceiptResult.Line> lines = List.of(
+        line("ROHLIK", "1", QuantityUnit.PCS, "2.90", "2.90", null, PriceKind.REGULAR));
+    // Dřívější účtenka nese sídlo firmy, vlastník u ní potvrdil Rokycany (účtenka 54, Billa).
+    Store rokycany = branch(f, "Plzeňská 1100", "Rokycany", null);
+    Long old = uploadWithHeader(owner, f.store().getName(), "251 01 Říčany u Prahy", f.ico(), lines);
+    updateHeader(owner.getPublicUid(), old, rokycany.getId(), null);
+    // Nově worker posílá prodejnu, bez PSČ.
+    Long other = uploadWithHeader(owner, f.store().getName(), "HUSOVA 1058, JIČIN", f.ico(), lines);
+    assertThat(receiptRepository.findById(other).orElseThrow().getSuggestedStoreId()).isNull();
+    Store jicin = branch(f, "Husova 1058", "Jičín", "506 01");
+    Long next = uploadWithHeader(owner, f.store().getName(), "HUSOVA 1058, JIČIN", f.ico(), lines);
+    assertThat(receiptRepository.findById(next).orElseThrow().getSuggestedStoreId()).isEqualTo(jicin.getId());
+  }
+
+  @Test
   void storeWithoutChainIsSuggestedEvenWithoutAddress() {
     String name = "Krámek " + UUID.randomUUID();
     Store store = storeRepository.saveAndFlush(Store.builder().name(name).street("Dlouhá 3").city("Brno")

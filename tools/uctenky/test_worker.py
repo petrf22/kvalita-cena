@@ -1067,6 +1067,36 @@ class CoopProfileTest(unittest.TestCase):
         self.assertNotIn("Lhotská", text)
 
 
+class BillaProfileTest(unittest.TestCase):
+    """Nahoře je sídlo firmy společné všem prodejnám, prodejna je až na řádku „FIL"."""
+
+    HEADER = "BILLA, SPOL. S R.O., MODLETICE 67\n251 01 RÍCANY U PRAHY\n{branch}DIČ: CZ00685976 IC: 00685976\n"
+    BODY = "EXOTIC MIX B 79,90\nCelkem Kč 79,90\n07.09.2026 10:15:45\n"
+
+    def _payload(self, branch: str) -> dict:
+        text = self.HEADER.format(branch=branch) + self.BODY
+        document = parse.build_document(text)
+        self.assertEqual(document["profile"], "billa")
+        self.assertTrue(document["totalMatches"], document["warnings"])
+        self.assertEqual(len(document["lines"]), 1)
+        return result_mod.to_payload(document, text, "glm-ocr")
+
+    def test_adresa_je_prodejna_ne_sidlo(self):
+        payload = self._payload("FIL VZOROV, HLAVNÍ 12\n")
+        self.assertEqual((payload["storeName"], payload["storeAddress"], payload["storeIco"]),
+                         ("BILLA", "HLAVNÍ 12, VZOROV", "00685976"))
+        self.assertEqual(self._payload("FIL. PRAHA 4, NUSLE, HLAVNÍ 12\n")["storeAddress"], "HLAVNÍ 12, PRAHA 4, NUSLE")
+
+    def test_bez_radku_prodejny_se_sidlo_neposila(self):
+        for branch in ("", "FIL.\n"):
+            with self.subTest(branch=branch):
+                self.assertIsNone(self._payload(branch)["storeAddress"])
+
+    def test_zbozi_znacky_billa_v_jinem_obchode_profil_neprepne(self):
+        document = parse.build_document("OBCHOD VZOR\n123 45 Vzorov\nBILLA BIO MLEKO B 24,90\nCelkem 24,90")
+        self.assertEqual(document["profile"], "obecny")
+
+
 class TescoProfileTest(unittest.TestCase):
     """„*" místo „x", sazba přilepená k ceně, značky BA/SC a slevy Clubcard pod mezisoučtem."""
 

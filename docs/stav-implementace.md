@@ -611,7 +611,7 @@ kód z váhy v obchodě se nehledá vůbec (`docs/rozvoj.md`, „Hledání podle
 rozdělená na 5 dílů s překryvem): OCR → řádky se součtem na haléř → párování → cena s
 `RECEIPT_OCR` → naučené označení v „Názvech na účtenkách".
 
-**Profily řetězců** (`tools/uctenky/profiles/`): Albert, TAMDA FOODS, COOP, Tesco, pokladny WinShop a „pocet-cena" a obecný profil.
+**Profily řetězců** (`tools/uctenky/profiles/`): Albert, Billa, TAMDA FOODS, COOP, Tesco, pokladny WinShop a „pocet-cena" a obecný profil.
 COOP ověřen 2026-11-03 na reálné účtence (COOP Hořovice, formát TIP, 2 díly). Sazba DPH
 stojí před názvem a jde do `vatCode`, množství a `váhový kód:` stojí pod názvem. Váhový kód
 se neposílá: není to globální GTIN a mění se s hmotností. Adresa prodejny se bere z bloku

@@ -55,3 +55,6 @@ paths:
 - **Slovenské „SPOLU" nemusí být součet účtenky** — Kaufland ho tiskne až v rozpisu DPH. Nahoře na
   účtence je navíc sídlo firmy, prodejna je pod „Prevádzka:" nebo druhá adresa
   (`tools/uctenky/profiles/slovak.py`).
+- **Adresa v hlavičce může být sídlo řetězce** (Billa: Modletice, prodejna až na řádku „FIL").
+  Sídlo a IČO sdílí všechny pobočky, takže poslané jako adresa prodejny přenese obchod potvrzený
+  u jedné účtenky na všechny ostatní (`findConfirmedStoreForHeader`).

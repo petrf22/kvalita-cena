@@ -3,6 +3,8 @@ import type { StorePrefill } from '../../shared/store-form';
 
 /** PSČ a město — stejný regex, kterým je z účtenky čte worker (tools/uctenky/profiles). */
 const POSTAL_CITY = /^(\d{3}\s?\d{2})\s+(\D.*)$/;
+/** „ulice číslo, Město" bez PSČ (Billa). Číslo domu před čárkou ji odliší od „OC Galerie, Hlavní 5". */
+const STREET_CITY = /^(.*\s\d+(?:\/\d+)?[a-z]?),\s+([^\d,]+(?:\s\d{1,2})?)$/i;
 
 export interface ReceiptAddress {
   street: string | null;
@@ -12,8 +14,8 @@ export interface ReceiptAddress {
 
 /**
  * Rozloží `storeAddressRaw` zpátky na části. Server dostává od workeru jeden řetězec ve tvaru
- * `"[ulice, ]PSČ Město"`, případně jen `"ulice"`, když parser PSČ nenašel
- * (tools/uctenky/result.py) — PSČ a město tam chodí vždy spolu. Mobilní protějšek:
+ * `"[ulice, ]PSČ Město"`, bez vytištěného PSČ `"ulice, Město"`, případně jen `"ulice"`
+ * (tools/uctenky/result.py). Mobilní protějšek:
  * mobile ui/receipt/ReceiptStorePrefill.kt.
  */
 export function splitReceiptAddress(raw: string | null | undefined): ReceiptAddress {
@@ -23,7 +25,14 @@ export function splitReceiptAddress(raw: string | null | undefined): ReceiptAddr
   const head = comma >= 0 ? text.slice(0, comma).trim() : null;
   const tail = comma >= 0 ? text.slice(comma + 2).trim() : text;
   const match = POSTAL_CITY.exec(tail);
-  if (!match) return { street: text, postalCode: null, city: null };
+  if (!match) {
+    const streetCity = STREET_CITY.exec(text);
+    return {
+      street: streetCity?.[1].trim() ?? text,
+      postalCode: null,
+      city: streetCity?.[2].trim() ?? null,
+    };
+  }
   return { street: head || null, postalCode: match[1], city: match[2].trim() };
 }
 

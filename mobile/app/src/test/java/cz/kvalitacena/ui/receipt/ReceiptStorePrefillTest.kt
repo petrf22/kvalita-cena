@@ -53,6 +53,12 @@ class ReceiptStorePrefillTest {
   }
 
   @Test
+  fun uliceSCislemAMestoBezPsc() {
+    assertEquals(ReceiptAddress("Hlavní 12", null, "Vzorov"), splitReceiptAddress("Hlavní 12, Vzorov"))
+    assertEquals(ReceiptAddress("Hlavní 12/3a", null, "Praha 4"), splitReceiptAddress("Hlavní 12/3a, Praha 4"))
+  }
+
+  @Test
   fun prazdnaAdresa() {
     assertEquals(ReceiptAddress(null, null, null), splitReceiptAddress(null))
     assertEquals(ReceiptAddress(null, null, null), splitReceiptAddress("  "))
