@@ -28,6 +28,10 @@ _D = "[0-9Oo]"
 AMOUNT = rf"-?(?:{_D}{{1,3}}(?:[  ]{_D}{{3}})+|{_D}+)[.,]{_D}{{2}}"
 AMOUNT_RE = re.compile(AMOUNT)
 
+# Nepovinná značka měny za částkou (do regexů s re.IGNORECASE). Kterou měnu účtenka má,
+# rozhoduje locale_detect.py, tady jen nesmí překážet.
+CURRENCY_MARK = r"(?:Kč|Kc|CZK|€|EUR)?"
+
 # Jednotková cena na řádku s množstvím („1.000 ks x 49:90 Kč /ks") — OCR tam čte desetinnou
 # tečku i jako dvojtečku. Jen tam: řádek je ukotvený množstvím, „x" a „/jednotka", takže
 # dvojtečka nemůže být čas. Obecná AMOUNT dvojtečku nepřipouští, jinak by čas „13:07"
@@ -86,6 +90,12 @@ def is_valid_gtin(code: str) -> bool:
     return (10 - weighted % 10) % 10 == digits[-1]
 
 
+def fold(line: str) -> str:
+    """Malá písmena bez diakritiky — OCR ji ztrácí („NA UHRADU")."""
+    text = unicodedata.normalize("NFD", line.lower())
+    return "".join(char for char in text if not unicodedata.combining(char))
+
+
 def clean_line(line: str) -> str:
     """Sjednotí mezery a znaky, které OCR střídá (× vs x, nedělitelné mezery, uvozovky)."""
     text = unicodedata.normalize("NFC", line)
@@ -112,9 +122,9 @@ def is_noise(line: str) -> bool:
     return bool(_COLUMN_HEADER_RE.match(line.strip(" \t-_=.·•~")))
 
 
-# Maskované číslo platební/věrnostní karty (**** 1234, XXXXXXXXXXXX1234) — pojistka pro
+# Maskované číslo platební/věrnostní karty (**** 1234, XXXXXXXXXXXX1234, ####1234) — pojistka pro
 # syrový text, kdyby se patička nedala oddělit podle řádku s celkovou částkou.
-_MASKED_NUMBER_RE = re.compile(r"[*xX]{4,}[\s-]*\d{2,}|\*{2,}\s*\d{4}")
+_MASKED_NUMBER_RE = re.compile(r"[*xX#]{4,}[\s-]*\d{2,}|\*{2,}\s*\d{4}")
 
 
 def is_sensitive(line: str) -> bool:

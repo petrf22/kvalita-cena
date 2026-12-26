@@ -19,7 +19,7 @@ import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from normalize import AMOUNT, parse_amount
+from normalize import AMOUNT, CURRENCY_MARK, parse_amount
 from profiles.base import Footer, Profile, ReceiptHeader
 
 CHAIN_SLUG = "albert"
@@ -29,10 +29,10 @@ TIMEZONE = ZoneInfo("Europe/Prague")
 
 _NAME_RE = re.compile(r"albert", re.IGNORECASE)
 _POSTAL_CITY_RE = re.compile(r"^(?P<postal>\d{3}\s?\d{2})\s+(?P<city>\D.*)$")
-_TOTAL_RE = re.compile(rf"^Celkem\b\D*(?P<total>{AMOUNT})\s*(?:Kč|Kc|CZK)?\s*$", re.IGNORECASE)
+_TOTAL_RE = re.compile(rf"^Celkem\b\D*(?P<total>{AMOUNT})\s*{CURRENCY_MARK}\s*$", re.IGNORECASE)
 # Celkem, jehož částku OCR zalomilo na další řádek (nakloněná fotka, účtenka 48).
 _TOTAL_LABEL_RE = re.compile(r"^Celkem\s*$", re.IGNORECASE)
-_LONE_AMOUNT_RE = re.compile(rf"^(?P<total>{AMOUNT})\s*(?:Kč|Kc|CZK)?\s*$", re.IGNORECASE)
+_LONE_AMOUNT_RE = re.compile(rf"^(?P<total>{AMOUNT})\s*{CURRENCY_MARK}\s*$", re.IGNORECASE)
 _DATETIME_RE = re.compile(
     r"\b(?P<day>\d{2})[/.](?P<month>\d{2})[/.](?P<year>\d{2})\s+(?P<hour>\d{2}):(?P<minute>\d{2})\b"
 )

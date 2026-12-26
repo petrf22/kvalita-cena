@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 import lines as lines_mod
-from normalize import AMOUNT, UNIT_AMOUNT, is_valid_gtin, parse_amount
+from normalize import AMOUNT, CURRENCY_MARK, UNIT_AMOUNT, is_valid_gtin, parse_amount
 from profiles import generic
 from profiles.base import Footer, Profile, ReceiptHeader
 
@@ -49,7 +49,7 @@ LINE_TOLERANCE = Decimal("0.01")
 
 _NAME_RE = re.compile(r"tamda", re.IGNORECASE)
 _ADDRESS_RE = re.compile(r"^(?P<street>.+?),\s*(?P<postal>\d{3}\s?\d{2})\s+(?P<city>\D.*)$")
-_TOTAL_RE = re.compile(rf"^celkem\b\D*(?P<total>{AMOUNT})\s*(?:Kč|Kc|CZK)?\s*$", re.IGNORECASE)
+_TOTAL_RE = re.compile(rf"^celkem\b\D*(?P<total>{AMOUNT})\s*{CURRENCY_MARK}\s*$", re.IGNORECASE)
 
 # Cena na řádku s NÁZVEM je BEZ oddělovače tisíců: s ním by „…tablety do myčky 8 679,80"
 # dalo 8 679,80. Řádek nad tisíc korun se pozná zpětně podle množství × ceny za kus
@@ -65,7 +65,7 @@ ITEM_HEAD_RE = re.compile(
 CODE_RE = re.compile(
     rf"^(?P<code>\d{{8,14}})"
     rf"(?:\s+(?P<qty>\d+(?:[.,]\d+)?)\s*(?P<uom>{_UOM})\s*x\s*(?P<unit>{UNIT_AMOUNT})\s*"
-    rf"(?:Kč|Kc|CZK)?\s*/\s*(?P<peruom>{_UOM}))?"
+    rf"{CURRENCY_MARK}\s*/\s*(?P<peruom>{_UOM}))?"
     rf"(?:\s+(?P<total>{AMOUNT}))?\s*$",
     re.IGNORECASE,
 )

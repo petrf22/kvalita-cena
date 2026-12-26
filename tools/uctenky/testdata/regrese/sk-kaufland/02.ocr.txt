@@ -1,0 +1,20 @@
+Platba kartou
+Kaufland SK 0000
+Doklad zákazníka
+TID:00000000 MID:000000
+Platba
+DEBIT MASTERCARD CTLS
+Online ############1234
+TRX:000000 REC:0000
+RRN:0000 000000 AUTCOD:XXXXXX
+AID: A0000000041010
+Date: 13.12.26 Time: 14:55
+Transakcja úspešná
+Suma 13,89 EUR
+Data EMV:0000000000/0000/000000/
+//00/A0000000041010
+00 Schválené
+Prosim odložte si doklad
+
+Dátum:13.12.26 čas: 14:54:45 Blok1
+Filiálka: 0000 Pokl.: 1 Obsl.: 1

@@ -25,7 +25,7 @@ import re
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from normalize import AMOUNT, UNIT_AMOUNT, parse_amount
+from normalize import AMOUNT, CURRENCY_MARK, UNIT_AMOUNT, parse_amount
 
 ITEM = "ITEM"
 DISCOUNT = "DISCOUNT"
@@ -48,14 +48,14 @@ _VAT_TAIL = r"(?:\s+(?P<vat>[A-Z]))?\s*$"
 # 0,302 kg x 289,00 Kč/kg 87,30 A   (název může být na stejném řádku i na předchozím)
 WEIGHT_RE = re.compile(
     rf"^(?P<name>.*?)\s*(?P<qty>[0-9]+(?:[.,][0-9]+)?)\s*(?P<uom>{_UOM})\s*x\s*"
-    rf"(?P<unit>{UNIT_AMOUNT})\s*(?:Kč|Kc|CZK)?\s*/\s*(?P<peruom>{_UOM})\s+"
+    rf"(?P<unit>{UNIT_AMOUNT})\s*{CURRENCY_MARK}\s*/\s*(?P<peruom>{_UOM})\s+"
     rf"(?P<total>{AMOUNT}){_VAT_TAIL}",
     re.IGNORECASE,
 )
 
 # 5 x 2,90 Kč 14,50 A
 QTY_RE = re.compile(
-    rf"^(?P<name>.*?)\s*(?P<qty>[0-9]+)\s*x\s*(?P<unit>{AMOUNT})\s*(?:Kč|Kc|CZK)?\s+"
+    rf"^(?P<name>.*?)\s*(?P<qty>[0-9]+)\s*x\s*(?P<unit>{AMOUNT})\s*{CURRENCY_MARK}\s+"
     rf"(?P<total>{AMOUNT}){_VAT_TAIL}",
     re.IGNORECASE,
 )
@@ -71,7 +71,7 @@ SIMPLE_RE = re.compile(rf"^(?P<name>.*?)\s+(?:(?P<vatpre>[A-Z])\s+)?(?P<total>{A
 # být víc za sebou: 0.800 kg (N)(V) x 69.90 Kč /kg je netto hmotnost z váhy po odečtení táry.
 PRE_QTY_RE = re.compile(
     rf"^(?P<qty>[0-9]+(?:[.,][0-9]+)?)\s*(?P<uom>ks|kg|g|l|ml)(?:\s*\([A-Z]{{1,2}}\))*\s*x\s*(?P<unit>{UNIT_AMOUNT})\s*"
-    rf"(?:Kč|Kc|CZK)?\s*/\s*(?P<peruom>ks|kg|g|l|ml)\s*$",
+    rf"{CURRENCY_MARK}\s*/\s*(?P<peruom>ks|kg|g|l|ml)\s*$",
     re.IGNORECASE,
 )
 
@@ -101,10 +101,10 @@ _DETACHED_PRICE_RE = re.compile(rf"^(?P<total>{AMOUNT})(?:\s+(?P<vat>[A-Z]))?$")
 # Řádky s množstvím, jimž OCR odtrhlo zaplacenou částku: „4 x 19,90 Kč" a
 # „1,023 kg x 129,90 Kč/kg". Jen tvary, které po doplnění částky přečte QTY_RE/WEIGHT_RE.
 _QTY_NO_TOTAL_RE = re.compile(
-    rf"^(?P<qty>[0-9]+)\s*x\s*(?P<unit>{AMOUNT})\s*(?:Kč|Kc|CZK)?$", re.IGNORECASE)
+    rf"^(?P<qty>[0-9]+)\s*x\s*(?P<unit>{AMOUNT})\s*{CURRENCY_MARK}$", re.IGNORECASE)
 _WEIGHT_NO_TOTAL_RE = re.compile(
     rf"^(?P<qty>[0-9]+(?:[.,][0-9]+)?)\s*(?P<uom>{_UOM})\s*x\s*(?P<unit>{UNIT_AMOUNT})\s*"
-    rf"(?:Kč|Kc|CZK)?\s*/\s*(?P<peruom>{_UOM})$",
+    rf"{CURRENCY_MARK}\s*/\s*(?P<peruom>{_UOM})$",
     re.IGNORECASE,
 )
 # Albert zaokrouhluje zaplacenou částku váhového zboží na 0,10 Kč (0,198 kg × 229,00 = 45,342

@@ -34,7 +34,7 @@ from decimal import Decimal
 from difflib import SequenceMatcher
 
 import lines as lines_mod
-from normalize import AMOUNT, parse_amount
+from normalize import AMOUNT, CURRENCY_MARK, parse_amount
 from profiles import generic
 from profiles.base import Footer, Profile, ReceiptHeader
 
@@ -50,7 +50,7 @@ _NAME_RE = re.compile(r"\btesco\b", re.IGNORECASE)
 # Řádek prodejny: formát a název („Hypermarket Plzeň Borská Pole", „Expres Vzorov").
 _STORE_RE = re.compile(r"^(?:hypermarket|supermarket|expres|extra|obchodn[ií]\s+d[ůu]m|OD)\b",
                        re.IGNORECASE)
-_TOTAL_RE = re.compile(rf"^celkem\b\D*(?P<total>{AMOUNT})\s*(?:Kč|Kc|CZK)?\s*$", re.IGNORECASE)
+_TOTAL_RE = re.compile(rf"^celkem\b\D*(?P<total>{AMOUNT})\s*{CURRENCY_MARK}\s*$", re.IGNORECASE)
 _SUBTOTAL_RE = re.compile(rf"^mezisou[čc]et\b\D*(?P<total>{AMOUNT})?\s*$", re.IGNORECASE)
 _SAVINGS_RE = re.compile(rf"^celkov[aá]\s+[uú]spora\b\D*(?P<total>{AMOUNT})\s*$", re.IGNORECASE)
 # Sleva pod mezisoučtem: „CC <prvních 17 znaků názvu položky> -20,00". CC = Clubcard.

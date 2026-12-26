@@ -18,7 +18,7 @@ from datetime import datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from normalize import AMOUNT, AMOUNT_RE, VAT_PREFIX_COUNTRY, is_valid_ico, parse_amount
+from normalize import AMOUNT, AMOUNT_RE, CURRENCY_MARK, VAT_PREFIX_COUNTRY, is_valid_ico, parse_amount
 from profiles.base import Footer, Profile, ReceiptHeader
 
 COUNTRY = "CZ"
@@ -56,13 +56,13 @@ _COMPANY_LINE_RE = re.compile(
 )
 _TOTAL_RE = re.compile(
     rf"^(?:celkem(?:\s+k\s+úhradě)?|k\s+úhradě|k\s+zaplacení|součet|suma|total)\b\D*"
-    rf"(?P<total>{AMOUNT})\s*(?:Kč|Kc|CZK)?\s*$",
+    rf"(?P<total>{AMOUNT})\s*{CURRENCY_MARK}\s*$",
     re.IGNORECASE,
 )
 # Mezisoučet a zaokrouhlení NAD celkovou částkou (Penny) — nejsou to položky, blok položek
 # jimi končí. Zaokrouhlení se ale do kontrolního součtu připočte (Footer.rounding).
 _SUBTOTAL_RE = re.compile(r"^(?:mezisou[čc]et|zaokrouhlen[ií])\b", re.IGNORECASE)
-_ROUNDING_RE = re.compile(rf"^zaokrouhlen[ií]\b\D*?(?P<amount>{AMOUNT})\s*(?:Kč|Kc|CZK)?\s*$", re.IGNORECASE)
+_ROUNDING_RE = re.compile(rf"^zaokrouhlen[ií]\b\D*?(?P<amount>{AMOUNT})\s*{CURRENCY_MARK}\s*$", re.IGNORECASE)
 # Datum a čas na dvou řádcích (Penny): „Datum: 20.09.2026" a pod ním „Čas: 08:22:39".
 _DATE_ONLY_RE = re.compile(r"\b(?P<day>\d{1,2})[./](?P<month>\d{1,2})[./](?P<year>\d{4}|\d{2})\b")
 _TIME_ONLY_RE = re.compile(r"^(?:[čc]as\b\s*:?\s*)?(?P<hour>\d{1,2}):(?P<minute>\d{2})(?::\d{2})?\b", re.IGNORECASE)
@@ -76,6 +76,8 @@ _DATETIME_RES = (
     re.compile(r"\b(?P<year>\d{4})-(?P<month>\d{2})-(?P<day>\d{2})[ T](?P<hour>\d{2}):(?P<minute>\d{2})"),
     re.compile(r"\b(?P<hour>\d{1,2}):(?P<minute>\d{2})(?::\d{2})?\s+"
                r"(?P<day>\d{1,2})[./](?P<month>\d{1,2})[./](?P<year>\d{4}|\d{2})\b"),
+    # 13-12-2026 14:54:45 (slovenský Kaufland)
+    re.compile(r"\b(?P<day>\d{1,2})-(?P<month>\d{1,2})-(?P<year>\d{4})\s+(?P<hour>\d{1,2}):(?P<minute>\d{2})"),
 )
 
 
@@ -98,10 +100,10 @@ def _is_company_line(line: str) -> bool:
     return bool(_COMPANY_LINE_RE.search(line) or _ICO_OCR_RE.search(line) or _vat_matches(line))
 
 
-def _vat_ids(raw_lines: list[str]) -> list[tuple[str, str | None, str]]:
-    """(popisek, prefix státu velkými písmeny nebo None, číslo) z hlavičky."""
+def _vat_ids(raw_lines: list[str], whole: bool = False) -> list[tuple[str, str | None, str]]:
+    """(popisek, prefix státu velkými písmeny nebo None, číslo) z hlavičky, s `whole` z celé účtenky."""
     found = []
-    for line in raw_lines[:HEADER_LINES + 5]:
+    for line in raw_lines if whole else raw_lines[:HEADER_LINES + 5]:
         for match in _vat_matches(line):
             prefix = match["prefix"].upper() if match["prefix"] else None
             found.append((match["label"], prefix, match["number"]))
@@ -127,9 +129,12 @@ def find_ico(raw_lines: list[str]) -> str | None:
     return None
 
 
-def find_vat_country(raw_lines: list[str]) -> str | None:
-    """Stát provozovatele podle prefixu DIČ / VAT ID („CZ64945880" -> CZ)."""
-    for _, prefix, _ in _vat_ids(raw_lines):
+def find_vat_country(raw_lines: list[str], whole: bool = False) -> str | None:
+    """Stát provozovatele podle prefixu DIČ / VAT ID („CZ64945880" -> CZ).
+
+    `whole` hledá i pod položkami — německý Lidl tiskne USt-IdNr. až v patičce.
+    """
+    for _, prefix, _ in _vat_ids(raw_lines, whole):
         if prefix in VAT_PREFIX_COUNTRY:
             return VAT_PREFIX_COUNTRY[prefix]
     return None

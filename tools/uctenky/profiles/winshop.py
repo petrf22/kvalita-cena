@@ -33,7 +33,7 @@ import re
 from decimal import Decimal
 
 import lines as lines_mod
-from normalize import AMOUNT, parse_amount
+from normalize import AMOUNT, CURRENCY_MARK, parse_amount
 from profiles import generic
 from profiles.base import Footer, Profile
 
@@ -55,7 +55,7 @@ _ROUNDING_RE = re.compile(rf"^ZAOK\b.*?(?P<total>{AMOUNT})\s*$", re.IGNORECASE)
 _ROUNDING_NAME_RE = re.compile(r"^zaokrouhlen[ií]\s*$", re.IGNORECASE)
 # Daňový rozpis pod položkami („DPH Základ", „Sazba DPH 21% …") — konec bloku položek.
 _VAT_SUMMARY_RE = re.compile(r"^(?:DPH\b|sazba\s+DPH\b)", re.IGNORECASE)
-_TOTAL_RE = re.compile(rf"^celkem\b\D*(?P<total>{AMOUNT})\s*(?:Kč|Kc|CZK)?\s*$", re.IGNORECASE)
+_TOTAL_RE = re.compile(rf"^celkem\b\D*(?P<total>{AMOUNT})\s*{CURRENCY_MARK}\s*$", re.IGNORECASE)
 
 
 def matches(raw_lines: list[str]) -> bool:

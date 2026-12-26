@@ -10,6 +10,10 @@
   },
   "purchasedAt": "2026-09-07T10:15:00+02:00",
   "currency": "CZK",
+  "locale": {
+    "country": "CZ",
+    "currencyPrinted": true
+  },
   "printedTotal": "200.00",
   "computedTotal": "148.90",
   "totalMatches": false,

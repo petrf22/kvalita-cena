@@ -27,6 +27,7 @@ import curate  # noqa: E402
 import lines as lines_mod  # noqa: E402
 import ocr as ocr_mod  # noqa: E402
 import normalize  # noqa: E402
+import locale_detect  # noqa: E402
 import parse  # noqa: E402
 import pretty  # noqa: E402
 import replay  # noqa: E402
@@ -142,6 +143,89 @@ Platební karta **** 1234
         self.assertNotIn("1234", text)
 
 
+class LocaleTest(unittest.TestCase):
+    """Země a měna z textu účtenky (locale_detect.py)."""
+
+    def check(self, text, country, currency, printed):
+        found = locale_detect.detect([text])
+        self.assertEqual((found.country, found.currency, found.currency_printed), (country, currency, printed))
+
+    def test_mena_u_souctu(self):
+        self.check("CELKOM: 9.91 EUR", None, "EUR", True)
+        self.check("Celkem k úhradě 49,90 Kč", "CZ", "CZK", True)
+
+    def test_mena_z_hlavicky_sloupce(self):
+        # normalize.is_noise takový řádek zahazuje, proto detect čte syrový text.
+        self.check("REWE\nUID Nr.: DE349453536\nEUR\nBROT 1,99", "DE", "EUR", True)
+        self.check("-------Kč---\nROHLIK 3,90 A", "CZ", "CZK", True)
+
+    def test_prepocet_na_eura_neni_mena_ceske_uctenky(self):
+        self.check("IČO: 64945880 DIČ: CZ64945880\nROHLIK 3,90 A\nCelkem 249,00\nZaplaceno 249,00 Kč\n"
+                   "Celkem EUR 9,96", "CZ", "CZK", True)
+        self.check("2 ks x 3,90 Kč/ks 7,80\nCelkem 7,80\nCelkem EUR 0,31", "CZ", "CZK", True)
+
+    def test_eur_mimo_castku_menu_neurci(self):
+        self.check("ROHLIK 3,90 A\nCelkem 3,90\nKurz 1 EUR = 25,00", None, "CZK", False)
+
+    def test_mena_ze_statu_kdyz_neni_vytistena(self):
+        self.check("IČ DPH: SK2020123456\nRožok 0,14", "SK", "EUR", False)
+
+    def test_dic_az_v_paticce(self):
+        self.check("LIDL\n" + "Brot 1,99 B\n" * 20 + "UST-ID-NR: DE813758711\nBetrag 2,16 EUR", "DE", "EUR", True)
+
+
+class SlovakTest(unittest.TestCase):
+    HEADER = "VZOR s.r.o.\nSídlo 1\n11111 Hlavné\nIČ DPH: SK2020123456\n"
+
+    def document(self, body):
+        return parse.build_document(self.HEADER + body)
+
+    def test_adresa_prodejny_ne_sidla(self):
+        merchant = self.document("Prevádzka:\nHlavná 2\n22222 Vzorovce\nRožok 1 KS 0.14 A\nCELKOM: 0.14 EUR")["merchant"]
+        self.assertEqual((merchant["street"], merchant["postalCode"], merchant["city"]), ("Hlavná 2", "22222", "Vzorovce"))
+
+    def test_spolu_z_rozpisu_dph_neni_soucet(self):
+        document = self.document("Rožok 4 ks * 0,14 0,56 E\nNA UHRADU EUR 0,56\nSPOLU: 0,53 0,03")
+        self.assertEqual(document["printedTotal"], "0.56")
+        self.assertTrue(document["totalMatches"])
+
+    def test_zaokruhlenie_je_v_souctu(self):
+        document = self.document("Rožok 1 KS 0.14 A\nSPOLU 0.14\nZAOKRÚHLENIE 0.01\nK ÚHRADE 0.15 EUR")
+        self.assertEqual([line["rawLabel"] for line in document["lines"]], ["Rožok"])
+        self.assertTrue(document["totalMatches"], document["warnings"])
+
+    def test_vahove_zbozi_ma_cenu_za_kg_v_obou_poradich(self):
+        for line in ("0,774 KG * 2,50 1,94 B", "2.50 * 0.774 KG 1.94 B"):
+            with self.subTest(line=line):
+                item = self.document(f"Mandarínky (KG)\n{line}\nCELKOM: 1.94 EUR")["lines"][0]
+                self.assertEqual((item["rawLabel"], item["quantity"], item["quantityBasis"], item["unitPrice"]),
+                                 ("Mandarínky (KG)", "0.774", "PER_KG", "2.50"))
+
+    def test_nesedici_nasobek_je_varovani(self):
+        document = self.document("Rožok\n2 KS * 0,14 0,56 A\nCELKOM: 0.56 EUR")
+        self.assertTrue(any("neodpovídá zaplacené" in warning for warning in document["warnings"]))
+
+    def test_slovenske_tesco_necte_cesky_profil(self):
+        document = parse.build_document("TESCO STORES SR\nIČ DPH: SK2020123456\nRožok 1 KS 0.14 A\nCELKOM: 0.14 EUR")
+        self.assertEqual((document["profile"], document["currency"]), ("obecny-sk", "EUR"))
+
+    def test_paticka_se_na_server_neposila(self):
+        for total in ("CELKOM: 0.14 EUR", "NA ÚHRADU EUR 0,14"):
+            text = parse.server_text(f"{self.HEADER}Rožok 1 KS 0.14 A\n{total}\nPAN: ####1234\nAUTCOD:ABC")
+            self.assertTrue(text.endswith(total), text)
+
+    def test_cislo_karty_neni_radek_ani_bez_souctu(self):
+        document = self.document("Rožok 1 KS 0.14 A\nOnline ############1234\nPAN: [L] *********1234")
+        self.assertEqual([line["rawLabel"] for line in document["lines"]], ["Rožok"])
+
+    def test_payload_nese_zemi_a_vytistenou_menu(self):
+        payload = result_mod.to_payload(self.document("Rožok 1 KS 0.14 A\nCELKOM: 0.14 EUR"), None, "test")
+        self.assertEqual((payload["storeCountry"], payload["currency"], payload["currencyPrinted"]), ("SK", "EUR", True))
+
+    def test_citelny_nazev_bez_cisla_zbozi(self):
+        self.assertEqual(pretty.pretty_label("1052 - Horalka 50 g", None, pretty.load_dictionary()).text, "Horalka 50 g")
+
+
 class HeaderIdTest(unittest.TestCase):
     """IČO, DIČ a název obchodu z hlavičky, i když je useknutá nebo ji OCR zkomolí."""
 
@@ -190,11 +274,11 @@ Celkem k úhradě 35,00 Kč
             with self.subTest(line=line):
                 self.assertEqual(generic.find_vat_country([line]), country)
 
-    def test_dic_ciziho_statu_v_ceskem_profilu_je_varovani(self):
+    def test_dic_statu_bez_profilu_je_varovani(self):
         document = parse.build_document(self.CUT.replace("ICU: 64945880\nDIČ: CZ64945880",
-                                                         "Potraviny Žilina\nIČ DPH: SK2020123456"))
-        self.assertEqual(document["merchant"]["country"], "SK")
-        self.assertTrue(any("ze státu SK" in warning for warning in document["warnings"]), document["warnings"])
+                                                         "Sklep Vzor\nNIP: PL5260250995"))
+        self.assertEqual(document["merchant"]["country"], "PL")
+        self.assertTrue(any("ze státu PL" in warning for warning in document["warnings"]), document["warnings"])
 
     def test_polozka_s_kratkym_cislem_za_nip_neni_dic(self):
         # „NIP" je tu název zboží a 250ML gramáž — položka nesmí zmizet v hlavičce.

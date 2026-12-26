@@ -8,6 +8,10 @@
   },
   "purchasedAt": null,
   "currency": "CZK",
+  "locale": {
+    "country": "CZ",
+    "currencyPrinted": true
+  },
   "printedTotal": "536.92",
   "computedTotal": "536.92",
   "totalMatches": true,
