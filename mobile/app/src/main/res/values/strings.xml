@@ -855,6 +855,12 @@
     <string name="receipt_detail_not_found_text">Možná byla smazaná. Své účtenky najdeš v Účtu.</string>
     <string name="receipt_detail_offline">Jsi offline — účtenka se načte a změny půjde uložit po připojení.</string>
     <string name="receipt_total">Celkem: %1$s</string>
+    <string name="country_offer_text">Podle mobilní sítě jsi teď v zemi: %1$s. Zobrazit místní obchody a ceny? Volba platí i na webu a změníš ji v Nastavení.</string>
+    <string name="country_offer_switch">Přepnout</string>
+    <string name="country_offer_later">Teď ne</string>
+    <string name="receipt_rate_note">Přepočet v závorce kurzem ČNB platným k %1$s, jen pro představu. Cena se zapíše v měně účtenky.</string>
+    <string name="receipt_currency_assumed">Měna na účtence není čitelná, bereme ji jako odhad. Upřesní se potvrzením obchodu.</string>
+    <string name="receipt_currency_mismatch">Účtenka je v %1$s, ale vybraný obchod má ceny v %2$s. Změň obchod nahoře.</string>
     <string name="receipt_rescan">Naskenovat znovu</string>
     <string name="receipt_store">Obchod: %1$s</string>
     <string name="receipt_store_suggested">Navržený obchod: %1$s</string>

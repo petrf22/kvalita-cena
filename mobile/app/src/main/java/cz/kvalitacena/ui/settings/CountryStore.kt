@@ -10,6 +10,8 @@ import cz.kvalitacena.network.CountryInfo
 private const val PREFS_NAME = "kvalita_a_cena_settings"
 private const val KEY_COUNTRY = "country"
 private const val KEY_COUNTRY_LOCALE = "country_locale"
+private const val KEY_COUNTRY_LOCALES = "country_locales"
+private const val KEY_OFFER_DISMISSED = "country_offer_dismissed"
 private const val KEY_COUNTRY_PENDING = "country_pending"
 
 /** Jen výchozí hádanka, než si uživatel zemi sám nastaví nebo se převezme z účtu — nikdy zdroj pravdy. */
@@ -45,6 +47,24 @@ class CountryStore(context: Context) {
   var countryLocale: String? by mutableStateOf(prefs.getString(KEY_COUNTRY_LOCALE, null))
     private set
 
+  /** Výchozí jazyky VŠECH zemí číselníku („CZ=cs") — formulář zboží zná i zemi mobilní sítě. */
+  private var locales: Map<String, String> by mutableStateOf(
+    prefs.getStringSet(KEY_COUNTRY_LOCALES, emptySet()).orEmpty()
+      .associate { it.substringBefore('=') to it.substringAfter('=') },
+  )
+
+  fun localeOf(country: String?): String? = locales[country]
+
+  /** Země, jejíž nabídku přepnutí uživatel odmítl (ui/common/NetworkCountry.kt, [countryToOffer]). */
+  var dismissedOffer: String? by mutableStateOf(prefs.getString(KEY_OFFER_DISMISSED, null))
+    private set
+
+  fun dismissOffer(country: String?) {
+    if (country == dismissedOffer) return
+    dismissedOffer = country
+    prefs.edit().putString(KEY_OFFER_DISMISSED, country).apply()
+  }
+
   /** Volbu z tohohle zařízení se ještě nepodařilo poslat k účtu ([CountrySync]). */
   var pending: Boolean
     get() = prefs.getBoolean(KEY_COUNTRY_PENDING, false)
@@ -66,6 +86,10 @@ class CountryStore(context: Context) {
    */
   fun applyCountries(countries: List<CountryInfo>) {
     updateLocale(countries.find { it.code == country }?.defaultLocale)
+    val loaded = countries.mapNotNull { info -> info.defaultLocale?.let { info.code to it } }.toMap()
+    if (loaded.isEmpty() || loaded == locales) return
+    locales = loaded
+    prefs.edit().putStringSet(KEY_COUNTRY_LOCALES, loaded.map { (code, locale) -> "$code=$locale" }.toSet()).apply()
   }
 
   private fun updateLocale(value: String?) {

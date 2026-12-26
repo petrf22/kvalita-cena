@@ -35,6 +35,7 @@ import cz.kvalitacena.R
 import cz.kvalitacena.network.ExternalProductCandidate
 import cz.kvalitacena.network.ProductSummary
 import cz.kvalitacena.network.ReceiptLine
+import cz.kvalitacena.ui.receipt.ReceiptMoney
 import cz.kvalitacena.ui.common.NoticeIcon
 import cz.kvalitacena.ui.common.NoticeSummaryRow
 import cz.kvalitacena.ui.common.ReceiptItemBadge
@@ -75,7 +76,7 @@ private val OFF_THUMB_SIZE = 56.dp
 @Composable
 internal fun ReceiptLineSheet(
   line: ReceiptLine,
-  currency: String?,
+  money: ReceiptMoney,
   viewModel: ReceiptDetailViewModel,
   onCreateProduct: () -> Unit,
   onScanCode: () -> Unit,
@@ -101,7 +102,7 @@ internal fun ReceiptLineSheet(
       }
       Text(line.shownLabel, style = MaterialTheme.typography.titleMedium)
       LineSource(line.rawLabelIfDifferent, globalGtinOrNull(line.internalCode))
-      LinePriceSummary(line, currency)
+      LinePriceSummary(line, money)
       // Upozornění k tomuhle nákupu dřív než akce — u stažení z prodeje je důležitější než párování.
       if (line.notices.isNotEmpty()) {
         LineNotices(

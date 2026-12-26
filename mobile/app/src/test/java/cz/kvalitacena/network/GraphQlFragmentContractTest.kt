@@ -23,6 +23,9 @@ import org.junit.Test
  */
 class GraphQlFragmentContractTest {
 
+  /** Argument pole, jen s proměnnou: `conversion(country: ${'$'}country)`. */
+  private val argument = Regex("""\([a-zA-Z]+: \$[a-zA-Z]+\)""")
+
   private data class Field(val name: String, val children: List<Field>?)
 
   /**
@@ -32,7 +35,7 @@ class GraphQlFragmentContractTest {
    * chybu, viz [fragmentyNeobsahujiZnakyMimoGraphQl].
    */
   private fun tokenize(fragment: String): List<String> =
-    Regex("[{}]|[A-Za-z_][A-Za-z0-9_]*").findAll(fragment).map { it.value }.toList()
+    Regex("[{}]|[A-Za-z_][A-Za-z0-9_]*").findAll(fragment.replace(argument, "")).map { it.value }.toList()
 
   private fun parseFields(tokens: List<String>, pos: IntArray): List<Field> {
     val fields = mutableListOf<Field>()
@@ -114,7 +117,7 @@ class GraphQlFragmentContractTest {
   )
 
   /**
-   * Fragment je jen výčet jmen polí a složených závorek — cokoli jiné (typicky `//` komentář,
+   * Fragment je jen výčet jmen polí (nejvýš s argumentem z proměnné) a složených závorek — cokoli jiné (typicky `//` komentář,
    * viz historie `PRODUCT_SUMMARY_FIELDS`) appka pošle na server doslova. GraphQL nezná `//`
    * (jen řádkové `#`, a to appka do fragmentů vůbec nepoužívá), takže server celý dotaz odmítne
    * syntax chybou — na uživatelské obrazovce k nerozeznání od pádu na `MissingFieldException`,
@@ -124,7 +127,7 @@ class GraphQlFragmentContractTest {
   fun fragmentyNeobsahujiZnakyMimoGraphQl() {
     val allowed = Regex("^[A-Za-z0-9_{}\\s]*$")
     for ((name, fragment) in fragments) {
-      if (!allowed.matches(fragment)) {
+      if (!allowed.matches(fragment.replace(argument, ""))) {
         fail("$name obsahuje znak mimo pole/složené závorky — appka ho pošle na server doslova")
       }
     }

@@ -13,6 +13,10 @@ data class StorePrefill(
   val postalCode: String?,
   val city: String?,
   val ico: String?,
+  /** Země z DIČ — rozhoduje o měně všech budoucích cen obchodu ([newStoreCountry]). */
+  val country: String? = null,
+  /** Měna vytištěná na účtence — zúží zemi, když ji DIČ neprozradí. */
+  val currency: String? = null,
 )
 
 /** PSČ a město — stejný regex, kterým je z účtenky čte worker (tools/uctenky/profiles). */
@@ -27,6 +31,8 @@ fun receiptStorePrefill(receipt: Receipt): StorePrefill? {
     postalCode = address.postalCode,
     city = address.city,
     ico = receipt.storeIcoRaw?.trim()?.ifBlank { null },
+    country = receipt.storeCountryRaw,
+    currency = receipt.printedCurrency,
   )
   return prefill.takeIf { listOf(it.name, it.street, it.postalCode, it.city, it.ico).any { part -> part != null } }
 }

@@ -1104,8 +1104,15 @@ data class Receipt(
   val storeNameRaw: String? = null,
   val storeAddressRaw: String? = null,
   val storeIcoRaw: String? = null,
+  // Země obchodu doložená tiskem (DIČ); null = účtenka ji neprozradila.
+  val storeCountryRaw: String? = null,
   val totalAmount: Double? = null,
   val currency: String? = null,
+  // Měna vytištěná na účtence (null = currency je jen odvozená) a měna potvrzeného obchodu —
+  // když se liší, ceny zveřejnit nejdou (Receipt.hasCurrencyMismatch).
+  val printedCurrency: String? = null,
+  val storeCurrency: String? = null,
+  val conversion: ReceiptConversion? = null,
   // Kontrolní součet workeru MATCH/MISMATCH/UNKNOWN a součet položek, jak ho spočítal — jen
   // v detailu (RECEIPT_DETAIL_FIELDS), řídí upozornění nad seznamem řádků (docs/ai.md).
   // Neznámá hodnota se bere jako UNKNOWN: upozornit navíc je bezpečnější než mlčet.
@@ -1121,6 +1128,10 @@ data class Receipt(
   val lineCounts: ReceiptLineCounts,
   val lines: List<ReceiptLine> = emptyList(),
 )
+
+/** Kurz ke dni nákupu pro částku v závorce ([cz.kvalitacena.ui.receipt.ReceiptMoney]) — jen zobrazení. */
+@Serializable
+data class ReceiptConversion(val currency: String, val rate: Double, val rateDate: String)
 
 /** [totalCount] platí pro zvolený filtr `myReceipts(filter:)`, [filterCounts] nese počty všech skupin. */
 @Serializable
