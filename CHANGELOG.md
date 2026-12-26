@@ -7,7 +7,7 @@ i v mobilu vznikají z něj přes `tools/version/sync.mjs`, needituj je ručně.
 být na jednom řádku** — parser víceřádkové položky neumí, dlouhý řádek je tu žádoucí kompromis
 za jednoduchost skriptu.
 
-## [Nezveřejněno]
+## [0.15.7] – 2026-12-27
 
 ### Opraveno
 - Účtenka z Billy nese adresu prodejny, ne sídla firmy, takže se nenabídne Billa potvrzená u jiné účtenky (worker)
