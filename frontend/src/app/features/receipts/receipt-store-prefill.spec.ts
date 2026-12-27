@@ -48,6 +48,14 @@ describe('splitReceiptAddress', () => {
     expect(splitReceiptAddress('Hlavní 12/3a, Praha 4').city).toBe('Praha 4');
   });
 
+  it('adresa z Billy velkými písmeny a bez PSČ', () => {
+    expect(splitReceiptAddress('HUSOVA 1058, JIČIN')).toEqual({
+      street: 'HUSOVA 1058',
+      postalCode: null,
+      city: 'JIČIN',
+    });
+  });
+
   it('městská část bez PSČ patří k městu, ne k ulici', () => {
     expect(splitReceiptAddress('HLAVNÍ 12, PRAHA 4, NUSLE')).toEqual({
       street: 'HLAVNÍ 12',
