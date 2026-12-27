@@ -20,6 +20,12 @@ export interface ChangelogRelease {
 
 // Nejnovější vydání první.
 export const CHANGELOG: ChangelogRelease[] = [
+  { version: "0.15.8", date: "2026-12-27", sections: [
+      { title: "Opraveno", items: [
+        { text: "Mapa ve formuláři obchodu i v detailu obchodu se zase zobrazí a jde v ní kliknutím nebo přetažením značky vybrat přesné místo", parts: ["web"] },
+        { text: "Když se mapu nepodaří stáhnout, třeba bez signálu, tlačítko „Zobrazit mapu“ nezůstane viset v načítání a jde to zkusit znovu", parts: ["web"] },
+      ] },
+  ] },
   { version: "0.15.7", date: "2026-12-27", sections: [
       { title: "Opraveno", items: [
         { text: "Účtenka z Billy nese adresu prodejny, ne sídla firmy, takže se nenabídne Billa potvrzená u jiné účtenky", parts: ["worker"] },

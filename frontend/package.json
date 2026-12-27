@@ -1,6 +1,6 @@
 {
   "name": "frontend",
-  "version": "0.15.7",
+  "version": "0.15.8",
   "scripts": {
     "ng": "ng",
     "prestart": "node tools/version/write-version.mjs",
