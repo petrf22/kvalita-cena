@@ -7,6 +7,12 @@ i v mobilu vznikají z něj přes `tools/version/sync.mjs`, needituj je ručně.
 být na jednom řádku** — parser víceřádkové položky neumí, dlouhý řádek je tu žádoucí kompromis
 za jednoduchost skriptu.
 
+## [0.15.8] – 2026-12-27
+
+### Opraveno
+- Mapa ve formuláři obchodu i v detailu obchodu se zase zobrazí a jde v ní kliknutím nebo přetažením značky vybrat přesné místo (web)
+- Když se mapu nepodaří stáhnout, třeba bez signálu, tlačítko „Zobrazit mapu“ nezůstane viset v načítání a jde to zkusit znovu (web)
+
 ## [0.15.7] – 2026-12-27
 
 ### Opraveno
