@@ -42,7 +42,9 @@ celé předkompilované CSS ng-zorro (~560 kB, i pro nepoužité komponenty), `@
 zatím se to nevyplatilo. Když varování zase naskočí, nejdřív zjisti, co přibylo do úvodního
 bundle (`npx ng build --stats-json`), ne rovnou posouvat limit. `leaflet` a
 `@messageformat/core` jsou CommonJS a v `allowedCommonJsDependencies` jsou vědomě (při
-přechodu na ESM verzi je odtamtud smaž).
+přechodu na ESM verzi je odtamtud smaž). Lazy `import()` CommonJS knihovny má v produkčním buildu
+jen `default` (`resolveLeaflet` v `shared/location-map.ts`) — typová kontrola ani testy to
+neodhalí, takže takovou změnu vyzkoušej na produkčním buildu.
 
 ## Konvence
 

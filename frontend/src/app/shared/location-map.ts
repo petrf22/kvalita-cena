@@ -19,6 +19,17 @@ const DEFAULT_ZOOM = 7;
 const POINT_ZOOM = 16;
 
 /**
+ * Leaflet je CommonJS a tvar modulu z `import()` závisí na bundleru: v produkčním buildu má jen
+ * `default`, jinde jsou `map`, `marker`… přímo na modulu. Typy tenhle rozdíl neznají — bez
+ * rozbalení by mapa v produkci spadla na `map is not a function` a zůstalo by prázdné místo.
+ */
+export function resolveLeaflet(
+  module: typeof LeafletNs | { default: typeof LeafletNs },
+): typeof LeafletNs {
+  return 'default' in module ? module.default : module;
+}
+
+/**
  * Mapa nad OpenStreetMap (Leaflet) — dva režimy: náhled (souřadnice se jen zobrazí) a výběr
  * bodu (klik do mapy nebo přetažení značky mění souřadnice). `import type` níž je jen typ pro
  * TypeScript, žádný kód se nebalí — skutečný modul se natáhne až uvnitř {@link show}, tedy
@@ -73,9 +84,13 @@ export class LocationMap {
   async show(): Promise<void> {
     if (this.loaded()) return;
     this.loading.set(true);
-    this.leaflet = await import('leaflet');
-    this.loading.set(false);
-    this.loaded.set(true);
+    try {
+      this.leaflet = resolveLeaflet(await import('leaflet'));
+      this.loaded.set(true);
+    } finally {
+      // I po neúspěšném stažení (offline) — jinak by tlačítko zůstalo napořád v načítání.
+      this.loading.set(false);
+    }
   }
 
   private initMap(container: HTMLDivElement): void {
