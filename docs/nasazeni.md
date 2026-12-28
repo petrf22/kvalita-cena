@@ -166,6 +166,12 @@ před první pozvánkou.
   Primary IPv4 `178.105.119.39` se převedla na nový server (jde jen v rámci jedné lokality),
   DNS se neměnilo; doména nemá AAAA záznam, IPv6 se proto nepřenášela. Na serveru je repo
   klonované přes HTTPS (repo je veřejné, `deploy.sh` jen stahuje) — deploy klíč odpadl.
+  Starý CPX22 je smazaný (ověřeno v Console 2026-12-28). **Úspora je na faktuře vidět až
+  s měsíčním zpožděním:** Hetzner fakturuje celé kalendářní měsíce a fakturu vystavuje až 28 dní
+  po jejich konci, a v měsíci migrace se platí oba servery (CPX22 už byl na měsíčním stropu).
+  Faktura z 28. 11. na 20,78 € tak patří ještě říjnu (CPX22 19,49 + IPv4 0,50 + 82 hodin
+  CAX11 0,79), není to další zdražení. Za celý měsíc se samotným CAX11 čekat zhruba 6,49 € bez DPH
+  (5,99 + IPv4 0,50; sazba CAX11 na faktuře je 0,0096 €/h, měsíční strop je z webových přehledů).
   Pasti, které migrace odhalila:
   - **Typ nejde vybrat:** v průvodci byla celá řada Cost-Optimized (CX i CAX) zašedlá s „Not
     available. Please choose another location or type." — dostupnost se liší podle lokality
