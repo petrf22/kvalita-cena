@@ -14,6 +14,14 @@ describe('splitReceiptAddress', () => {
     expect(splitReceiptAddress('Nádražní 1, 10000 Vzorov').postalCode).toBe('10000');
   });
 
+  it('rakouské PSČ má čtyři číslice', () => {
+    expect(splitReceiptAddress('Ring 1, 1010 Wien')).toEqual({
+      street: 'Ring 1',
+      postalCode: '1010',
+      city: 'Wien',
+    });
+  });
+
   it('jen PSČ s městem', () => {
     expect(splitReceiptAddress('100 00 Praha 10')).toEqual({
       street: null,

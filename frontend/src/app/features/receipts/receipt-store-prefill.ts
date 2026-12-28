@@ -1,8 +1,8 @@
 import type { ReceiptDetail } from '../../models/catalog';
 import type { StorePrefill } from '../../shared/store-form';
 
-/** PSČ a město — stejný regex, kterým je z účtenky čte worker (tools/uctenky/profiles). */
-const POSTAL_CITY = /^(\d{3}\s?\d{2})\s+(\D.*)$/;
+/** PSČ (pět číslic, rakouské čtyři) a město — stejný regex, kterým je z účtenky čte worker (tools/uctenky/profiles). */
+const POSTAL_CITY = /^(\d{3}\s?\d{2}|\d{4})\s+(\D.*)$/;
 /**
  * „ulice číslo, Město[, část]" bez PSČ (Billa) — ulice končí první čárkou za číslem domu, takže
  * „OC Galerie, Hlavní 5" zůstane celá ulicí. Stejný vzor má server (ReceiptMatchingService) i mobil.
