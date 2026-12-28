@@ -62,6 +62,8 @@ export class LocationMap {
    * bodem: kdo ho nastavil, hledá nové místo. Volající ho po výběru bodu zruší.
    */
   readonly focus = input<MapPoint | null>(null);
+  /** Otevřít bez kliknutí — volající smí jen se svolením z Nastavení (AutoOpenMapService). */
+  readonly openRequested = input(false);
   /** Mapa uvnitř zvětšeného okna: načte se hned, vyplní výšku a sama už zvětšit nejde. */
   readonly expanded = input(false);
   @Output() readonly pointChange = new EventEmitter<MapPoint>();
@@ -105,7 +107,7 @@ export class LocationMap {
     });
 
     effect(() => {
-      if (this.expanded()) void this.show();
+      if (this.expanded() || this.openRequested()) void this.show();
     });
 
     inject(DestroyRef).onDestroy(() => {

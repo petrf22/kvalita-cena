@@ -24,6 +24,8 @@
   "currencyLabel": "Display currency",
   "currencyStoreDefaultOption": "Store currency (default)",
   "currencyNote": "The conversion is only for comparison — you always report a price in the store's currency, this just changes how it's displayed.",
+  "autoOpenMapLabel": "Open the map automatically",
+  "autoOpenMapNote": "When the location of a store you are adding is found, the map opens right away. Map tiles are downloaded directly from your device, so OpenStreetMap will see your IP address and the area shown. Off by default: you open the map when you want to. Applies to this device only.",
   "feedback": {
     "title": "Feedback",
     "text": "Tell me what is missing or not working in the app. I will reply privately, right here in the app.",

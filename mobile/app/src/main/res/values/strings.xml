@@ -164,6 +164,8 @@
     <string name="settings_capture_delay">Odpočet před snímáním účtenky</string>
     <string name="settings_capture_delay_option">%1$d s</string>
     <string name="settings_capture_delay_note">Jak dlouho musí být účtenka v klidu vidět, než se uloží první díl. Kratší odpočet je rychlejší, delší dá víc času telefon srovnat.</string>
+    <string name="settings_auto_open_map">Otevírat mapu automaticky</string>
+    <string name="settings_auto_open_map_note">Když se při zakládání obchodu dohledá jeho poloha, mapa se rovnou otevře. Mapové podklady se stahují přímo z tvého zařízení, takže OpenStreetMap uvidí tvoji IP adresu a zobrazenou oblast. Výchozí je vypnuto: mapu otevřeš, až když chceš. Platí jen na tomto zařízení.</string>
     <string name="settings_about_link">Co appka dělá, odkud bere data a kdo ji provozuje</string>
     <string name="settings_feedback_link">Napsat zpětnou vazbu appce</string>
     <string name="settings_legal_title">Právní dokumenty</string>

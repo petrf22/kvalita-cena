@@ -50,6 +50,18 @@
         </nz-select>
       </nz-form-control>
     </nz-form-item>
+
+    <nz-form-item>
+      <nz-form-label nzFor="auto-open-map">{{ t('settings.autoOpenMapLabel') }}</nz-form-label>
+      <nz-form-control [nzExtra]="t('settings.autoOpenMapNote')">
+        <nz-switch
+          nzId="auto-open-map"
+          [ngModel]="autoOpenMap.enabled()"
+          (ngModelChange)="autoOpenMap.setEnabled($event)"
+          name="autoOpenMap"
+        />
+      </nz-form-control>
+    </nz-form-item>
   </form>
 
   <!-- Zpětná vazba bydlí v Nastavení (odznak u položky menu vede sem) a v patičce. -->

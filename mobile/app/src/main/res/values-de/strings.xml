@@ -163,6 +163,8 @@
     <string name="settings_capture_delay">Countdown vor dem Scannen eines Kassenbons</string>
     <string name="settings_capture_delay_option">%1$d s</string>
     <string name="settings_capture_delay_note">Wie lange der Kassenbon ruhig im Bild sein muss, bevor der erste Teil gespeichert wird. Ein kürzerer Countdown ist schneller, ein längerer lässt mehr Zeit, das Handy auszurichten.</string>
+    <string name="settings_auto_open_map">Karte automatisch öffnen</string>
+    <string name="settings_auto_open_map_note">Wird beim Anlegen eines Geschäfts dessen Standort gefunden, öffnet sich die Karte sofort. Kartendaten werden direkt von deinem Gerät geladen, OpenStreetMap sieht also deine IP-Adresse und den angezeigten Bereich. Standardmäßig aus: Du öffnest die Karte, wenn du möchtest. Gilt nur auf diesem Gerät.</string>
     <string name="settings_about_link">Was die App macht, woher die Daten stammen und wer sie betreibt</string>
     <string name="settings_feedback_link">Feedback zur App senden</string>
     <string name="settings_legal_title">Rechtliche Dokumente</string>

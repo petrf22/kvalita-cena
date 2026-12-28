@@ -7,6 +7,8 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzSelectModule } from 'ng-zorro-antd/select';
+import { NzSwitchModule } from 'ng-zorro-antd/switch';
+import { AutoOpenMapService } from '../../services/auto-open-map-service';
 import {
   DISPLAY_CURRENCIES,
   DisplayCurrency,
@@ -37,6 +39,7 @@ const LANGUAGE_OPTIONS: { value: AppLang; label: string }[] = [
  * Přepínač zobrazovací měny (docs/lokalizace.md, "Kurzovní lístek a zobrazovací měna") je
  * druhá, nezávislá volba — `null` (měna obchodu) je výchozí, appka pak vůbec neposílá
  * X-Display-Currency a nic nepřepočítává (DisplayCurrencyService).
+ * Automatické otevření mapy je výchozí vypnuté kvůli soukromí (AutoOpenMapService).
  * Pod volbami je odkaz na zpětnou vazbu s odznakem nepřečtených odpovědí správce — stejný
  * odznak má položka „Nastavení" v menu (app.html), ať uživatel ví, kam kliknout. Mobilní
  * protějšek: mobile ui/settings/SettingsScreen.kt.
@@ -51,6 +54,7 @@ const LANGUAGE_OPTIONS: { value: AppLang; label: string }[] = [
     NzFormModule,
     NzIconModule,
     NzSelectModule,
+    NzSwitchModule,
     TranslocoDirective,
   ],
   providers: [provideTranslocoScope('settings')],
@@ -69,6 +73,7 @@ export class SettingsPage {
   });
   protected readonly displayCurrency = inject(DisplayCurrencyService);
   protected readonly currencyOptions = DISPLAY_CURRENCIES;
+  protected readonly autoOpenMap = inject(AutoOpenMapService);
   protected readonly feedback = inject(FeedbackService);
 
   onLanguageChange(lang: AppLang): void {
