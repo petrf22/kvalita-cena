@@ -44,6 +44,8 @@ MAX_PAGES = int(os.environ.get("KC_MAX_PAGES", "60"))
 MAX_LEAFLETS = int(os.environ.get("KC_MAX_LEAFLETS_PER_RUN", "10"))
 PARALLEL = int(os.environ.get("KC_VISION_PARALLEL", "3"))
 PAGE_RETRIES = int(os.environ.get("KC_PAGE_RETRIES", "2"))
+# Server odmítl obsah výsledku, ne spojení nebo token — stejná přečtení by dala stejný výsledek.
+RESULT_REJECTED = {400, 413, 422}
 
 
 def page_context(chain_name: str | None, chains: list[dict], today: date, page: int, total: int) -> str:
@@ -98,47 +100,66 @@ def majority(values: list) -> object | None:
     return Counter(values).most_common(1)[0][0] if values else None
 
 
+def storable(data: dict, chain_name: str | None) -> dict:
+    """Odpověď modelu k uložení. Řetězec, který model dostal v kontextu, podle promptu jen opakuje,
+    i když na stránce není — v jiném letáku se stejnou stránkou by hlasoval pro cizí řetězec."""
+    page = data.get("stranka")
+    if not chain_name or not isinstance(page, dict):
+        return data
+    return {**data, "stranka": {k: v for k, v in page.items() if k != "retezec"}}
+
+
 def read_pages(client: VisionClient, pages: list[bytes], chain_name: str | None, chains: list[dict],
                today: date, known: dict[int, dict] | None = None,
-               save=None) -> tuple[list[dict], list[dict], list[str]]:
-    """(hlavičky stránek, položky, zahozené). Stránka, kterou model ani po opakování nepřečte,
-    shodí celý leták — půlka letáku by moderátorovi tvrdila, že je hotovo.
+               save=None) -> tuple[list[dict], list[dict], list[str], list[str]]:
+    """(hlavičky stránek, položky, zahozené, použité modely). Stránka, kterou model ani po opakování
+    nepřečte, shodí celý leták — půlka letáku by moderátorovi tvrdila, že je hotovo.
 
-    `known` jsou surové odpovědi k už přečteným stránkám (číslo stránky → data), ty se modelu
-    neposílají. `save(číslo stránky, data)` se volá hned po každé nově přečtené stránce."""
+    `known` jsou uložená přečtení (číslo stránky → {"model", "data"}), ty se modelu neposílají.
+    Shodné stránky jednoho letáku se čtou jednou. `save(číslo stránky, data, replace)` se volá hned
+    po každé nově přečtené stránce; `replace` = uložené přečtení neprošlo kontrolou."""
     known = known or {}
-    reused: list[int] = []
+    groups: dict[bytes, list[int]] = {}
+    for number, image in enumerate(pages, 1):
+        groups.setdefault(image, []).append(number)
 
-    def one(index: int) -> tuple[dict, list[dict], list[str]]:
-        if index + 1 in known:
+    def one(numbers: list[int]) -> tuple[str, dict[int, tuple]]:
+        first = numbers[0]
+
+        def cleaned(data: dict) -> dict[int, tuple]:
+            return {number: schema.clean_page(data, number) for number in numbers}
+
+        stored = next((known[n] for n in numbers if n in known), None)
+        if stored:
             try:
-                cleaned = schema.clean_page(known[index + 1], index + 1)
-                reused.append(index + 1)
-                return cleaned
+                result = cleaned(stored["data"])
+                client.usage.add_pages(reused=len(numbers))
+                return stored.get("model") or "?", result
             except ValueError as error:
-                log.warning("stránka %d: uložené přečtení nejde použít: %s", index + 1, error)
+                log.warning("stránka %d: uložené přečtení nejde použít: %s", first, error)
         last: Exception | None = None
         for _ in range(PAGE_RETRIES + 1):
             try:
-                data = client.read_page(pages[index], page_context(chain_name, chains, today, index + 1, len(pages)))
-                cleaned = schema.clean_page(data, index + 1)
+                data = client.read_page(pages[first - 1], page_context(chain_name, chains, today, first, len(pages)))
+                result = cleaned(data)
             except (VisionError, ValueError) as error:
                 last = error
-                log.warning("stránka %d: %s", index + 1, error)
+                log.warning("stránka %d: %s", first, error)
                 continue
+            client.usage.add_pages(read=1, reused=len(numbers) - 1)
             if save:
-                save(index + 1, data)
-            return cleaned
-        raise VisionError(f"stránka {index + 1}: {last}")
+                save(first, storable(data, chain_name), stored is not None)
+            return client.model, result
+        raise VisionError(f"stránka {first}: {last}")
 
     with ThreadPoolExecutor(max_workers=max(1, PARALLEL)) as pool:
-        results = list(pool.map(one, range(len(pages))))
-    client.usage.pages += len(pages) - len(reused)
-    client.usage.reused_pages += len(reused)
+        done = list(pool.map(one, groups.values()))
+    by_page = {number: page for _, result in done for number, page in result.items()}
+    results = [by_page[number] for number in sorted(by_page)]
     headers = [r[0] for r in results]
     items = [item for r in results for item in r[1]]
     dropped = [reason for r in results for reason in r[2]]
-    return headers, items, dropped
+    return headers, items, dropped, sorted({model for model, _ in done})
 
 
 def with_page_validity(items: list[dict], headers: list[dict], leaflet_validity: tuple[str | None, str | None],
@@ -160,7 +181,7 @@ def with_page_validity(items: list[dict], headers: list[dict], leaflet_validity:
 
 
 def build_result(headers: list[dict], items: list[dict], chains: list[dict], lease_until: str | None,
-                 known_chain_id: int | None, today: date, model: str) -> dict:
+                 known_chain_id: int | None, today: date, models: list[str]) -> dict:
     valid_from, valid_to = schema.plausible_validity(
         majority([h["validFrom"] for h in headers]), majority([h["validTo"] for h in headers]), today)
     items = with_page_validity(items, headers, (valid_from, valid_to), today)
@@ -171,14 +192,14 @@ def build_result(headers: list[dict], items: list[dict], chains: list[dict], lea
         "validFrom": valid_from,
         "validTo": valid_to,
         "items": items,
-        "models": {"vision": model},
+        "models": {"vision": ", ".join(models)},
     }
 
 
 def saved_readings(api: LeafletApi, job: dict) -> dict[int, dict]:
     """Už přečtené stránky letáku. Bez nich se jen přečte všechno, leták kvůli tomu neselže."""
     try:
-        return {r["page"]: r["data"] for r in api.readings(job["id"], job.get("leaseUntil"))}
+        return {r["page"]: r for r in api.readings(job["id"], job.get("leaseUntil"))}
     except Exception as error:  # noqa: BLE001 — uložená přečtení jen šetří volání modelu
         log.warning("leták %s: uložená přečtení nejdou načíst: %s", job["id"], error)
         return {}
@@ -187,6 +208,7 @@ def saved_readings(api: LeafletApi, job: dict) -> dict[int, dict]:
 def process_leaflet(api: LeafletApi, client: VisionClient, job: dict, chains: list[dict], today: date) -> None:
     lease_until = job.get("leaseUntil")
     chains = chains_in(job.get("country"), chains)
+    result_rejected = False
     try:
         content = api.file(job["id"])
         kind = fetch.kind_of(content)
@@ -195,20 +217,25 @@ def process_leaflet(api: LeafletApi, client: VisionClient, job: dict, chains: li
         pages = render.render(content, kind, MAX_PAGES)
         api.pages(job["id"], lease_until, [(p, "image/jpeg") for p in pages])
 
-        def save(page: int, data: dict) -> None:
+        def save(page: int, data: dict, replace: bool) -> None:
             try:
-                api.save_reading(job["id"], lease_until, page, client.model, data)
+                api.save_reading(job["id"], lease_until, page, client.model, data, replace)
             except Exception as error:  # noqa: BLE001 — uložená přečtení jen šetří volání modelu
                 log.warning("leták %s: přečtení stránky %d se neuložilo: %s", job["id"], page, error)
 
-        headers, items, dropped = read_pages(client, pages, job.get("chainName"), chains, today,
-                                             saved_readings(api, job), save)
-        api.result(job["id"], build_result(headers, items, chains, lease_until, job.get("chainId"), today, client.model))
+        headers, items, dropped, models = read_pages(client, pages, job.get("chainName"), chains, today,
+                                                     saved_readings(api, job), save)
+        payload = build_result(headers, items, chains, lease_until, job.get("chainId"), today, models)
+        try:
+            api.result(job["id"], payload)
+        except ApiError as error:
+            result_rejected = error.status in RESULT_REJECTED
+            raise
         log.info("leták %s: %d stránek, %d položek, %d zahozeno", job["id"], len(pages), len(items), len(dropped))
     except Exception as error:  # noqa: BLE001 — chyba jednoho letáku nezastaví ostatní
         log.exception("leták %s selhal", job["id"])
         try:
-            api.fail(job["id"], f"{type(error).__name__}: {error}", lease_until)
+            api.fail(job["id"], f"{type(error).__name__}: {error}", lease_until, result_rejected)
         except ApiError:
             log.exception("hlášení chyby letáku %s selhalo", job["id"])
 
@@ -255,7 +282,7 @@ def debug_file(path: Path, client: VisionClient) -> None:
     if not kind:
         raise SystemExit("soubor není PDF ani obrázek")
     pages = render.render(content, kind, MAX_PAGES)
-    headers, items, dropped = read_pages(client, pages, None, [], date.today())
+    headers, items, dropped, _ = read_pages(client, pages, None, [], date.today())
     print(json.dumps({"headers": headers, "items": items, "dropped": dropped}, ensure_ascii=False, indent=2))
 
 
