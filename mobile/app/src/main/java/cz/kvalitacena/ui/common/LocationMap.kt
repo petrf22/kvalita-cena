@@ -138,6 +138,7 @@ private fun EnlargedMapDialog(
           onPointSelected = { newLat, newLon -> draft = newLat to newLon },
           modifier = Modifier.weight(1f),
           mapModifier = Modifier.fillMaxWidth().weight(1f),
+          warnApproximate = true, // upozornění z formuláře je pod dialogem schované
         )
         Text(
           stringResource(R.string.map_hint),
@@ -167,6 +168,7 @@ private fun MapContent(
   onPointSelected: ((Double, Double) -> Unit)?,
   mapModifier: Modifier,
   modifier: Modifier = Modifier,
+  warnApproximate: Boolean = false,
 ) {
   val context = LocalContext.current
   val mapView = remember { createOsmMapView(context) }
@@ -246,6 +248,7 @@ private fun MapContent(
     )
     if (editable) {
       MyLocationButton(
+        warnApproximate = warnApproximate,
         onLocationResolved = { newLat, newLon ->
           val point = GeoPoint(newLat, newLon)
           marker.position = point
