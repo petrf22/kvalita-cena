@@ -2151,6 +2151,11 @@ type GeocodeResult {
   "UNAVAILABLE = Nominatim neodpověděl; prázdné candidates pak neznamenají neexistující adresu."
   status: OsmLookupStatus!
   candidates: [GeocodeCandidate!]!
+  """
+  Obce ze zadané adresy, když ji samotnou (ulici, dům) OpenStreetMap nezná — jen střed, na kterém
+  má klient otevřít mapu. NENÍ to poloha obchodu: neukládá se a zemi formuláře nemění.
+  """
+  areas: [GeocodeCandidate!]!
   "Povinný text zdroje/licence (ODbL) — UI ho musí zobrazit vedle výsledků."
   attribution: String!
 }
