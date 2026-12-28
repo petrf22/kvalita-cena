@@ -221,6 +221,90 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(summary["sources"]["sources"], 1)
 
 
+class ReadOnceTest(unittest.TestCase):
+    """docs/letaky.md, „Co se čte jen jednou" — stránku přečtenou jednou už model nedostane."""
+
+    class Client:
+        model = "m"
+
+        def __init__(self, broken: set[bytes] = frozenset()) -> None:
+            self.usage = vision.Usage()
+            self.broken = set(broken)
+            self.read: list[bytes] = []
+
+        def read_page(self, image, context):
+            self.read.append(image)
+            if image in self.broken:
+                raise vision.VisionError("nevalidní JSON")
+            return {"polozky": [{"nazev": image.decode(), "cena": 10}]}
+
+    class Api:
+        def __init__(self) -> None:
+            self.saved: dict[int, dict] = {}
+            self.results: list[dict] = []
+            self.failed: list[str] = []
+            self.result_error = self.readings_error = None
+
+        def file(self, leaflet_id):
+            return b"%PDF"
+
+        def pages(self, leaflet_id, lease_until, pages):
+            pass
+
+        def readings(self, leaflet_id, lease_until):
+            if self.readings_error:
+                raise self.readings_error
+            return [{"page": p, "model": "m", "data": d} for p, d in self.saved.items()]
+
+        def save_reading(self, leaflet_id, lease_until, page, model, data):
+            if self.readings_error:
+                raise self.readings_error
+            self.saved[page] = data
+
+        def result(self, leaflet_id, payload):
+            if self.result_error:
+                raise self.result_error
+            self.results.append(payload)
+
+        def fail(self, leaflet_id, error, lease_until):
+            self.failed.append(error)
+
+    def _process(self, server, client) -> None:
+        with mock.patch.object(agent.render, "render", return_value=[b"p1", b"p2", b"p3"]), \
+                mock.patch.object(agent, "PARALLEL", 1), self.assertLogs("letaky"):
+            agent.process_leaflet(server, client, {"id": 7, "leaseUntil": "L"}, [], date(2026, 12, 28))
+
+    def test_retry_reads_only_the_missing_page(self) -> None:
+        server = self.Api()
+        client = self.Client({b"p3"})
+        self._process(server, client)
+        self.assertEqual(len(server.failed), 1)
+        client.broken.clear()
+        client.read.clear()
+        self._process(server, client)
+        self.assertEqual(client.read, [b"p3"])
+        self.assertEqual([(i["page"], i["name"]) for i in server.results[0]["items"]],
+                         [(1, "p1"), (2, "p2"), (3, "p3")])
+        self.assertEqual((client.usage.pages, client.usage.reused_pages), (1, 2))
+
+    def test_failed_result_does_not_repeat_the_model(self) -> None:
+        server, client = self.Api(), self.Client()
+        server.result_error = api.ApiError(503, "")
+        self._process(server, client)
+        self.assertEqual(len(client.read), 3)
+        server.result_error = None
+        self._process(server, client)
+        self.assertEqual(len(client.read), 3)
+        self.assertEqual(len(server.results), 1)
+
+    def test_unavailable_readings_do_not_stop_processing(self) -> None:
+        server, client = self.Api(), self.Client()
+        server.readings_error = api.ApiError(404, "")
+        self._process(server, client)
+        self.assertEqual(len(client.read), 3)
+        self.assertEqual(len(server.results), 1)
+
+
 class CheckTest(unittest.TestCase):
     """`--check` po nasazení (ops/deploy.sh): kód ukončení, bez modelu a bez zpracování."""
 
@@ -342,6 +426,27 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(len(pages), 2)
         with self.assertRaises(ValueError):
             render.render(out.getvalue(), "pdf", 1)
+
+    def test_regenerated_pdf_renders_to_same_bytes(self) -> None:
+        """Otisk stránky je klíč uloženého přečtení — jiná metadata PDF ho změnit nesmí."""
+        try:
+            import pypdfium2  # noqa: F401
+            from PIL import Image, ImageDraw
+            import render
+        except ImportError:
+            self.skipTest("pypdfium2/Pillow nejsou nainstalované (requirements.txt)")
+
+        def pdf(title: str, price: str) -> bytes:
+            image = Image.new("RGB", (595, 842), "white")
+            ImageDraw.Draw(image).text((50, 50), f"Maslo {price}", fill="red")
+            out = io.BytesIO()
+            image.save(out, "PDF", title=title)
+            return out.getvalue()
+
+        first, second = pdf("jedna", "39,90"), pdf("dva", "39,90")
+        self.assertNotEqual(first, second)
+        self.assertEqual(render.render(first, "pdf", 60), render.render(second, "pdf", 60))
+        self.assertNotEqual(render.render(first, "pdf", 60), render.render(pdf("jedna", "39,80"), "pdf", 60))
 
 
 if __name__ == "__main__":

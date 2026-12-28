@@ -123,6 +123,15 @@ class LeafletApi:
                 fields["leaseUntil"] = lease_until
             self._request("POST", f"/api/agent/leaflets/{leaflet_id}/pages", raw=_multipart(fields, files))
 
+    def readings(self, leaflet_id: int, lease_until: str | None) -> list[dict]:
+        """Stránky, které už model přečetl (dřívější pokus nebo jiný leták se stejnou stránkou)."""
+        query = f"?leaseUntil={quote(lease_until)}" if lease_until else ""
+        return self._request("GET", f"/api/agent/leaflets/{leaflet_id}/readings{query}") or []
+
+    def save_reading(self, leaflet_id: int, lease_until: str | None, page: int, model: str, data: dict) -> None:
+        self._request("POST", f"/api/agent/leaflets/{leaflet_id}/pages/{page}/reading",
+                      {"leaseUntil": lease_until, "model": model, "data": data})
+
     def result(self, leaflet_id: int, payload: dict) -> None:
         self._request("POST", f"/api/agent/leaflets/{leaflet_id}/result", payload)
 
