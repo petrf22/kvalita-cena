@@ -335,7 +335,7 @@ export class StoreForm {
 
   /** Poloha se našla bez kliknutí — mapa se otevře, jen když si to uživatel zapnul v Nastavení. */
   private openMapIfAllowed(): void {
-    if (this.autoOpenMap.enabled()) this.mapRequested.set(true);
+    if (this.autoOpenMap.isAllowedNow()) this.mapRequested.set(true);
   }
 
   private clearAreas(): void {
@@ -594,7 +594,9 @@ export class StoreForm {
     const request = ++this.locationRequest;
     this.locating.set(false);
     this.locationMessage.set(null);
-    this.clearAreas();
+    // Jen nabídka obcí: `keepAddress` platí, dokud se adresa nezmění (onAddressChange) — bod
+    // označený během opakovaného hledání by jinak přepsal adresu z účtenky.
+    this.leaveAreas();
     this.storeService
       .geocode(
         this.street().trim() || null,
@@ -616,8 +618,10 @@ export class StoreForm {
           this.geocodeAttribution.set(result.attribution);
           this.geocoding.set(false);
           // I když se nenajde ani obec — zapsaná adresa je pořád lepší než nejbližší známý dům.
-          this.keepAddress =
-            result.candidates.length === 0 && result.status !== OsmLookupStatus.Unavailable;
+          // Výpadek nic neříká, ochrana z předchozího hledání zůstává.
+          if (result.status !== OsmLookupStatus.Unavailable) {
+            this.keepAddress = result.candidates.length === 0;
+          }
           if (result.candidates.length === 1) {
             const [candidate] = result.candidates;
             this.autoCandidate.set(auto ? candidate : null);

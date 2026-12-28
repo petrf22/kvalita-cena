@@ -98,6 +98,10 @@ export class LocationMap {
       const lon = this.lon();
       if (this.map && this.leaflet && lat != null && lon != null) {
         this.setMarker(lat, lon, false);
+      } else if (lat == null || lon == null) {
+        // Zahozený bod nesmí na mapě zůstat — vypadal by jako poloha, která se uloží.
+        this.marker?.remove();
+        this.marker = null;
       }
     });
 

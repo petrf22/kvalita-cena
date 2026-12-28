@@ -590,7 +590,9 @@ class StoreFormViewModel(
     geocodeJob?.cancel()
     locating = false
     locationMessage = null
-    clearAreas()
+    // Jen nabídka obcí: keepAddress platí, dokud se adresa nezmění (onAddressEdited) — bod
+    // označený během opakovaného hledání by jinak přepsal adresu z účtenky.
+    leaveAreas()
     geocodeJob = viewModelScope.launch {
       try {
         val result = graphQlClient.geocodeAddress(
@@ -599,6 +601,9 @@ class StoreFormViewModel(
         )
         if (request != locationRequest || address != listOf(street, city, postalCode, country)) return@launch
         geocodeAttribution = result.attribution
+        // I když se nenajde ani obec — zapsaná adresa je pořád lepší než nejbližší známý dům.
+        // Výpadek nic neříká, ochrana z předchozího hledání zůstává.
+        if (result.status == "OK") keepAddress = result.candidates.isEmpty()
         if (result.candidates.size == 1) {
           // Jediný nález není co vybírat — formulář ho rovnou použije a jen to oznámí
           // (store_location_found_from_address ve StoreFormScreen).
@@ -619,8 +624,6 @@ class StoreFormViewModel(
           manualLon = null
         } else {
           geocodeCandidates = emptyList()
-          // I když se nenajde ani obec — zapsaná adresa je pořád lepší než nejbližší známý dům.
-          keepAddress = result.status == "OK"
           // Automatické dohledání při psaní adresy je u prázdného výsledku TICHÉ: obchod jde
           // uložit i bez souřadnic (docs/datovy-model.md), takže to není chyba.
           if (result.status != "OK") locationMessage = UiText.Res(R.string.store_location_unavailable)

@@ -239,6 +239,10 @@ private fun MapContent(
             lastKnownPoint = lat to lon
             view.controller.animateTo(point, POINT_ZOOM, ANIMATION_MS)
           }
+        } else if (view.overlays.remove(marker)) {
+          // Zahozený bod nesmí na mapě zůstat — vypadal by jako poloha, která se uloží.
+          lastKnownPoint = null
+          view.invalidate()
         }
         if (focus != lastFocus) {
           lastFocus = focus
