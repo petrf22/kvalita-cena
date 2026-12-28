@@ -20,6 +20,19 @@ export interface ChangelogRelease {
 
 // Nejnovější vydání první.
 export const CHANGELOG: ChangelogRelease[] = [
+  { version: "0.15.12", date: "2026-12-28", sections: [
+      { title: "Přidáno", items: [
+        { text: "Německé účtenky se čtou podle vlastních pravidel, stejně se zkusí i rakouské", parts: ["rozpoznávání účtenek"] },
+      ] },
+      { title: "Opraveno", items: [
+        { text: "Když se na účtence nenajde celková částka, údaje z platby kartou se neposílají na server jako řádky účtenky", parts: ["rozpoznávání účtenek"] },
+        { text: "Opakované rozpoznání účtenky, jejíž fotka už je smazaná, zachová zemi, měnu a jazyk z prvního čtení", parts: ["server", "rozpoznávání účtenek"] },
+        { text: "Německé zálohy na lahve se nezveřejňují jako zboží", parts: ["server"] },
+        { text: "Rakouská adresa se čtyřmístným PSČ se z účtenky správně rozdělí na ulici, PSČ a město", parts: ["server", "web", "mobil"] },
+        { text: "Názvy z účtenky se čistí v jejím jazyce: slovenská účtenka dostane slovenskou diakritiku, německá německou, ne českou", parts: ["rozpoznávání účtenek"] },
+        { text: "Zboží založené ze zahraniční účtenky má název uložený v jazyce země obchodu, ne v jazyce aplikace", parts: ["server"] },
+      ] },
+  ] },
   { version: "0.15.11", date: "2026-12-28", sections: [
       { title: "Přidáno", items: [
         { text: "Mapu při výběru místa obchodu jde zvětšit přes celou obrazovku; místo se do formuláře přenese až potvrzením", parts: ["web", "mobil"] },

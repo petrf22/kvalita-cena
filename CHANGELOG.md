@@ -7,7 +7,7 @@ i v mobilu vznikají z něj přes `tools/version/sync.mjs`, needituj je ručně.
 být na jednom řádku** — parser víceřádkové položky neumí, dlouhý řádek je tu žádoucí kompromis
 za jednoduchost skriptu.
 
-## [Nezveřejněno]
+## [0.15.12] – 2026-12-28
 
 ### Přidáno
 - Německé účtenky se čtou podle vlastních pravidel, stejně se zkusí i rakouské (rozpoznávání účtenek)
