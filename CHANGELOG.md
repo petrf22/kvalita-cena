@@ -7,6 +7,16 @@ i v mobilu vznikají z něj přes `tools/version/sync.mjs`, needituj je ručně.
 být na jednom řádku** — parser víceřádkové položky neumí, dlouhý řádek je tu žádoucí kompromis
 za jednoduchost skriptu.
 
+## [Nezveřejněno]
+
+### Změněno
+- Nový obchod z účtenky má souřadnice dohledané z adresy rovnou po otevření formuláře, bez kliknutí na „Najít souřadnice“; mapa se otevře až na kliknutí (web)
+
+### Opraveno
+- Adresa slovenského obchodu se dohledá i u účtenky, ze které se nepoznal stát, a formulář podle ní nastaví zemi (server, web, mobil)
+- Adresa se slovem „ulica“ nebo „ul.“ se v OpenStreetMap dohledá (server)
+- Nedostupná služba OpenStreetMap se při hledání souřadnic nehlásí jako nenalezená adresa (server, web, mobil)
+
 ## [0.15.8] – 2026-12-27
 
 ### Opraveno

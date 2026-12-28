@@ -298,7 +298,7 @@ jako v `uq_store_identity`) ještě před odesláním nabídky.
 zakládání obchodu z hlavičky účtenky — tu uživatel zpracovává doma, takže hledání kolem jeho
 polohy by nenašlo nic. Server adresu nejdřív geokóduje (`GeocodingService.lookup`, první bod
 Nominatimu) a kolem bodu hledá stejnou cestou jako `nearbyOsmStores`; známé obchody porovná
-v zemi, ve které hledal. Bez ulice se nehledá — Nominatim by vrátil střed obce a nabídka by
+v zemi nalezeného bodu. Bez ulice se nehledá — Nominatim by vrátil střed obce a nabídka by
 byla náhodné obchody z centra. Zemi posílá klient (zvolenou v appce, ne `auth.app_user.country`).
 Výpadek geokodéru je taky `UNAVAILABLE` (`lookup` vrací prázdný `Optional`, ne prázdný seznam,
 a výpadek necachuje — místo toho se Nominatim 30 s po výpadku vůbec nevolá, ať dotazy nečekají
@@ -314,7 +314,15 @@ Nominatimova usage policy vyžaduje identifikovatelný `User-Agent` a nejvýš 1
 `GeocodingService` obojí vynucuje. Do `core.store` se z odpovědi dostane jen lat/lon a
 `osm_ref` **zvoleného** kandidáta s `geo_source = 'OSM'`, nic dalšího — žádný import POI,
 žádná surová kopie odpovědi. Výpadek/timeout Nominatimu se projeví jako prázdný seznam
-kandidátů, nikdy jako chyba: založení obchodu bez souřadnic musí projít i tak.
+kandidátů se `status = UNAVAILABLE`, nikdy jako chyba: založení obchodu bez souřadnic musí
+projít i tak.
+
+Nominatim hledá jen v zadané zemi a neodpustí slovo „ulica"/„ul." v názvu ulice — v obou
+případech vrátí prázdný seznam, ne nejbližší shodu. `GeocodingService.lookup` proto prázdný
+výsledek zkusí **jednou** znovu: bez toho slova, a pošle-li klient `searchOtherCountries`, ve všech
+podporovaných zemích. Klient ho posílá, jen když zemi neurčila účtenka, OSM ani uživatel a je to
+pouhý předpoklad z Nastavení. Zemi nálezu (`GeocodeCandidate.country`) pak formulář převezme
+a požádá o kontrolu, protože určuje měnu cen.
 
 ## Hodnocení kvality a text recenze — jeden záznam, ne dvě entity
 
