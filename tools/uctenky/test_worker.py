@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ai_classify  # noqa: E402
 import ai_pretty  # noqa: E402
 import curate  # noqa: E402
+import languages  # noqa: E402
 import lines as lines_mod  # noqa: E402
 import ocr as ocr_mod  # noqa: E402
 import normalize  # noqa: E402
@@ -307,7 +308,7 @@ class SlovakTest(unittest.TestCase):
         self.assertEqual((payload["storeCountry"], payload["currency"], payload["currencyPrinted"]), ("SK", "EUR", True))
 
     def test_citelny_nazev_bez_cisla_zbozi(self):
-        self.assertEqual(pretty.pretty_label("1052 - Horalka 50 g", None, pretty.load_dictionary()).text, "Horalka 50 g")
+        self.assertEqual(pretty.pretty_label("1052 - Horalka 50 g", None, pretty.load_dictionary("cs")).text, "Horalka 50 g")
 
 
 class HeaderIdTest(unittest.TestCase):
@@ -777,7 +778,7 @@ class WorkerLoopTest(unittest.TestCase):
                 return super().ocr(image)
 
         class LoggingClassifier:
-            def complete(self, categories, items):
+            def complete(self, categories, items, language):
                 calls.append("model")
                 return {}
 
@@ -821,9 +822,107 @@ class CategoryDictionaryWorkerTest(unittest.TestCase):
         self.assertEqual([line["categoryHint"] for line in api.results[1]["lines"]], ["zmrzlina"])
 
     def test_misa_v_kuchynskem_nadobi_neni_zmrzlina(self):
-        dictionary = pretty.load_dictionary()
+        dictionary = pretty.load_dictionary("cs")
         self.assertIsNone(dictionary.category("MÍSA PLASTOVÁ 2L", None))
         self.assertEqual(dictionary.category("MÍšA TVAROHOVY6X45ML", None), "zmrzlina")
+
+
+class LanguageTest(unittest.TestCase):
+    """Zadání modelů, slovník a povolená diakritika podle jazyka účtenky (languages.py)."""
+
+    def test_stat_urci_jazyk(self):
+        for country, code in (("CZ", "cs"), ("SK", "sk"), ("DE", "de"), ("AT", "de"), ("PL", "pl"), ("GB", "en")):
+            self.assertEqual(languages.detect([], country), code)
+
+    def test_bez_statu_nebo_ve_vicejazycnem_rozhodnou_slova(self):
+        german = ["Summe EUR 12,90", "Gegeben BAR 20,00", "Rückgeld 7,10"]
+        self.assertEqual(languages.detect(german, None), "de")
+        self.assertEqual(languages.detect(german, "CH"), "de")
+        self.assertEqual(languages.detect(["TOTAL 12,90", "TVA 5,5%", "MERCI"], "CH"), "fr")
+        self.assertEqual(languages.detect(["Celkem 12,90", "Děkujeme za nákup"], None), "cs")
+
+    def test_nejasny_jazyk_je_none(self):
+        self.assertIsNone(languages.detect(["Cena 12,90"], None))
+        self.assertIsNone(languages.detect(["DPH", "Cena", "Hotovosť"], None))  # česky i slovensky stejně
+        self.assertIsNone(languages.detect(["Summe 1,00", "MwSt"], "GR"))
+
+    def test_kazdy_stat_ma_znamy_jazyk(self):
+        self.assertLessEqual(set(languages.COUNTRY_LANGUAGE.values()), set(languages.LANGUAGES))
+        self.assertLessEqual(set(languages._WORDS), set(languages.LANGUAGES))
+
+    def test_zadani_modelu_mluvi_o_jazyku_uctenky(self):
+        for code, language in languages.LANGUAGES.items():
+            with self.subTest(code):
+                for prompt in (ai_pretty.system_prompt(language), ai_classify.system_prompt(code)):
+                    self.assertIn(language.adjective, prompt)
+                    self.assertNotIn("%(", prompt)
+                    self.assertEqual("českých" in prompt, code == "cs")
+        self.assertNotIn("diakritiku", ai_pretty.system_prompt(languages.LANGUAGES["en"]))
+        self.assertNotIn("češtin", ocr_mod.DEFAULT_PROMPT)
+
+    def test_doplnit_jde_jen_diakritiku_jazyka_uctenky(self):
+        sk, de, pl, en = (languages.LANGUAGES[code] for code in ("sk", "de", "pl", "en"))
+        self.assertIsNone(ai_pretty.accept("Mliecna cokolada", "Mliečna čokoláda", sk))
+        self.assertIn("slovo", ai_pretty.accept("Kureci rizky", "Kuřecí řízky", sk))
+        self.assertIsNone(ai_pretty.accept("Zolty ser", "Żółty ser", pl))
+        self.assertIsNone(ai_pretty.accept("Kase", "Käse", de))
+        self.assertIn("slovo", ai_pretty.accept("Kase", "Káse", de))
+        self.assertIn("slovo", ai_pretty.accept("Cafe", "Café", en))
+        self.assertIn("slovo", ai_pretty.accept("Kur.", "Kuřecí", sk))
+        self.assertIn("slovo", ai_pretty.accept("Mor.", "Morčacíř", sk))
+
+    def test_nemecky_prepis_bez_prehlasky(self):
+        de = languages.LANGUAGES["de"]
+        self.assertIsNone(ai_pretty.accept("Weissbrot kaese", "Weißbrot Käse", de))
+        self.assertIn("slovo", ai_pretty.accept("Kaese", "Käsee", de))
+        self.assertIn("slovo", ai_pretty.accept("Kaese", "Käs", de))
+        self.assertIn("slovo", ai_pretty.accept("Weissbrot", "Weißbrot", CS))
+
+    def test_ceska_zkratka_se_na_slovenske_uctence_nerozepise(self):
+        dictionaries = pretty.Dictionaries()
+        self.assertEqual(pretty.pretty_label("KUŘ. X", None, dictionaries.for_language("cs")).text, "Kuřecí x")
+        self.assertEqual(pretty.pretty_label("KUR. X", None, dictionaries.for_language("sk")).text, "Kur. x")
+        # Značky ze společné části platí všude, i když se jazyk nepozná.
+        for code in ("cs", "sk", "de", None):
+            self.assertEqual(pretty.pretty_label("BIO KOFOLA", None, dictionaries.for_language(code)).text,
+                             "BIO Kofola")
+
+    def test_desetinny_oddelovac_podle_jazyka(self):
+        for code, expected in (("cs", "Milk 0,5l"), ("en", "Milk 0.5l"), (None, "Milk 0.5l")):
+            result = pretty.pretty_label("MILK 0.5L", None, pretty.Dictionary(language=code))
+            self.assertEqual((result.text, result.net_content), (expected, ("0.5", "L")))
+
+    def test_bez_jazyka_se_model_nepta(self):
+        class Model:
+            def complete(self, names, language):
+                raise AssertionError("model se bez jazyka nesmí volat")
+
+        items = [pretty.pretty_label("NECO", None, pretty.Dictionary())]
+        self.assertEqual(ai_pretty.polish(items, Model(), None), items)
+
+    def test_slovenska_uctenka_posle_modelum_slovencinu(self):
+        seen = []
+
+        class Prettifier:
+            model = "p"
+
+            def complete(self, names, language):
+                seen.append(language.code)
+                return {}
+
+        class Classifier:
+            model = "c"
+
+            def complete(self, categories, items, language):
+                seen.append(language)
+                return {}
+
+        text = "Prevádzka: Smolník\nIČ DPH: SK2023456789\nMLIEKO 1,00 A\nSPOLU 1,00 EUR\n"
+        document = parse.build_document(text)
+        self.assertEqual(document["locale"]["language"], "sk")
+        result_mod.to_payload(document, None, "test", pretty.Dictionaries(), Prettifier(), lambda *_: None,
+                              Classifier(), [{"slug": "mleko", "path": "Mléko"}])
+        self.assertEqual(set(seen), {"sk"})
 
 
 class ReprocessTest(unittest.TestCase):
@@ -1420,7 +1519,7 @@ class OllamaOcrTest(unittest.TestCase):
 
 def _dictionary() -> pretty.Dictionary:
     """Pevný slovník pro testy — skutečný slovnik/*.tsv se mění s provozem."""
-    dictionary = pretty.Dictionary()
+    dictionary = pretty.Dictionary(language="cs")
     dictionary.add_abbreviation("SELS.", "Selské")
     dictionary.add_abbreviation("MLÉ.", "mléko")
     dictionary.add_abbreviation("ARAŠÍDOVÁ", "arašídová")
@@ -1494,13 +1593,13 @@ class PrettyLabelTest(unittest.TestCase):
         self.assertEqual(pretty.norm_label("ÖLZ_SANDWICH"), "olz sandwich")
 
     def test_slovnik_v_repozitari_jde_nacist(self):
-        dictionary = pretty.load_dictionary()
+        dictionary = pretty.load_dictionary("cs")
         self.assertEqual(dictionary.abbreviation("sels.", None), "Selské")
 
     def test_zkratky_z_ucetenek_20_22_30_rozepise_slovnik(self):
         # Model tyhle názvy zkoušel opravit a neprošel kontrolou — slovník je teď vyřeší sám,
         # takže se na ně model vůbec neptá.
-        dictionary = pretty.load_dictionary()
+        dictionary = pretty.load_dictionary("cs")
         cases = [
             ("KUŘ.ŠUNKA ZAUZ.NJ", "albert", "Kuřecí šunka zauzená nejvyšší jakosti"),
             ("RUST.BRAM.CHLEB 420G", "albert", "Rustikální bramborový chleb 420g"),
@@ -1520,7 +1619,7 @@ class PrettyLabelTest(unittest.TestCase):
     def test_citelny_tisk_se_zkratkami_prepise_jen_rucni_prepis(self):
         # Tisk malými písmeny pravidla nechávají, jak je — zkratky v něm rozepíše jen nazvy.tsv.
         # „10" je useknutá gramáž (100g), na vodítko gramáže se z ní proto nesahá.
-        dictionary = pretty.load_dictionary()
+        dictionary = pretty.load_dictionary("cs")
         cases = [
             ("Jihoč.eidam plát.45% 10", "Jihočeský eidam 45% plátky 100g", None),
             ("Vepř.mělněné maso XXL 1kg", "Vepřové mělněné maso XXL 1kg", ("1", "KG")),
@@ -1534,7 +1633,7 @@ class PrettyLabelTest(unittest.TestCase):
         self.assertEqual(dictionary.category("Zmrzlina s karamelovou příchutí 200ml", None), "zmrzlina")
 
     def test_zkratky_z_ucetenky_tesco_38_rozepise_slovnik(self):
-        dictionary = pretty.load_dictionary()
+        dictionary = pretty.load_dictionary("cs")
         cases = [
             # DZK a BL zatím nikdo nerozluštil — zůstanou na model.
             ("DZK K.ŠUNKA ZAU.100g", "Dzk kuřecí šunka zauzená 100g", ("DZK",), "uzeniny-a-salamy"),
@@ -1554,45 +1653,48 @@ class PrettyLabelTest(unittest.TestCase):
     def test_zapis_do_slovniku_a_zpet(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
-            pretty.append_row(directory / pretty.ABBREVIATIONS_FILE, ["KVAS.", "kváskem", "albert"])
-            pretty.append_row(directory / pretty.OVERRIDES_FILE, ["ROHLÍK43GR", "Rohlík tukový 43g", ""])
-            dictionary = pretty.load_dictionary(directory)
+            pretty.append_row(directory / "cs" / pretty.ABBREVIATIONS_FILE, ["KVAS.", "kváskem", "albert"])
+            pretty.append_row(directory / "cs" / pretty.OVERRIDES_FILE, ["ROHLÍK43GR", "Rohlík tukový 43g", ""])
+            dictionary = pretty.load_dictionary("cs", directory)
         self.assertEqual(dictionary.abbreviation("KVAS.", "albert"), "kváskem")
         self.assertEqual(dictionary.override("rohlík43gr", "penny"), "Rohlík tukový 43g")
+
+
+CS = languages.LANGUAGES["cs"]
 
 
 class AiPrettyTest(unittest.TestCase):
     """Kontrola výstupu modelu (ai_pretty.accept) — jen kosmetika projde."""
 
     def test_doplnena_diakritika_a_rozepsana_zkratka_projde(self):
-        self.assertIsNone(ai_pretty.accept("Nugeta arasidova 340g", "Nugeta arašídová 340g"))
-        self.assertIsNone(ai_pretty.accept("Olma sels. mlé. 3,9% 1l", "Olma Selské mléko 3,9% 1l"))
-        self.assertIsNone(ai_pretty.accept("Choc. jogurt bíly 330g", "Choc. jogurt bílý 330g"))
+        self.assertIsNone(ai_pretty.accept("Nugeta arasidova 340g", "Nugeta arašídová 340g", CS))
+        self.assertIsNone(ai_pretty.accept("Olma sels. mlé. 3,9% 1l", "Olma Selské mléko 3,9% 1l", CS))
+        self.assertIsNone(ai_pretty.accept("Choc. jogurt bíly 330g", "Choc. jogurt bílý 330g", CS))
 
     def test_zmena_cisla_neprojde(self):
-        self.assertIn("číslo", ai_pretty.accept("Rohlík 43g", "Rohlík 45g"))
-        self.assertIn("číslo", ai_pretty.accept("Mléko 3,9% 1l", "Mléko 3.9% 1l"))
+        self.assertIn("číslo", ai_pretty.accept("Rohlík 43g", "Rohlík 45g", CS))
+        self.assertIn("číslo", ai_pretty.accept("Mléko 3,9% 1l", "Mléko 3.9% 1l", CS))
 
     def test_prejmenovani_a_zmena_poctu_slov_neprojde(self):
-        self.assertIn("slovo", ai_pretty.accept("Gran str. 100g", "Gran Padano 100g"))
-        self.assertIn("počet", ai_pretty.accept("Rohlík 43g", "Rohlík tukový 43g"))
-        self.assertIn("počet", ai_pretty.accept("Pilsner Urquell ležák 0,5l", "Pilsner ležák 0,5l"))
+        self.assertIn("slovo", ai_pretty.accept("Gran str. 100g", "Gran Padano 100g", CS))
+        self.assertIn("počet", ai_pretty.accept("Rohlík 43g", "Rohlík tukový 43g", CS))
+        self.assertIn("počet", ai_pretty.accept("Pilsner Urquell ležák 0,5l", "Pilsner ležák 0,5l", CS))
 
     def test_vytistenou_diakritiku_model_neodebere(self):
-        self.assertIn("slovo", ai_pretty.accept("Ölz sandwich 750g", "Olz sandwich 750g"))
+        self.assertIn("slovo", ai_pretty.accept("Ölz sandwich 750g", "Olz sandwich 750g", CS))
 
     def test_polish_vezme_jen_co_projde_a_vypadek_neni_chyba(self):
         items = [pretty.pretty_label(raw, "albert", _dictionary())
                  for raw in ("NUGETA LISKOVA 340G", "ROHLÍK43GR", "GRAN STR.100G")]
 
         class Model:
-            def complete(self, names):
+            def complete(self, names, language):
                 self.sent = names
                 return {"0": "Nugeta lísková 340g", "2": "Gran Padano 100g"}
 
         model = Model()
         log = []
-        polished = ai_pretty.polish(items, model, log.append)
+        polished = ai_pretty.polish(items, model, "cs", log.append)
         # „Rohlík 43g" pravidla vyřešila celé — modelu se neposílá.
         self.assertEqual(set(model.sent), {"0", "2"})
         self.assertEqual((polished[0].text, polished[0].source), ("Nugeta lísková 340g", pretty.SOURCE_AI))
@@ -1600,10 +1702,10 @@ class AiPrettyTest(unittest.TestCase):
         self.assertTrue(any("zamítnut" in line for line in log))
 
         class Down:
-            def complete(self, names):
+            def complete(self, names, language):
                 raise OSError("connection refused")
 
-        self.assertEqual(ai_pretty.polish(items, Down(), log.append), items)
+        self.assertEqual(ai_pretty.polish(items, Down(), "cs", log.append), items)
 
     def test_payload_nese_citelny_nazev_vedle_syroveho(self):
         document = parse.build_document(_text("albert-plny"))
@@ -1648,7 +1750,7 @@ class CurateTest(unittest.TestCase):
     """Kurátorství na lokální stanici (curate.py) — vstup z klávesnice nahrazený seznamem."""
 
     ITEM = {"label": "GRAN MORAV.STR.100G", "chainId": 1, "chainSlug": "albert", "chainName": "Albert",
-            "storeId": None, "sampleStoreId": 5, "lineCount": 4, "lastSeenDay": "2026-10-30",
+            "storeId": None, "storeCountry": "CZ", "sampleStoreId": 5, "lineCount": 4, "lastSeenDay": "2026-10-30",
             "netContentValue": 100, "netContentUom": "G"}
 
     def _session(self, answers, api=None, directory=None):
@@ -1684,11 +1786,26 @@ class CurateTest(unittest.TestCase):
             session, out = self._session(["zr STR.=strouhaný", "e Gran Moravia strouhaný 100g", "s"],
                                          directory=directory)
             session.run([dict(self.ITEM)])
-            dictionary = pretty.load_dictionary(directory)
+            dictionary = pretty.load_dictionary("cs", directory)
         self.assertEqual(dictionary.abbreviation("STR.", "albert"), "strouhaný")
         self.assertIsNone(dictionary.abbreviation("STR.", "penny"))
         self.assertEqual(dictionary.override("GRAN MORAV.STR.100G", "albert"), "Gran Moravia strouhaný 100g")
         self.assertIn("      čitelně: Gran Moravia strouhaný 100g", out)
+
+    def test_oprava_slovenskeho_oznaceni_jde_do_slovenskeho_slovniku(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            session, _ = self._session(["zr STR.=strúhaný", "s"], directory=directory)
+            session.run([{**self.ITEM, "storeCountry": "SK"}])
+            self.assertEqual(pretty.load_dictionary("sk", directory).abbreviation("STR.", "albert"), "strúhaný")
+            self.assertIsNone(pretty.load_dictionary("cs", directory).abbreviation("STR.", "albert"))
+
+    def test_bez_zeme_prodejny_se_do_slovniku_nezapisuje(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            session, out = self._session(["e Cokoli", "s"], directory=Path(tmp))
+            session.run([{**self.ITEM, "storeCountry": None}])
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+        self.assertTrue(any("neznámý jazyk" in line for line in out))
 
     def test_q_ukonci_celou_relaci(self):
         api = FakeCuratorApi()
@@ -1707,7 +1824,7 @@ class FakeClassifier:
         self.error = error
         self.calls = []
 
-    def complete(self, categories, items):
+    def complete(self, categories, items, language):
         self.calls.append((categories, items))
         if self.error:
             raise self.error
@@ -1851,9 +1968,10 @@ class ClassifyTest(unittest.TestCase):
 
     def test_slovnik_se_nacte_ze_souboru(self):
         with tempfile.TemporaryDirectory() as directory:
-            Path(directory, "kategorie.tsv").write_text("# komentář\nmíša\tzmrzlina\ntip\tchleba\tcoop\n",
+            Path(directory, "cs").mkdir()
+            Path(directory, "cs", "kategorie.tsv").write_text("# komentář\nmíša\tzmrzlina\ntip\tchleba\tcoop\n",
                                                        encoding="utf-8")
-            dictionary = pretty.load_dictionary(Path(directory))
+            dictionary = pretty.load_dictionary("cs", Path(directory))
         self.assertEqual(dictionary.category("Míša tvarohový", None), "zmrzlina")
         self.assertEqual(dictionary.category("Tip", "coop"), "chleba")
         self.assertIsNone(dictionary.category("Tip", None))

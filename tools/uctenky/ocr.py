@@ -20,7 +20,10 @@ from typing import Protocol
 # "pouze svobodné licence" (CLAUDE.md, docs/ai.md — Hardware a volba modelu).
 DEFAULT_MODEL = "glm-ocr:bf16"
 DEFAULT_HOST = "http://localhost:11434"
-DEFAULT_PROMPT = "Text Recognition: rozpoznej text na tomto obrázku v češtině"
+# Zadání modelu bez jazyka: ten se pozná až z přečteného textu (languages.py). Dřívější „…v češtině"
+# i zkoušené „…v slovenčine" daly na skutečných účtenkách stejný rozbor jako samotný příkaz
+# (README.md, „Jazyk účtenky"), takže druhé čtení podle zjištěného jazyka nemá smysl.
+DEFAULT_PROMPT = "Text Recognition:"
 # Kontext (tokeny obrázku + vygenerovaný text). Výchozí kontext Ollamy je 4096 a obrázek
 # celé účtenky sám zabere ~4050 tokenů (ruční fotka bez výřezů), takže se buď nevešel vůbec
 # (HTTP 400 „exceeds the available context size"), nebo zbylo na přepis pár desítek tokenů

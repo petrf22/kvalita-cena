@@ -12,7 +12,6 @@
 nanuk	zmrzlina
 míša tvarohový	zmrzlina
 zmrzlina	zmrzlina
-uni twister	zmrzlina
 #
 # Maso a uzeniny — model kuřecí řízky dával do čerstvého masa a uzeniny jen do nadřazené
 # kategorie. Klíč je bez interpunkce: „Kuř. prs.řízkyDM" (Penny) je „kur prs …".
@@ -26,21 +25,16 @@ kladenská pečeně	uzeniny-a-salamy
 smetana	smetana-a-zakysane-vyrobky
 sme kys	smetana-a-zakysane-vyrobky
 eidam	syry
-mozzarella	syry
 mozzar	syry
 mozza	syry
 tvaroh	tvaroh-a-termix
 jogurt	jogurty
 #
 # Trvanlivé a nápoje — model tipoval Mléčné výrobky nebo Mražené
-gnocchi	testoviny
-udon	testoviny
-udong	testoviny
 kühne m f	omacky-a-dochucovadla
 mléčná čokoláda	cokolada
 yo sirup	dzusy-a-siropy
 yo sir	dzusy-a-siropy
 #
-# Pečivo a nápoje z účtenek 20 a 30
+# Pečivo z účtenek 20 a 30
 chleb	chleba
-kofola	limonady-a-kola

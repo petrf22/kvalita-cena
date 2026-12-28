@@ -12,7 +12,8 @@
   "currency": "CZK",
   "locale": {
     "country": "CZ",
-    "currencyPrinted": false
+    "currencyPrinted": false,
+    "language": "cs"
   },
   "printedTotal": "925.00",
   "computedTotal": "925.00",

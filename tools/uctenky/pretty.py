@@ -6,10 +6,13 @@ tisku (`label_raw`). Struktura řádku (množství, cena) se tady nečte a nemě
 
 Postup je deterministický:
 
-1. ruční přepis celého označení ze slovníku (`slovnik/nazvy.tsv`) — `DICT`;
+1. ruční přepis celého označení ze slovníku (`slovnik/<jazyk>/nazvy.tsv`) — `DICT`;
 2. jinak pravidla: rozdělení slepených tokenů („BÍLY330G" → „BÍLY 330G"), jednotky
-   kompaktně česky („0,5L" → „0,5l", „43GR" → „43g", „3,9%"), zkratky ze slovníku
-   (`slovnik/zkratky.tsv`: „SELS." → „Selské") a velikost písmen — `RULES`.
+   kompaktně („0,5L" → „0,5l", „43GR" → „43g", „3,9%"), zkratky ze slovníku
+   (`slovnik/<jazyk>/zkratky.tsv`: „SELS." → „Selské") a velikost písmen — `RULES`.
+
+Slovník platí jen pro jazyk účtenky (languages.py): společná část `slovnik/spolecne/` (značky)
+a nad ní `slovnik/<kód jazyka>/`. Česká zkratka tak nikdy nerozepíše slovenské označení.
 
 Co pravidla nedořeší (chybějící háčky po OCR, neznámé zkratky), může dočistit lokální model
 (ai_pretty.py) — jeho výstup ale projde deterministickou kontrolou (`ai_pretty.accept`).
@@ -27,7 +30,10 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+import languages
+
 DICT_DIR = Path(__file__).resolve().parent / "slovnik"
+COMMON_DIR = "spolecne"
 ABBREVIATIONS_FILE = "zkratky.tsv"
 OVERRIDES_FILE = "nazvy.tsv"
 CATEGORIES_FILE = "kategorie.tsv"
@@ -36,7 +42,7 @@ SOURCE_DICT = "DICT"
 SOURCE_RULES = "RULES"
 SOURCE_AI = "AI"
 
-# Jednotky, jak je tiskne pokladna → kompaktní česká podoba. GR je Albertův „gram".
+# Jednotky, jak je tiskne pokladna → kompaktní podoba. GR je Albertův „gram".
 _UNITS = {"G": "g", "GR": "g", "KG": "kg", "ML": "ml", "L": "l", "CL": "cl", "DL": "dl",
           "KS": "ks", "CM": "cm", "MM": "mm", "M": "m", "%": "%"}
 # Vodítko gramáže pro párování — jen jednotky, které umí NetContentCalculator na serveru.
@@ -102,6 +108,16 @@ class Dictionary:
     overrides: dict[tuple[str, str], str] = field(default_factory=dict)
     # Slovo nebo sousloví (klíč jako norm_label) -> slug kategorie appky (ai_classify.py).
     categories: dict[tuple[str, str], str] = field(default_factory=dict)
+    # Kód jazyka (languages.py); None = jazyk účtenky se nepoznal, platí jen společná část.
+    language: str | None = None
+
+    @property
+    def has_categories(self) -> bool:
+        return bool(self.categories)
+
+    def for_language(self, _language: str | None) -> Dictionary:
+        """Jeden slovník pro všechno — obdoba `Dictionaries.for_language`."""
+        return self
 
     def abbreviation(self, token: str, chain: str | None) -> str | None:
         key = _key(token)
@@ -160,8 +176,33 @@ def _read_tsv(path: Path) -> list[list[str]]:
     return rows
 
 
-def load_dictionary(directory: Path = DICT_DIR) -> Dictionary:
-    dictionary = Dictionary()
+class Dictionaries:
+    """Slovníky podle jazyka účtenky; načtou se, až když jsou potřeba."""
+
+    def __init__(self, directory: Path = DICT_DIR) -> None:
+        self.directory = directory
+        self._loaded: dict[str | None, Dictionary] = {}
+
+    @property
+    def has_categories(self) -> bool:
+        return any(self.directory.glob(f"*/{CATEGORIES_FILE}"))
+
+    def for_language(self, language: str | None) -> Dictionary:
+        if language not in self._loaded:
+            self._loaded[language] = load_dictionary(language, self.directory)
+        return self._loaded[language]
+
+
+def load_dictionary(language: str | None, directory: Path = DICT_DIR) -> Dictionary:
+    """Společná část a nad ní slovník jazyka (stejný klíč ve slovníku jazyka vyhraje)."""
+    dictionary = Dictionary(language=language)
+    _load_into(dictionary, directory / COMMON_DIR)
+    if language:
+        _load_into(dictionary, directory / language)
+    return dictionary
+
+
+def _load_into(dictionary: Dictionary, directory: Path) -> None:
     for row in _read_tsv(directory / ABBREVIATIONS_FILE):
         if len(row) >= 2:
             dictionary.add_abbreviation(row[0], row[1], row[2] if len(row) > 2 else None)
@@ -171,7 +212,6 @@ def load_dictionary(directory: Path = DICT_DIR) -> Dictionary:
     for row in _read_tsv(directory / CATEGORIES_FILE):
         if len(row) >= 2 and norm_label(row[0]) and row[1]:
             dictionary.add_category(row[0], row[1], row[2] if len(row) > 2 else None)
-    return dictionary
 
 
 def append_row(path: Path, row: list[str]) -> None:
@@ -194,18 +234,22 @@ class Pretty:
     net_content: tuple[str, str] | None = None
 
 
-def _format_number(number: str) -> str:
-    return number.replace(".", ",")
+def _format_number(number: str, language: str | None) -> str:
+    """Desetinný oddělovač jazyka účtenky; neznámý jazyk nechá vytištěný."""
+    known = languages.get(language)
+    if known is None:
+        return number
+    return number.replace(",", ".") if known.decimal_point else number.replace(".", ",")
 
 
-def _quantity_token(token: str) -> tuple[str, tuple[str, str] | None] | None:
-    """Číselný token v kompaktní české podobě a případné vodítko gramáže."""
+def _quantity_token(token: str, language: str | None = None) -> tuple[str, tuple[str, str] | None] | None:
+    """Číselný token v kompaktní podobě a případné vodítko gramáže."""
     multi = _MULTI_RE.match(token)
     if multi:
         count, number, unit = multi.groups()
         text = f"{count}x"
         if number:
-            text += _format_number(number) + (_UNITS[unit.upper()] if unit else "")
+            text += _format_number(number, language) + (_UNITS[unit.upper()] if unit else "")
         # Násobné balení „8x50ml" je 8 kusů po 50 ml a cena na účtence je za celé balení —
         # vodítkem je proto celková gramáž 400 ml, ne gramáž jednoho kusu.
         return text, _net_content_hint(Decimal(count) * Decimal(number.replace(",", ".")),
@@ -221,7 +265,7 @@ def _quantity_token(token: str) -> tuple[str, tuple[str, str] | None] | None:
         hint = _net_content_hint(Decimal(number.replace(",", ".")), pretty_unit)
     except InvalidOperation:
         hint = None
-    return _format_number(number) + pretty_unit, hint
+    return _format_number(number, language) + pretty_unit, hint
 
 
 def _net_content_hint(value: Decimal, pretty_unit: str) -> tuple[str, str] | None:
@@ -268,7 +312,7 @@ def pretty_label(raw: str, chain: str | None, dictionary: Dictionary) -> Pretty:
     tokens = _join_spaced_units(tokenize(raw))
     hint = None
     for token in tokens:
-        quantity = _quantity_token(token)
+        quantity = _quantity_token(token, dictionary.language)
         if quantity and quantity[1]:
             hint = quantity[1]
     if override:
@@ -284,7 +328,7 @@ def pretty_label(raw: str, chain: str | None, dictionary: Dictionary) -> Pretty:
     words: list[str] = []
     unresolved: list[str] = []
     for token in tokens:
-        quantity = _quantity_token(token)
+        quantity = _quantity_token(token, dictionary.language)
         if quantity:
             words.append(quantity[0])
             continue

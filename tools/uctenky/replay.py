@@ -79,11 +79,12 @@ def report(texts: list[str], profile_name: str | None = None, log=print) -> dict
     return document
 
 
-def report_names(document: dict, dictionary: pretty.Dictionary, prettifier=None, log=print,
+def report_names(document: dict, dictionary: pretty.Dictionary | pretty.Dictionaries, prettifier=None, log=print,
                  classifier=None, categories: list[dict] | None = None) -> list[dict]:
     """Čitelné názvy (a s modelem i návrh kategorie), jak je worker pošle na server."""
     payload = result_mod.to_payload(document, None, "replay", dictionary, prettifier, log, classifier, categories)
-    log(f"\n== čitelné názvy (slovník {result_mod.chain_of(document)})")
+    log(f"\n== čitelné názvy (slovník {result_mod.chain_of(document)}, "
+        f"jazyk {document['locale'].get('language') or 'nepoznaný'})")
     for line in payload["lines"]:
         hint = f"{line['netContentValue']} {line['netContentUom']}" if line.get("netContentUom") else ""
         guess = ""
@@ -122,11 +123,11 @@ def main(argv: list[str] | None = None) -> int:
     classifier = None
     categories: list[dict] = []
     if args.categories:
-        # I bez modelu — kategorie ze slovníku (slovnik/kategorie.tsv) se ověřují proti seznamu.
+        # I bez modelu — kategorie ze slovníku (slovnik/*/kategorie.tsv) se ověřují proti seznamu.
         categories = json.loads(args.categories.read_text(encoding="utf-8"))
         if args.classify_model:
             classifier = ai_classify.OllamaClassifier(args.ollama, args.classify_model)
-    report_names(document, pretty.load_dictionary(), prettifier, classifier=classifier, categories=categories)
+    report_names(document, pretty.Dictionaries(), prettifier, classifier=classifier, categories=categories)
     if args.json:
         print(json.dumps(document, ensure_ascii=False, indent=2))
     return 0 if document["totalMatches"] and not document["warnings"] else 1

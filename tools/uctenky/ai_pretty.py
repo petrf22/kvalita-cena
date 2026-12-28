@@ -21,6 +21,7 @@ import urllib.request
 from dataclasses import replace
 
 import ai_classify
+import languages
 import pretty
 
 # Stejný model jako návrh kategorie (Qwen2.5 14B Instruct, Apache-2.0): obě volání jdou
@@ -28,15 +29,30 @@ import pretty
 # Kosmetiku hlídá `accept`, větší model tu nic nerozhoduje (docs/ai.md, „Hardware a volba modelu").
 DEFAULT_MODEL = ai_classify.DEFAULT_MODEL
 
-SYSTEM_PROMPT = (
-    "Jsi korektor názvů zboží z českých pokladních účtenek. Dostaneš JSON objekt "
-    "{id: název}. Vrať JSON objekt se STEJNÝMI klíči a opraveným názvem. Smíš jen: doplnit "
-    "chybějící českou diakritiku (ARASIDOVA -> arašídová), opravit velikost písmen (první slovo "
-    "velkým, značky jako Olma velkým, ostatní malými) a rozepsat zkratku končící tečkou na celé "
-    "slovo (SELS. -> Selské), ale jen když si jsi jistý — jinak ji nech, jak je. Nesmíš přidat "
+_PROMPT = (
+    "Jsi korektor názvů zboží z %(adjective)s pokladních účtenek. Dostaneš JSON objekt "
+    "{id: název}. Vrať JSON objekt se STEJNÝMI klíči a opraveným názvem. Smíš jen: %(accents)s"
+    "opravit velikost písmen (%(case)s) a rozepsat zkratku končící tečkou na celé "
+    "slovo%(abbreviation)s, ale jen když si jsi jistý — jinak ji nech, jak je. Nesmíš přidat "
     "ani ubrat slovo, změnit pořadí slov, přeložit slovo ani změnit číslo nebo jednotku "
-    "(43g, 0,5l, 3,9% zůstávají přesně). Odpověz jen JSON objektem."
+    "(43g, %(numbers)s zůstávají přesně). Odpověz jen JSON objektem."
 )
+
+
+def system_prompt(language: languages.Language) -> str:
+    """Zadání podle jazyka účtenky — diakritika, příklady i velká písmena toho jazyka."""
+    accents = ""
+    if language.letters:
+        example = f" ({language.accent_example})" if language.accent_example else ""
+        accents = f"doplnit chybějící {language.diacritics} diakritiku{example}, "
+    return _PROMPT % {
+        "adjective": language.adjective,
+        "accents": accents,
+        "case": "první slovo, značky a podstatná jména velkým, ostatní malými" if language.nouns_capitalized
+        else "první slovo velkým, značky jako Olma velkým, ostatní malými",
+        "abbreviation": f" ({language.abbreviation_example})" if language.abbreviation_example else "",
+        "numbers": "0.5l, 3.9%" if language.decimal_point else "0,5l, 3,9%",
+    }
 
 _NUMBER_TOKEN_RE = re.compile(r"\d")
 
@@ -45,25 +61,38 @@ def _fold(token: str) -> str:
     return pretty.unaccent(token).lower()
 
 
-def _same_letters(mine: str, other: str) -> bool:
+def _same_letters(mine: str, other: str, language: languages.Language) -> bool:
     """Písmena sedí, model smí jen PŘIDAT diakritiku písmenu, které ji nemá.
 
     Diakritiku, kterou pokladna vytiskla, model odebrat ani změnit nesmí — „ÖLZ" (značka)
-    by jinak skončil jako „Olz". Porovnává se bez ohledu na velikost písmen.
+    by jinak skončil jako „Olz". Porovnává se bez ohledu na velikost písmen. Přidat jde jen
+    písmeno z abecedy jazyka účtenky: slovenskému názvu české „ě" ani „ř" nepatří.
     """
     mine = unicodedata.normalize("NFC", mine.lower())
     other = unicodedata.normalize("NFC", other.lower())
-    if len(mine) != len(other):
-        return False
-    for ours, theirs in zip(mine, other):
+    digraphs = dict(language.digraphs)
+    position = 0
+    for theirs in other:
+        ours = mine[position:position + 1]
         if ours == theirs:
-            continue
-        if not ours.isascii() or _fold(theirs) != ours:
+            position += 1
+        elif theirs not in language.letters:
             return False
-    return True
+        elif digraphs.get(mine[position:position + 2]) == theirs:
+            position += 2
+        elif ours.isascii() and ours and _fold(theirs) == ours:
+            position += 1
+        else:
+            return False
+    return position == len(mine)
 
 
-def accept(rules_text: str, ai_text: str) -> str | None:
+def _only_letters_of(text: str, language: languages.Language) -> bool:
+    """Dopsaný konec zkratky smí nést jen písmena jazyka účtenky."""
+    return all(char.isascii() or char in language.letters for char in unicodedata.normalize("NFC", text.lower()))
+
+
+def accept(rules_text: str, ai_text: str, language: languages.Language) -> str | None:
     """None = výstup modelu je v pořádku; jinak důvod zamítnutí (do logu workeru)."""
     if not isinstance(ai_text, str) or not ai_text.strip():
         return "prázdný výstup"
@@ -78,11 +107,12 @@ def accept(rules_text: str, ai_text: str) -> str | None:
             if mine != other:
                 return f"změněné číslo „{mine}“ → „{other}“"
             continue
-        if _same_letters(mine, other):
+        if _same_letters(mine, other, language):
             continue
         if mine.endswith(".") and len(mine) > 2 and not other.endswith(".") and other.isalpha():
             stem = mine[:-1]
-            if len(other) > len(stem) and _same_letters(stem, other[:len(stem)]):
+            if len(other) > len(stem) and _same_letters(stem, other[:len(stem)], language) \
+                    and _only_letters_of(other[len(stem):], language):
                 continue
         return f"změněné slovo „{mine}“ → „{other}“"
     return None
@@ -94,11 +124,11 @@ class OllamaPrettifier:
         self.model = model
         self.timeout = timeout
 
-    def complete(self, names: dict[str, str]) -> dict[str, str]:
+    def complete(self, names: dict[str, str], language: languages.Language) -> dict[str, str]:
         payload = {
             "model": self.model,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": system_prompt(language)},
                 {"role": "user", "content": json.dumps(names, ensure_ascii=False)},
             ],
             "format": "json",
@@ -119,19 +149,21 @@ class OllamaPrettifier:
         return {str(key): value for key, value in parsed.items()}
 
 
-def polish(items: list[pretty.Pretty], prettifier, log=print) -> list[pretty.Pretty]:
+def polish(items: list[pretty.Pretty], prettifier, language: str | None, log=print) -> list[pretty.Pretty]:
     """Pošle modelu jen nedořešené názvy (jedna dávka na účtenku) a přijme, co projde kontrolou.
 
     Výpadek modelu není chyba účtenky — názvy zůstanou z pravidel (docs/ai.md, degradace).
+    Bez známého jazyka se model neptá — doplnil by diakritiku jazyka, který si vymyslel.
     """
-    if prettifier is None:
+    known = languages.get(language)
+    if prettifier is None or known is None:
         return items
     pending = {str(index): item.text for index, item in enumerate(items)
                if item.source == pretty.SOURCE_RULES and item.unresolved}
     if not pending:
         return items
     try:
-        answers = prettifier.complete(pending)
+        answers = prettifier.complete(pending, known)
     except (urllib.error.URLError, OSError, ValueError, KeyError, json.JSONDecodeError) as error:
         log(f"     ~ čitelné názvy: model nedostupný ({error}), zůstávají názvy z pravidel")
         return items
@@ -140,7 +172,7 @@ def polish(items: list[pretty.Pretty], prettifier, log=print) -> list[pretty.Pre
         answer = answers.get(key)
         if answer is None or answer == rules_text:
             continue
-        reason = accept(rules_text, answer)
+        reason = accept(rules_text, answer, known)
         if reason:
             # I zamítnutý výstup se vypíše — podle něj jde rovnou doplnit slovnik/*.tsv.
             log(f"     ~ čitelný název „{rules_text}“: model zamítnut — {reason}: „{answer}“")

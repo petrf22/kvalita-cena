@@ -36,7 +36,7 @@ def chain_of(document: dict) -> str:
 
 
 def to_payload(document: dict, raw_text: str | None, model: str,
-               dictionary: pretty.Dictionary | None = None, prettifier=None, log=print,
+               dictionary: pretty.Dictionary | pretty.Dictionaries | None = None, prettifier=None, log=print,
                classifier=None, categories: list[dict] | None = None) -> dict:
     status = status_of(document)
     # Které modely za výsledkem stojí. OCR model má na serveru vlastní sloupec
@@ -106,14 +106,18 @@ def to_payload(document: dict, raw_text: str | None, model: str,
         }
         by_no[line["lineNo"]] = out
         payload["lines"].append(out)
-    _add_display_names(payload["lines"], chain_of(document), dictionary, prettifier, log)
+    language = document["locale"].get("language")
+    if dictionary is not None:
+        dictionary = dictionary.for_language(language)
+    _add_display_names(payload["lines"], chain_of(document), dictionary, prettifier, language, log)
     # Až po čitelných názvech — model zatřiďuje „Mléko polotučné", ne „MLEKO POL.".
-    ai_classify.classify(payload["lines"], categories or [], classifier, log, dictionary, chain_of(document))
+    ai_classify.classify(payload["lines"], categories or [], classifier, log, dictionary, chain_of(document),
+                         language)
     return payload
 
 
 def _add_display_names(out_lines: list[dict], chain: str, dictionary: pretty.Dictionary | None,
-                       prettifier, log) -> None:
+                       prettifier, language: str | None, log) -> None:
     """Čitelný název a vodítko gramáže ke každému řádku (pretty.py, ai_pretty.py).
 
     Jen návrh pro oči a hledání — `label` (syrový tisk) zůstává beze změny, podle něj se na
@@ -122,7 +126,7 @@ def _add_display_names(out_lines: list[dict], chain: str, dictionary: pretty.Dic
     if dictionary is None:
         return
     items = [pretty.pretty_label(line["label"], chain, dictionary) for line in out_lines]
-    items = ai_pretty.polish(items, prettifier, log)
+    items = ai_pretty.polish(items, prettifier, language, log)
     for line, item in zip(out_lines, items):
         line["labelDisplay"] = item.text
         line["labelDisplaySource"] = item.source

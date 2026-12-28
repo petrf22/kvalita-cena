@@ -12,7 +12,8 @@
   "currency": "EUR",
   "locale": {
     "country": "SK",
-    "currencyPrinted": true
+    "currencyPrinted": true,
+    "language": "sk"
   },
   "printedTotal": "8.35",
   "computedTotal": "8.35",

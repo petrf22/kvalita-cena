@@ -1,0 +1,11 @@
+# Slovenské účtenky: slovo nebo sousloví -> slug kategorie. Formát a pravidla:
+# slovnik/cs/kategorie.tsv. Jen druhy zboží, které česká část řeší pro češtinu.
+zmrzlina	zmrzlina
+kuracie rezne	drubez
+šunka	uzeniny-a-salamy
+smotana	smetana-a-zakysane-vyrobky
+eidam	syry
+tvaroh	tvaroh-a-termix
+jogurt	jogurty
+mliečna čokoláda	cokolada
+chlieb	chleba
