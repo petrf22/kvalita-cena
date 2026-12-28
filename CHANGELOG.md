@@ -7,6 +7,14 @@ i v mobilu vznikají z něj přes `tools/version/sync.mjs`, needituj je ručně.
 být na jednom řádku** — parser víceřádkové položky neumí, dlouhý řádek je tu žádoucí kompromis
 za jednoduchost skriptu.
 
+## [0.15.10] – 2026-12-28
+
+### Změněno
+- Stránku akčního letáku, kterou automat jednou přečetl, už znovu nečte: po chybě se dočtou jen chybějící stránky a stejný leták vystavený jako nový soubor využije dřívější přečtení (server, agent letáků)
+
+### Opraveno
+- Leták, jehož rozpoznaný výsledek server odmítne, se už nezkouší pořád dokola; nové čtení spustí moderátor přes „Rozpoznat znovu“ (server, agent letáků)
+
 ## [0.15.9] – 2026-12-28
 
 ### Změněno
