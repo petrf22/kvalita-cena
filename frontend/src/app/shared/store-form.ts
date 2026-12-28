@@ -205,6 +205,8 @@ export class StoreForm {
   private countryKnown = false;
   /** Zemi formulář převzal z nalezené adresy — určuje měnu cen, uživatel ji má zkontrolovat. */
   protected readonly countryFromAddress = signal(false);
+  /** Předpoklad z Nastavení, než ho nahradila země nalezené adresy. */
+  private assumedCountry: string | null = null;
   /** Bod, který se dohledal sám z předvyplněné adresy — oprava adresy ho smí zahodit. */
   private readonly autoCandidate = signal<GeocodeCandidate | null>(null);
   protected readonly foundFromAddress = computed(
@@ -314,14 +316,22 @@ export class StoreForm {
     clearTimeout(this.geocodeTimer);
     this.clearAreas();
     if (!this.prefilled()) return;
-    if (this.foundFromAddress()) this.selectedCandidateRef.set(null);
+    if (this.foundFromAddress()) {
+      this.selectedCandidateRef.set(null);
+      this.revertAdoptedCountry();
+    }
     if (!this.selectedCandidateRef()) this.geocodeCandidates.set([]);
     this.geocodeTimer = setTimeout(() => this.autoGeocode(), GEOCODE_DEBOUNCE_MS);
   }
 
-  private clearAreas(): void {
+  /** Bod je vybraný, obec dosloužila; `keepAddress` platí dál i pro doladění značky. */
+  private leaveAreas(): void {
     this.geocodeAreas.set([]);
     this.mapFocus.set(null);
+  }
+
+  private clearAreas(): void {
+    this.leaveAreas();
     this.keepAddress = false;
   }
 
@@ -345,7 +355,7 @@ export class StoreForm {
 
   private setManualPoint(point: MapPoint): void {
     clearTimeout(this.geocodeTimer);
-    this.geocodeAreas.set([]);
+    this.leaveAreas();
     this.selectedCandidateRef.set(null);
     this.manualLat.set(point.lat);
     this.manualLon.set(point.lon);
@@ -444,8 +454,16 @@ export class StoreForm {
   private adoptCountry(code: string | null | undefined): void {
     if (this.store() || this.countryKnown || !code || code === this.country()) return;
     if (!this.countryOptions().includes(code)) return;
+    this.assumedCountry ??= this.country();
     this.changeCountry(code);
     this.countryFromAddress.set(true);
+  }
+
+  /** Země převzatá ze zahozeného bodu by jinak určila zemi dalšího hledání i měnu cen. */
+  private revertAdoptedCountry(): void {
+    if (!this.countryFromAddress() || !this.assumedCountry) return;
+    this.countryFromAddress.set(false);
+    this.changeCountry(this.assumedCountry);
   }
 
   /** Řetězec i rozběhnuté dotazy patří staré zemi — stejný název má v každé zemi jiný řetězec. */
@@ -699,7 +717,7 @@ export class StoreForm {
         this.manualLat.set(lat);
         this.manualLon.set(lon);
         this.selectedCandidateRef.set(null);
-        this.geocodeAreas.set([]);
+        this.leaveAreas();
         void this.locationMap()?.show();
         this.fillAddress(lat, lon, false);
       },

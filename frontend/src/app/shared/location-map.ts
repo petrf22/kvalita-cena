@@ -57,7 +57,10 @@ export class LocationMap {
   readonly lat = input<number | null>(null);
   readonly lon = input<number | null>(null);
   readonly editable = input(false);
-  /** Místo, na kterém se má mapa otevřít bez bodu (obec) — jen střed, žádná značka ani výběr. */
+  /**
+   * Místo, které má mapa ukázat (obec) — jen střed, žádná značka ani výběr. Má přednost i před
+   * bodem: kdo ho nastavil, hledá nové místo. Volající ho po výběru bodu zruší.
+   */
   readonly focus = input<MapPoint | null>(null);
   /** Mapa uvnitř zvětšeného okna: načte se hned, vyplní výšku a sama už zvětšit nejde. */
   readonly expanded = input(false);
@@ -123,6 +126,7 @@ export class LocationMap {
     this.expandedOpen.set(false);
     if (!point || (point.lat === this.lat() && point.lon === this.lon())) return;
     this.pointChange.emit(point);
+    void this.show();
   }
 
   async show(): Promise<void> {
@@ -147,8 +151,8 @@ export class LocationMap {
     const focus = this.focus();
 
     this.map = leaflet.map(container);
-    if (hasPoint) this.map.setView([lat, lon], POINT_ZOOM);
-    else if (focus) this.map.setView([focus.lat, focus.lon], AREA_ZOOM);
+    if (focus) this.map.setView([focus.lat, focus.lon], AREA_ZOOM);
+    else if (hasPoint) this.map.setView([lat, lon], POINT_ZOOM);
     else this.map.setView(DEFAULT_CENTER, DEFAULT_ZOOM);
     // Okno se zvětšenou mapou dostane konečný rozměr až po otevření — bez přepočtu by část
     // plochy zůstala bez dlaždic.
@@ -164,7 +168,7 @@ export class LocationMap {
       .addTo(this.map);
 
     if (hasPoint) {
-      this.setMarker(lat, lon, false);
+      this.setMarker(lat, lon, true); // výřez už je nastavený výš
     }
 
     if (this.editable()) {
@@ -175,7 +179,7 @@ export class LocationMap {
     }
   }
 
-  private setMarker(lat: number, lon: number, fromInteraction: boolean): void {
+  private setMarker(lat: number, lon: number, keepView: boolean): void {
     const leaflet = this.leaflet;
     const map = this.map;
     if (!leaflet || !map) return;
@@ -193,7 +197,7 @@ export class LocationMap {
       this.marker.setLatLng([lat, lon]);
     }
 
-    if (!fromInteraction) {
+    if (!keepView) {
       map.setView([lat, lon], Math.max(map.getZoom(), POINT_ZOOM));
     }
   }
