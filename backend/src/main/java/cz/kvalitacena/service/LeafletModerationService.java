@@ -200,7 +200,11 @@ public class LeafletModerationService {
     return toDetail(leaflet, moderatorId);
   }
 
-  /** Selhaný nebo rozpoznaný leták znovu k rozpoznání — úpravy moderátora se zahodí. */
+  /**
+   * Selhaný nebo rozpoznaný leták znovu k rozpoznání — úpravy moderátora se zahodí. U rozpoznaného
+   * chce moderátor nové čtení, uložená přečtení stránek se proto smažou. U selhaného zůstanou
+   * a model dočte jen chybějící stránky (docs/letaky.md, „Co se čte jen jednou").
+   */
   @Transactional
   public LeafletDetailView requeue(Long id, Long moderatorId) {
     Leaflet leaflet = leafletRepository.findForUpdateById(id)
@@ -208,6 +212,9 @@ public class LeafletModerationService {
     if ((leaflet.getStatus() != LeafletStatus.FAILED && leaflet.getStatus() != LeafletStatus.RECOGNIZED)
         || leaflet.getFileStorageKey() == null) {
       throw new ValidationException(ErrorCode.LEAFLET_STATE_INVALID);
+    }
+    if (leaflet.getStatus() == LeafletStatus.RECOGNIZED) {
+      pageRepository.deleteReadings(id);
     }
     itemRepository.deleteByLeafletId(id);
     leaflet.setStatus(LeafletStatus.QUEUED);

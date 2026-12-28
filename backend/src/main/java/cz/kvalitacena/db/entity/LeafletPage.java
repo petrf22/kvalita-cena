@@ -27,6 +27,10 @@ public class LeafletPage implements Persistable<Long> {
   @Column(name = "storage_key", length = 200)
   private String storageKey;
 
+  /** Otisk obrázku, klíč do ai.leaflet_page_reading; NULL u stránek nahraných před jeho zavedením. */
+  @Column(name = "image_sha256", length = 64)
+  private String imageSha256;
+
   @Column(name = "width", nullable = false)
   private int width;
 

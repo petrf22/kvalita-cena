@@ -1,6 +1,7 @@
 package cz.kvalitacena.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import cz.kvalitacena.config.LeafletProperties;
 import cz.kvalitacena.db.entity.ChainStatus;
@@ -100,6 +101,10 @@ public class LeafletService {
 
   public record ResultRequest(OffsetDateTime leaseUntil, Long chainId, String title, LocalDate validFrom,
       LocalDate validTo, List<ResultItem> items, Map<String, Object> models) {
+  }
+
+  /** Hotové přečtení stránky: surová odpověď modelu, čistí ji až agent. */
+  public record PageReading(int page, String model, Map<String, Object> data) {
   }
 
   public record StoredFile(byte[] content, String contentType) {
@@ -244,7 +249,8 @@ public class LeafletService {
       String key = mediaStorage.storeLeafletFile(content, types.get(i).extension());
       storedKeys.add(key);
       pageRepository.save(LeafletPage.builder()
-          .leafletId(id).pageNo(pageNo++).storageKey(key).width(size[0]).height(size[1]).build());
+          .leafletId(id).pageNo(pageNo++).storageKey(key).imageSha256(sha256(content))
+          .width(size[0]).height(size[1]).build());
     }
     leaflet.setPageCount(offset + pages.size());
     return offset + pages.size();
@@ -254,6 +260,39 @@ public class LeafletService {
   @Transactional
   public int storePages(Long id, OffsetDateTime leaseUntil, List<byte[]> pages) {
     return storePages(id, leaseUntil, 0, pages);
+  }
+
+  /**
+   * Stránky letáku, které už model přečetl — v předchozím pokusu nebo v jiném letáku se stejným
+   * obrázkem stránky. Agent je modelu znovu neposílá (docs/letaky.md, „Co se čte jen jednou").
+   */
+  @Transactional
+  public List<PageReading> readings(Long id, OffsetDateTime leaseUntil) {
+    requireLeased(id, leaseUntil);
+    pageRepository.touchReadings(id, OffsetDateTime.now());
+    List<PageReading> result = new ArrayList<>();
+    for (Object[] row : pageRepository.findReadings(id)) {
+      try {
+        result.add(new PageReading(((Number) row[0]).intValue(), (String) row[1],
+            objectMapper.readValue((String) row[2], new TypeReference<Map<String, Object>>() { })));
+      } catch (JsonProcessingException e) {
+        log.warn("Přečtení stránky {} letáku {} nejde načíst — přečte se znovu", row[0], id, e);
+      }
+    }
+    return result;
+  }
+
+  /** Uloží přečtení hned po stránce, aby ho nezahodila chyba jiné stránky ani odeslání výsledku. */
+  @Transactional
+  public void saveReading(Long id, OffsetDateTime leaseUntil, int pageNo, String model, Map<String, Object> data) {
+    requireLeased(id, leaseUntil);
+    LeafletPage page = pageRepository.findByLeafletIdAndPageNo(id, pageNo)
+        .orElseThrow(() -> new ValidationException(ErrorCode.LEAFLET_STATE_INVALID));
+    String json = toJson(data);
+    if (json == null || page.getImageSha256() == null) {
+      throw new ValidationException(ErrorCode.LEAFLET_STATE_INVALID);
+    }
+    pageRepository.insertReading(page.getImageSha256(), truncate(model, 100), json);
   }
 
   /** Po commitu smaže nahrazené soubory, po rollbacku nově zapsané. */
@@ -394,7 +433,8 @@ public class LeafletService {
 
   /**
    * Smaže soubor a stránky letáků po retenci (docs/letaky.md, „Zásady"). Rozpoznaná data
-   * a oznámení zůstávají; detail letáku pak jen nemá obrázky.
+   * a oznámení zůstávají; detail letáku pak jen nemá obrázky. Stejně dlouho od posledního
+   * použití se drží i přečtení stránek.
    */
   @Scheduled(cron = "0 40 3 * * *", zone = "Europe/Prague")
   @Transactional
@@ -411,6 +451,7 @@ public class LeafletService {
       }
       leaflet.setFilesPurgedAt(OffsetDateTime.now());
     }
+    pageRepository.deleteReadingsUnusedSince(createdBefore);
     if (!purgeable.isEmpty()) {
       log.info("Retence letáků: smazány soubory {} letáků", purgeable.size());
     }
