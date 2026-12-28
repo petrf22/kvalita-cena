@@ -53,7 +53,7 @@ def read_job(api: api_mod.WorkerApi, extractor: ocr_mod.Extractor, job: dict,
 
 
 def finish_job(api: api_mod.WorkerApi, job: dict, texts: list[str], model: str | None, document: dict,
-               log=print, dictionary: pretty.Dictionary | None = None, prettifier=None,
+               log=print, dictionary: pretty.Dictionary | pretty.Dictionaries | None = None, prettifier=None,
                classifier=None, categories: list[dict] | None = None) -> str:
     """Fáze 2: čitelné názvy a návrh kategorie textovým modelem, odeslání výsledku."""
     receipt_id = job["receiptId"]
@@ -70,7 +70,7 @@ def finish_job(api: api_mod.WorkerApi, job: dict, texts: list[str], model: str |
 
 
 def run_batch(api: api_mod.WorkerApi, extractor: ocr_mod.Extractor, limit: int, log=print,
-              dictionary: pretty.Dictionary | None = None, prettifier=None, classifier=None,
+              dictionary: pretty.Dictionary | pretty.Dictionaries | None = None, prettifier=None, classifier=None,
               announce_empty: bool = False) -> int:
     """Dávka po fázích: nejdřív OCR všech účtenek, pak textový model nad všemi.
 
@@ -84,8 +84,8 @@ def run_batch(api: api_mod.WorkerApi, extractor: ocr_mod.Extractor, limit: int, 
         # --requeue hlásí jako „already queued", přitom může držet pronájem přerušeného běhu.
         log("fronta je prázdná, nic k rozpoznání (účtenku může až 15 min držet pronájem "
             "přerušeného běhu workeru)")
-    # Číselník je potřeba i bez modelu — slovník kategorií (slovnik/kategorie.tsv) se ověřuje proti němu.
-    wants_categories = classifier is not None or bool(dictionary and dictionary.categories)
+    # Číselník je potřeba i bez modelu — slovník kategorií (slovnik/*/kategorie.tsv) se ověřuje proti němu.
+    wants_categories = classifier is not None or bool(dictionary and dictionary.has_categories)
     categories = _categories(api, log) if jobs and wants_categories else []
     read = []
     for job in jobs:
@@ -193,7 +193,7 @@ def main() -> int:
 
     def batch() -> int:
         # Slovník se načítá před každou dávkou — úprava z curate.py platí bez restartu workeru.
-        dictionary = pretty.load_dictionary()
+        dictionary = pretty.Dictionaries()
         try:
             processed = run_batch(api, extractor, args.batch, dictionary=dictionary, prettifier=prettifier,
                                   classifier=classifier, announce_empty=args.once)

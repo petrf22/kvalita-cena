@@ -8,9 +8,9 @@ Projde nespárovaná označení ze všech účtenek, seskupená podle řetězce 
 uživatele — docs/soukromi.md). U každého ukáže syrový tisk, čitelný název a nejpodobnější
 zboží. Provozovatel může:
 
-- opravit čitelný název — oprava se zapíše do slovnik/nazvy.tsv (verzovaný v gitu, worker ho
+- opravit čitelný název — oprava se zapíše do slovnik/<jazyk>/nazvy.tsv (verzovaný v gitu, worker ho
   použije u dalších účtenek „už během normalizace");
-- přidat zkratku do slovnik/zkratky.tsv a název přepočítat;
+- přidat zkratku do slovnik/<jazyk>/zkratky.tsv a název přepočítat;
 - spárovat označení se zbožím — mapování platí hned (ACTIVE/OPERATOR) a nespárované řádky
   ostatních účtenek dostanou návrh. Cenu za nikoho nezapisuje, tu dál potvrzuje vlastník.
 """
@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import ai_pretty  # noqa: E402
 import api as api_mod  # noqa: E402
+import languages  # noqa: E402
 import ocr as ocr_mod  # noqa: E402
 import pretty  # noqa: E402
 
@@ -34,8 +35,8 @@ HELP = """příkazy:
   Enter            spárovat s 1. kandidátem (jen když nějaký je)
   číslo            spárovat s kandidátem z výpisu
   h [dotaz]        hledat zboží (bez dotazu podle čitelného názvu)
-  e <název>        opravit čitelný název (uloží se do slovnik/nazvy.tsv)
-  z ZKR=rozepsání  přidat zkratku pro všechny řetězce (slovnik/zkratky.tsv)
+  e <název>        opravit čitelný název (uloží se do slovnik/<jazyk>/nazvy.tsv)
+  z ZKR=rozepsání  přidat zkratku pro všechny řetězce (slovnik/<jazyk>/zkratky.tsv)
   zr ZKR=rozepsání přidat zkratku jen pro tento řetězec
   s                přeskočit
   q                konec
@@ -48,7 +49,7 @@ def search_query(name: str) -> str:
 
 
 class Session:
-    def __init__(self, api: api_mod.CuratorApi, dictionary: pretty.Dictionary, dict_dir: Path,
+    def __init__(self, api: api_mod.CuratorApi, dictionary: pretty.Dictionary | pretty.Dictionaries, dict_dir: Path,
                  prettifier=None, read=input, write=print) -> None:
         self.api = api
         self.dictionary = dictionary
@@ -58,10 +59,16 @@ class Session:
         self.write = write
         self.mapped = 0
 
+    @staticmethod
+    def language(item: dict) -> str | None:
+        """Jazyk označení podle státu prodejny; None = vícejazyčný stát nebo starší server."""
+        return languages.for_country(item.get("storeCountry"))
+
     def display_name(self, item: dict) -> str:
         """Čitelný název podle AKTUÁLNÍHO slovníku — po přidání zkratky se hned projeví."""
-        local = pretty.pretty_label(item["label"], item.get("chainSlug"), self.dictionary)
-        polished = ai_pretty.polish([local], self.prettifier, self.write)[0]
+        language = self.language(item)
+        local = pretty.pretty_label(item["label"], item.get("chainSlug"), self.dictionary.for_language(language))
+        polished = ai_pretty.polish([local], self.prettifier, language, self.write)[0]
         return polished.text
 
     def run(self, items: list[dict]) -> int:
@@ -90,11 +97,14 @@ class Session:
             if answer == "?":
                 self.write(HELP)
                 continue
+            if answer.startswith(("e ", "z ", "zr ")) and self.language(item) is None:
+                self.write("      neznámý jazyk prodejny — není jasné, do kterého slovníku zapsat")
+                continue
             if answer.startswith("e "):
                 name = answer[2:].strip()
-                pretty.append_row(self.dict_dir / pretty.OVERRIDES_FILE, [item["label"], name, item.get("chainSlug") or ""])
-                self.dictionary.add_override(item["label"], name, item.get("chainSlug"))
-                self.write(f"      uloženo do {pretty.OVERRIDES_FILE}: {name}")
+                pretty.append_row(self.dict_dir / self.language(item) / pretty.OVERRIDES_FILE, [item["label"], name, item.get("chainSlug") or ""])
+                self.dictionary.for_language(self.language(item)).add_override(item["label"], name, item.get("chainSlug"))
+                self.write(f"      uloženo do {self.language(item)}/{pretty.OVERRIDES_FILE}: {name}")
                 candidates = self.search(item, search_query(name))
                 continue
             if answer.startswith(("z ", "zr ")):
@@ -104,8 +114,8 @@ class Session:
                     self.write("      formát: z ZKR=rozepsání")
                     continue
                 token, expansion = (part.strip() for part in rule.split("=", 1))
-                pretty.append_row(self.dict_dir / pretty.ABBREVIATIONS_FILE, [token, expansion, chain or ""])
-                self.dictionary.add_abbreviation(token, expansion, chain)
+                pretty.append_row(self.dict_dir / self.language(item) / pretty.ABBREVIATIONS_FILE, [token, expansion, chain or ""])
+                self.dictionary.for_language(self.language(item)).add_abbreviation(token, expansion, chain)
                 name = self.display_name(item)
                 self.write(f"      čitelně: {name}")
                 continue
@@ -170,7 +180,7 @@ def main(argv: list[str] | None = None) -> int:
 
     curator = api_mod.CuratorApi(args.api, args.token)
     prettifier = ai_pretty.OllamaPrettifier(args.ollama, args.pretty_model) if args.pretty_model else None
-    session = Session(curator, pretty.load_dictionary(args.dict_dir), args.dict_dir, prettifier)
+    session = Session(curator, pretty.Dictionaries(args.dict_dir), args.dict_dir, prettifier)
     try:
         session.run(curator.unmatched(args.chain, args.limit))
     except (KeyboardInterrupt, EOFError):

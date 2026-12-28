@@ -39,11 +39,6 @@ TUČNÝ	tučný
 # Slova, která jsou správně — položka jen ušetří dotaz na model
 CHLEB	chleb
 TVAROH	tvaroh
-# Značky
-KOFOLA	Kofola
-# Značky a certifikace, které mají zůstat velkými písmeny
-ASC	ASC
-BIO	BIO
 # Albert
 PILS.	Pilsner	albert
 URQ.	Urquell	albert

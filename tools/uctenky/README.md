@@ -107,6 +107,25 @@ Změna se projeví do 60 s.
    celková gramáž 400 ml.
    Podrobně „Čitelné názvy" níž.
 
+## Jazyk účtenky
+
+Zadání modelů, slovník, povolená diakritika i desetinný oddělovač se řídí jazykem účtenky
+([`languages.py`](languages.py), `locale.language` v dokumentu), ne češtinou:
+
+1. Jazyk určí **doložený stát** obchodu (`locale_detect.py`): CZ → čeština, SK → slovenština,
+   DE a AT → němčina, PL → polština atd.
+2. Když stát chybí nebo má víc jazyků (Švýcarsko, Belgie, Lucembursko), rozhodnou **slova
+   pokladny** („Summe", „MwSt", „Gegeben"). Musí být aspoň dvě a žádný jiný jazyk jich nesmí mít stejně.
+3. Jinak je jazyk **neznámý**: platí jen společný slovník a pravidla, model se na názvy neptá.
+   Hádaný jazyk by do nich doplnil cizí diakritiku.
+
+Nový jazyk je řádek v `LANGUAGES` a `COUNTRY_LANGUAGE`; slovník je volitelný.
+
+**OCR jazyk v zadání nemá** (`Text Recognition:`), protože se pozná až z přečteného textu.
+Na 17 skutečných účtenkách (2026-12-28) dalo dřívější „…v češtině" i neutrální zadání stejný rozbor
+(položky, součet) a skoro stejnou diakritiku, „…v slovenčine" na třech účtenkách taky. Druhé čtení
+podle zjištěného jazyka by proto jen zdvojnásobilo čas.
+
 ## Čitelné názvy
 
 Účtenka tiskne „NUGETA ARASÍDOVÁ340G", uživatel chce vidět „Nugeta arašídová 340g". Čitelný
@@ -114,22 +133,27 @@ název je **jen pro oči a hledání**: server ho uloží vedle syrového tisku
 (`receipt_line.label_display`), ale mapování označení → zboží se dál učí podle syrového tisku.
 Postup:
 
-1. **Ruční přepis celého označení**: [`slovnik/nazvy.tsv`](slovnik/nazvy.tsv)
+1. **Ruční přepis celého označení**: [`slovnik/<jazyk>/nazvy.tsv`](slovnik/cs/nazvy.tsv)
    (`označení<TAB>název[<TAB>řetězec]`). Označení se porovnává jako `core.norm_label`, tedy bez
    diakritiky, interpunkce a velikosti písmen. Zdroj `DICT`.
 2. **Pravidla a zkratky**: rozdělí slepené tokeny („BÍLY330G" → „BÍLY 330G") a zapíše jednotky
-   kompaktně česky („0,5l", „43g", „3,9%"). Zkratky a opravy slov bere ze slovníku
-   [`slovnik/zkratky.tsv`](slovnik/zkratky.tsv) (`zkratka<TAB>rozepsání[<TAB>řetězec]`,
+   kompaktně („0,5l", „43g", „3,9%"; anglicky „0.5l"). Zkratky a opravy slov bere ze slovníku
+   [`slovnik/<jazyk>/zkratky.tsv`](slovnik/cs/zkratky.tsv) (`zkratka<TAB>rozepsání[<TAB>řetězec]`,
    klíč bez diakritiky; „SELS." → „Selské", „RIZKY" → „řízky"). Slova mimo slovník převede na
    malá písmena, první slovo velkým. Zdroj `RULES`. Popisek, který obchod tiskne malými
    písmeny (TAMDA), zůstane, jak je.
 3. **Lokální model** (`--pretty-model`, výchozí `qwen2.5:14b-instruct`, Apache-2.0, stejný
    jako u návrhu kategorie, aby se ve VRAM nestřídaly dva; prázdné = vypnuto): dostane jen názvy se slovy, která slovník nevyřešil, jednou dávkou za účtenku.
-   Smí doplnit diakritiku, opravit velikost písmen a rozepsat zkratku s tečkou.
+   Zadání je v jazyce účtenky (pro němčinu i s velkými podstatnými jmény). Smí doplnit diakritiku, opravit velikost písmen a rozepsat zkratku s tečkou.
    **Každý výstup projde kontrolou** `ai_pretty.accept`: stejný počet slov, čísla a jednotky
-   beze změny, písmena beze změny kromě PŘIDANÉ diakritiky, zkratka smí jen pokračovat
+   beze změny, písmena beze změny kromě PŘIDANÉ diakritiky z abecedy jazyka účtenky (slovenský
+   název české „ě" ani „ř" nedostane; němčina smí i „KAESE" → „Käse"), zkratka smí jen pokračovat
    („sels." → „Selské"). Co neprojde, se zahodí (worker to zapíše do logu) a platí verze
    z pravidel. Zdroj `AI`. Výpadek modelu není chyba účtenky.
+
+Slovník je zvlášť pro každý jazyk: `slovnik/<kód>/` a pod ním `slovnik/spolecne/` se značkami, které
+platí všude. Česká zkratka tak nerozepíše slovenské označení. Co patří jen do jednoho jazyka, do
+společné části nepiš.
 
 Slovník je v gitu a worker ho čte před každou dávkou. Doplňuje se ručně, nebo přes
 `curate.py` (níž). Na offline ladění vypíše `replay.py` čitelné názvy pod rozborem
@@ -144,7 +168,7 @@ kategorii a jednotku gramáže, aby stačilo zkontrolovat a uložit. Worker k to
 
 - `categoryHint` je slug kategorie appky. Seznam s cestami česky si worker stáhne jednou za
   dávku z `GET /api/worker/receipts/categories` (stejný token).
-- **Slovník kategorií** [`slovnik/kategorie.tsv`](slovnik/kategorie.tsv)
+- **Slovník kategorií** [`slovnik/<jazyk>/kategorie.tsv`](slovnik/cs/kategorie.tsv)
   (`slovo nebo sousloví<TAB>slug[<TAB>řetězec]`) má přednost před modelem. Model značky nezná
   a tipuje podle slov („Míša tvarohový" → tvaroh, „Uni Twister" → jogurty). Klíč se porovnává
   jako `core.norm_label` a v názvu musí stát jako celá slova; delší klíč a řetězcová položka
@@ -193,8 +217,9 @@ Příkazy (`?` je vypíše):
 - Když označení už míří na jiné zboží, `curate.py` se zeptá, jestli ho přepsat. Tak se opravuje
   špatně naučené označení.
 - `h [dotaz]`: hledat zboží jinak.
-- `e <název>`: opravit čitelný název. Oprava se zapíše do `slovnik/nazvy.tsv`.
-- `z ZKR=rozepsání`, resp. `zr ZKR=rozepsání`: přidá zkratku do `slovnik/zkratky.tsv` pro
+- `e <název>`: opravit čitelný název. Oprava se zapíše do `slovnik/<jazyk>/nazvy.tsv`. Jazyk určí
+  stát prodejny (`storeCountry`); bez něj (starší server) se do slovníku nezapisuje.
+- `z ZKR=rozepsání`, resp. `zr ZKR=rozepsání`: přidá zkratku do `slovnik/<jazyk>/zkratky.tsv` pro
   všechny řetězce, resp. jen pro tento řetězec.
 - `s`: přeskočit, `q`: konec.
 

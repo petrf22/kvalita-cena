@@ -17,6 +17,8 @@ import json
 import urllib.error
 import urllib.request
 
+import languages
+
 # Qwen2.5 14B Instruct, Apache-2.0 (ověřeno `ollama show` 2026-11-02; varianty 3B a 72B mají
 # vlastní licenci Qwen). Na zatřídění do ~100 kategorií je 7B znatelně horší (svíčka → pečivo,
 # mikrovlnka → papírové zboží na testovacích účtenkách); 14B se na 8 GB VRAM nevejde celý
@@ -31,8 +33,8 @@ NUM_CTX = 8192
 UNITS = {"G", "KG", "ML", "L"}
 _MASS = {"G", "KG"}
 
-SYSTEM_PROMPT = (
-    "Zatřiďuješ zboží z českých pokladních účtenek do kategorií obchodu. Dostaneš JSON "
+_PROMPT = (
+    "Zatřiďuješ zboží z %(receipts)s do kategorií obchodu. %(names)sDostaneš JSON "
     "{\"kategorie\": {slug: cesta}, \"polozky\": {id: název}}. Pro KAŽDOU položku vrať pod "
     "stejným id objekt {\"category\": slug, \"unit\": jednotka}. category je PŘESNĚ jeden klíč "
     "ze slovníku kategorie (třeba \"jogurty\"), nikdy cesta ani nový slug — hodnota u klíče je jen "
@@ -43,6 +45,16 @@ SYSTEM_PROMPT = (
     "tohoto zboží píše na obalu: G nebo KG pro hmotnost, ML nebo L pro objem (nápoje, mléko, "
     "olej); null, když se prodává po kusech bez gramáže. Odpověz jen JSON objektem."
 )
+
+
+def system_prompt(language: str | None) -> str:
+    """Zadání podle jazyka účtenky (languages.py). Cesty kategorií jsou české vždy."""
+    known = languages.get(language)
+    if known is None:
+        return _PROMPT % {"receipts": "pokladních účtenek",
+                          "names": "Názvy jsou v jazyce obchodu, jazyk poznej z nich. "}
+    names = "" if known.code == "cs" else f"Názvy jsou z {known.adjective} obchodů, v původním jazyce. "
+    return _PROMPT % {"receipts": f"{known.adjective} pokladních účtenek", "names": names}
 
 
 def _leaf_slug(category: str) -> str:
@@ -93,11 +105,11 @@ class OllamaClassifier:
         self.model = model
         self.timeout = timeout
 
-    def complete(self, categories: dict[str, str], items: dict[str, str]) -> dict:
+    def complete(self, categories: dict[str, str], items: dict[str, str], language: str | None) -> dict:
         payload = {
             "model": self.model,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": system_prompt(language)},
                 {"role": "user", "content": json.dumps({"kategorie": categories, "polozky": items},
                                                        ensure_ascii=False)},
             ],
@@ -120,7 +132,7 @@ class OllamaClassifier:
 
 
 def classify(out_lines: list[dict], categories: list[dict], classifier, log=print,
-             dictionary=None, chain: str | None = None) -> None:
+             dictionary=None, chain: str | None = None, language: str | None = None) -> None:
     """Doplní k řádkům `categoryHint` a `unitHint` (jedna dávka na účtenku).
 
     Kategorie ze slovníku provozovatele (slovnik/kategorie.tsv) má přednost před modelem
@@ -137,7 +149,7 @@ def classify(out_lines: list[dict], categories: list[dict], classifier, log=prin
     answers = None
     if classifier is not None:
         try:
-            answers = classifier.complete(by_slug, items)
+            answers = classifier.complete(by_slug, items, language)
         except (urllib.error.URLError, OSError, ValueError, KeyError, json.JSONDecodeError) as error:
             log(f"     ~ kategorie: model nedostupný ({error}), návrh jen ze slovníku")
     if answers is None:

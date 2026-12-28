@@ -10,6 +10,7 @@ from __future__ import annotations
 from decimal import Decimal
 from difflib import SequenceMatcher
 
+import languages
 import lines as lines_mod
 import locale_detect
 import normalize
@@ -195,7 +196,8 @@ def build_document(texts: list[str] | str, profile_name: str | None = None) -> d
         "purchasedAt": purchased_at.isoformat() if purchased_at else None,
         "currency": locale.currency,
         # Jen doložené údaje: server podle nich vyřazuje obchody z jiné země a s jinou měnou.
-        "locale": {"country": locale.country, "currencyPrinted": locale.currency_printed},
+        "locale": {"country": locale.country, "currencyPrinted": locale.currency_printed,
+                   "language": languages.detect(raw_lines, locale.country)},
         "printedTotal": normalize.format_amount(footer.printed_total) if footer.printed_total else None,
         "computedTotal": normalize.format_amount(computed),
         "totalMatches": matches,

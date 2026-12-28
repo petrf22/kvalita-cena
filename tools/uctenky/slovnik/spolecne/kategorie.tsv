@@ -1,0 +1,8 @@
+# Společná část pro všechny jazyky účtenek — jen značky a slova, která se nepřekládají. Formát
+# a pravidla: slovnik/cs/kategorie.tsv, tools/uctenky/README.md. Slovník jazyka má před touto částí přednost.
+uni twister	zmrzlina
+mozzarella	syry
+gnocchi	testoviny
+udon	testoviny
+udong	testoviny
+kofola	limonady-a-kola

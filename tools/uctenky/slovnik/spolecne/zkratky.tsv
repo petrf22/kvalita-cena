@@ -1,0 +1,5 @@
+# Společná část pro všechny jazyky účtenek — jen značky a slova, která se nepřekládají. Formát
+# a pravidla: slovnik/cs/zkratky.tsv, tools/uctenky/README.md. Slovník jazyka má před touto částí přednost.
+KOFOLA	Kofola
+ASC	ASC
+BIO	BIO
