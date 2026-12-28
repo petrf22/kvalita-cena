@@ -49,7 +49,8 @@ Platí stejné pravidlo jako u prahů v `docs/reputace.md` a `docs/upozorneni.md
 |---|---|---|
 | `ai.leaflet_source` | ai | zdroje letáků; spravuje je **jen admin** na webu (`/admin/leaflet-sources`) |
 | `ai.leaflet` | ai | jeden leták (soubor podle sha256), stav zpracování, návrh a potvrzení řetězce a platnosti |
-| `ai.leaflet_page` | ai | vyrenderované stránky (obrázek, rozměry) |
+| `ai.leaflet_page` | ai | vyrenderované stránky (obrázek, rozměry, otisk `image_sha256`) |
+| `ai.leaflet_page_reading` | ai | odpověď modelu ke stránce podle otisku obrázku („Co se čte jen jednou“) |
 | `ai.leaflet_item` | ai | rozpoznané položky s výřezem (`bbox`), kandidáti ze serveru, úpravy moderátora |
 | `core.price_announcement` | core | zveřejněná akční cena řetězce s platností od–do (`OWN`, patří do čistého exportu) |
 
@@ -87,6 +88,30 @@ ignoruje.
 Položka: `PENDING → APPROVED | SKIPPED`. Schválit leták jde, jen když nezůstala žádná
 `PENDING` položka, řetězec a platnost jsou vyplněné a `valid_to` je nejdřív dnes. Prošlý leták
 se zveřejnit nedá, jen zamítnout.
+
+### Co se čte jen jednou
+
+Stejný leták ani stejnou stránku model nečte opakovaně. Hlídají to dvě úrovně:
+
+1. **Soubor.** `ai.leaflet.file_sha256` je unikátní. Stejný soubor ze zdroje i z ručního nahrání
+   vrátí už existující leták, i schválený nebo zamítnutý.
+2. **Stránka.** Agent uloží odpověď modelu hned po přečtení stránky do
+   `ai.leaflet_page_reading`. Klíčem je sha256 obrázku, který model dostal. Před čtením si
+   vyžádá uložená přečtení a modelu pošle jen zbytek. Pokrývá to:
+   - opakovaný pokus poté, co jednu stránku nešlo přečíst, neprošlo odeslání výsledku nebo
+     agent spadl;
+   - přegenerované PDF (jiná metadata, tedy jiný otisk souboru) se stejnými stránkami. Vznikne
+     druhý leták k moderaci, ale bez nového čtení.
+
+Znovu se čte jen:
+
+- stránka, kterou se přečíst nepodařilo;
+- leták, který moderátor vrátil z `RECOGNIZED` (`requeueLeaflet` jeho přečtení smaže). Návrat
+  z `FAILED` přečtení nechá a dočtou se jen chybějící stránky;
+- stránka, jejíž přečtení se `app.leaflet.file-retention-days` nepoužilo a smazala ho retence.
+
+Stránky, které jsou si jen podobné, se nepárují: dva letáky se můžou lišit jedinou cenou.
+Kolik stránek se přečetlo a převzalo, ukazuje řádek `SOUHRN` (`pagesRead`, `pagesReused`).
 
 ## Moderace
 
@@ -163,6 +188,8 @@ Token `ApiTokenScope.LEAFLET_AGENT`, cesta `/api/agent/leaflets/**`
 | `POST /lease?limit=` | dávka letáků ke zpracování (`QUEUED` a vypršelé `PROCESSING`), i z ručního nahrání |
 | `GET /{id}/file` | původní soubor |
 | `POST /{id}/pages` (multipart `page`×N, `leaseUntil`, `offset`) | vyrenderované stránky (JPEG/PNG, celkem nejvýš `app.leaflet.max-pages`) po dávkách: `offset=0` nahradí stránky předchozího pokusu, další dávka navazuje přesně za poslední uloženou (jinak `LEAFLET_STATE_INVALID`). Dávka drží request pod `server.tomcat.max-part-count` a `max-request-size`. Nahrazené soubory se mažou až po commitu, nově zapsané se při rollbacku uklidí |
+| `GET /{id}/readings?leaseUntil=` | uložená přečtení nahraných stránek (`page`, `model`, `data`), ty agent modelu neposílá |
+| `POST /{id}/pages/{n}/reading` (`leaseUntil`, `model`, `data`) | uloží surovou odpověď modelu ke stránce. První uložená platí, další se ignoruje |
 | `POST /{id}/result` | položky, odhad platnosti a názvy modelů. Server dohledá kandidáty a nastaví `RECOGNIZED` |
 | `POST /{id}/fail` | chyba zpracování (`leaseUntil` jako identifikátor pronájmu) |
 | `GET /chains` | řetězce (id, název, země) pro odhad řetězce modelem; agent hledá jen v zemi úlohy (`country`, u ručního nahrání země zvolená v dialogu, `ai.leaflet.country`); řetězec jiné země server z výsledku nepřevezme, určoval by i měnu, stejný název mívá v každé zemi jiný řetězec |
@@ -181,7 +208,7 @@ Token `ApiTokenScope.LEAFLET_AGENT`, cesta `/api/agent/leaflets/**`
 | `candidates-per-item` | 5 | kandidáti ze zboží katalogu u položky |
 | `candidate-min-similarity` | 0,35 | dolní práh podobnosti názvu (pg_trgm) pro kandidáta |
 | `bulk-approve-min-confidence` | 0,85 | hromadné schválení položek na webu |
-| `file-retention-days` | 30 | smazání souborů a stránek po `valid_to` (zamítnutý nebo selhaný leták: po vytvoření) |
+| `file-retention-days` | 30 | smazání souborů a stránek po `valid_to` (zamítnutý nebo selhaný leták: po vytvoření), přečtení stránek od posledního použití |
 
 ## AI a soukromí
 

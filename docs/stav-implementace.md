@@ -798,8 +798,10 @@ zdrojů a testů"):
 
 Zdroj pravdy `docs/letaky.md` (zásady, stavy, API agenta, prahy).
 
-- Data: migrace `2026-12-20/04-leaflets.yaml`.
-  - `ai.leaflet_source`, `ai.leaflet`, `ai.leaflet_page`, `ai.leaflet_item`;
+- Data: migrace `2026-12-20/04-leaflets.yaml`, přečtení stránek
+  `2026-12-28/01-leaflet-page-reading.yaml`.
+  - `ai.leaflet_source`, `ai.leaflet`, `ai.leaflet_page`,
+    `ai.leaflet_page_reading`, `ai.leaflet_item`;
   - `core.price_announcement` (mimo `agg.*`, `unit_price` GENERATED, unikát aktivní akce);
   - `created_via = LEAFLET` a scope tokenu `LEAFLET_AGENT`.
 - Server:

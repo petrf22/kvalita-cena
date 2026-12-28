@@ -42,3 +42,7 @@ paths:
 - **Soubory stránek se mažou až po commitu** a nově zapsané se při rollbacku uklidí
   (`LeafletService.storePages`). Kdo maže soubory před commitem, nechá po rollbacku řádky
   bez souborů. Totéž platí pro web: URL stránky nese `?v=` z id řádku, obrázky se drží podle URL.
+- **Klíč uloženého přečtení (`ai.leaflet_page_reading`) je sha256 vyrenderovaného JPEG.** Změna
+  renderingu (šířka, kvalita, verze pypdfium2/Pillow) otisky změní a rozdělané letáky se
+  přečtou znovu. Ukládá se surová odpověď modelu: oprava `schema.py` se projeví i na uložených
+  stránkách, změna promptu ne (moderátor dá „Rozpoznat znovu“).
