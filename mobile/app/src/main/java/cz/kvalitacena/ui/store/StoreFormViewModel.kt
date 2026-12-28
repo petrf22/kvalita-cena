@@ -56,6 +56,8 @@ class StoreFormViewModel(
   private val countryStore: CountryStore,
   /** Země mobilní sítě (NetworkCountry), `null` = neznámá. */
   private val networkCountry: () -> String?,
+  /** Uživatel si v Nastavení zapnul automatické otevírání mapy (AutoOpenMapStore). */
+  private val autoOpenMap: () -> Boolean,
 ) : ViewModel() {
 
   val isEditing: Boolean get() = editingStoreId != null
@@ -309,7 +311,7 @@ class StoreFormViewModel(
     }
     manualLat = candidate.lat
     manualLon = candidate.lon
-    showMap = true
+    openMapIfAllowed()
     selectedCandidate = null
     geocodeCandidates = emptyList()
     prefillChainFromBrand(candidate.brand)
@@ -492,6 +494,14 @@ class StoreFormViewModel(
     keepAddress = false
   }
 
+  /**
+   * Poloha se našla bez klepnutí: otevření mapy stahuje dlaždice přímo od poskytovatele, takže
+   * bez svolení z Nastavení patří uživateli (docs/soukromi.md).
+   */
+  private fun openMapIfAllowed() {
+    if (autoOpenMap()) showMap = true
+  }
+
   /** Přesune mapu na obec, bod nevybírá. */
   fun focusArea(area: GeocodeCandidate) {
     mapFocus = area
@@ -595,7 +605,10 @@ class StoreFormViewModel(
           geocodeCandidates = emptyList()
           val candidate = result.candidates.single()
           autoCandidate = if (silent) candidate else null
-          if (silent) usePoint(candidate) else selectCandidate(candidate)
+          if (silent) {
+            usePoint(candidate)
+            openMapIfAllowed()
+          } else selectCandidate(candidate)
         } else if (result.candidates.isNotEmpty()) {
           geocodeCandidates = result.candidates
           // Nový seznam kandidátů znamená novou volbu — dosavadní bod se musí zahodit, jinak
@@ -613,9 +626,12 @@ class StoreFormViewModel(
           if (result.status != "OK") locationMessage = UiText.Res(R.string.store_location_unavailable)
           else if (result.areas.isNotEmpty()) {
             geocodeAreas = result.areas
-            // Samo dohledaná obec mapu jen připraví — otevření stahuje dlaždice přímo od
-            // poskytovatele, takže patří uživateli (docs/soukromi.md).
-            result.areas.singleOrNull()?.let { if (silent) mapFocus = it else focusArea(it) }
+            result.areas.singleOrNull()?.let {
+              if (silent) {
+                mapFocus = it
+                openMapIfAllowed()
+              } else focusArea(it)
+            }
           }
           else if (!silent) locationMessage = UiText.Res(R.string.store_location_not_found)
         }
@@ -633,6 +649,7 @@ class StoreFormViewModel(
   }
 
   fun selectCandidate(candidate: GeocodeCandidate) {
+    showMap = true
     usePoint(candidate)
     fillAddress(candidate.lat, candidate.lon, false)
   }
@@ -642,7 +659,6 @@ class StoreFormViewModel(
    * nikdo nevyžádal, by se uložil jako vlastní data (`dataOrigin` OWN, docs/datovy-model.md).
    */
   private fun usePoint(candidate: GeocodeCandidate) {
-    showMap = true
     adoptCountry(candidate.country)
     selectedCandidate = candidate
     manualLat = null

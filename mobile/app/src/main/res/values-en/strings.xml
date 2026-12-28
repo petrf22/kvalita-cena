@@ -163,6 +163,8 @@
     <string name="settings_capture_delay">Countdown before scanning a receipt</string>
     <string name="settings_capture_delay_option">%1$d s</string>
     <string name="settings_capture_delay_note">How long the receipt has to be held still in view before the first part is saved. A shorter countdown is faster, a longer one gives you more time to line up the phone.</string>
+    <string name="settings_auto_open_map">Open the map automatically</string>
+    <string name="settings_auto_open_map_note">When the location of a store you are adding is found, the map opens right away. Map tiles are downloaded directly from your device, so OpenStreetMap will see your IP address and the area shown. Off by default: you open the map when you want to. Applies to this device only.</string>
     <string name="settings_about_link">What the app does, where the data comes from, and who runs it</string>
     <string name="settings_feedback_link">Send feedback about the app</string>
     <string name="settings_legal_title">Legal documents</string>

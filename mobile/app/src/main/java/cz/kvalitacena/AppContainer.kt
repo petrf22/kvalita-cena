@@ -18,6 +18,7 @@ import cz.kvalitacena.receipt.PendingReceiptStore
 import cz.kvalitacena.receipt.ReceiptDraftStore
 import cz.kvalitacena.receipt.ReceiptPrefs
 import cz.kvalitacena.ui.common.NetworkCountry
+import cz.kvalitacena.ui.settings.AutoOpenMapStore
 import cz.kvalitacena.ui.settings.CountryStore
 import cz.kvalitacena.ui.settings.CountrySync
 import cz.kvalitacena.ui.settings.currentLangTag
@@ -73,6 +74,9 @@ object AppContainer {
   lateinit var nearbyRadiusStore: NearbyRadiusStore
     private set
 
+  lateinit var autoOpenMapStore: AutoOpenMapStore
+    private set
+
   lateinit var networkMonitor: NetworkMonitor
     private set
 
@@ -117,6 +121,7 @@ object AppContainer {
     searchFilterStore = SearchFilterStore(context.applicationContext)
     lastStoreStore = LastStoreStore(context.applicationContext)
     nearbyRadiusStore = NearbyRadiusStore(context.applicationContext)
+    autoOpenMapStore = AutoOpenMapStore(context.applicationContext)
     networkMonitor = NetworkMonitor(context.applicationContext)
     noticeFilterStore = NoticeFilterStore(context.applicationContext)
     noticePrefs = NoticePrefs(context.applicationContext)

@@ -24,6 +24,8 @@
   "currencyLabel": "Zobrazovacia mena",
   "currencyStoreDefaultOption": "Mena obchodu (predvolené)",
   "currencyNote": "Prepočet slúži len na porovnanie — cenu vždy hlásiš v mene obchodu, toto len mení, ako sa zobrazuje.",
+  "autoOpenMapLabel": "Otvárať mapu automaticky",
+  "autoOpenMapNote": "Keď sa pri zakladaní obchodu dohľadá jeho poloha, mapa sa hneď otvorí. Mapové podklady sa sťahujú priamo z tvojho zariadenia, takže OpenStreetMap uvidí tvoju IP adresu a zobrazenú oblasť. Predvolene je to vypnuté: mapu otvoríš, až keď chceš. Platí len na tomto zariadení.",
   "feedback": {
     "title": "Spätná väzba",
     "text": "Napíš mi, čo ti v appke chýba alebo nefunguje. Odpoviem ti súkromne, priamo tu v appke.",

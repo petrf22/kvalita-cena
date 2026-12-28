@@ -5,6 +5,7 @@ import { of, Subject } from 'rxjs';
 import { vi } from 'vitest';
 import { StoreForm } from './store-form';
 import { StoreService } from '../services/store-service';
+import { AutoOpenMapService } from '../services/auto-open-map-service';
 import { CountryService } from '../services/country-service';
 import { DataOrigin, GeoSource, OsmLookupStatus } from '../models/generated/enums';
 
@@ -266,6 +267,18 @@ describe('StoreForm – předvyplnění z účtenky', () => {
     expect(form['currentLat']()).toBeNull();
     expect(form['country']()).toBe('CZ');
     expect(form['countryFromAddress']()).toBe(false);
+  });
+
+  it('mapu po automatickém nálezu otevře jen se svolením z Nastavení', () => {
+    const autoOpenMap = TestBed.inject(AutoOpenMapService);
+    service.geocode.mockReturnValue(geocoded(found));
+    form['applyPrefill'](prefill);
+    expect(form['mapRequested']()).toBe(false);
+
+    autoOpenMap.enabled.set(true);
+    form = TestBed.runInInjectionContext(() => new StoreForm());
+    form['applyPrefill'](prefill);
+    expect(form['mapRequested']()).toBe(true);
   });
 
   it('samo dohledaný bod nedoplňuje adresu z OSM', () => {

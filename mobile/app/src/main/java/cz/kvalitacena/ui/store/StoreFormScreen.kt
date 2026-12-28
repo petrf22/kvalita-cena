@@ -82,6 +82,7 @@ fun StoreFormScreen(storeId: String? = null, onDone: () -> Unit) {
       initializer {
         StoreFormViewModel(
           AppContainer.graphQlClient, storeId, AppContainer.countryStore, AppContainer.networkCountry::current,
+          autoOpenMap = { AppContainer.autoOpenMapStore.enabled },
         )
       }
     },

@@ -163,6 +163,8 @@
     <string name="settings_capture_delay">Odliczanie przed skanowaniem paragonu</string>
     <string name="settings_capture_delay_option">%1$d s</string>
     <string name="settings_capture_delay_note">Jak długo paragon musi być nieruchomo widoczny, zanim zapisze się pierwsza część. Krótsze odliczanie jest szybsze, dłuższe daje więcej czasu na ustawienie telefonu.</string>
+    <string name="settings_auto_open_map">Otwieraj mapę automatycznie</string>
+    <string name="settings_auto_open_map_note">Gdy podczas dodawania sklepu zostanie znaleziona jego lokalizacja, mapa od razu się otworzy. Podkłady mapy są pobierane bezpośrednio z twojego urządzenia, więc OpenStreetMap zobaczy twój adres IP i wyświetlany obszar. Domyślnie wyłączone: mapę otwierasz, kiedy chcesz. Dotyczy tylko tego urządzenia.</string>
     <string name="settings_about_link">Co robi aplikacja, skąd pochodzą dane i kto ją prowadzi</string>
     <string name="settings_feedback_link">Wyślij opinię o aplikacji</string>
     <string name="settings_legal_title">Dokumenty prawne</string>

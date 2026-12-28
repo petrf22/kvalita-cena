@@ -32,6 +32,7 @@ import {
   UpdateStoreInput,
 } from '../models/catalog';
 import { Subscription } from 'rxjs';
+import { AutoOpenMapService } from '../services/auto-open-map-service';
 import { CountryService } from '../services/country-service';
 import { GeoSource, OsmLookupStatus } from '../models/generated/enums';
 import { StoreService } from '../services/store-service';
@@ -113,6 +114,7 @@ export class StoreForm {
   private readonly storeService = inject(StoreService);
   private readonly transloco = inject(TranslocoService);
   protected readonly countryService = inject(CountryService);
+  private readonly autoOpenMap = inject(AutoOpenMapService);
 
   /** Nastavený vstup přepne formulář do režimu editace téhle provozovny. */
   readonly store = input<Store | null>(null);
@@ -221,6 +223,7 @@ export class StoreForm {
    */
   protected readonly geocodeAreas = signal<GeocodeCandidate[]>([]);
   protected readonly mapFocus = signal<GeocodeCandidate | null>(null);
+  protected readonly mapRequested = signal(false);
   /**
    * Bod se vybírá k adrese, kterou OSM nezná: zpětné hledání by ji přepsalo adresou nejbližšího
    * známého domu, smí tedy doplnit jen prázdná pole.
@@ -296,8 +299,8 @@ export class StoreForm {
 
   /**
    * Souřadnice k předvyplněné adrese se dohledají samy, ať obchod z účtenky nevznikne bez
-   * polohy. Mapa se přitom neotevře — dlaždice se stahují jen na výslovné přání
-   * (docs/soukromi.md). Bez ulice by Nominatim vrátil jen střed obce. Mobilní protějšek:
+   * polohy. Mapa se přitom neotevře, dokud si to uživatel nezapne v Nastavení — dlaždice se
+   * stahují jen na výslovné přání (docs/soukromi.md). Bez ulice by Nominatim vrátil jen střed obce. Mobilní protějšek:
    * StoreFormViewModel.scheduleGeocode.
    */
   private autoGeocode(): void {
@@ -328,6 +331,11 @@ export class StoreForm {
   private leaveAreas(): void {
     this.geocodeAreas.set([]);
     this.mapFocus.set(null);
+  }
+
+  /** Poloha se našla bez kliknutí — mapa se otevře, jen když si to uživatel zapnul v Nastavení. */
+  private openMapIfAllowed(): void {
+    if (this.autoOpenMap.enabled()) this.mapRequested.set(true);
   }
 
   private clearAreas(): void {
@@ -374,8 +382,8 @@ export class StoreForm {
    * s vlastním číselníkem. Z účtenky zůstává IČO — vlastní data, OSM ho nenese; ARES se sám
    * nevolá, IČO z účtenky je sídlo firmy, ne provozovna.
    *
-   * Mapa se sama neotevře: dlaždice se z prohlížeče stahují jen na výslovné přání uživatele
-   * (LocationMap, docs/soukromi.md). Bod se uloží i tak a formulář řekne, odkud je.
+   * Mapa se sama otevře, jen když si to uživatel zapnul v Nastavení: dlaždice se z prohlížeče
+   * stahují jen na výslovné přání (LocationMap, docs/soukromi.md). Bod se uloží i tak a formulář řekne, odkud je.
    */
   private applyOsmCandidate(
     candidate: OsmStoreCandidate,
@@ -401,6 +409,7 @@ export class StoreForm {
     this.geocodeCandidates.set([]);
     this.manualLat.set(values.lat);
     this.manualLon.set(values.lon);
+    this.openMapIfAllowed();
     this.prefillChain(candidate.brand);
     this.onNameOrCityChange();
   }
@@ -576,7 +585,7 @@ export class StoreForm {
     });
   }
 
-  /** `auto` = dohledání bez kliknutí: neotevře mapu a prázdný výsledek nehlásí. */
+  /** `auto` = dohledání bez kliknutí: mapu otevře jen se svolením z Nastavení a prázdný výsledek nehlásí. */
   geocode(auto = false): void {
     if (!this.city().trim()) return;
     clearTimeout(this.geocodeTimer);
@@ -612,8 +621,10 @@ export class StoreForm {
           if (result.candidates.length === 1) {
             const [candidate] = result.candidates;
             this.autoCandidate.set(auto ? candidate : null);
-            if (auto) this.usePoint(candidate);
-            else this.selectCandidate(candidate);
+            if (auto) {
+              this.usePoint(candidate);
+              this.openMapIfAllowed();
+            } else this.selectCandidate(candidate);
           } else if (result.candidates.length > 1) {
             // Nový seznam kandidátů znamená novou volbu — dosavadní bod se musí zahodit, jinak
             // by submit() uložil souřadnice i osmRef kandidáta k PŘEDCHOZÍ adrese. Prázdný
@@ -627,6 +638,7 @@ export class StoreForm {
             this.geocodeAreas.set(result.areas);
             if (result.areas.length === 1) this.mapFocus.set(result.areas[0]);
             if (!auto) void this.locationMap()?.show();
+            else if (result.areas.length === 1) this.openMapIfAllowed();
           } else if (!auto) {
             this.locationMessage.set(this.transloco.translate('store.location.notFound'));
           }
