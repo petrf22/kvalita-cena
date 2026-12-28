@@ -20,6 +20,16 @@ export interface ChangelogRelease {
 
 // Nejnovější vydání první.
 export const CHANGELOG: ChangelogRelease[] = [
+  { version: "0.15.9", date: "2026-12-28", sections: [
+      { title: "Změněno", items: [
+        { text: "Nový obchod z účtenky má souřadnice dohledané z adresy rovnou po otevření formuláře, bez kliknutí na „Najít souřadnice“; mapa se otevře až na kliknutí", parts: ["web"] },
+      ] },
+      { title: "Opraveno", items: [
+        { text: "Adresa slovenského obchodu se dohledá i u účtenky, ze které se nepoznal stát, a formulář podle ní nastaví zemi", parts: ["server", "web", "mobil"] },
+        { text: "Adresa se slovem „ulica“ nebo „ul.“ se v OpenStreetMap dohledá", parts: ["server"] },
+        { text: "Nedostupná služba OpenStreetMap se při hledání souřadnic nehlásí jako nenalezená adresa", parts: ["server", "web", "mobil"] },
+      ] },
+  ] },
   { version: "0.15.8", date: "2026-12-27", sections: [
       { title: "Opraveno", items: [
         { text: "Mapa ve formuláři obchodu i v detailu obchodu se zase zobrazí a jde v ní kliknutím nebo přetažením značky vybrat přesné místo", parts: ["web"] },
