@@ -60,9 +60,9 @@ public class ReceiptMatchingService {
   /** Kratší dotaz (po odebrání čísel) je na odhad příliš obecný („Rum", „Bio"). */
   private static final int FUZZY_MIN_LETTERS = 4;
 
-  /** „[ulice, ]PSČ Město" — tvar, který skládá worker (tools/uctenky/result.py). */
+  /** „[ulice, ]PSČ Město" (PSČ pět číslic, rakouské čtyři) — tvar, který skládá worker (tools/uctenky/result.py). */
   private static final Pattern STREET_POSTAL_CITY =
-      Pattern.compile("^(?:(?<street>.*),\\s+)?(?<postal>\\d{3}\\s?\\d{2})\\s+(?<city>\\D.*)$");
+      Pattern.compile("^(?:(?<street>.*),\\s+)?(?<postal>\\d{3}\\s?\\d{2}|\\d{4})\\s+(?<city>\\D.*)$");
   /**
    * „ulice číslo, Město[, část]" bez PSČ (Billa) — ulice končí první čárkou za číslem domu, takže
    * „OC Galerie, Hlavní 5" zůstane celá ulicí. Stejný vzor mají oba klienti ({@link #splitAddress}).

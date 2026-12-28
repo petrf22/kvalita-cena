@@ -30,6 +30,11 @@ class ReceiptStorePrefillTest {
   }
 
   @Test
+  fun rakouskePscMaCtyriCislice() {
+    assertEquals(ReceiptAddress("Ring 1", "1010", "Wien"), splitReceiptAddress("Ring 1, 1010 Wien"))
+  }
+
+  @Test
   fun jenPscSMestem() {
     assertEquals(ReceiptAddress(null, "100 00", "Praha 10"), splitReceiptAddress("100 00 Praha 10"))
   }
