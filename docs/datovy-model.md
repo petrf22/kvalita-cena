@@ -322,7 +322,9 @@ případech vrátí prázdný seznam, ne nejbližší shodu. `GeocodingService.l
 výsledek zkusí **jednou** znovu: bez toho slova, a pošle-li klient `searchOtherCountries`, ve všech
 podporovaných zemích. Klient ho posílá, jen když zemi neurčila účtenka, OSM ani uživatel a je to
 pouhý předpoklad z Nastavení. Zemi nálezu (`GeocodeCandidate.country`) pak formulář převezme
-a požádá o kontrolu, protože určuje měnu cen.
+a požádá o kontrolu, protože určuje měnu cen. Stejnou zemi dostanou i kandidáti
+`osmStoresAtAddress` bez `addr:country`. Nález, který si uživatel nevyžádal (automatické hledání),
+adresu nedoplňuje — text z OSM by se uložil jako `OWN`.
 
 ## Hodnocení kvality a text recenze — jeden záznam, ne dvě entity
 

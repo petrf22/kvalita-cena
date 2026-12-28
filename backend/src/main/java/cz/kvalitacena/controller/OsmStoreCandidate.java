@@ -20,4 +20,10 @@ public record OsmStoreCandidate(
     String osmRef,
     double distanceMeters,
     String brand) {
+
+  /** Doplní zemi, když ji OSM u provozovny nemá — vlastní {@code addr:country} nepřepíše. */
+  public OsmStoreCandidate withCountryIfMissing(String fallback) {
+    return fallback == null || (country != null && !country.isBlank()) ? this
+        : new OsmStoreCandidate(name, street, city, postalCode, fallback, lat, lon, osmRef, distanceMeters, brand);
+  }
 }

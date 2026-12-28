@@ -98,8 +98,12 @@ public class OsmStoreLookupService {
     GeocodeCandidate point = points.get().getFirst();
     OsmStoreCandidateResult result = nearby(point.lat(), point.lon(), radiusKm, viewerId,
         point.country() != null ? point.country() : resolvedCountry);
+    // Provozovna u nalezeného bodu je v jeho zemi. Bez ní by klient nechal zemi z Nastavení
+    // a obchod by vznikl s cizí měnou — kandidát už bod má, takže se dál negeokóduje.
+    List<OsmStoreCandidate> candidates = result.candidates().stream()
+        .map(candidate -> candidate.withCountryIfMissing(point.country())).toList();
     return new OsmStoreCandidateResult(result.status(),
-        OsmStoreCandidateFilter.rankByName(result.candidates(), name), result.attribution());
+        OsmStoreCandidateFilter.rankByName(candidates, name), result.attribution());
   }
 
   /** Literál pole PostgreSQL ({@code {"a","b"}}) pro {@code CAST(:x AS TEXT[])} v nativním dotazu. */
