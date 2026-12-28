@@ -26,4 +26,11 @@ paths:
   s `country=CZ`), a totéž udělá se slovem „ulica"/„ul." v názvu. Země z Nastavení je u obchodu
   z účtenky jen předpoklad: klient s ní posílá `searchOtherCountries = true` a zemi převezme
   z `GeocodeCandidate.country`. Doloženou zemi (účtenka, OSM, volba uživatele — `countryKnown` ve
-  formuláři na webu i mobilu) geokódování nikdy nepřepíše, určuje měnu cen.
+  formuláři na webu i mobilu) geokódování nikdy nepřepíše, určuje měnu cen. Zahodí-li oprava
+  adresy samo dohledaný bod, musí se s ním vrátit i země z něj převzatá.
+- **Nominatim tiše přejde neshodu PSČ** — hledání ve všech zemích vrátí stejnojmenné místo jinde
+  (slovenský Smolník → slovinský Smolnik). `GeocodingService` proto cizí nález s jiným regionem
+  PSČ zahazuje; nové hledání napříč zeměmi musí totéž.
+- **`GeocodeResult.areas` není poloha obchodu**, jen střed obce pro mapu, když dům OSM nezná.
+  Nepatří do `candidates` (jediný kandidát se sám uloží jako bod) ani do `lookup`, ze kterého
+  bere bod `osmStoresAtAddress`.

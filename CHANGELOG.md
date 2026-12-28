@@ -7,6 +7,18 @@ i v mobilu vznikají z něj přes `tools/version/sync.mjs`, needituj je ručně.
 být na jednom řádku** — parser víceřádkové položky neumí, dlouhý řádek je tu žádoucí kompromis
 za jednoduchost skriptu.
 
+## [Nezveřejněno]
+
+### Přidáno
+- Mapu při výběru místa obchodu jde zvětšit přes celou obrazovku; místo se do formuláře přenese až potvrzením (web, mobil)
+- Polohu obchodu jde zadat vložením souřadnic nebo odkazu z openstreetmap.org (web, mobil)
+
+### Opraveno
+- Když OpenStreetMap dům z adresy nezná, mapa se otevře aspoň na správné obci, ne na středu Česka (server, web, mobil)
+- Označení místa na mapě u nenalezené adresy už nepřepíše adresu z účtenky nejbližším známým domem (web, mobil)
+- Adresa bez uvedené země se nedohledá v jiném státě, kterému neodpovídá PSČ (server)
+- Oprava adresy vrátí i zemi převzatou z původně nalezeného místa (web, mobil)
+
 ## [0.15.10] – 2026-12-28
 
 ### Změněno

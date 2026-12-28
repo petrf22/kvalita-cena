@@ -51,6 +51,9 @@ nemění, jen pojmenovává.
 Výjimka jsou **rozměry, ne rozestupy**: `88px` u náhledu fotky, `40px` u loga, `260px` u mapy.
 Ty do škály nepatří a zůstávají u své komponenty.
 
+**Zvětšená mapa** (`LocationMap` na webu i v mobilu) zabírá celou obrazovku a výběr v ní je
+rozpracovaný: tlačítka „Zrušit" a „Použít místo" jsou dole vpravo, formulář se změní až potvrzením.
+
 ## Typografie
 
 **Mobil je referenční platforma.** Používá výhradně `MaterialTheme.typography.*` (`bodySmall`

@@ -298,7 +298,12 @@ bod z mapy, z „Použít mou polohu" ani z OSM kandidáta se nikdy nepřepíše
 rovnou použije, víc kandidátů zůstává na výběru, prázdný výsledek je tichý (obchod jde uložit
 i bez souřadnic). Dosavadní tlačítko „Najít souřadnice" zůstalo jako ruční zopakování —
 dohledání umí tiše selhat, protože Nominatim blokuje datacentrové IP (`docs/spusteni.md`).
-Web tuhle automatiku zatím nemá (`shared/store-form.ts`, pořád jen tlačítko).
+Web takhle hledá jen u adresy předvyplněné z účtenky (`StoreForm.autoGeocode`), jinak tlačítkem.
+
+Když OSM dům nezná, otevře se mapa aspoň na obci (`GeocodeResult.areas`, `docs/datovy-model.md`).
+Výběr bodu jde na obou klientech zvětšit přes celou obrazovku (bod se předá až potvrzením) nebo
+nahradit vložením souřadnic či odkazu z openstreetmap.org (`shared/parse-coordinates.ts`,
+`ui/common/ParseCoordinates.kt` — stejné testovací případy).
 
 ## Výběr obchodu při zápisu ceny
 
