@@ -286,18 +286,21 @@ export class StoreForm {
    */
   private autoGeocode(): void {
     if (this.store() || !this.prefilled() || this.currentLat() != null) return;
+    // Uživatel čeká na GPS — automatické hledání by její odpověď zahodilo jako zastaralou.
+    if (this.locating()) return;
     if (!this.street().trim() || !this.city().trim()) return;
     this.geocode(true);
   }
 
-  /** Ruční oprava adresy: bod dohledaný sám ke staré adrese už neplatí, hledá se znovu. */
+  /**
+   * Ruční oprava adresy nebo země: bod dohledaný sám ani nevybraná nabídka ke staré adrese už
+   * neplatí, hledá se znovu. Bod, který uživatel vybral, zůstává.
+   */
   onAddressChange(): void {
     clearTimeout(this.geocodeTimer);
     if (!this.prefilled()) return;
-    if (this.foundFromAddress()) {
-      this.selectedCandidateRef.set(null);
-      this.geocodeCandidates.set([]);
-    }
+    if (this.foundFromAddress()) this.selectedCandidateRef.set(null);
+    if (!this.selectedCandidateRef()) this.geocodeCandidates.set([]);
     this.geocodeTimer = setTimeout(() => this.autoGeocode(), GEOCODE_DEBOUNCE_MS);
   }
 
@@ -542,7 +545,8 @@ export class StoreForm {
           if (result.candidates.length === 1) {
             const [candidate] = result.candidates;
             this.autoCandidate.set(auto ? candidate : null);
-            this.selectCandidate(candidate, !auto);
+            if (auto) this.usePoint(candidate);
+            else this.selectCandidate(candidate);
           } else if (result.candidates.length > 1) {
             // Nový seznam kandidátů znamená novou volbu — dosavadní bod se musí zahodit, jinak
             // by submit() uložil souřadnice i osmRef kandidáta k PŘEDCHOZÍ adrese. Prázdný
@@ -565,13 +569,21 @@ export class StoreForm {
       });
   }
 
-  selectCandidate(candidate: GeocodeCandidate, openMap = true): void {
-    if (openMap) void this.locationMap()?.show();
+  selectCandidate(candidate: GeocodeCandidate): void {
+    void this.locationMap()?.show();
+    this.usePoint(candidate);
+    this.fillAddress(candidate.lat, candidate.lon, false);
+  }
+
+  /**
+   * Jen bod, jeho `osmRef` a země. Automatický nález adresu NEDOPLŇUJE: text z OSM, který si
+   * nikdo nevyžádal, by se uložil jako vlastní data (`dataOrigin` OWN, docs/datovy-model.md).
+   */
+  private usePoint(candidate: GeocodeCandidate): void {
     this.adoptCountry(candidate.country);
     this.selectedCandidateRef.set(candidate);
     this.manualLat.set(null);
     this.manualLon.set(null);
-    this.fillAddress(candidate.lat, candidate.lon, false);
   }
 
   private fillAddress(lat: number, lon: number, replace: boolean): void {
@@ -621,6 +633,8 @@ export class StoreForm {
     // Lístek se bere HNED, ne až v fillAddress — čekání na GPS trvá a uživatel mezitím může
     // stisknout "Najít souřadnice"; opožděná poloha by pak novější hledání přebila.
     const request = ++this.locationRequest;
+    clearTimeout(this.geocodeTimer);
+    this.geocoding.set(false);
     this.locating.set(true);
     this.locationMessage.set(null);
     navigator.geolocation.getCurrentPosition(
@@ -639,7 +653,10 @@ export class StoreForm {
       },
       () => {
         // Odmítnutí přístupu k poloze — obchod jde uložit i bez souřadnic, viz šablona.
-        if (request === this.locationRequest) this.locating.set(false);
+        if (request !== this.locationRequest) return;
+        this.locating.set(false);
+        // Hledání podle adresy ustoupilo GPS, bez ní se dokončí.
+        this.autoGeocode();
       },
     );
   }
