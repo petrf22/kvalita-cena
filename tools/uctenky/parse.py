@@ -140,7 +140,12 @@ def _locale(texts: list[str], raw_lines: list[str],
             known: locale_detect.Known | None) -> tuple[locale_detect.ReceiptLocale, str | None]:
     """Stát s měnou a jazyk účtenky; `known` doplní, co z uloženého textu už poznat nejde."""
     locale = locale_detect.with_known(locale_detect.detect(texts), known)
-    return locale, languages.detect(raw_lines, locale.country) or (known.language if known else None)
+    language = languages.detect(raw_lines, locale.country) or (known.language if known else None)
+    if language is None and locale.country is None and locale.currency == "CZK" and languages.may_be_czech(raw_lines):
+        # Bez jediného vodítka se účtenka čte českým profilem a v korunách; jazyk k tomu patří taky,
+        # jinak by česká účtenka bez čitelného DIČ přišla o slovník i opravu názvů.
+        language = "cs"
+    return locale, language
 
 
 def server_text(texts: list[str] | str, profile_name: str | None = None,

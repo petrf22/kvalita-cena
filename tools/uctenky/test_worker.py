@@ -846,6 +846,14 @@ class LanguageTest(unittest.TestCase):
         self.assertIsNone(languages.detect(["DPH", "Cena", "Hotovosť"], None))  # česky i slovensky stejně
         self.assertIsNone(languages.detect(["Summe 1,00", "MwSt"], "GR"))
 
+    def test_ceska_uctenka_bez_statu_neprijde_o_slovnik(self):
+        def language(text):
+            return parse.build_document(text)["locale"]["language"]
+
+        self.assertEqual(language("TUK.ROHLIK 3,50 B\nCHLÉB 54,90 B\n"), "cs")
+        self.assertIsNone(language("BREAD 1,00\nCHANGE 2,00\n"))      # anglické slovo proti žádnému českému
+        self.assertIsNone(language("CHLEB 1,00\nCENA 1,00 EUR/kg\n"))  # v eurech česká být nemůže
+
     def test_kazdy_stat_ma_znamy_jazyk(self):
         self.assertLessEqual(set(languages.COUNTRY_LANGUAGE.values()), set(languages.LANGUAGES))
         self.assertLessEqual(set(languages._WORDS), set(languages.LANGUAGES))

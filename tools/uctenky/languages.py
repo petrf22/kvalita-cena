@@ -2,7 +2,8 @@
 
 Jazyk určuje stát obchodu (locale_detect.py). Když stát chybí nebo má víc úředních jazyků,
 rozhodnou slova, která pokladna tiskne kolem položek. Nejde-li jazyk poznat, je to None: názvy
-zůstanou z pravidel a model se na ně neptá — diakritika hádaného jazyka by je kazila.
+zůstanou z pravidel a model se na ně neptá — diakritika hádaného jazyka by je kazila. Výjimka je
+účtenka, kterou i zbytek workeru bere jako českou (parse._locale).
 
 Nový jazyk = řádek v LANGUAGES (a v COUNTRY_LANGUAGE), slovník `slovnik/<kód>/` je volitelný.
 """
@@ -104,8 +105,18 @@ def detect(lines: list[str], country: str | None) -> str | None:
     if known:
         return known
     candidates = _MULTILINGUAL.get(country, set()) if country else set(_WORDS)
-    text = "\n".join(fold(line) for line in lines)
-    counts = sorted(((len(set(_WORD_RES[code].findall(text))), code) for code in candidates), reverse=True)
+    counts = _word_counts(lines, candidates)
     if not counts or counts[0][0] < _MIN_WORDS or (len(counts) > 1 and counts[0][0] == counts[1][0]):
         return None
     return counts[0][1]
+
+
+def may_be_czech(lines: list[str]) -> bool:
+    """Žádný jiný jazyk nemá na účtence víc slov než čeština (typicky useknutá česká účtenka)."""
+    counts = _word_counts(lines, set(_WORDS))
+    return dict((code, count) for count, code in counts)["cs"] == counts[0][0]
+
+
+def _word_counts(lines: list[str], candidates: set[str]) -> list[tuple[int, str]]:
+    text = "\n".join(fold(line) for line in lines)
+    return sorted(((len(set(_WORD_RES[code].findall(text))), code) for code in candidates), reverse=True)
