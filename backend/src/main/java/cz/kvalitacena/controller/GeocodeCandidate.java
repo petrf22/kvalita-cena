@@ -1,4 +1,5 @@
 package cz.kvalitacena.controller;
 
-public record GeocodeCandidate(double lat, double lon, String displayName, String osmRef) {
+/** {@code country} je kód země bodu (velkými písmeny), {@code null}, když ho Nominatim neuvedl. */
+public record GeocodeCandidate(double lat, double lon, String displayName, String osmRef, String country) {
 }

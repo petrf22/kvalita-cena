@@ -44,6 +44,11 @@ public class CountryResolver {
     return country != null && i18nProperties.getCountryCurrency().containsKey(country);
   }
 
+  /** Kódy všech zemí, ve kterých appka umí založit obchod, v pevném pořadí. */
+  public List<String> supportedCountryCodes() {
+    return i18nProperties.getCountryCurrency().keySet().stream().sorted().toList();
+  }
+
   /** Číselník pro Query.countries — jeden zdroj pravdy místo hardcoded CZ/SK/PL na klientech. */
   public List<CountryInfo> supportedCountries() {
     return i18nProperties.getCountryCurrency().entrySet().stream()

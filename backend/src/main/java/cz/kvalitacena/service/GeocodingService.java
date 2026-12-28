@@ -17,8 +17,11 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Geokódování adresy přes OpenStreetMap Nominatim — VÝHRADNĚ tady na serveru (docs/soukromi.md:
@@ -38,6 +41,10 @@ import java.util.concurrent.atomic.AtomicLong;
 @Service
 @RequiredArgsConstructor
 public class GeocodingService {
+
+  /** Samostatné slovo „ulica"/„ulice"/„ul." — OSM ho v názvu ulice nemá a Nominatim pak nic nenajde. */
+  private static final Pattern STREET_WORD = Pattern.compile(
+      "(?<![\\p{L}\\d])(?:ulica|ulice|ul)(?![\\p{L}\\d])\\.?", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
   private final NominatimProperties nominatimProperties;
   private final Messages messages;
@@ -97,8 +104,11 @@ public class GeocodingService {
     return reverseCache;
   }
 
-  public GeocodeResult geocode(String street, String city, String postalCode, String country) {
-    return new GeocodeResult(lookup(street, city, postalCode, country).orElse(List.of()), attribution());
+  public GeocodeResult geocode(String street, String city, String postalCode, String country,
+      List<String> otherCountries) {
+    Optional<List<GeocodeCandidate>> found = lookup(street, city, postalCode, country, otherCountries);
+    return new GeocodeResult(found.isPresent() ? OsmLookupStatus.OK : OsmLookupStatus.UNAVAILABLE,
+        found.orElse(List.of()), attribution());
   }
 
   /**
@@ -106,10 +116,16 @@ public class GeocodingService {
    * znamená „Nominatim nevíme", prázdný seznam „adresa neexistuje". Selhání se NEcachuje
    * (výjimka z mapovací funkce Caffeine nic neuloží), jinak by krátký výpadek přežil celé TTL —
    * stejně jako u reverseGeocode a OverpassPoiService.
+   *
+   * <p>Nominatim v jiné zemi nehledá a slovo „ulica" v názvu ulice nesnese — obojí dá prázdný
+   * seznam. Nenajde-li se adresa tak, jak je zapsaná, zkusí se proto JEDNOU znovu bez toho slova
+   * a v {@code otherCountries}. Ty smí volající předat, jen když je {@code country} pouhý
+   * předpoklad; doloženou zemi by stejnojmenná adresa jinde přebila. Prázdný seznam = nehledat.
    */
-  public Optional<List<GeocodeCandidate>> lookup(String street, String city, String postalCode, String country) {
+  public Optional<List<GeocodeCandidate>> lookup(String street, String city, String postalCode, String country,
+      List<String> otherCountries) {
     String key = String.join("|",
-        n(street), n(city), n(postalCode), n(country));
+        n(street), n(city), n(postalCode), n(country), String.join(",", otherCountries));
     List<GeocodeCandidate> cached = cache().getIfPresent(key);
     if (cached != null) {
       return Optional.of(cached);
@@ -118,7 +134,7 @@ public class GeocodingService {
       return Optional.empty();
     }
     try {
-      return Optional.of(cache().get(key, k -> fetchFromNominatim(street, city, postalCode, country)));
+      return Optional.of(cache().get(key, k -> fetchWithRetry(street, city, postalCode, country, otherCountries)));
     } catch (NominatimUnavailableException e) {
       unavailableUntilMs.set(System.currentTimeMillis() + OUTAGE_BACKOFF_MS);
       return Optional.empty();
@@ -224,19 +240,48 @@ public class GeocodingService {
     return null;
   }
 
-  private List<GeocodeCandidate> fetchFromNominatim(String street, String city, String postalCode, String country) {
+  private List<GeocodeCandidate> fetchWithRetry(String street, String city, String postalCode, String country,
+      List<String> otherCountries) {
+    List<GeocodeCandidate> found = fetchFromNominatim(street, city, postalCode, country, List.of());
+    String plainStreet = withoutStreetWord(street);
+    if (!found.isEmpty() || (otherCountries.isEmpty() && Objects.equals(plainStreet, street))) {
+      return found;
+    }
+    return fetchFromNominatim(plainStreet, city, postalCode, country, otherCountries);
+  }
+
+  /** Beze změny, když by z ulice nezbyl žádný název. */
+  static String withoutStreetWord(String street) {
+    if (street == null) {
+      return null;
+    }
+    Matcher matcher = STREET_WORD.matcher(street);
+    if (!matcher.find()) {
+      return street;
+    }
+    String plain = matcher.replaceAll(" ").replaceAll("\\s+", " ").trim();
+    return plain.chars().anyMatch(Character::isLetter) ? plain : street;
+  }
+
+  /** Neprázdné {@code countries} nahradí {@code country}. */
+  private List<GeocodeCandidate> fetchFromNominatim(String street, String city, String postalCode, String country,
+      List<String> countries) {
     try {
       throttle();
       NominatimResult[] results = restClient().get()
           .uri(uriBuilder -> {
             var builder = uriBuilder.path("/search")
                 .queryParam("format", "json")
-                .queryParam("addressdetails", 0)
+                .queryParam("addressdetails", 1)
                 .queryParam("limit", 5)
                 .queryParam("city", city);
             if (street != null && !street.isBlank()) builder.queryParam("street", street);
             if (postalCode != null && !postalCode.isBlank()) builder.queryParam("postalcode", postalCode);
-            if (country != null && !country.isBlank()) builder.queryParam("country", country);
+            if (!countries.isEmpty()) {
+              builder.queryParam("countrycodes", String.join(",", countries).toLowerCase(Locale.ROOT));
+            } else if (country != null && !country.isBlank()) {
+              builder.queryParam("country", country);
+            }
             return builder.build();
           })
           .retrieve()
@@ -281,7 +326,10 @@ public class GeocodingService {
       String osmRef = result.osmType() != null && result.osmId() != null
           ? result.osmType() + "/" + result.osmId()
           : null;
-      return new GeocodeCandidate(lat, lon, result.displayName(), osmRef);
+      String country = result.address() != null && result.address().countryCode() != null
+          ? result.address().countryCode().toUpperCase(Locale.ROOT)
+          : null;
+      return new GeocodeCandidate(lat, lon, result.displayName(), osmRef, country);
     } catch (NumberFormatException | NullPointerException e) {
       return null;
     }
@@ -297,7 +345,8 @@ public class GeocodingService {
       @JsonProperty("lon") String lon,
       @JsonProperty("display_name") String displayName,
       @JsonProperty("osm_type") String osmType,
-      @JsonProperty("osm_id") Long osmId) {
+      @JsonProperty("osm_id") Long osmId,
+      @JsonProperty("address") NominatimAddress address) {
   }
 
   /** Tvar odpovědi Nominatim /reverse — viz https://nominatim.org/release-docs/latest/api/Reverse/. */

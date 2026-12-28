@@ -89,14 +89,14 @@ public class StoreGraphQlController {
    */
   @QueryMapping
   public OsmStoreCandidateResult osmStoresAtAddress(@Argument String name, @Argument String street,
-      @Argument String city, @Argument String postalCode, @Argument String country, @Argument Double radiusKm,
-      Authentication authentication) {
+      @Argument String city, @Argument String postalCode, @Argument String country,
+      @Argument Boolean searchOtherCountries, @Argument Double radiusKm, Authentication authentication) {
     ViewerContext viewer = viewerContextResolver.resolve(authentication);
     if (viewer.userId() == null) {
       throw new UnauthorizedException(ErrorCode.STORE_CREATE_REQUIRES_LOGIN);
     }
     return osmStoreLookupService.atAddress(name, street, city, postalCode, country,
-        clampRadiusKm(radiusKm == null ? 0.3 : radiusKm), viewer.userId());
+        Boolean.TRUE.equals(searchOtherCountries), clampRadiusKm(radiusKm == null ? 0.3 : radiusKm), viewer.userId());
   }
 
   @QueryMapping
@@ -153,12 +153,15 @@ public class StoreGraphQlController {
   /**
    * {@code country} nemá ve schématu literální default "CZ" — server dosadí zemi přihlášeného
    * uživatele, jinak app.i18n.default-country (CountryResolver, docs/lokalizace.md).
+   * {@code searchOtherCountries} posílá klient, když zemi jen předpokládá.
    */
   @QueryMapping
   public GeocodeResult geocodeAddress(@Argument String street, @Argument String city,
-      @Argument String postalCode, @Argument String country, Authentication authentication) {
+      @Argument String postalCode, @Argument String country, @Argument Boolean searchOtherCountries,
+      Authentication authentication) {
     Long viewerId = viewerContextResolver.resolve(authentication).userId();
-    return geocodingService.geocode(street, city, postalCode, countryResolver.resolve(country, viewerId));
+    return geocodingService.geocode(street, city, postalCode, countryResolver.resolve(country, viewerId),
+        Boolean.TRUE.equals(searchOtherCountries) ? countryResolver.supportedCountryCodes() : List.of());
   }
 
   @QueryMapping
