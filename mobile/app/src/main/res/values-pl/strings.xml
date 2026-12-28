@@ -276,6 +276,9 @@
 
     <string name="map_show">Pokaż mapę</string>
     <string name="map_hint">Dotknij mapy lub przeciągnij znacznik w dokładne miejsce.</string>
+    <string name="map_enlarge">Powiększ mapę</string>
+    <string name="map_enlarged_title">Wybierz miejsce na mapie</string>
+    <string name="map_use_place">Użyj tego miejsca</string>
     <string name="map_my_location">Moja lokalizacja</string>
     <string name="map_location_unavailable">Nie udało się ustalić lokalizacji.</string>
     <string name="store_map_show">Pokaż sklepy na mapie</string>
@@ -624,6 +627,11 @@
     <string name="store_picker_clear">Wyczyść sklep</string>
     <string name="store_location_not_found">Nie udało się znaleźć adresu. Sprawdź połączenie lub wpisz go ręcznie; lokalizację możesz wybrać na mapie.</string>
     <string name="store_location_unavailable">Adresu nie można teraz wyszukać — usługa OpenStreetMap jest niedostępna. Wpisany adres pozostał bez zmian, sprawdź go.</string>
+    <string name="store_location_area_only">OpenStreetMap nie zna budynku pod tym adresem, tylko miejscowość: %1$s. Zaznacz sklep na mapie, adres pozostanie bez zmian.</string>
+    <string name="store_location_area_choose">OpenStreetMap nie zna budynku pod tym adresem. Wybierz miejscowość, aby przesunąć tam mapę, a potem zaznacz sklep.</string>
+    <string name="store_location_coordinates_label">Współrzędne z innej mapy</string>
+    <string name="store_location_use_coordinates">Użyj</string>
+    <string name="store_location_coordinates_invalid">Nie można odczytać współrzędnych. Wpisz je na przykład tak: 48.7293, 20.7390.</string>
     <!-- Účtenky — společné (docs/soukromi.md, „Účtenky") -->
     <string name="common_close">Zamknij</string>
     <string name="common_ok">OK</string>

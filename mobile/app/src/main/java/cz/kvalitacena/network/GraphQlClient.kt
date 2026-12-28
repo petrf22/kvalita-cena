@@ -686,6 +686,7 @@ class GraphQlClient(
         geocodeAddress(street: ${'$'}street, city: ${'$'}city, postalCode: ${'$'}postalCode, country: ${'$'}country, searchOtherCountries: ${'$'}searchOtherCountries) {
           status attribution
           candidates { lat lon displayName osmRef country }
+          areas { lat lon displayName osmRef country }
         }
       }
     """
@@ -696,7 +697,8 @@ class GraphQlClient(
       put("country", country)
       put("searchOtherCountries", searchOtherCountries)
     }
-    // Server se Nominatimu může zeptat dvakrát za sebou, na výchozích 10 s je to na hraně.
+    // Server se Nominatimu může zeptat třikrát za sebou (u neznámého domu i na obec), do
+    // výchozích 10 s se to nevejde.
     return execute(
       gql, variables, GraphQlResponse.serializer(GeocodeAddressData.serializer()),
       readTimeoutSeconds = OSM_AT_ADDRESS_READ_TIMEOUT_S,

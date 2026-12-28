@@ -20,6 +20,7 @@ import cz.kvalitacena.ui.common.newStoreCountrySuggestion
 import cz.kvalitacena.ui.common.UiText
 import cz.kvalitacena.ui.common.companyIdDigits
 import cz.kvalitacena.ui.common.companyIdLabelRes
+import cz.kvalitacena.ui.common.parseCoordinates
 import cz.kvalitacena.ui.common.toUiText
 import cz.kvalitacena.ui.receipt.StorePrefill
 import cz.kvalitacena.ui.receipt.besideOsmCandidate
@@ -170,6 +171,24 @@ class StoreFormViewModel(
   var geocodeCandidates by mutableStateOf<List<GeocodeCandidate>>(emptyList())
     private set
   var geocodeAttribution by mutableStateOf<String?>(null)
+    private set
+
+  /**
+   * Obce k adrese, kterou OSM nezná. Jen přesouvají mapu — poloha obchodu to není, takže se
+   * neukládají a zemi formuláře nemění (tu převezme až označený bod).
+   */
+  var geocodeAreas by mutableStateOf<List<GeocodeCandidate>>(emptyList())
+    private set
+  var mapFocus by mutableStateOf<GeocodeCandidate?>(null)
+    private set
+  /**
+   * Bod se vybírá k adrese, kterou OSM nezná: zpětné hledání by ji přepsalo adresou nejbližšího
+   * známého domu, smí tedy doplnit jen prázdná pole.
+   */
+  private var keepAddress = false
+  var coordinates by mutableStateOf("")
+    private set
+  var coordinatesInvalid by mutableStateOf(false)
     private set
   // Dva samostatné joby: fillAddress ruší jen doplňování adresy, ne běžící geokódování, ze
   // kterého ho jednoznačný kandidát volá (jinak by korutina rušila sama sebe).
@@ -441,9 +460,38 @@ class StoreFormViewModel(
    * uživatel vybral, zůstává.
    */
   private fun onAddressEdited() {
+    clearAreas()
     if (selectedCandidate != null && selectedCandidate === autoCandidate) selectedCandidate = null
     if (selectedCandidate == null) geocodeCandidates = emptyList()
     scheduleGeocode()
+  }
+
+  private fun clearAreas() {
+    geocodeAreas = emptyList()
+    mapFocus = null
+    keepAddress = false
+  }
+
+  /** Přesune mapu na obec, bod nevybírá. */
+  fun focusArea(area: GeocodeCandidate) {
+    mapFocus = area
+    showMap = true
+  }
+
+  fun onCoordinatesChange(value: String) {
+    coordinates = value
+    coordinatesInvalid = false
+  }
+
+  /** Souřadnice opsané z jiné mapy — ruční bod jako klepnutí do mapy, ale adresu nepřepisují. */
+  fun applyCoordinates() {
+    val point = parseCoordinates(coordinates)
+    coordinatesInvalid = point == null
+    if (point == null) return
+    showMap = true
+    // Platí i pro následné doladění značky na mapě.
+    keepAddress = true
+    onMapPointSelected(point.first, point.second)
   }
 
   private fun hasCoordinates(): Boolean =
@@ -512,6 +560,7 @@ class StoreFormViewModel(
     geocodeJob?.cancel()
     locating = false
     locationMessage = null
+    clearAreas()
     geocodeJob = viewModelScope.launch {
       try {
         val result = graphQlClient.geocodeAddress(
@@ -540,6 +589,11 @@ class StoreFormViewModel(
           // Automatické dohledání při psaní adresy je u prázdného výsledku TICHÉ: obchod jde
           // uložit i bez souřadnic (docs/datovy-model.md), takže to není chyba.
           if (result.status != "OK") locationMessage = UiText.Res(R.string.store_location_unavailable)
+          else if (result.areas.isNotEmpty()) {
+            geocodeAreas = result.areas
+            keepAddress = true
+            result.areas.singleOrNull()?.let { focusArea(it) }
+          }
           else if (!silent) locationMessage = UiText.Res(R.string.store_location_not_found)
         }
       } catch (e: kotlinx.coroutines.CancellationException) {
@@ -574,10 +628,13 @@ class StoreFormViewModel(
 
   /** Klik/přetažení značky na mapě (LocationMap, editable) — ruční bod, ne kandidát z geokódování. */
   fun onMapPointSelected(lat: Double, lon: Double) {
+    // Naplánované automatické hledání by přepsalo rozhodnutí uživatele.
+    geocodeJob?.cancel()
+    geocodeAreas = emptyList()
     selectedCandidate = null
     manualLat = lat
     manualLon = lon
-    fillAddress(lat, lon, true)
+    fillAddress(lat, lon, !keepAddress)
   }
 
   /**
@@ -610,6 +667,7 @@ class StoreFormViewModel(
     manualLat = lat
     manualLon = lon
     selectedCandidate = null
+    geocodeAreas = emptyList()
     fillAddress(lat, lon, false)
   }
 
