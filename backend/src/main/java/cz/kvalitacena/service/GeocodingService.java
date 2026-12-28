@@ -126,13 +126,16 @@ public class GeocodingService {
   /**
    * Obec bez ulice. Předpokládaná země ({@code otherCountries} není prázdné) se nezkouší zvlášť:
    * stejnojmenná obec v ní bývá a Nominatim neshodu PSČ tiše přejde, takže by ta pravá v sousední
-   * zemi nikdy nevyhrála. Ze stejného důvodu mají přednost obce, kterým PSČ sedí.
+   * zemi nikdy nevyhrála. Ze stejného důvodu se zahodí cizí obce z jiného regionu PSČ (žádná
+   * obec je lepší než mapa ve špatném státě) a přednost mají ty, kterým PSČ sedí celé.
    */
   private Optional<List<GeocodeCandidate>> lookupAreas(String city, String postalCode, String country,
       List<String> otherCountries) {
     String key = String.join("|", "area", n(city), n(postalCode), n(country), String.join(",", otherCountries));
     return cached(key, () -> {
-      List<NominatimResult> results = fetchFromNominatim(null, city, postalCode, country, otherCountries);
+      List<NominatimResult> results = fetchFromNominatim(null, city, postalCode, country, otherCountries).stream()
+          .filter(result -> otherCountries.isEmpty() || !contradictsPostalCode(result, postalCode, country))
+          .toList();
       List<NominatimResult> samePostalCode = results.stream()
           .filter(result -> hasPostalCode(result, postalCode))
           .toList();
@@ -163,7 +166,8 @@ public class GeocodingService {
    */
   public Optional<List<GeocodeCandidate>> lookup(String street, String city, String postalCode, String country,
       List<String> otherCountries) {
-    String key = String.join("|",
+    // Druh dotazu na začátku klíče: bez něj by ulice „Area" dostala z cache střed obce.
+    String key = String.join("|", "address",
         n(street), n(city), n(postalCode), n(country), String.join(",", otherCountries));
     return cached(key, () -> fetchWithRetry(street, city, postalCode, country, otherCountries));
   }
