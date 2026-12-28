@@ -101,11 +101,27 @@ class StoreFormViewModel(
   )
     private set
 
-  /** Vědomá volba země se nesmí přepsat reverzním geokódováním — u pohraničí mění i měnu zápisu. */
-  private var countryTouched = false
+  /**
+   * Zemi určil uživatel, účtenka nebo OSM — ne jen Nastavení. Taková se nesmí přepsat
+   * geokódováním (u pohraničí mění i měnu zápisu) ani se adresa nehledá v jiných zemích.
+   */
+  private var countryKnown = false
+
+  /** Zemi formulář převzal z nalezené adresy — určuje měnu cen, uživatel ji má zkontrolovat. */
+  var countryFromAddress by mutableStateOf(false)
+    private set
+
+  /** Země nalezené adresy — jen dokud je ta ve formuláři pouhý předpoklad z Nastavení. */
+  private fun adoptCountry(code: String?) {
+    if (isEditing || countryKnown || code == null || code == country || code !in KNOWN_COUNTRIES) return
+    suggestedCountry = null
+    changeCountry(code)
+    countryFromAddress = true
+  }
 
   fun onCountryChange(code: String) {
-    countryTouched = true
+    countryKnown = true
+    countryFromAddress = false
     suggestedCountry = null
     changeCountry(code)
     scheduleGeocode()
@@ -255,6 +271,7 @@ class StoreFormViewModel(
     // a zůstane viewerova volba z Nastavení (docs/lokalizace.md).
     if (candidate.country in KNOWN_COUNTRIES) {
       suggestedCountry = null
+      countryKnown = true
       changeCountry(candidate.country!!)
     }
     manualLat = candidate.lat
@@ -283,10 +300,11 @@ class StoreFormViewModel(
     if (isEditing || prefilledFromReceipt) return
     val osm = osmCandidate
     // Země první: závisí na ní hledání řetězce i geokódování. Kandidát z OSM se zemí má přednost.
-    if (!countryTouched && osm?.country !in KNOWN_COUNTRIES) {
+    if (!countryKnown && osm?.country !in KNOWN_COUNTRIES) {
       suggestedCountry =
         newStoreCountrySuggestion(networkCountry(), countryStore.country, prefill.country, prefill.currency)
       changeCountry(newStoreCountry(countryStore.country, prefill.country))
+      countryKnown = prefill.country in KNOWN_COUNTRIES
     }
     if (osm != null) {
       val beside = prefill.besideOsmCandidate(candidateHasCity = !osm.city.isNullOrBlank()) ?: return
@@ -482,7 +500,10 @@ class StoreFormViewModel(
     locationMessage = null
     geocodeJob = viewModelScope.launch {
       try {
-        val result = graphQlClient.geocodeAddress(street.trim().ifBlank { null }, city.trim(), postalCode.trim().ifBlank { null }, country)
+        val result = graphQlClient.geocodeAddress(
+          street.trim().ifBlank { null }, city.trim(), postalCode.trim().ifBlank { null }, country,
+          searchOtherCountries = !isEditing && !countryKnown,
+        )
         if (request != locationRequest || address != listOf(street, city, postalCode, country)) return@launch
         geocodeAttribution = result.attribution
         if (result.candidates.size == 1) {
@@ -502,7 +523,8 @@ class StoreFormViewModel(
           geocodeCandidates = emptyList()
           // Automatické dohledání při psaní adresy je u prázdného výsledku TICHÉ: obchod jde
           // uložit i bez souřadnic (docs/datovy-model.md), takže to není chyba.
-          if (!silent) locationMessage = UiText.Res(R.string.store_location_not_found)
+          if (result.status != "OK") locationMessage = UiText.Res(R.string.store_location_unavailable)
+          else if (!silent) locationMessage = UiText.Res(R.string.store_location_not_found)
         }
       } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
@@ -519,6 +541,7 @@ class StoreFormViewModel(
 
   fun selectCandidate(candidate: GeocodeCandidate) {
     showMap = true
+    adoptCountry(candidate.country)
     selectedCandidate = candidate
     manualLat = null
     manualLon = null
@@ -593,10 +616,7 @@ class StoreFormViewModel(
         street = merged(street, oldStreet, result.street)
         city = merged(city, oldCity, result.city)
         postalCode = merged(postalCode, oldPostalCode, result.postalCode)
-        if (!isEditing && !countryTouched && result.country in KNOWN_COUNTRIES) {
-          suggestedCountry = null
-          changeCountry(result.country!!)
-        }
+        adoptCountry(result.country)
         geocodeAttribution = result.attribution
         if (result.street.isNullOrBlank() && result.city.isNullOrBlank() && result.postalCode.isNullOrBlank())
           locationMessage = UiText.Res(R.string.store_location_not_found)

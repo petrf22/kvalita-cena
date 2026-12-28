@@ -542,6 +542,7 @@
     <string name="store_form_existing_store_pending">Dieses Geschäft ist bereits im Katalog, wartet aber auf die Bestätigung anderer Beitragender — es kann noch nicht ausgewählt werden</string>
     <string name="store_location_searching">Suche Koordinaten anhand der Adresse…</string>
     <string name="store_location_found_from_address">Die Koordinaten wurden anhand der Adresse gefunden. Zeigen sie woandershin, verschiebe die Markierung auf der Karte.</string>
+    <string name="store_location_country_from_address">Wir haben das Land an die gefundene Adresse angepasst: %1$s. Bitte prüfe es, es bestimmt die Währung der Preise im Geschäft.</string>
     <string name="store_location_search_again">Erneut suchen</string>
     <string name="store_location_will_use_map_position">Es wird die Position von der Karte unten / dein aktueller Standort verwendet.</string>
 

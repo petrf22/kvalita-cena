@@ -542,6 +542,7 @@
     <string name="store_form_existing_store_pending">Tento obchod už v katalógu je, ale čaká na potvrdenie ďalšími prispievateľmi — zatiaľ ho nemožno vybrať</string>
     <string name="store_location_searching">Hľadám súradnice podľa adresy…</string>
     <string name="store_location_found_from_address">Súradnice sa dohľadali podľa adresy. Ak sedia inam, presuň značku v mape.</string>
+    <string name="store_location_country_from_address">Krajinu sme zmenili podľa nájdenej adresy: %1$s. Skontroluj ju, určuje menu cien v obchode.</string>
     <string name="store_location_search_again">Skúsiť dohľadať znova</string>
     <string name="store_location_will_use_map_position">Použije sa poloha z mapy nižšie / tvoja aktuálna poloha.</string>
 

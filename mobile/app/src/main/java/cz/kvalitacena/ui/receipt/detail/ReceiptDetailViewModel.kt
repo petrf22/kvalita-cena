@@ -281,7 +281,9 @@ class ReceiptDetailViewModel(
   }
 
   /** Země z účtenky má přednost před Nastavením — slovenská adresa se v Česku nenajde. */
-  private fun osmSearchCountry(): String = receipt?.storeCountryRaw?.takeIf { it in KNOWN_COUNTRIES } ?: country()
+  private fun osmSearchCountry(): String = receiptCountry() ?: country()
+
+  private fun receiptCountry(): String? = receipt?.storeCountryRaw?.takeIf { it in KNOWN_COUNTRIES }
 
   /** Načtení i „Zkusit znovu". Bez sítě se neptá — stav [OsmState.Offline] to řekne místo chyby. */
   fun loadOsmAtAddress() {
@@ -297,7 +299,11 @@ class ReceiptDetailViewModel(
     osmJob = viewModelScope.launch {
       osmState = try {
         osmStateAtAddress(
-          graphQlClient.osmStoresAtAddress(query.name, query.street, query.city, query.postalCode, searchCountry),
+          graphQlClient.osmStoresAtAddress(
+            query.name, query.street, query.city, query.postalCode, searchCountry,
+            // Účtenka stát neprozradila — země z Nastavení je jen předpoklad.
+            searchOtherCountries = receiptCountry() == null,
+          ),
         )
       } catch (e: CancellationException) {
         // Zrušeno z onStoreCreated — stav už je zase Idle, chyba by ho přepsala.
