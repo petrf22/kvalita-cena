@@ -20,6 +20,22 @@ export interface ChangelogRelease {
 
 // Nejnovější vydání první.
 export const CHANGELOG: ChangelogRelease[] = [
+  { version: "0.15.11", date: "2026-12-28", sections: [
+      { title: "Přidáno", items: [
+        { text: "Mapu při výběru místa obchodu jde zvětšit přes celou obrazovku; místo se do formuláře přenese až potvrzením", parts: ["web", "mobil"] },
+        { text: "V Nastavení jde zapnout automatické otevírání mapy, když se při zakládání obchodu dohledá jeho poloha; výchozí je vypnuto", parts: ["web", "mobil"] },
+        { text: "Polohu obchodu jde zadat vložením souřadnic nebo odkazu z openstreetmap.org", parts: ["web", "mobil"] },
+      ] },
+      { title: "Změněno", items: [
+        { text: "Mapa ve formuláři obchodu se sama neotevře ani u nalezené adresy a obchodu z nabídky OpenStreetMap, stejně jako na webu", parts: ["mobil"] },
+      ] },
+      { title: "Opraveno", items: [
+        { text: "Když OpenStreetMap dům z adresy nezná, mapa se otevře aspoň na správné obci, ne na středu Česka", parts: ["server", "web", "mobil"] },
+        { text: "Označení místa na mapě u nenalezené adresy už nepřepíše adresu z účtenky nejbližším známým domem", parts: ["web", "mobil"] },
+        { text: "Adresa bez uvedené země se nedohledá v jiném státě, kterému neodpovídá PSČ", parts: ["server"] },
+        { text: "Oprava adresy vrátí i zemi převzatou z původně nalezeného místa", parts: ["web", "mobil"] },
+      ] },
+  ] },
   { version: "0.15.10", date: "2026-12-28", sections: [
       { title: "Změněno", items: [
         { text: "Stránku akčního letáku, kterou automat jednou přečetl, už znovu nečte: po chybě se dočtou jen chybějící stránky a stejný leták vystavený jako nový soubor využije dřívější přečtení", parts: ["server", "agent letáků"] },
