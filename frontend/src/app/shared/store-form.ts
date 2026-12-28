@@ -42,6 +42,8 @@ import { unambiguousChain } from './chain-match';
 import { isOsmPoint, osmCandidateFormValues, storeGeoFields } from './osm-store-candidate';
 
 const SIMILAR_CHECK_DEBOUNCE_MS = 400;
+/** Stejná prodleva jako mobilní GEOCODE_DEBOUNCE_MS. */
+const GEOCODE_DEBOUNCE_MS = 800;
 const CHAIN_SEARCH_DEBOUNCE_MS = 300;
 
 /**
@@ -194,8 +196,19 @@ export class StoreForm {
   private similarCheckTimer?: ReturnType<typeof setTimeout>;
 
   private locationRequest = 0;
-  /** Vědomá volba země se nesmí přepsat reverzním geokódováním — u pohraničí mění i měnu zápisu. */
-  private countryTouched = false;
+  private geocodeTimer?: ReturnType<typeof setTimeout>;
+  /**
+   * Zemi určil uživatel, účtenka nebo OSM — ne jen Nastavení. Taková se nesmí přepsat
+   * geokódováním (u pohraničí mění i měnu zápisu) ani se adresa nehledá v jiných zemích.
+   */
+  private countryKnown = false;
+  /** Zemi formulář převzal z nalezené adresy — určuje měnu cen, uživatel ji má zkontrolovat. */
+  protected readonly countryFromAddress = signal(false);
+  /** Bod, který se dohledal sám z předvyplněné adresy — oprava adresy ho smí zahodit. */
+  private readonly autoCandidate = signal<GeocodeCandidate | null>(null);
+  protected readonly foundFromAddress = computed(
+    () => this.autoCandidate() != null && this.autoCandidate() === this.selectedCandidateRef(),
+  );
   protected readonly locationMessage = signal<string | null>(null);
   protected readonly geocoding = signal(false);
   protected readonly geocodeCandidates = signal<GeocodeCandidate[]>([]);
@@ -262,11 +275,37 @@ export class StoreForm {
     if (prefill.ico) this.ico.set(prefill.ico);
     this.onNameOrCityChange();
     this.prefillChain(prefill.name);
+    this.autoGeocode();
+  }
+
+  /**
+   * Souřadnice k předvyplněné adrese se dohledají samy, ať obchod z účtenky nevznikne bez
+   * polohy. Mapa se přitom neotevře — dlaždice se stahují jen na výslovné přání
+   * (docs/soukromi.md). Bez ulice by Nominatim vrátil jen střed obce. Mobilní protějšek:
+   * StoreFormViewModel.scheduleGeocode.
+   */
+  private autoGeocode(): void {
+    if (this.store() || !this.prefilled() || this.currentLat() != null) return;
+    if (!this.street().trim() || !this.city().trim()) return;
+    this.geocode(true);
+  }
+
+  /** Ruční oprava adresy: bod dohledaný sám ke staré adrese už neplatí, hledá se znovu. */
+  onAddressChange(): void {
+    clearTimeout(this.geocodeTimer);
+    if (!this.prefilled()) return;
+    if (this.foundFromAddress()) {
+      this.selectedCandidateRef.set(null);
+      this.geocodeCandidates.set([]);
+    }
+    this.geocodeTimer = setTimeout(() => this.autoGeocode(), GEOCODE_DEBOUNCE_MS);
   }
 
   private applyReceiptCountry(prefill: StorePrefill): void {
     const country = prefill.country;
-    if (country && this.countryOptions().includes(country)) this.changeCountry(country);
+    if (!country || !this.countryOptions().includes(country)) return;
+    this.countryKnown = true;
+    this.changeCountry(country);
   }
 
   /**
@@ -291,8 +330,10 @@ export class StoreForm {
     this.street.set(values.street);
     this.city.set(values.city);
     this.postalCode.set(values.postalCode);
-    if (values.country) this.changeCountry(values.country);
-    else if (receipt) this.applyReceiptCountry(receipt);
+    if (values.country) {
+      this.countryKnown = true;
+      this.changeCountry(values.country);
+    } else if (receipt) this.applyReceiptCountry(receipt);
     const ico = receipt?.ico?.trim();
     if (ico) this.ico.set(ico);
     this.icoFromReceipt.set(!!ico);
@@ -343,8 +384,18 @@ export class StoreForm {
   }
 
   onCountryChange(code: string): void {
-    this.countryTouched = true;
+    this.countryKnown = true;
+    this.countryFromAddress.set(false);
     this.changeCountry(code);
+    this.onAddressChange();
+  }
+
+  /** Země nalezené adresy — jen dokud je ta ve formuláři pouhý předpoklad z Nastavení. */
+  private adoptCountry(code: string | null | undefined): void {
+    if (this.store() || this.countryKnown || !code || code === this.country()) return;
+    if (!this.countryOptions().includes(code)) return;
+    this.changeCountry(code);
+    this.countryFromAddress.set(true);
   }
 
   /** Řetězec i rozběhnuté dotazy patří staré zemi — stejný název má v každé zemi jiný řetězec. */
@@ -459,8 +510,10 @@ export class StoreForm {
     });
   }
 
-  geocode(): void {
+  /** `auto` = dohledání bez kliknutí: neotevře mapu a prázdný výsledek nehlásí. */
+  geocode(auto = false): void {
     if (!this.city().trim()) return;
+    clearTimeout(this.geocodeTimer);
     const address = [this.street(), this.city(), this.postalCode(), this.country()].join('|');
     this.geocoding.set(true);
     const request = ++this.locationRequest;
@@ -472,6 +525,7 @@ export class StoreForm {
         this.city().trim(),
         this.postalCode().trim() || null,
         this.country(),
+        !this.store() && !this.countryKnown,
       )
       .subscribe({
         next: (result) => {
@@ -486,7 +540,9 @@ export class StoreForm {
           this.geocodeAttribution.set(result.attribution);
           this.geocoding.set(false);
           if (result.candidates.length === 1) {
-            this.selectCandidate(result.candidates[0]);
+            const [candidate] = result.candidates;
+            this.autoCandidate.set(auto ? candidate : null);
+            this.selectCandidate(candidate, !auto);
           } else if (result.candidates.length > 1) {
             // Nový seznam kandidátů znamená novou volbu — dosavadní bod se musí zahodit, jinak
             // by submit() uložil souřadnice i osmRef kandidáta k PŘEDCHOZÍ adrese. Prázdný
@@ -494,7 +550,9 @@ export class StoreForm {
             this.selectedCandidateRef.set(null);
             this.manualLat.set(null);
             this.manualLon.set(null);
-          } else {
+          } else if (result.status === OsmLookupStatus.Unavailable) {
+            this.locationMessage.set(this.transloco.translate('store.location.unavailable'));
+          } else if (!auto) {
             this.locationMessage.set(this.transloco.translate('store.location.notFound'));
           }
         },
@@ -507,8 +565,9 @@ export class StoreForm {
       });
   }
 
-  selectCandidate(candidate: GeocodeCandidate): void {
-    void this.locationMap()?.show();
+  selectCandidate(candidate: GeocodeCandidate, openMap = true): void {
+    if (openMap) void this.locationMap()?.show();
+    this.adoptCountry(candidate.country);
     this.selectedCandidateRef.set(candidate);
     this.manualLat.set(null);
     this.manualLon.set(null);
@@ -544,13 +603,7 @@ export class StoreForm {
           if (replace) this[key].set(result[key] ?? '');
           else if (!before[key].trim() && result[key]) this[key].set(result[key]!);
         }
-        if (
-          !this.store() &&
-          !this.countryTouched &&
-          result.country &&
-          KNOWN_COUNTRIES.includes(result.country)
-        )
-          this.changeCountry(result.country);
+        this.adoptCountry(result.country);
         if (!result.street && !result.city && !result.postalCode)
           this.locationMessage.set(this.transloco.translate('store.location.notFound'));
         this.onNameOrCityChange();

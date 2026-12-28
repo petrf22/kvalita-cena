@@ -159,6 +159,7 @@ describe('StorePicker – nabídka z OpenStreetMap u adresy z účtenky', () => 
       'Vzorov',
       '100 00',
       'CZ',
+      true,
     );
     expect(picker['osmVisible']()).toEqual([candidate('node/1')]);
     expect(picker['osmAttribution']()).toBe('© přispěvatelé OpenStreetMap');
@@ -172,7 +173,27 @@ describe('StorePicker – nabídka z OpenStreetMap u adresy z účtenky', () => 
     country.set('SK');
     TestBed.tick();
     expect(osmAtAddress).toHaveBeenCalledTimes(2);
-    expect(osmAtAddress).toHaveBeenLastCalledWith('ALBERT', 'Nádražní 1', 'Vzorov', '100 00', 'SK');
+    expect(osmAtAddress).toHaveBeenLastCalledWith(
+      'ALBERT',
+      'Nádražní 1',
+      'Vzorov',
+      '100 00',
+      'SK',
+      true,
+    );
+  });
+
+  it('zemi z účtenky neopustí', () => {
+    addressInput.set({ ...address, country: 'SK' });
+    TestBed.tick();
+    expect(osmAtAddress).toHaveBeenLastCalledWith(
+      'ALBERT',
+      'Nádražní 1',
+      'Vzorov',
+      '100 00',
+      'SK',
+      false,
+    );
   });
 
   it('bez města, bez ulice ani nepřihlášenému se neptá a sekci neukáže', () => {

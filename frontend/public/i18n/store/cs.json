@@ -68,6 +68,8 @@
     "useMyLocation": "Použít mou polohu",
     "willUseMapPosition": "Použije se poloha z mapy níž / tvoje aktuální poloha.",
     "fromOsm": "Použije se poloha obchodu z OpenStreetMap. Na mapě ji můžeš posunout.",
+    "foundFromAddress": "Souřadnice jsme našli podle adresy. Když sedí jinam, posuň značku na mapě.",
+    "countryFromAddress": "Zemi jsme změnili podle nalezené adresy: {{country}}. Zkontroluj ji, určuje měnu cen v obchodě.",
     "notFound": "Adresu se nepodařilo dohledat. Zkontroluj připojení nebo ji doplň ručně; polohu lze vybrat na mapě.",
     "unavailable": "Adresu teď nejde dohledat — služba OpenStreetMap je nedostupná. Vyplněnou adresu jsme nechali beze změny, zkontroluj ji."
   },

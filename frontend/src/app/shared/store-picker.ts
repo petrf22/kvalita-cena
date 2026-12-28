@@ -312,6 +312,8 @@ export class StorePicker implements OnInit {
         city,
         address.postalCode?.trim() || null,
         address.country ?? this.countryService.country(),
+        // Účtenka stát neprozradila — země z Nastavení je jen předpoklad.
+        !address.country,
       )
       .subscribe({
         next: (result) => {

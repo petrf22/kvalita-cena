@@ -112,6 +112,7 @@ export class StoreService {
     city: string,
     postalCode: string | null,
     country: string,
+    searchOtherCountries: boolean,
   ) {
     const document = graphql(`
       query OsmStoresAtAddress(
@@ -120,6 +121,7 @@ export class StoreService {
         $city: String!
         $postalCode: String
         $country: String
+        $searchOtherCountries: Boolean
       ) {
         osmStoresAtAddress(
           name: $name
@@ -127,6 +129,7 @@ export class StoreService {
           city: $city
           postalCode: $postalCode
           country: $country
+          searchOtherCountries: $searchOtherCountries
         ) {
           status
           attribution
@@ -145,31 +148,52 @@ export class StoreService {
       }
     `);
     return this.graphQl
-      .execute(document, { name, street, city, postalCode, country })
+      .execute(document, { name, street, city, postalCode, country, searchOtherCountries })
       .pipe(map((data) => data.osmStoresAtAddress));
   }
 
   /**
    * Geokódování adresy přes server (nikdy přímo z prohlížeče, viz docs/soukromi.md — jinak
-   * by šla na Nominatim přímo IP uživatele). Výpadek na backendu se projeví jako prázdný
-   * seznam kandidátů, ne jako chyba.
+   * by šla na Nominatim přímo IP uživatele). Výpadek na backendu se projeví jako
+   * `status: UNAVAILABLE` s prázdným seznamem, ne jako chyba. `searchOtherCountries` jen
+   * u předpokládané země — Nominatim adresu z jiné země nenajde.
    */
-  geocode(street: string | null, city: string, postalCode: string | null, country: string) {
+  geocode(
+    street: string | null,
+    city: string,
+    postalCode: string | null,
+    country: string,
+    searchOtherCountries: boolean,
+  ) {
     const document = graphql(`
-      query GeocodeAddress($street: String, $city: String!, $postalCode: String, $country: String) {
-        geocodeAddress(street: $street, city: $city, postalCode: $postalCode, country: $country) {
+      query GeocodeAddress(
+        $street: String
+        $city: String!
+        $postalCode: String
+        $country: String
+        $searchOtherCountries: Boolean
+      ) {
+        geocodeAddress(
+          street: $street
+          city: $city
+          postalCode: $postalCode
+          country: $country
+          searchOtherCountries: $searchOtherCountries
+        ) {
+          status
           attribution
           candidates {
             lat
             lon
             displayName
             osmRef
+            country
           }
         }
       }
     `);
     return this.graphQl
-      .execute(document, { street, city, postalCode, country })
+      .execute(document, { street, city, postalCode, country, searchOtherCountries })
       .pipe(map((data) => data.geocodeAddress));
   }
 
