@@ -274,6 +274,9 @@
 
     <string name="map_show">Show map</string>
     <string name="map_hint">Tap the map or drag the marker to the exact spot.</string>
+    <string name="map_enlarge">Enlarge map</string>
+    <string name="map_enlarged_title">Select a place on the map</string>
+    <string name="map_use_place">Use this place</string>
     <string name="map_my_location">My location</string>
     <string name="map_location_unavailable">Couldn\'t determine your location.</string>
     <string name="store_map_show">Show stores on map</string>
@@ -622,6 +625,11 @@
     <string name="store_picker_clear">Clear store</string>
     <string name="store_location_not_found">The address could not be found. Check your connection or enter it manually; you can select the location on the map.</string>
     <string name="store_location_unavailable">The address can\'t be looked up right now — the OpenStreetMap service is unavailable. The address you filled in was left unchanged; please check it.</string>
+    <string name="store_location_area_only">OpenStreetMap does not know a building at this address, only the municipality: %1$s. Mark the store on the map; the address will stay unchanged.</string>
+    <string name="store_location_area_choose">OpenStreetMap does not know a building at this address. Choose the municipality to move the map there, then mark the store.</string>
+    <string name="store_location_coordinates_label">Coordinates from another map</string>
+    <string name="store_location_use_coordinates">Use</string>
+    <string name="store_location_coordinates_invalid">The coordinates could not be read. Enter them like this: 48.7293, 20.7390.</string>
     <!-- Účtenky — společné (docs/soukromi.md, „Účtenky") -->
     <string name="common_close">Close</string>
     <string name="common_ok">OK</string>

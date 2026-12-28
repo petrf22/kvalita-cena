@@ -276,6 +276,9 @@
 
     <string name="map_show">Zobraziť mapu</string>
     <string name="map_hint">Klepni do mapy alebo presuň značku na presné miesto.</string>
+    <string name="map_enlarge">Zväčšiť mapu</string>
+    <string name="map_enlarged_title">Vyber miesto na mape</string>
+    <string name="map_use_place">Použiť miesto</string>
     <string name="map_my_location">Na moju polohu</string>
     <string name="map_location_unavailable">Polohu sa nepodarilo zistiť.</string>
     <string name="store_map_show">Zobraziť obchody na mape</string>
@@ -624,6 +627,11 @@
     <string name="store_picker_clear">Vymazať obchod</string>
     <string name="store_location_not_found">Adresu sa nepodarilo nájsť. Skontroluj pripojenie alebo ju doplň ručne; polohu možno vybrať na mape.</string>
     <string name="store_location_unavailable">Adresu teraz nemožno dohľadať — služba OpenStreetMap je nedostupná. Vyplnenú adresu sme nechali bez zmeny, skontroluj ju.</string>
+    <string name="store_location_area_only">Dom s touto adresou OpenStreetMap nepozná, iba obec: %1$s. Označ miesto obchodu na mape, adresa zostane bez zmeny.</string>
+    <string name="store_location_area_choose">Dom s touto adresou OpenStreetMap nepozná. Vyber obec, mapa sa na ňu presunie, a potom v nej označ miesto obchodu.</string>
+    <string name="store_location_coordinates_label">Súradnice z inej mapy</string>
+    <string name="store_location_use_coordinates">Použiť</string>
+    <string name="store_location_coordinates_invalid">Súradnice sa nedajú prečítať. Zadaj ich napríklad ako 48.7293, 20.7390.</string>
     <!-- Účtenky — společné (docs/soukromi.md, „Účtenky") -->
     <string name="common_close">Zavrieť</string>
     <string name="common_ok">OK</string>

@@ -702,6 +702,8 @@ data class GeocodeResult(
   /** `UNAVAILABLE` = Nominatim neodpověděl; prázdní kandidáti pak neznamenají neznámou adresu. */
   val status: String = "OK",
   val candidates: List<GeocodeCandidate> = emptyList(),
+  /** Obce k adrese, kterou OSM nezná — jen střed pro mapu, ne poloha obchodu. */
+  val areas: List<GeocodeCandidate> = emptyList(),
   val attribution: String,
 )
 

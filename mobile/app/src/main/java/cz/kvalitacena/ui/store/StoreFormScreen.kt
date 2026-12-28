@@ -363,6 +363,25 @@ fun StoreFormScreen(storeId: String? = null, onDone: () -> Unit) {
       Gap()
     }
 
+    if (viewModel.geocodeAreas.isNotEmpty()) {
+      val onlyArea = viewModel.geocodeAreas.singleOrNull()
+      Text(
+        if (onlyArea != null) stringResource(R.string.store_location_area_only, onlyArea.displayName)
+        else stringResource(R.string.store_location_area_choose),
+        style = MaterialTheme.typography.bodySmall,
+      )
+      if (onlyArea == null) {
+        viewModel.geocodeAreas.forEach { area ->
+          CandidateRow(
+            candidate = area,
+            selected = viewModel.mapFocus == area,
+            onSelect = { viewModel.focusArea(area) },
+          )
+        }
+      }
+      Gap()
+    }
+
     // U bodu z OSM kandidáta se nevypisuje — o jeho původu mluví už hlavička formuláře.
     if (viewModel.manualLat != null && viewModel.manualLon != null &&
       viewModel.selectedCandidate == null && viewModel.osmCandidate == null
@@ -384,9 +403,28 @@ fun StoreFormScreen(storeId: String? = null, onDone: () -> Unit) {
       lat = viewModel.selectedCandidate?.lat ?: viewModel.manualLat,
       lon = viewModel.selectedCandidate?.lon ?: viewModel.manualLon,
       editable = true,
+      focus = viewModel.mapFocus?.let { it.lat to it.lon },
       onPointSelected = { lat, lon -> formDirty = true; viewModel.onMapPointSelected(lat, lon) },
       modifier = Modifier.fillMaxWidth(),
     )
+    Gap()
+    SingleLineTextField(
+      value = viewModel.coordinates,
+      onValueChange = viewModel::onCoordinatesChange,
+      label = stringResource(R.string.store_location_coordinates_label),
+      isError = viewModel.coordinatesInvalid,
+      supportingText = {
+        Text(
+          if (viewModel.coordinatesInvalid) stringResource(R.string.store_location_coordinates_invalid)
+          else "48.7293, 20.7390",
+        )
+      },
+      modifier = Modifier.fillMaxWidth(),
+    )
+    OutlinedButton(
+      onClick = { formDirty = true; viewModel.applyCoordinates() },
+      enabled = viewModel.coordinates.isNotBlank(),
+    ) { Text(stringResource(R.string.store_location_use_coordinates)) }
     Gap()
 
     viewModel.saveError?.let {

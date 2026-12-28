@@ -276,6 +276,9 @@
 
     <string name="map_show">Karte anzeigen</string>
     <string name="map_hint">Tippe auf die Karte oder ziehe die Markierung an die genaue Stelle.</string>
+    <string name="map_enlarge">Karte vergrößern</string>
+    <string name="map_enlarged_title">Ort auf der Karte wählen</string>
+    <string name="map_use_place">Ort verwenden</string>
     <string name="map_my_location">Mein Standort</string>
     <string name="map_location_unavailable">Standort konnte nicht ermittelt werden.</string>
     <string name="store_map_show">Geschäfte auf der Karte anzeigen</string>
@@ -624,6 +627,11 @@
     <string name="store_picker_clear">Geschäft leeren</string>
     <string name="store_location_not_found">Die Adresse wurde nicht gefunden. Prüfe die Verbindung oder gib sie manuell ein; den Standort kannst du auf der Karte auswählen.</string>
     <string name="store_location_unavailable">Die Adresse kann gerade nicht ermittelt werden — der OpenStreetMap-Dienst ist nicht erreichbar. Die eingegebene Adresse wurde nicht geändert, bitte prüfe sie.</string>
+    <string name="store_location_area_only">OpenStreetMap kennt kein Gebäude mit dieser Adresse, nur die Gemeinde: %1$s. Markiere das Geschäft auf der Karte, die Adresse bleibt unverändert.</string>
+    <string name="store_location_area_choose">OpenStreetMap kennt kein Gebäude mit dieser Adresse. Wähle die Gemeinde, um die Karte dorthin zu bewegen, und markiere dann das Geschäft.</string>
+    <string name="store_location_coordinates_label">Koordinaten aus einer anderen Karte</string>
+    <string name="store_location_use_coordinates">Verwenden</string>
+    <string name="store_location_coordinates_invalid">Die Koordinaten sind nicht lesbar. Gib sie zum Beispiel so ein: 48.7293, 20.7390.</string>
     <!-- Účtenky — společné (docs/soukromi.md, „Účtenky") -->
     <string name="common_close">Schließen</string>
     <string name="common_ok">OK</string>
