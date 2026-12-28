@@ -239,7 +239,7 @@ public class ProductCatalogService {
     UnitBase unitBase = variableWeight ? (volume ? UnitBase.VOLUME : UnitBase.MASS)
         : uom == null ? UnitBase.COUNT
         : volume ? UnitBase.VOLUME : UnitBase.MASS;
-    String lang = productNameResolver.requestLanguage();
+    String lang = productNameResolver.receiptLanguage(store.getCountry());
     Product product = Product.builder()
         .name(trimmed)
         .nameLang(productNameWriter.primaryLang(null, lang))

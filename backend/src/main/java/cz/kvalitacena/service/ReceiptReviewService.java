@@ -332,7 +332,7 @@ public class ReceiptReviewService {
     // a hned zahodil rollbackem.
     PriceRows rows = priceRows(line, receipt.getLoyaltyCardUsed());
     if (line.getProductId() == null && line.getMatchSource() == ReceiptMatchSource.OFF) {
-      line.setProductId(productFromOff(line, ownerPublicUid));
+      line.setProductId(productFromOff(line, receipt, ownerPublicUid));
     }
     if (line.getProductId() == null && publishUnmatched) {
       receiptItemFor(line, receipt, owner);
@@ -434,19 +434,20 @@ public class ReceiptReviewService {
    * zůstanou OFF hodnoty {@code NULL} (ODbL, docs/datovy-model.md), posílá se jen kód.
    *
    * <p>Název z řádku (čitelný název, je to vlastní text) se pošle jen tehdy, když OFF název
-   * v jazyce appky nemá — stejné pravidlo jako formulář: cizojazyčný název z OFF se nikdy
-   * nevydává za český, a poslat název, který OFF v jazyce appky má, by z něj udělalo osobní
-   * patch. Zboží, které mezitím někdo s tímhle EAN založil, se použije místo nového — kontrola
+   * v jazyce účtenky nemá, a uloží se v tom jazyce ({@link ProductNameResolver#receiptLanguage}):
+   * slovenské označení se nevydává za český název. Poslat název, který OFF v tom jazyce má, by
+   * z něj udělalo osobní patch. Zboží, které mezitím někdo s tímhle EAN založil, se použije místo nového — kontrola
    * předem, protože výjimka z transakční metody by označila celou transakci řádku k rollbacku.
    */
-  private Long productFromOff(ReceiptLine line, UUID ownerPublicUid) {
+  private Long productFromOff(ReceiptLine line, Receipt receipt, UUID ownerPublicUid) {
     Optional<Long> existing = existingProductForCode(line);
     if (existing.isPresent()) {
       return existing.get();
     }
     OffProduct off = matchingService.offCandidate(line)
         .orElseThrow(() -> new ValidationException(ErrorCode.OFF_PRODUCT_NOT_FOUND));
-    String lang = productNameResolver.requestLanguage();
+    String storeCountry = storeRepository.findById(receipt.getStoreId()).map(Store::getCountry).orElse(null);
+    String lang = productNameResolver.receiptLanguage(storeCountry);
     boolean offHasAnyName = off.getProductName() != null || !off.getNames().isEmpty();
     String name = null;
     if (!off.getNames().containsKey(lang)) {

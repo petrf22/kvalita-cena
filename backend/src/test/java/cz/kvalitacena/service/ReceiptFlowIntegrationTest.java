@@ -1877,6 +1877,21 @@ class ReceiptFlowIntegrationTest {
   }
 
   @Test
+  void receiptItemNameIsStoredInLanguageOfStoreCountry() {
+    Fixture f = fixture();
+    AppUser owner = persistUser();
+    Store slovak = storeRepository.saveAndFlush(Store.builder().name("Predajňa " + UUID.randomUUID())
+        .street("Hlavná 1").city("Smolník").country("SK").status(StoreStatus.ACTIVE).build());
+    Category category = f.rohlik().getCategory();
+
+    var item = catalogService.receiptItem("Mlieko " + f.ico(), null, category, null, null, false, slovak, owner, 5);
+    var czech = catalogService.receiptItem("Mléko " + f.ico(), null, category, null, null, false, f.store(), owner, 5);
+
+    assertThat(item.product().getNameLang()).isEqualTo("sk");
+    assertThat(czech.product().getNameLang()).isEqualTo("cs");
+  }
+
+  @Test
   void rematchOfOwnOnlyReceiptItemMergesItRightAway() {
     Fixture f = fixture();
     AppUser owner = persistUser();

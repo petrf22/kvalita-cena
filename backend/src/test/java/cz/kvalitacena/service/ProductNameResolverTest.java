@@ -1,5 +1,6 @@
 package cz.kvalitacena.service;
 
+import cz.kvalitacena.config.I18nProperties;
 import cz.kvalitacena.controller.CatalogDataSource;
 import cz.kvalitacena.db.entity.OffProduct;
 import cz.kvalitacena.db.entity.Product;
@@ -40,6 +41,21 @@ class ProductNameResolverTest {
 
   private Product coreProduct(String name, String lang) {
     return Product.builder().id(1L).name(name).nameLang(lang).build();
+  }
+
+  @Test
+  void receiptNameIsInLanguageOfStoreCountryNotOfRequest() {
+    I18nProperties properties = new I18nProperties();
+    properties.setCountryLocale(Map.of("CZ", "cs", "SK", "sk", "AT", "de", "GB", "en", "FR", "en"));
+    ProductNameResolver names = new ProductNameResolver(properties);
+    requestIn("cs");
+
+    assertThat(names.receiptLanguage("SK")).isEqualTo("sk");
+    assertThat(names.receiptLanguage("AT")).isEqualTo("de");
+    assertThat(names.receiptLanguage("GB")).isEqualTo("en");
+    // Francie má v country-locale jen náhradní angličtinu — název z účtenky anglický není.
+    assertThat(names.receiptLanguage("FR")).isEqualTo("cs");
+    assertThat(names.receiptLanguage(null)).isEqualTo("cs");
   }
 
   @Test

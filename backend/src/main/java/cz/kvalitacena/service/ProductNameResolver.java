@@ -45,6 +45,18 @@ public class ProductNameResolver {
   }
 
   /**
+   * Jazyk názvu opsaného z účtenky — jazyk země obchodu, ne appky: slovenské označení se nesmí
+   * uložit jako český název jen proto, že má uživatel appku česky. Země bez vlastního jazyka
+   * v appce má v {@code country-locale} náhradní {@code en}; francouzský název ale anglický
+   * není, takže tam zůstává jazyk requestu (docs/lokalizace.md, „Název zboží po jazycích").
+   */
+  public String receiptLanguage(String storeCountry) {
+    String locale = storeCountry == null ? null : i18nProperties.getCountryLocale().get(storeCountry);
+    boolean placeholder = "en".equals(locale) && !"GB".equals(storeCountry);
+    return locale == null || placeholder ? requestLanguage() : locale;
+  }
+
+  /**
    * Všechny známé názvy zboží po jazycích, seřazené tak, že jazyk requestu je první.
    * Slouží editaci (které jazyky už zboží má) i detailu; {@link #effective} z toho pak vybírá
    * jeden pro zobrazení.
