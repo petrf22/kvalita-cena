@@ -11,7 +11,10 @@
     "yes": "Ja",
     "no": "Nein",
     "showMap": "Karte anzeigen",
-    "mapHint": "Klicke auf die Karte oder ziehe die Markierung an die genaue Stelle."
+    "mapHint": "Klicke auf die Karte oder ziehe die Markierung an die genaue Stelle.",
+    "enlargeMap": "Karte vergrößern",
+    "enlargedMapTitle": "Ort auf der Karte wählen",
+    "usePlace": "Ort verwenden"
   },
   "quality": {
     "notRatedYet": "Qualität: noch nicht bewertet",

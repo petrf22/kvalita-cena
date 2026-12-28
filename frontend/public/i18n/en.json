@@ -11,7 +11,10 @@
     "yes": "Yes",
     "no": "No",
     "showMap": "Show map",
-    "mapHint": "Click the map or drag the marker to the exact spot."
+    "mapHint": "Click the map or drag the marker to the exact spot.",
+    "enlargeMap": "Enlarge map",
+    "enlargedMapTitle": "Select a place on the map",
+    "usePlace": "Use this place"
   },
   "quality": {
     "notRatedYet": "Quality: not rated yet",

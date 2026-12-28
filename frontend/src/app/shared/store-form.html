@@ -176,6 +176,24 @@
       </nz-radio-group>
     }
 
+    @if (geocodeAreas().length === 1) {
+      <p class="section-hint" role="status">
+        {{ t('store.location.areaOnly', { area: geocodeAreas()[0].displayName }) }}
+      </p>
+    } @else if (geocodeAreas().length > 1) {
+      <p class="section-hint" role="status">{{ t('store.location.areaChoose') }}</p>
+      <nz-radio-group
+        [ngModel]="mapFocus()"
+        (ngModelChange)="focusArea($event)"
+        name="geocodeArea"
+        class="candidate-list"
+      >
+        @for (area of geocodeAreas(); track area.osmRef) {
+          <label nz-radio [nzValue]="area">{{ area.displayName }}</label>
+        }
+      </nz-radio-group>
+    }
+
     @if (pointFromOsm() && !selectedCandidateRef()) {
       <p class="section-hint">{{ t('store.location.fromOsm') }}</p>
     } @else if (manualLat() != null && !selectedCandidateRef()) {
@@ -199,9 +217,41 @@
     <app-location-map
       [lat]="currentLat()"
       [lon]="currentLon()"
+      [focus]="mapFocus()"
       [editable]="true"
       (pointChange)="onMapPointSelected($event)"
     />
+
+    <nz-form-item class="coordinates">
+      <nz-form-label nzFor="store-coordinates">{{
+        t('store.location.coordinatesLabel')
+      }}</nz-form-label>
+      <nz-form-control [nzValidateStatus]="coordinatesInvalid() ? 'error' : ''">
+        <div class="ico-row">
+          <!-- Enter by jinak odeslal celý formulář. -->
+          <input
+            nz-input
+            id="store-coordinates"
+            name="coordinates"
+            placeholder="48.7293, 20.7390"
+            [ngModel]="coordinates()"
+            (ngModelChange)="coordinates.set($event); coordinatesInvalid.set(false)"
+            (keydown.enter)="$event.preventDefault(); applyCoordinates()"
+          />
+          <button
+            nz-button
+            type="button"
+            [disabled]="!coordinates().trim()"
+            (click)="applyCoordinates()"
+          >
+            {{ t('store.location.useCoordinates') }}
+          </button>
+        </div>
+        @if (coordinatesInvalid()) {
+          <div class="field-error">{{ t('store.location.coordinatesInvalid') }}</div>
+        }
+      </nz-form-control>
+    </nz-form-item>
 
     <h4 class="section-title">
       {{ t('store.companyId.sectionTitle', { label: companyIdLabel() }) }}

@@ -189,6 +189,13 @@ export class StoreService {
             osmRef
             country
           }
+          areas {
+            lat
+            lon
+            displayName
+            osmRef
+            country
+          }
         }
       }
     `);

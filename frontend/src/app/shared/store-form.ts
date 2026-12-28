@@ -38,6 +38,7 @@ import { StoreService } from '../services/store-service';
 import { translateError } from './error-message';
 import { KNOWN_COUNTRIES } from './known-countries';
 import { LocationMap } from './location-map';
+import { MapPoint, parseCoordinates } from './parse-coordinates';
 import { unambiguousChain } from './chain-match';
 import { isOsmPoint, osmCandidateFormValues, storeGeoFields } from './osm-store-candidate';
 
@@ -212,6 +213,19 @@ export class StoreForm {
   protected readonly locationMessage = signal<string | null>(null);
   protected readonly geocoding = signal(false);
   protected readonly geocodeCandidates = signal<GeocodeCandidate[]>([]);
+  /**
+   * Obce k adrese, kterou OSM nezná. Jen přesouvají mapu — poloha obchodu to není, takže se
+   * neukládají a zemi formuláře nemění (tu převezme až označený bod).
+   */
+  protected readonly geocodeAreas = signal<GeocodeCandidate[]>([]);
+  protected readonly mapFocus = signal<GeocodeCandidate | null>(null);
+  /**
+   * Bod se vybírá k adrese, kterou OSM nezná: zpětné hledání by ji přepsalo adresou nejbližšího
+   * známého domu, smí tedy doplnit jen prázdná pole.
+   */
+  private keepAddress = false;
+  protected readonly coordinates = signal('');
+  protected readonly coordinatesInvalid = signal(false);
   protected readonly geocodeAttribution = signal<string | null>(null);
   protected readonly selectedCandidateRef = signal<GeocodeCandidate | null>(null);
   protected readonly manualLat = signal<number | null>(null);
@@ -298,10 +312,43 @@ export class StoreForm {
    */
   onAddressChange(): void {
     clearTimeout(this.geocodeTimer);
+    this.clearAreas();
     if (!this.prefilled()) return;
     if (this.foundFromAddress()) this.selectedCandidateRef.set(null);
     if (!this.selectedCandidateRef()) this.geocodeCandidates.set([]);
     this.geocodeTimer = setTimeout(() => this.autoGeocode(), GEOCODE_DEBOUNCE_MS);
+  }
+
+  private clearAreas(): void {
+    this.geocodeAreas.set([]);
+    this.mapFocus.set(null);
+    this.keepAddress = false;
+  }
+
+  /** Přesune mapu na obec, bod nevybírá. */
+  focusArea(area: GeocodeCandidate): void {
+    this.mapFocus.set(area);
+    void this.locationMap()?.show();
+  }
+
+  /** Souřadnice opsané z jiné mapy — ruční bod jako klik do mapy, ale adresu nepřepisují. */
+  applyCoordinates(): void {
+    const point = parseCoordinates(this.coordinates());
+    this.coordinatesInvalid.set(!point);
+    if (!point) return;
+    void this.locationMap()?.show();
+    this.setManualPoint(point);
+    // Platí i pro následné doladění značky na mapě.
+    this.keepAddress = true;
+    this.fillAddress(point.lat, point.lon, false);
+  }
+
+  private setManualPoint(point: MapPoint): void {
+    clearTimeout(this.geocodeTimer);
+    this.geocodeAreas.set([]);
+    this.selectedCandidateRef.set(null);
+    this.manualLat.set(point.lat);
+    this.manualLon.set(point.lon);
   }
 
   private applyReceiptCountry(prefill: StorePrefill): void {
@@ -426,11 +473,9 @@ export class StoreForm {
     return this.selectedCandidateRef()?.lon ?? this.manualLon();
   }
 
-  onMapPointSelected(point: { lat: number; lon: number }): void {
-    this.selectedCandidateRef.set(null);
-    this.manualLat.set(point.lat);
-    this.manualLon.set(point.lon);
-    this.fillAddress(point.lat, point.lon, true);
+  onMapPointSelected(point: MapPoint): void {
+    this.setManualPoint(point);
+    this.fillAddress(point.lat, point.lon, !this.keepAddress);
   }
 
   onNameOrCityChange(): void {
@@ -522,6 +567,7 @@ export class StoreForm {
     const request = ++this.locationRequest;
     this.locating.set(false);
     this.locationMessage.set(null);
+    this.clearAreas();
     this.storeService
       .geocode(
         this.street().trim() || null,
@@ -556,6 +602,11 @@ export class StoreForm {
             this.manualLon.set(null);
           } else if (result.status === OsmLookupStatus.Unavailable) {
             this.locationMessage.set(this.transloco.translate('store.location.unavailable'));
+          } else if (result.areas.length > 0) {
+            this.geocodeAreas.set(result.areas);
+            this.keepAddress = true;
+            if (result.areas.length === 1) this.mapFocus.set(result.areas[0]);
+            if (!auto) void this.locationMap()?.show();
           } else if (!auto) {
             this.locationMessage.set(this.transloco.translate('store.location.notFound'));
           }
@@ -648,6 +699,7 @@ export class StoreForm {
         this.manualLat.set(lat);
         this.manualLon.set(lon);
         this.selectedCandidateRef.set(null);
+        this.geocodeAreas.set([]);
         void this.locationMap()?.show();
         this.fillAddress(lat, lon, false);
       },

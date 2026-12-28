@@ -71,7 +71,12 @@
     "foundFromAddress": "Coordinates were found from the address. If they point elsewhere, move the marker on the map.",
     "countryFromAddress": "We changed the country to match the address we found: {{country}}. Please check it; it sets the currency of the store's prices.",
     "notFound": "The address could not be found. Check your connection or enter it manually; you can select the location on the map.",
-    "unavailable": "The address can't be looked up right now — the OpenStreetMap service is unavailable. The address you filled in was left unchanged; please check it."
+    "unavailable": "The address can't be looked up right now — the OpenStreetMap service is unavailable. The address you filled in was left unchanged; please check it.",
+    "areaOnly": "OpenStreetMap does not know a building at this address, only the municipality: {{area}}. Mark the store on the map; the address will stay unchanged.",
+    "areaChoose": "OpenStreetMap does not know a building at this address. Choose the municipality to move the map there, then mark the store.",
+    "coordinatesLabel": "Coordinates from another map",
+    "useCoordinates": "Use",
+    "coordinatesInvalid": "The coordinates could not be read. Enter them like this: 48.7293, 20.7390."
   },
   "detail": {
     "backToSearch": "Back to search",

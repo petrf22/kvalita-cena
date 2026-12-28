@@ -11,7 +11,10 @@
     "yes": "Tak",
     "no": "Nie",
     "showMap": "Pokaż mapę",
-    "mapHint": "Kliknij na mapie lub przeciągnij znacznik w dokładne miejsce."
+    "mapHint": "Kliknij na mapie lub przeciągnij znacznik w dokładne miejsce.",
+    "enlargeMap": "Powiększ mapę",
+    "enlargedMapTitle": "Wybierz miejsce na mapie",
+    "usePlace": "Użyj tego miejsca"
   },
   "quality": {
     "notRatedYet": "Jakość: brak ocen",
