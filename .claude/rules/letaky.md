@@ -44,5 +44,6 @@ paths:
   bez souborů. Totéž platí pro web: URL stránky nese `?v=` z id řádku, obrázky se drží podle URL.
 - **Klíč uloženého přečtení (`ai.leaflet_page_reading`) je sha256 vyrenderovaného JPEG.** Změna
   renderingu (šířka, kvalita, verze pypdfium2/Pillow) otisky změní a rozdělané letáky se
-  přečtou znovu. Ukládá se surová odpověď modelu: oprava `schema.py` se projeví i na uložených
+  přečtou znovu. Ukládá se neočištěná odpověď modelu, jen bez řetězce převzatého
+  z kontextu (`agent.storable`, jinak by přešel do cizího letáku): oprava `schema.py` se projeví i na uložených
   stránkách, změna promptu ne (moderátor dá „Rozpoznat znovu“).
