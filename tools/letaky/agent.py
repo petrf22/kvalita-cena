@@ -99,24 +99,42 @@ def majority(values: list) -> object | None:
 
 
 def read_pages(client: VisionClient, pages: list[bytes], chain_name: str | None, chains: list[dict],
-               today: date) -> tuple[list[dict], list[dict], list[str]]:
+               today: date, known: dict[int, dict] | None = None,
+               save=None) -> tuple[list[dict], list[dict], list[str]]:
     """(hlavičky stránek, položky, zahozené). Stránka, kterou model ani po opakování nepřečte,
-    shodí celý leták — půlka letáku by moderátorovi tvrdila, že je hotovo."""
+    shodí celý leták — půlka letáku by moderátorovi tvrdila, že je hotovo.
+
+    `known` jsou surové odpovědi k už přečteným stránkám (číslo stránky → data), ty se modelu
+    neposílají. `save(číslo stránky, data)` se volá hned po každé nově přečtené stránce."""
+    known = known or {}
+    reused: list[int] = []
 
     def one(index: int) -> tuple[dict, list[dict], list[str]]:
+        if index + 1 in known:
+            try:
+                cleaned = schema.clean_page(known[index + 1], index + 1)
+                reused.append(index + 1)
+                return cleaned
+            except ValueError as error:
+                log.warning("stránka %d: uložené přečtení nejde použít: %s", index + 1, error)
         last: Exception | None = None
         for _ in range(PAGE_RETRIES + 1):
             try:
                 data = client.read_page(pages[index], page_context(chain_name, chains, today, index + 1, len(pages)))
-                return schema.clean_page(data, index + 1)
+                cleaned = schema.clean_page(data, index + 1)
             except (VisionError, ValueError) as error:
                 last = error
                 log.warning("stránka %d: %s", index + 1, error)
+                continue
+            if save:
+                save(index + 1, data)
+            return cleaned
         raise VisionError(f"stránka {index + 1}: {last}")
 
     with ThreadPoolExecutor(max_workers=max(1, PARALLEL)) as pool:
         results = list(pool.map(one, range(len(pages))))
-    client.usage.pages += len(pages)
+    client.usage.pages += len(pages) - len(reused)
+    client.usage.reused_pages += len(reused)
     headers = [r[0] for r in results]
     items = [item for r in results for item in r[1]]
     dropped = [reason for r in results for reason in r[2]]
@@ -157,6 +175,15 @@ def build_result(headers: list[dict], items: list[dict], chains: list[dict], lea
     }
 
 
+def saved_readings(api: LeafletApi, job: dict) -> dict[int, dict]:
+    """Už přečtené stránky letáku. Bez nich se jen přečte všechno, leták kvůli tomu neselže."""
+    try:
+        return {r["page"]: r["data"] for r in api.readings(job["id"], job.get("leaseUntil"))}
+    except Exception as error:  # noqa: BLE001 — uložená přečtení jen šetří volání modelu
+        log.warning("leták %s: uložená přečtení nejdou načíst: %s", job["id"], error)
+        return {}
+
+
 def process_leaflet(api: LeafletApi, client: VisionClient, job: dict, chains: list[dict], today: date) -> None:
     lease_until = job.get("leaseUntil")
     chains = chains_in(job.get("country"), chains)
@@ -167,7 +194,15 @@ def process_leaflet(api: LeafletApi, client: VisionClient, job: dict, chains: li
             raise ValueError("soubor letáku není PDF ani obrázek")
         pages = render.render(content, kind, MAX_PAGES)
         api.pages(job["id"], lease_until, [(p, "image/jpeg") for p in pages])
-        headers, items, dropped = read_pages(client, pages, job.get("chainName"), chains, today)
+
+        def save(page: int, data: dict) -> None:
+            try:
+                api.save_reading(job["id"], lease_until, page, client.model, data)
+            except Exception as error:  # noqa: BLE001 — uložená přečtení jen šetří volání modelu
+                log.warning("leták %s: přečtení stránky %d se neuložilo: %s", job["id"], page, error)
+
+        headers, items, dropped = read_pages(client, pages, job.get("chainName"), chains, today,
+                                             saved_readings(api, job), save)
         api.result(job["id"], build_result(headers, items, chains, lease_until, job.get("chainId"), today, client.model))
         log.info("leták %s: %d stránek, %d položek, %d zahozeno", job["id"], len(pages), len(items), len(dropped))
     except Exception as error:  # noqa: BLE001 — chyba jednoho letáku nezastaví ostatní
@@ -209,7 +244,9 @@ def run(api: LeafletApi, client: VisionClient) -> dict:
             break
         process_leaflet(api, client, jobs[0], chains, today)
         processed += 1
-    return {"sources": sources, "leaflets": processed}
+    usage = getattr(client, "usage", None)
+    return {"sources": sources, "leaflets": processed, "pagesRead": usage.pages if usage else 0,
+            "pagesReused": usage.reused_pages if usage else 0}
 
 
 def debug_file(path: Path, client: VisionClient) -> None:

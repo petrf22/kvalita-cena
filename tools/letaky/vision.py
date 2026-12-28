@@ -36,6 +36,7 @@ class Usage:
     input_tokens: int = 0
     output_tokens: int = 0
     pages: int = 0
+    reused_pages: int = 0
 
     def add(self, usage: dict) -> None:
         with _LOCK:
@@ -50,6 +51,7 @@ class Usage:
 
     def summary(self) -> dict:
         return {"calls": self.calls, "failedCalls": self.failed_calls, "pages": self.pages,
+                "reusedPages": self.reused_pages,
                 "inputTokens": self.input_tokens, "outputTokens": self.output_tokens,
                 "estimatedCostUsd": round(self.estimated_cost(), 4)}
 
