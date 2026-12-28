@@ -55,10 +55,10 @@ public class ReceiptProperties {
    */
   private int itemConfirmations = 3;
   /**
-   * Řádky, které nejsou zboží (záloha, vratný obal) — regulární výraz nad {@code label_norm}
+   * Řádky, které nejsou zboží (záloha, vratný obal, německy Pfand a Leergut) — regulární výraz nad {@code label_norm}
    * (malá písmena bez diakritiky). Zboží z účtenky se pro ně nezakládá.
    */
-  private String nonProductPattern = "\\b(zaloha|zal|zalohy|vratn\\w*|vraceni|vratka)\\b";
+  private String nonProductPattern = "\\b(zaloha|zal|zalohy|vratn\\w*|vraceni|vratka|\\w*pfand(?!frei)\\w*|leergut\\w*)\\b";
   /** Kam hlásit čekající účtenky (ReceiptQueueNotifier); prázdné = notifikace vypnuté. */
   private String notifyEmail;
   private String notifyReminderCron = "0 0 8 * * *";
