@@ -37,6 +37,13 @@ Pravidla: https://operations.osmfoundation.org/policies/nominatim/
 - Rychle zvolit dva body: platí poslední. Během dotazu ručně opravit ulici: oprava zůstane.
 - Vypnout síť / vybrat místo bez známé adresy: zobrazí se zpráva, formulář lze doplnit
   ručně a dříve zvolená poloha zůstane zachovaná.
+- Dům, který OpenStreetMap nezná („Smolník 210", Smolník, 05566), se zemí SK i s předpokládanou
+  CZ: mapa se otevře na Smolníku v okrese Gelnica bez značky a formulář to řekne. Po označení
+  místa zůstane adresa beze změny a země je Slovensko.
+- Totéž bez PSČ a pak PSČ doplnit: bod ani země z prvního hledání ve formuláři nezůstanou.
+- „Zvětšit mapu": „Zrušit" nic nezmění, „Použít místo" přenese bod do formuláře.
+- Vložit souřadnice (`48.7293, 20.7390` i odkaz z openstreetmap.org): bod se posune, adresa
+  zůstane. Nečitelný text ukáže chybu u pole a bod nezmění.
 - Použít mou polohu: doplní se jen prázdná adresní pole, zobrazí se zdroj OSM.
 
 Automatické regresní scénáře webu jsou v `store-form.spec.ts`; Android podle konvencí

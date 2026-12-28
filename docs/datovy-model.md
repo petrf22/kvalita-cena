@@ -326,6 +326,15 @@ a požádá o kontrolu, protože určuje měnu cen. Stejnou zemi dostanou i kand
 `osmStoresAtAddress` bez `addr:country`. Nález, který si uživatel nevyžádal (automatické hledání),
 adresu nedoplňuje — text z OSM by se uložil jako `OWN`.
 
+Nález v jiné než předpokládané zemi musí sedět i **regionem PSČ** (délka a první dvě číslice):
+Nominatim neshodu PSČ tiše přejde a ke slovenskému „Smolník 210, 05566" vrátil slovinskou ulici
+Smolnik (1355). Dům, který OSM vůbec nezná, má prázdné `candidates` a `GeocodeResult.areas` pak
+nese **obec** — jen střed, na kterém klient otevře mapu. Poloha obchodu to není: neukládá se,
+zemi formuláře nemění a `osmStoresAtAddress` ji nedostane. U předpokládané země se obec hledá
+rovnou ve všech podporovaných zemích a přednost mají ty se shodným PSČ. Bod označený po
+nenalezené adrese (i bod z vložených souřadnic) je `COMMUNITY` a zpětné hledání k němu doplní
+jen prázdná pole, aby adresu z účtenky nepřepsal nejbližší dům, který OSM zná.
+
 ## Hodnocení kvality a text recenze — jeden záznam, ne dvě entity
 
 `core.product_review` (`2026-08-05/01-product-quality-rating.yaml`,
