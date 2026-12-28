@@ -128,15 +128,17 @@ class LeafletApi:
         query = f"?leaseUntil={quote(lease_until)}" if lease_until else ""
         return self._request("GET", f"/api/agent/leaflets/{leaflet_id}/readings{query}") or []
 
-    def save_reading(self, leaflet_id: int, lease_until: str | None, page: int, model: str, data: dict) -> None:
+    def save_reading(self, leaflet_id: int, lease_until: str | None, page: int, model: str, data: dict,
+                     replace: bool = False) -> None:
         self._request("POST", f"/api/agent/leaflets/{leaflet_id}/pages/{page}/reading",
-                      {"leaseUntil": lease_until, "model": model, "data": data})
+                      {"leaseUntil": lease_until, "model": model, "data": data, "replace": replace})
 
     def result(self, leaflet_id: int, payload: dict) -> None:
         self._request("POST", f"/api/agent/leaflets/{leaflet_id}/result", payload)
 
-    def fail(self, leaflet_id: int, error: str, lease_until: str | None) -> None:
-        self._request("POST", f"/api/agent/leaflets/{leaflet_id}/fail", {"error": error[:500], "leaseUntil": lease_until})
+    def fail(self, leaflet_id: int, error: str, lease_until: str | None, result_rejected: bool = False) -> None:
+        self._request("POST", f"/api/agent/leaflets/{leaflet_id}/fail",
+                      {"error": error[:500], "leaseUntil": lease_until, "resultRejected": result_rejected})
 
 
 def quote(value: str) -> str:

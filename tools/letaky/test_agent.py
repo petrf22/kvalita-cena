@@ -187,7 +187,7 @@ class AgentTest(unittest.TestCase):
         items = [{"page": 1, "validFrom": None, "validTo": None},
                  {"page": 3, "validFrom": None, "validTo": None},
                  {"page": 3, "validFrom": "2026-12-26", "validTo": "2026-12-26"}]
-        result = agent.build_result([week, week, weekend], items, self.chains, "L", None, date(2026, 12, 20), "m")
+        result = agent.build_result([week, week, weekend], items, self.chains, "L", None, date(2026, 12, 20), ["m"])
         self.assertEqual(result["validFrom"], "2026-12-23")
         got = [(i["validFrom"], i["validTo"]) for i in result["items"]]
         self.assertEqual(got, [(None, None), ("2026-12-26", "2026-12-27"), ("2026-12-26", "2026-12-26")])
@@ -236,13 +236,16 @@ class ReadOnceTest(unittest.TestCase):
             self.read.append(image)
             if image in self.broken:
                 raise vision.VisionError("nevalidní JSON")
-            return {"polozky": [{"nazev": image.decode(), "cena": 10}]}
+            return {"stranka": {"retezec": "Billa"}, "polozky": [{"nazev": image.decode(), "cena": 10}]}
 
     class Api:
         def __init__(self) -> None:
             self.saved: dict[int, dict] = {}
             self.results: list[dict] = []
             self.failed: list[str] = []
+            self.rejected: list[bool] = []
+            self.replaced: list[int] = []
+            self.model = "m"
             self.result_error = self.readings_error = None
 
         def file(self, leaflet_id):
@@ -254,11 +257,13 @@ class ReadOnceTest(unittest.TestCase):
         def readings(self, leaflet_id, lease_until):
             if self.readings_error:
                 raise self.readings_error
-            return [{"page": p, "model": "m", "data": d} for p, d in self.saved.items()]
+            return [{"page": p, "model": self.model, "data": d} for p, d in self.saved.items()]
 
-        def save_reading(self, leaflet_id, lease_until, page, model, data):
+        def save_reading(self, leaflet_id, lease_until, page, model, data, replace=False):
             if self.readings_error:
                 raise self.readings_error
+            if replace:
+                self.replaced.append(page)
             self.saved[page] = data
 
         def result(self, leaflet_id, payload):
@@ -266,13 +271,15 @@ class ReadOnceTest(unittest.TestCase):
                 raise self.result_error
             self.results.append(payload)
 
-        def fail(self, leaflet_id, error, lease_until):
+        def fail(self, leaflet_id, error, lease_until, result_rejected=False):
             self.failed.append(error)
+            self.rejected.append(result_rejected)
 
-    def _process(self, server, client) -> None:
-        with mock.patch.object(agent.render, "render", return_value=[b"p1", b"p2", b"p3"]), \
+    def _process(self, server, client, pages=(b"p1", b"p2", b"p3"), chain=None, chains=()) -> None:
+        with mock.patch.object(agent.render, "render", return_value=list(pages)), \
                 mock.patch.object(agent, "PARALLEL", 1), self.assertLogs("letaky"):
-            agent.process_leaflet(server, client, {"id": 7, "leaseUntil": "L"}, [], date(2026, 12, 28))
+            agent.process_leaflet(server, client, {"id": 7, "leaseUntil": "L", "chainName": chain}, list(chains),
+                                  date(2026, 12, 28))
 
     def test_retry_reads_only_the_missing_page(self) -> None:
         server = self.Api()
@@ -285,17 +292,59 @@ class ReadOnceTest(unittest.TestCase):
         self.assertEqual(client.read, [b"p3"])
         self.assertEqual([(i["page"], i["name"]) for i in server.results[0]["items"]],
                          [(1, "p1"), (2, "p2"), (3, "p3")])
-        self.assertEqual((client.usage.pages, client.usage.reused_pages), (1, 2))
+        # Dvě stránky z neúspěšného pokusu + jedna teď, dvě převzaté.
+        self.assertEqual((client.usage.pages, client.usage.reused_pages), (3, 2))
 
     def test_failed_result_does_not_repeat_the_model(self) -> None:
         server, client = self.Api(), self.Client()
         server.result_error = api.ApiError(503, "")
         self._process(server, client)
         self.assertEqual(len(client.read), 3)
+        self.assertEqual(server.rejected, [False])
         server.result_error = None
         self._process(server, client)
         self.assertEqual(len(client.read), 3)
         self.assertEqual(len(server.results), 1)
+
+    def test_rejected_result_is_reported(self) -> None:
+        server = self.Api()
+        server.result_error = api.ApiError(400, "")
+        self._process(server, self.Client())
+        self.assertEqual(server.rejected, [True])
+
+    def test_chain_from_context_is_not_stored(self) -> None:
+        chains = [{"id": 5, "name": "Billa"}]
+        for known, expected in (("Billa", None), (None, 5)):
+            server, client = self.Api(), self.Client()
+            self._process(server, client, chain=known, chains=chains)
+            self._process(server, client, chains=chains)
+            self.assertEqual(len(client.read), 3)
+            self.assertEqual(server.results[1]["chainId"], expected)
+
+    def test_identical_pages_are_read_once(self) -> None:
+        server, client = self.Api(), self.Client()
+        self._process(server, client, pages=(b"p1", b"p2", b"p1"))
+        self.assertEqual(client.read, [b"p1", b"p2"])
+        self.assertEqual([(i["page"], i["name"]) for i in server.results[0]["items"]],
+                         [(1, "p1"), (2, "p2"), (3, "p1")])
+        self.assertEqual((client.usage.pages, client.usage.reused_pages), (2, 1))
+
+    def test_unusable_reading_is_replaced(self) -> None:
+        server, client = self.Api(), self.Client()
+        server.saved[2] = {"spatne": 1}
+        self._process(server, client)
+        self.assertEqual(server.replaced, [2])
+        client.read.clear()
+        self._process(server, client)
+        self.assertEqual(client.read, [])
+
+    def test_result_names_models_really_used(self) -> None:
+        server, client = self.Api(), self.Client()
+        server.model = "old"
+        server.saved = {p: {"polozky": []} for p in (1, 2)}
+        self._process(server, client)
+        self._process(server, client)
+        self.assertEqual([r["models"]["vision"] for r in server.results], ["m, old", "old"])
 
     def test_unavailable_readings_do_not_stop_processing(self) -> None:
         server, client = self.Api(), self.Client()

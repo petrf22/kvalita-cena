@@ -44,6 +44,11 @@ class Usage:
             self.input_tokens += int(usage.get("input_tokens") or 0) + int(usage.get("cache_creation_input_tokens") or 0)
             self.output_tokens += int(usage.get("output_tokens") or 0)
 
+    def add_pages(self, read: int = 0, reused: int = 0) -> None:
+        with _LOCK:
+            self.pages += read
+            self.reused_pages += reused
+
     def estimated_cost(self) -> float:
         price_in = float(os.environ.get("KC_PRICE_INPUT", "0.15"))
         price_out = float(os.environ.get("KC_PRICE_OUTPUT", "0.6"))
