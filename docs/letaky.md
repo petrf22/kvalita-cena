@@ -96,8 +96,8 @@ Stejný leták ani stejnou stránku model nečte opakovaně. Hlídají to dvě �
 1. **Soubor.** `ai.leaflet.file_sha256` je unikátní. Stejný soubor ze zdroje i z ručního nahrání
    vrátí už existující leták, i schválený nebo zamítnutý.
 2. **Stránka.** Agent uloží odpověď modelu hned po přečtení stránky do
-   `ai.leaflet_page_reading`. Klíčem je sha256 obrázku, který model dostal. Před čtením si
-   vyžádá uložená přečtení a modelu pošle jen zbytek. Pokrývá to:
+   `ai.leaflet_page_reading`. Klíčem je sha256 obrázku, který model dostal. Shodné stránky
+   jednoho letáku se čtou jednou. Před čtením si agent vyžádá uložená přečtení a modelu pošle jen zbytek. Pokrývá to:
    - opakovaný pokus poté, co jednu stránku nešlo přečíst, neprošlo odeslání výsledku nebo
      agent spadl;
    - přegenerované PDF (jiná metadata, tedy jiný otisk souboru) se stejnými stránkami. Vznikne
@@ -105,10 +105,18 @@ Stejný leták ani stejnou stránku model nečte opakovaně. Hlídají to dvě �
 
 Znovu se čte jen:
 
-- stránka, kterou se přečíst nepodařilo;
+- stránka, kterou se přečíst nepodařilo, nebo jejíž uložené přečtení neprošlo kontrolou agenta
+  (nové ho nahradí);
+- leták, jehož výsledek server odmítl (například přes `app.leaflet.max-items`). Ze stejných
+  přečtení by vznikl stejný výsledek, leták proto hned skončí jako `FAILED`, přečtení se smažou
+  a nové čtení spustí až moderátor návratem do fronty. Výpadek při odesílání přečtení nemaže;
 - leták, který moderátor vrátil z `RECOGNIZED` (`requeueLeaflet` jeho přečtení smaže). Návrat
   z `FAILED` přečtení nechá a dočtou se jen chybějící stránky;
 - stránka, jejíž přečtení se `app.leaflet.file-retention-days` nepoužilo a smazala ho retence.
+
+Řetězec, který model dostal v kontextu, se s přečtením neukládá: model ho podle promptu jen
+opakuje a v jiném letáku se stejnou stránkou by určil cizí řetězec. `ai.leaflet.models` uvádí
+modely, které stránky skutečně přečetly, i u převzatých.
 
 Stránky, které jsou si jen podobné, se nepárují: dva letáky se můžou lišit jedinou cenou.
 Kolik stránek se přečetlo a převzalo, ukazuje řádek `SOUHRN` (`pagesRead`, `pagesReused`).
@@ -189,9 +197,9 @@ Token `ApiTokenScope.LEAFLET_AGENT`, cesta `/api/agent/leaflets/**`
 | `GET /{id}/file` | původní soubor |
 | `POST /{id}/pages` (multipart `page`×N, `leaseUntil`, `offset`) | vyrenderované stránky (JPEG/PNG, celkem nejvýš `app.leaflet.max-pages`) po dávkách: `offset=0` nahradí stránky předchozího pokusu, další dávka navazuje přesně za poslední uloženou (jinak `LEAFLET_STATE_INVALID`). Dávka drží request pod `server.tomcat.max-part-count` a `max-request-size`. Nahrazené soubory se mažou až po commitu, nově zapsané se při rollbacku uklidí |
 | `GET /{id}/readings?leaseUntil=` | uložená přečtení nahraných stránek (`page`, `model`, `data`), ty agent modelu neposílá |
-| `POST /{id}/pages/{n}/reading` (`leaseUntil`, `model`, `data`) | uloží surovou odpověď modelu ke stránce. První uložená platí, další se ignoruje |
+| `POST /{id}/pages/{n}/reading` (`leaseUntil`, `model`, `data`, `replace`) | uloží odpověď modelu ke stránce. První uložená platí, další se ignoruje; `replace` nahradí přečtení, které neprošlo kontrolou agenta |
 | `POST /{id}/result` | položky, odhad platnosti a názvy modelů. Server dohledá kandidáty a nastaví `RECOGNIZED` |
-| `POST /{id}/fail` | chyba zpracování (`leaseUntil` jako identifikátor pronájmu) |
+| `POST /{id}/fail` | chyba zpracování (`leaseUntil` jako identifikátor pronájmu). `resultRejected` = server odmítl obsah výsledku: rovnou `FAILED` a smazat přečtení |
 | `GET /chains` | řetězce (id, název, země) pro odhad řetězce modelem; agent hledá jen v zemi úlohy (`country`, u ručního nahrání země zvolená v dialogu, `ai.leaflet.country`); řetězec jiné země server z výsledku nepřevezme, určoval by i měnu, stejný název mívá v každé zemi jiný řetězec |
 
 ## Prahy a konfigurace (`app.leaflet.*`)
