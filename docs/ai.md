@@ -162,9 +162,9 @@ ale **cloud jen s novou verzí souhlasu** (`app.receipt.consent-version`) a změ
 každému řádku přidá `labelDisplay` („ROHLÍK43GR" → „Rohlík 43g") a vodítko gramáže. U násobného
 balení („8X50ML") je vodítkem celková gramáž (400 ml), protože cena je za celé balení. Postup:
 
-1. Ruční přepis celého označení ze slovníku provozovatele (`slovnik/nazvy.tsv`).
-2. Jinak deterministická pravidla: jednotky kompaktně česky a zkratky ze slovníku
-   (`slovnik/zkratky.tsv`).
+1. Ruční přepis celého označení ze slovníku provozovatele (`slovnik/<jazyk>/nazvy.tsv`).
+2. Jinak deterministická pravidla: jednotky kompaktně a zkratky ze slovníku
+   (`slovnik/<jazyk>/zkratky.tsv`).
 3. Teprve zbytek smí dočistit lokální model `qwen2.5:14b-instruct`, tentýž, který navrhuje
    kategorii, aby se ve VRAM nestřídal s dalším. Má licenci Apache-2.0; pozor, varianty 3B
    a 72B mají vlastní licenci Qwen.
@@ -172,7 +172,11 @@ balení („8X50ML") je vodítkem celková gramáž (400 ml), protože cena je z
 Model tu dělá **jen kosmetiku pod deterministickou kontrolou** (`ai_pretty.accept`). Smí
 doplnit diakritiku, opravit velikost písmen a rozepsat zkratku s tečkou. Kontrola zamítne
 jiný počet slov, změněné číslo nebo jednotku, změněné písmeno i odebranou vytištěnou
-diakritiku („Ölz" → „Olz"). Zamítnutý výstup se zahodí. Výpadek modelu není chyba účtenky.
+diakritiku („Ölz" → „Olz") a písmeno mimo abecedu jazyka účtenky. Zamítnutý výstup se zahodí. Výpadek modelu není chyba účtenky.
+
+Zadání modelu i slovník jsou **podle jazyka účtenky**, ne české: slovenská účtenka dostane
+slovenskou diakritiku, německá německou. Bez poznaného jazyka se model na názvy neptá
+(`tools/uctenky/languages.py`, `tools/uctenky/README.md`, „Jazyk účtenky").
 
 Struktura řádku (množství, cena) a syrový tisk (`label_raw`, podle kterého se učí mapování)
 se tím nemění. Pravidlo „strukturu netahá model" tedy platí dál. Čitelný název je jen pro
@@ -218,7 +222,7 @@ Postup:
    appky s cestou česky (`GET /api/worker/receipts/categories`).
 2. Model vrací slug kategorie a jen ROZMĚR gramáže (`G`/`KG`/`ML`/`L`). Číslo nikdy, to umí
    jen vytištěné označení.
-   Kategorii ze slovníku provozovatele (`tools/uctenky/slovnik/kategorie.tsv`, slovo nebo
+   Kategorii ze slovníku provozovatele (`tools/uctenky/slovnik/<jazyk>/kategorie.tsv`, slovo nebo
    značka → slug) model přebít nemůže. Značky nezná a tipuje podle slov („Míša tvarohový"
    → tvaroh). Slovník platí i bez modelu.
 3. `ai_classify.accept` výstup deterministicky zkontroluje a server totéž ověří znovu

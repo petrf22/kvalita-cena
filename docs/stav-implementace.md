@@ -654,7 +654,7 @@ před datem (`16:03:58 17.10.2026`), ten tvar od té doby čte i obecný profil.
 **Čitelné názvy, odhad a kurátorství (2026-11-02):**
 
 - **Čitelný název.** Worker posílá `labelDisplay`. Vzniká ze slovníku
-  `tools/uctenky/slovnik/*.tsv` a pravidel (`pretty.py`). Lokální model
+  `tools/uctenky/slovnik/<jazyk>/*.tsv` a pravidel (`pretty.py`). Lokální model
   `qwen2.5:14b-instruct` (`ai_pretty.py`, tentýž jako u návrhu kategorie) ho smí jen dočistit pod kontrolou `accept`. Výsledek
   ukazuje `replay.py`.
 - **Odhad.** Server nespárovaný řádek zkusí spárovat jednoznačnou podobností názvu

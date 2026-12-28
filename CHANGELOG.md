@@ -7,6 +7,12 @@ i v mobilu vznikají z něj přes `tools/version/sync.mjs`, needituj je ručně.
 být na jednom řádku** — parser víceřádkové položky neumí, dlouhý řádek je tu žádoucí kompromis
 za jednoduchost skriptu.
 
+## [Nezveřejněno]
+
+### Opraveno
+- Názvy z účtenky se čistí v jejím jazyce: slovenská účtenka dostane slovenskou diakritiku, německá německou, ne českou (rozpoznávání účtenek)
+- Zboží založené ze zahraniční účtenky má název uložený v jazyce země obchodu, ne v jazyce aplikace (server)
+
 ## [0.15.11] – 2026-12-28
 
 ### Přidáno
