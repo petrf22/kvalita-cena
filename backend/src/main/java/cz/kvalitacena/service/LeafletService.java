@@ -103,7 +103,7 @@ public class LeafletService {
       LocalDate validTo, List<ResultItem> items, Map<String, Object> models) {
   }
 
-  /** Hotové přečtení stránky: surová odpověď modelu, čistí ji až agent. */
+  /** Hotové přečtení stránky: odpověď modelu, čistí ji až agent. */
   public record PageReading(int page, String model, Map<String, Object> data) {
   }
 
@@ -282,9 +282,14 @@ public class LeafletService {
     return result;
   }
 
-  /** Uloží přečtení hned po stránce, aby ho nezahodila chyba jiné stránky ani odeslání výsledku. */
+  /**
+   * Uloží přečtení hned po stránce, aby ho nezahodila chyba jiné stránky ani odeslání výsledku.
+   * Platí první zápis; {@code replace} pošle agent, jen když uložené přečtení neprošlo jeho
+   * kontrolou — jinak by se taková stránka četla při každém dalším pokusu.
+   */
   @Transactional
-  public void saveReading(Long id, OffsetDateTime leaseUntil, int pageNo, String model, Map<String, Object> data) {
+  public void saveReading(Long id, OffsetDateTime leaseUntil, int pageNo, String model, Map<String, Object> data,
+      boolean replace) {
     requireLeased(id, leaseUntil);
     LeafletPage page = pageRepository.findByLeafletIdAndPageNo(id, pageNo)
         .orElseThrow(() -> new ValidationException(ErrorCode.LEAFLET_STATE_INVALID));
@@ -292,7 +297,11 @@ public class LeafletService {
     if (json == null || page.getImageSha256() == null) {
       throw new ValidationException(ErrorCode.LEAFLET_STATE_INVALID);
     }
-    pageRepository.insertReading(page.getImageSha256(), truncate(model, 100), json);
+    if (replace) {
+      pageRepository.replaceReading(page.getImageSha256(), truncate(model, 100), json);
+    } else {
+      pageRepository.insertReading(page.getImageSha256(), truncate(model, 100), json);
+    }
   }
 
   /** Po commitu smaže nahrazené soubory, po rollbacku nově zapsané. */
@@ -368,8 +377,13 @@ public class LeafletService {
     leaflet.setLastError(null);
   }
 
+  /**
+   * {@code resultRejected}: server odmítl obsah výsledku (např. přes {@code max-items}). Ze stejných
+   * přečtení by vznikl znovu, leták proto selže hned a přečtení se smažou. Nové čtení spustí až
+   * moderátor návratem do fronty. Výpadek při odesílání přečtení nemaže.
+   */
   @Transactional
-  public void fail(Long id, String error, OffsetDateTime leaseUntil) {
+  public void fail(Long id, String error, OffsetDateTime leaseUntil, boolean resultRejected) {
     Leaflet leaflet = leafletRepository.findForUpdateById(id)
         .orElseThrow(() -> new NotFoundException(ErrorCode.LEAFLET_NOT_FOUND));
     if (leaflet.getStatus() != LeafletStatus.PROCESSING) {
@@ -382,7 +396,11 @@ public class LeafletService {
     }
     leaflet.setLeaseUntil(null);
     leaflet.setLastError(truncate(error, 500));
-    leaflet.setStatus(leaflet.getAttempts() >= properties.getMaxAttempts() ? LeafletStatus.FAILED : LeafletStatus.QUEUED);
+    if (resultRejected) {
+      pageRepository.deleteReadings(id);
+    }
+    leaflet.setStatus(resultRejected || leaflet.getAttempts() >= properties.getMaxAttempts()
+        ? LeafletStatus.FAILED : LeafletStatus.QUEUED);
   }
 
   // --- zdroje

@@ -437,12 +437,12 @@ class LeafletFlowIntegrationTest {
     LeaseJob job = leaseUntil(id);
     leafletService.storePages(id, job.leaseUntil(), List.of(first, second));
     assertThat(leafletService.readings(id, job.leaseUntil())).isEmpty();
-    leafletService.saveReading(id, job.leaseUntil(), 1, "m1", data);
-    leafletService.saveReading(id, job.leaseUntil(), 1, "m2", Map.of("polozky", List.of()));
-    assertError(() -> leafletService.saveReading(id, job.leaseUntil().minusMinutes(1), 2, "m1", data),
+    leafletService.saveReading(id, job.leaseUntil(), 1, "m1", data, false);
+    leafletService.saveReading(id, job.leaseUntil(), 1, "m2", Map.of("polozky", List.of()), false);
+    assertError(() -> leafletService.saveReading(id, job.leaseUntil().minusMinutes(1), 2, "m1", data, false),
         ErrorCode.LEAFLET_STATE_INVALID);
     assertError(() -> leafletService.readings(id, job.leaseUntil().minusMinutes(1)), ErrorCode.LEAFLET_STATE_INVALID);
-    leafletService.fail(id, "stránka 2", job.leaseUntil());
+    leafletService.fail(id, "stránka 2", job.leaseUntil(), false);
 
     // Další pokus nahraje stránky znovu, přečtení první stránky zůstává.
     LeaseJob retry = leaseUntil(id);
@@ -467,6 +467,29 @@ class LeafletFlowIntegrationTest {
         List.of(), null));
     api.requeueLeaflet(other, moderator);
     assertThat(readingCount(other)).isZero();
+  }
+
+  @Test
+  void unusableReadingIsReplacedAndRejectedResultAllowsNewReading() throws IOException {
+    Authentication moderator = persist(b -> b.moderator(true));
+    String seed = "odmitnuto-" + UUID.randomUUID();
+    Long id = leafletService.register(png(seed), "a.png", null, null, czChainId(), null, null).id();
+    LeaseJob job = leaseUntil(id);
+    leafletService.storePages(id, job.leaseUntil(), List.of(png(seed + 1)));
+    leafletService.saveReading(id, job.leaseUntil(), 1, "m1", Map.of("spatne", 1), false);
+    leafletService.saveReading(id, job.leaseUntil(), 1, "m2", Map.of("polozky", List.of()), true);
+    assertThat(leafletService.readings(id, job.leaseUntil())).singleElement()
+        .satisfies(r -> assertThat(r.model()).isEqualTo("m2"));
+
+    List<ResultItem> tooMany = java.util.Collections.nCopies(601,
+        item(1, "Máslo", null, null, "10.00", "PROMO", null, null, 0.5));
+    assertError(() -> leafletService.submitResult(id, new ResultRequest(job.leaseUntil(), null, null, today,
+        today.plusDays(6), tooMany, null)), ErrorCode.LEAFLET_FILE_INVALID);
+    leafletService.fail(id, "HTTP 400", job.leaseUntil(), true);
+    // Bez dalších automatických pokusů; nové čtení spustí až moderátor.
+    assertThat(api.moderationLeaflet(id, moderator).status()).isEqualTo(LeafletStatus.FAILED);
+    assertThat(readingCount(id)).isZero();
+    assertThat(api.requeueLeaflet(id, moderator).status()).isEqualTo(LeafletStatus.QUEUED);
   }
 
   @Test

@@ -203,7 +203,8 @@ public class LeafletModerationService {
   /**
    * Selhaný nebo rozpoznaný leták znovu k rozpoznání — úpravy moderátora se zahodí. U rozpoznaného
    * chce moderátor nové čtení, uložená přečtení stránek se proto smažou. U selhaného zůstanou
-   * a model dočte jen chybějící stránky (docs/letaky.md, „Co se čte jen jednou").
+   * a model dočte jen chybějící stránky; po odmítnutém výsledku je smazal už
+   * {@link LeafletService#fail} (docs/letaky.md, „Co se čte jen jednou").
    */
   @Transactional
   public LeafletDetailView requeue(Long id, Long moderatorId) {

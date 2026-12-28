@@ -42,6 +42,16 @@ public interface LeafletPageRepository extends JpaRepository<LeafletPage, Long> 
       """, nativeQuery = true)
   void insertReading(@Param("sha") String sha, @Param("model") String model, @Param("data") String data);
 
+  /** Jen za přečtení, které agent odmítl jako nepoužitelné; jinak platí první zápis. */
+  @Modifying
+  @Query(value = """
+      INSERT INTO ai.leaflet_page_reading (image_sha256, model, data)
+      VALUES (:sha, :model, CAST(:data AS jsonb))
+      ON CONFLICT (image_sha256) DO UPDATE
+        SET model = EXCLUDED.model, data = EXCLUDED.data, created_at = now(), last_used_at = now()
+      """, nativeQuery = true)
+  void replaceReading(@Param("sha") String sha, @Param("model") String model, @Param("data") String data);
+
   @Modifying
   @Query(value = """
       DELETE FROM ai.leaflet_page_reading
