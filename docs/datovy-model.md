@@ -788,6 +788,9 @@ Zdroj pravdy `docs/letaky.md`. Proč tabulky vypadají takhle:
 - **Z `core` žádný cizí klíč do `ai`.** Návrhy modelu, soubory a konfigurace zdrojů
   (`ai.leaflet*`) jsou mimo čistý export a vazbu na oznámení nese `ai.leaflet_item
   .announcement_id`. Opačný směr by rozbil obnovu čistého exportu.
+- **Přečtení stránky modelem (`ai.leaflet_page_reading`) má klíč podle otisku obrázku**, ne podle
+  letáku. Přežije tak nový pokus, který řádky `ai.leaflet_page` nahrazuje, a slouží i jinému
+  letáku se stejnou stránkou.
 - **Zboží z letáku má `created_via = LEAFLET`.** Je to bezkódová položka řetězce
   (`catalog_scope = CHAIN`), `ACTIVE`, protože ho potvrdil moderátor. Spárovat ho s EAN
   položkou jde běžným sloučením.

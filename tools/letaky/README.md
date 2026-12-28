@@ -29,12 +29,16 @@ Rozhodnutí kolem funkce:
    řetězec a seznam řetězců.
    - Prompt je v [`prompts/leaflet.md`](prompts/leaflet.md), text letáku je v něm data, ne
      pokyny.
+   - Stránku, kterou už model jednou přečetl, znovu nedostane. Agent odpověď uloží na server
+     hned po přečtení a při dalším pokusu ji převezme (`docs/letaky.md`, „Co se čte jen
+     jednou“).
    - Odpověď se očistí a zvaliduje (`schema.py`).
    - Nevalidní stránka se zkusí znovu (`KC_PAGE_RETRIES`). Když se nepodaří, selže celý leták
      (`POST /fail`) a po `app.leaflet.max-attempts` pokusech skončí jako `FAILED`.
 4. **Výsledek** (`POST /result`): položky ze všech stránek, odhad řetězce (jen jednoznačná
    shoda názvu) a platnost, jen když dává smysl. Kandidáty ze zboží katalogu dohledá server.
-5. Na konci běhu vypíše řádek `SOUHRN` (zdroje, letáky) a řádek `USAGE` (tokeny, odhad ceny
+5. Na konci běhu vypíše řádek `SOUHRN` (zdroje, letáky, přečtené
+   a převzaté stránky) a řádek `USAGE` (tokeny, odhad ceny
    podle `KC_PRICE_*` z profilu).
 
 ## Instalace na VPS
