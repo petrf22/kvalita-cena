@@ -1,0 +1,36 @@
+LIDL
+Musterstrasse 20
+12345 Musterstadt
+EUR
+Mineralwasser still 0,29 x 2 0,58 B
+Pfand 0,25 EM 0,25 x 2 0,50 B
+Mineralwasser medium 0,29 x 2 0,58 B
+Pfand 0,25 EM 0,25 x 2 0,50 B
+Zu zahlen 2,16
+Kreditkarte 2,16
+MWST% MWST + Netto = Brutto
+B 19 % 0,34 1,82 2,16
+Summe 0,34 1,82 2,16
+Lade dir die Lidl Plus App herunter
+und spare bei deinem nächsten Einkauf.
+TSE Transaktionsnummer: 111111
+Seriennr. Kasse: LDL-000-0000-00
+Seriennr. TSE: VZOR0000vzor0000VZOR0000vzor
+Prüfwert: VZOR0000vzor0000VZOR0000vzor
+Signaturzähler: 222222
+2026-08-03T10:15:30.000Z
+2026-08-03T10:16:20.000Z
+0000 000000/00 03.08.26 12:15
+UST-ID-NR: DE123456789
+K-U-N-D-E-N-B-E-L-E-G
+Bezahlung MasterCard
+Betrag 2,16 EUR
+03.08.2026 12:15 T-ID 00000000
+TA-Nr. 000000 Beleg-Nr. 0000
+Kartennr. ########0000 00
+Kontaktlos Chip Online
+VU-Nummer 000000000000
+Autorisierungsnummer VZOR00
+Autorisierungsantwortcode 00
+EMV-Daten: A0000000000000/00
+** Zahlung erfolgt **

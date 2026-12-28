@@ -286,9 +286,12 @@ Stát určuje i časové pásmo nákupu: vytištěná hodina je místní čas ob
 každý stát z `VAT_PREFIX_COUNTRY`, i když v něm katalog obchody nezná (`_RECEIPT_CURRENCY`,
 `_COUNTRY_TIMEZONE`); pásma zrcadlí `ReceiptTimezone` na serveru, který podle nich určuje den kurzu.
 
-Rozbor umí **české a slovenské** účtenky. Profily řetězců platí jen pro svou zemi, takže
+Rozbor umí **české, slovenské a německé** účtenky. Profily řetězců platí jen pro svou zemi, takže
 slovenské Tesco nečte český profil. Slovenský profil ([`profiles/slovak.py`](profiles/slovak.py))
-je ověřený na Kauflandu a na pokladně malých obchodů. Účtenka z jiné země dostane správnou
+je ověřený na Kauflandu a na pokladně malých obchodů.
+Německý ([`profiles/german.py`](profiles/german.py)) je ověřený na Lidlu a REWE. Čte i **Rakousko**, tam ale
+zatím bez skutečné účtenky, takže worker přidá varování; použije se i pro německy tištěnou účtenku, u které
+se stát nepoznal nebo vlastní profil nemá. Účtenka z jiné země dostane správnou
 měnu, ale řádky se čtou českými pravidly a worker na to upozorní. Profil další země potřebuje
 reálnou anonymizovanou účtenku jako fixture. Cenu dál zapisuje server v měně potvrzeného
 obchodu (`docs/lokalizace.md`, „Multi-měna“).
@@ -319,7 +322,9 @@ useknutý, název zůstane prázdný a obchod se dál hledá podle IČO a adresy
 
 ## Soukromí
 
-Z patičky účtenky parser vezme jen datum, čas a celkovou částku. Číslo karty, autorizační
+Z patičky účtenky parser vezme jen datum, čas a celkovou částku. Patičku odděluje řádek se součtem; když se
+nenajde, blok položek skončí u prvního řádku o platbě, dani nebo platebním terminálu
+(`normalize.without_payment_footer`), jinak by údaje z platby kartou odešly jako nerozpoznané řádky. Číslo karty, autorizační
 kód, čísla pokladny ani věrnostní údaje se na server nevrátí. Hlídají to testy. Jedinou
 výjimkou je adresa prodejny COOP z bloku platebního terminálu (`profiles/coop.py`,
 `docs/soukromi.md`, „Účtenky“).

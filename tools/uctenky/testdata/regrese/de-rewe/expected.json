@@ -1,0 +1,84 @@
+{
+  "profile": "obecny-de",
+  "merchant": {
+    "rawName": "REWE",
+    "country": "DE",
+    "street": "Musterstraße 24",
+    "postalCode": "12345",
+    "city": "Musterstadt"
+  },
+  "purchasedAt": "2026-08-04T17:05:00+02:00",
+  "currency": "EUR",
+  "locale": {
+    "country": "DE",
+    "currencyPrinted": true,
+    "language": "de"
+  },
+  "printedTotal": "35.39",
+  "computedTotal": "35.39",
+  "totalMatches": true,
+  "hasAmounts": true,
+  "lines": [
+    {
+      "lineNo": 1,
+      "kind": "ITEM",
+      "rawLabel": "CHICKEN YAKIS.",
+      "quantity": "2",
+      "quantityBasis": "PACKAGE",
+      "unitPrice": "8.49",
+      "lineTotal": "16.98",
+      "vatCode": "B"
+    },
+    {
+      "lineNo": 2,
+      "kind": "ITEM",
+      "rawLabel": "FUTO NIGIRI",
+      "quantity": "1",
+      "quantityBasis": "PACKAGE",
+      "unitPrice": "12.99",
+      "lineTotal": "12.99",
+      "vatCode": "B"
+    },
+    {
+      "lineNo": 3,
+      "kind": "ITEM",
+      "rawLabel": "KARAMELL WAFFELN",
+      "quantity": "1",
+      "quantityBasis": "PACKAGE",
+      "unitPrice": "3.39",
+      "lineTotal": "3.39",
+      "vatCode": "B"
+    },
+    {
+      "lineNo": 4,
+      "kind": "ITEM",
+      "rawLabel": "NATURELL PET FL",
+      "quantity": "1",
+      "quantityBasis": "PACKAGE",
+      "unitPrice": "1.09",
+      "lineTotal": "1.09",
+      "vatCode": "A"
+    },
+    {
+      "lineNo": 5,
+      "kind": "ITEM",
+      "rawLabel": "PFAND 0,25 EURO",
+      "quantity": "1",
+      "quantityBasis": "PACKAGE",
+      "unitPrice": "0.25",
+      "lineTotal": "0.25",
+      "vatCode": "A"
+    },
+    {
+      "lineNo": 6,
+      "kind": "ITEM",
+      "rawLabel": "ZITRONENWUERZE",
+      "quantity": "1",
+      "quantityBasis": "PACKAGE",
+      "unitPrice": "0.69",
+      "lineTotal": "0.69",
+      "vatCode": "B"
+    }
+  ],
+  "warnings": []
+}
