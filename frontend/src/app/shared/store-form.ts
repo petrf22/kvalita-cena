@@ -606,6 +606,9 @@ export class StoreForm {
           this.geocodeCandidates.set(result.candidates);
           this.geocodeAttribution.set(result.attribution);
           this.geocoding.set(false);
+          // I když se nenajde ani obec — zapsaná adresa je pořád lepší než nejbližší známý dům.
+          this.keepAddress =
+            result.candidates.length === 0 && result.status !== OsmLookupStatus.Unavailable;
           if (result.candidates.length === 1) {
             const [candidate] = result.candidates;
             this.autoCandidate.set(auto ? candidate : null);
@@ -622,7 +625,6 @@ export class StoreForm {
             this.locationMessage.set(this.transloco.translate('store.location.unavailable'));
           } else if (result.areas.length > 0) {
             this.geocodeAreas.set(result.areas);
-            this.keepAddress = true;
             if (result.areas.length === 1) this.mapFocus.set(result.areas[0]);
             if (!auto) void this.locationMap()?.show();
           } else if (!auto) {

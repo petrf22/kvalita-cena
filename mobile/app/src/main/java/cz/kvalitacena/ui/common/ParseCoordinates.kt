@@ -33,6 +33,9 @@ fun parseCoordinates(input: String): Pair<Double, Double>? {
   if (groups[4].isNotEmpty() && groups[6].isNotEmpty()) return null
   val firstSide = (groups[1] + groups[3]).uppercase()
   val secondSide = (groups[4] + groups[6]).uppercase()
+  // Znaménko i světová strana naráz („-33.85S") je dvojznačné — raději chyba než bod jinde.
+  if (groups[2].startsWith("-") && firstSide.isNotEmpty()) return null
+  if (groups[5].startsWith("-") && secondSide.isNotEmpty()) return null
   val first = signed(groups[2], firstSide)
   val second = signed(groups[5], secondSide)
   fun isLon(side: String) = side == "E" || side == "W"

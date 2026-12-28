@@ -20,6 +20,7 @@ describe('parseCoordinates', () => {
 
   it('jih a západ jsou záporné', () => {
     expect(parseCoordinates('33.8500S, 70.6500W')).toEqual({ lat: -33.85, lon: -70.65 });
+    expect(parseCoordinates('-33.8500, -70.6500')).toEqual({ lat: -33.85, lon: -70.65 });
   });
 
   it.each([
@@ -31,6 +32,9 @@ describe('parseCoordinates', () => {
     '98.7293, 20.7390',
     '48.7293, 200.7390',
     '48.7293N, 20.7390N',
+    '-33.8500S, -70.6500W',
+    '33.8500S, -70.6500W',
+    '-33.8500N, 70.6500',
   ])('odmítne „%s"', (input) => {
     expect(parseCoordinates(input)).toBeNull();
   });
