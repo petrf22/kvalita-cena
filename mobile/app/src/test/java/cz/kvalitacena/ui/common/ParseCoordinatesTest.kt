@@ -19,6 +19,10 @@ class ParseCoordinatesTest {
       "48.7293° N, 20.7390° E",
       "N 48.7293, E 20.7390",
       "20.7390E, 48.7293N",
+      "N 48.7293 E 20.7390",
+      "E 20.7390 N 48.7293",
+      "48.7293N 20.7390E",
+      "https://www.openstreetmap.org/#map=19/48.7293/20.7390&layers=N",
       "https://www.openstreetmap.org/#map=19/48.7293/20.7390",
       "https://www.openstreetmap.org/?mlat=48.7293&mlon=20.7390#map=12/50.1/14.4",
     ).forEach { assertEquals(it, 48.7293 to 20.739, parseCoordinates(it)) }
@@ -44,6 +48,11 @@ class ParseCoordinatesTest {
       "-33.8500S, -70.6500W",
       "33.8500S, -70.6500W",
       "-33.8500N, 70.6500",
+      "https://www.openstreetmap.org/?mlat=48,7293&mlon=20,7390",
+      "https://www.openstreetmap.org/?mlat=48,7293&mlon=20,7390#map=12/50.1/14.4",
+      "https://www.openstreetmap.org/?mlat=48.7293",
+      "https://www.openstreetmap.org/#map=19/48,7293/20,7390",
+      "https://www.openstreetmap.org/#map=19/48.7293/20.7390.5",
     ).forEach { assertNull(it, parseCoordinates(it)) }
   }
 }
