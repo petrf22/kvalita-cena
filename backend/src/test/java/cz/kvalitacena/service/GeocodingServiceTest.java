@@ -179,6 +179,26 @@ class GeocodingServiceTest {
   }
 
   @Test
+  void foreignMunicipalityWithDifferentPostalRegionIsNotOffered() throws IOException {
+    String slovenia = """
+        [{"lat":"46.0","lon":"14.2","display_name":"Smolnik","osm_type":"node","osm_id":5,
+          "address":{"country_code":"si","postcode":"1355"}}]""";
+    withNominatim(query -> query.contains("street=") ? "[]" : slovenia, (service, queries) -> {
+      GeocodeResult result = service.geocode("Smolník 210", "Smolník", "05566", "CZ", List.of("CZ", "SK", "SI"));
+      assertThat(result.status()).isEqualTo(OsmLookupStatus.OK);
+      assertThat(result.areas()).isEmpty();
+    });
+  }
+
+  @Test
+  void cachedMunicipalityIsNotReturnedForStreetNamedArea() throws IOException {
+    withNominatim(GeocodingServiceTest::smolnik, (service, queries) -> {
+      assertThat(service.geocode("Smolník 210", "Smolník", "05566", "SK", List.of()).areas()).isNotEmpty();
+      assertThat(service.lookup("Area", "Smolník", "05566", "SK", List.of())).hasValue(List.of());
+    });
+  }
+
+  @Test
   void foreignMatchInTheSamePostalRegionIsKept() throws IOException {
     String nearby = """
         [{"lat":"48.14","lon":"17.10","display_name":"Obchodná 5","osm_type":"way","osm_id":1,
