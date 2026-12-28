@@ -104,6 +104,19 @@ jobs:
       - run: pip install -r tools/upozorneni/requirements.txt
       - run: python3 -m unittest discover -s tools/upozorneni -p 'test_*.py' -v
 
+  leaflet-agent:
+    name: Agent letáků (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      # pypdfium2 a Pillow kvůli testům renderingu, bez nich by se přeskočily. Model ani server
+      # se v testech nevolají (tools/letaky/README.md).
+      - run: pip install -r tools/letaky/requirements.txt
+      - run: python3 -m unittest discover -s tools/letaky -p 'test_*.py' -v
+
   backend:
     name: Backend (Spring Boot)
     needs: changes
