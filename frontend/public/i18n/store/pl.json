@@ -71,7 +71,12 @@
     "foundFromAddress": "Współrzędne znaleziono według adresu. Jeśli wskazują gdzie indziej, przesuń znacznik na mapie.",
     "countryFromAddress": "Zmieniliśmy kraj zgodnie ze znalezionym adresem: {{country}}. Sprawdź go, określa walutę cen w sklepie.",
     "notFound": "Nie udało się znaleźć adresu. Sprawdź połączenie lub wpisz go ręcznie; lokalizację możesz wybrać na mapie.",
-    "unavailable": "Adresu nie można teraz wyszukać — usługa OpenStreetMap jest niedostępna. Wpisany adres pozostał bez zmian, sprawdź go."
+    "unavailable": "Adresu nie można teraz wyszukać — usługa OpenStreetMap jest niedostępna. Wpisany adres pozostał bez zmian, sprawdź go.",
+    "areaOnly": "OpenStreetMap nie zna budynku pod tym adresem, tylko miejscowość: {{area}}. Zaznacz sklep na mapie, adres pozostanie bez zmian.",
+    "areaChoose": "OpenStreetMap nie zna budynku pod tym adresem. Wybierz miejscowość, aby przesunąć tam mapę, a potem zaznacz sklep.",
+    "coordinatesLabel": "Współrzędne z innej mapy",
+    "useCoordinates": "Użyj",
+    "coordinatesInvalid": "Nie można odczytać współrzędnych. Wpisz je na przykład tak: 48.7293, 20.7390."
   },
   "detail": {
     "backToSearch": "Powrót do wyszukiwania",

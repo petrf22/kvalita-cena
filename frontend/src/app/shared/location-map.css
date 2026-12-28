@@ -5,10 +5,22 @@
   overflow: hidden;
 }
 
+.map-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-2);
+}
+
+/* Zbytek okna zabírá nadpis, nápověda a tlačítka modalu. */
+.map-container-expanded {
+  height: calc(100dvh - 220px);
+  min-height: 200px;
+}
+
 .map-hint {
-  margin: 6px 0 0;
-  font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  margin: var(--kc-space-1) 0 var(--kc-space-2);
+  font-size: var(--kc-font-xs);
+  color: var(--kc-text-muted);
 }
 
 /* Leaflet vytváří DOM prvky mimo Angular šablonu (imperativně) — emulovaná zapouzdřenost

@@ -42,4 +42,43 @@ describe('LocationMap', () => {
     expect(element.querySelector('.leaflet-container')).not.toBeNull();
     expect(element.querySelector('.location-map-marker')).not.toBeNull();
   });
+
+  describe('zvětšená mapa', () => {
+    function create() {
+      TestBed.configureTestingModule({
+        imports: [
+          LocationMap,
+          TranslocoTestingModule.forRoot({
+            langs: { cs: {} },
+            translocoConfig: { availableLangs: ['cs'], defaultLang: 'cs' },
+          }),
+        ],
+        providers: [provideNzIcons(icons)],
+      });
+      const component = TestBed.createComponent(LocationMap).componentInstance;
+      const emitted: unknown[] = [];
+      component.pointChange.subscribe((point) => emitted.push(point));
+      return { component, emitted };
+    }
+
+    it('bod předá až potvrzením', () => {
+      const { component, emitted } = create();
+      component['openExpanded']();
+      component['draft'].set({ lat: 48.7, lon: 20.7 });
+      expect(emitted).toEqual([]);
+      component['confirmExpanded']();
+      expect(emitted).toEqual([{ lat: 48.7, lon: 20.7 }]);
+      expect(component['expandedOpen']()).toBe(false);
+    });
+
+    it('zrušení nic nezmění a příště začne znovu od původního bodu', () => {
+      const { component, emitted } = create();
+      component['openExpanded']();
+      component['draft'].set({ lat: 48.7, lon: 20.7 });
+      component['expandedOpen'].set(false);
+      component['openExpanded']();
+      expect(component['draft']()).toBeNull();
+      expect(emitted).toEqual([]);
+    });
+  });
 });

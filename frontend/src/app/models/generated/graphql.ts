@@ -1599,7 +1599,7 @@ export type GeocodeAddressQueryVariables = Exact<{
 }>;
 
 
-export type GeocodeAddressQuery = { geocodeAddress: { status: OsmLookupStatus, attribution: string, candidates: Array<{ lat: number, lon: number, displayName: string, osmRef: string, country: string | null }> } };
+export type GeocodeAddressQuery = { geocodeAddress: { status: OsmLookupStatus, attribution: string, candidates: Array<{ lat: number, lon: number, displayName: string, osmRef: string, country: string | null }>, areas: Array<{ lat: number, lon: number, displayName: string, osmRef: string, country: string | null }> } };
 
 export type ReverseGeocodeQueryVariables = Exact<{
   lat: number;
@@ -10174,6 +10174,13 @@ export const GeocodeAddressDocument = new TypedDocumentString(`
     status
     attribution
     candidates {
+      lat
+      lon
+      displayName
+      osmRef
+      country
+    }
+    areas {
       lat
       lon
       displayName

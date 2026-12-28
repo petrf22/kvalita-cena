@@ -64,7 +64,7 @@ describe('StoreForm – propojení adresy a mapy', () => {
     service.reverseGeocode.mockReturnValue(of(address('Brno')));
     form.onMapPointSelected({ lat: 49, lon: 15 });
     form['country'].set('SK');
-    service.geocode.mockReturnValue(of({ candidates: [], attribution: 'OSM' }));
+    service.geocode.mockReturnValue(of({ candidates: [], areas: [], attribution: 'OSM' }));
     form.geocode();
     expect(service.geocode).toHaveBeenCalledWith('Hlavní 12', 'Brno', '12345', 'SK', true);
     expect(form['currentLat']()).toBe(49);
@@ -73,7 +73,7 @@ describe('StoreForm – propojení adresy a mapy', () => {
 
   it('jediný výsledek vybere rovnou pro mapu', () => {
     const candidate = { lat: 49, lon: 15, displayName: 'Brno', osmRef: 'way/1', country: 'CZ' };
-    service.geocode.mockReturnValue(of({ candidates: [candidate], attribution: 'OSM' }));
+    service.geocode.mockReturnValue(of({ candidates: [candidate], areas: [], attribution: 'OSM' }));
     service.reverseGeocode.mockReturnValue(of(address('Brno')));
     form['city'].set('Brno');
     form.geocode();
@@ -173,7 +173,7 @@ describe('StoreForm – předvyplnění z účtenky', () => {
     country: 'SK',
   };
   const geocoded = (...candidates: (typeof found)[]) =>
-    of({ status: OsmLookupStatus.Ok, candidates, attribution: 'OSM' });
+    of({ status: OsmLookupStatus.Ok, candidates, areas: [], attribution: 'OSM' });
   let form: StoreForm;
 
   beforeEach(() => {
@@ -290,6 +290,98 @@ describe('StoreForm – předvyplnění z účtenky', () => {
     }
   });
 
+  describe('dům, který OSM nezná', () => {
+    const smolnik = {
+      lat: 48.73,
+      lon: 20.74,
+      displayName: 'Smolník, okres Gelnica',
+      osmRef: 'relation/3',
+      country: 'SK',
+    };
+    const unknownHouse = (...areas: (typeof smolnik)[]) =>
+      of({ status: OsmLookupStatus.Ok, candidates: [], areas, attribution: 'OSM' });
+    const nearest = {
+      status: OsmLookupStatus.Ok,
+      street: 'Iná 5',
+      city: 'Smolník',
+      postalCode: '055 66',
+      country: 'SK',
+      osmRef: 'way/9',
+      attribution: 'OSM',
+    };
+    const receipt = {
+      ...prefill,
+      street: 'Smolník 210',
+      city: 'Smolník',
+      postalCode: '05566',
+    };
+    let show: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      show = vi.fn();
+      Object.assign(form, { locationMap: () => ({ show }) });
+      service.reverseGeocode.mockReturnValue(of(nearest));
+    });
+
+    it('mapu připraví na obci, ale bod ani zemi z ní nepřevezme', () => {
+      service.geocode.mockReturnValue(unknownHouse(smolnik));
+      form['applyPrefill'](receipt);
+      expect(form['mapFocus']()).toEqual(smolnik);
+      expect(form['currentLat']()).toBeNull();
+      expect(form['country']()).toBe('CZ');
+      expect(show).not.toHaveBeenCalled();
+      form.geocode();
+      expect(show).toHaveBeenCalledOnce();
+      expect(form['locationMessage']()).toBeNull();
+    });
+
+    it('označený bod převezme zemi, adresu z účtenky nechá i po posunutí', () => {
+      service.geocode.mockReturnValue(unknownHouse(smolnik));
+      form['applyPrefill'](receipt);
+      form.onMapPointSelected({ lat: 48.731, lon: 20.741 });
+      form.onMapPointSelected({ lat: 48.732, lon: 20.742 });
+      expect(form['street']()).toBe('Smolník 210');
+      expect(form['postalCode']()).toBe('05566');
+      expect(form['country']()).toBe('SK');
+      expect(form['currentLat']()).toBe(48.732);
+      expect(form['geocodeAreas']()).toEqual([]);
+    });
+
+    it('z víc obcí se vybírá a výběr jen přesune mapu', () => {
+      const other = { ...smolnik, osmRef: 'node/2', country: 'CZ' };
+      service.geocode.mockReturnValue(unknownHouse(smolnik, other));
+      form['applyPrefill'](receipt);
+      expect(form['mapFocus']()).toBeNull();
+      form.focusArea(other);
+      expect(form['mapFocus']()).toEqual(other);
+      expect(form['currentLat']()).toBeNull();
+    });
+
+    it('oprava adresy obec zahodí a klik do mapy zase bere adresu bodu', () => {
+      service.geocode.mockReturnValue(unknownHouse(smolnik));
+      form['applyPrefill'](receipt);
+      form.onAddressChange();
+      expect(form['geocodeAreas']()).toEqual([]);
+      expect(form['mapFocus']()).toBeNull();
+      form.onMapPointSelected({ lat: 48.731, lon: 20.741 });
+      expect(form['street']()).toBe('Iná 5');
+    });
+
+    it('vložené souřadnice nastaví bod a adresu nepřepíšou', () => {
+      form['applyPrefill'](receipt);
+      form['coordinates'].set('nesmysl');
+      form.applyCoordinates();
+      expect(form['coordinatesInvalid']()).toBe(true);
+      expect(form['currentLat']()).toBeNull();
+      form['coordinates'].set('48.7293, 20.7390');
+      form.applyCoordinates();
+      expect(form['coordinatesInvalid']()).toBe(false);
+      expect(form['currentLat']()).toBe(48.7293);
+      expect(form['selectedCandidateRef']()).toBeNull();
+      expect(form['street']()).toBe('Smolník 210');
+    });
+  });
+
   describe('GPS a odložené hledání', () => {
     let onFix: (position: { coords: { latitude: number; longitude: number } }) => void;
     let onDenied: () => void;
@@ -352,7 +444,7 @@ describe('StoreForm – předvyplnění z účtenky', () => {
     form.geocode();
     expect(form['locationMessage']()).toBe('store.location.notFound');
     service.geocode.mockReturnValue(
-      of({ status: OsmLookupStatus.Unavailable, candidates: [], attribution: 'OSM' }),
+      of({ status: OsmLookupStatus.Unavailable, candidates: [], areas: [], attribution: 'OSM' }),
     );
     form.geocode(true);
     expect(form['locationMessage']()).toBe('store.location.unavailable');
@@ -413,7 +505,9 @@ describe('StoreForm – převzetí provozovny z OpenStreetMap', () => {
       chains: vi.fn(() => of([{ id: '7', name: 'Albert', country: 'SK', aliases: [] }])),
       search: vi.fn(() => of({ items: [] })),
       create: vi.fn(() => of({ id: '9' })),
-      geocode: vi.fn(() => of({ status: OsmLookupStatus.Ok, candidates: [], attribution: 'OSM' })),
+      geocode: vi.fn(() =>
+        of({ status: OsmLookupStatus.Ok, candidates: [], areas: [], attribution: 'OSM' }),
+      ),
       reverseGeocode: vi.fn(() => of({ status: OsmLookupStatus.Unavailable, attribution: 'OSM' })),
     };
     TestBed.configureTestingModule({

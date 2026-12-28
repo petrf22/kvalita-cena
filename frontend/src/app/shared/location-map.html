@@ -1,11 +1,50 @@
 @if (!loaded()) {
-  <button nz-button type="button" [nzLoading]="loading()" (click)="show()">
-    <span nz-icon nzType="environment"></span>
-    {{ 'common.showMap' | transloco }}
-  </button>
+  <div class="map-actions">
+    @if (!expanded()) {
+      <button nz-button type="button" [nzLoading]="loading()" (click)="show()">
+        <span nz-icon nzType="environment"></span>
+        {{ 'common.showMap' | transloco }}
+      </button>
+    }
+    <ng-container [ngTemplateOutlet]="expandButton" />
+  </div>
 } @else {
-  <div #mapContainer class="map-container"></div>
+  <div #mapContainer class="map-container" [class.map-container-expanded]="expanded()"></div>
   @if (editable()) {
     <p class="map-hint">{{ 'common.mapHint' | transloco }}</p>
   }
+  <ng-container [ngTemplateOutlet]="expandButton" />
+}
+
+<ng-template #expandButton>
+  @if (canExpand()) {
+    <button nz-button type="button" (click)="openExpanded()">
+      {{ 'common.enlargeMap' | transloco }}
+    </button>
+  }
+</ng-template>
+
+@if (canExpand()) {
+  <nz-modal
+    [nzVisible]="expandedOpen()"
+    [nzTitle]="'common.enlargedMapTitle' | transloco"
+    nzWidth="100vw"
+    [nzStyle]="{ top: '0', maxWidth: '100vw', margin: '0', paddingBottom: '0' }"
+    [nzOkText]="'common.usePlace' | transloco"
+    [nzCancelText]="'common.cancel' | transloco"
+    [nzOkDisabled]="!draft()"
+    (nzOnOk)="confirmExpanded()"
+    (nzOnCancel)="expandedOpen.set(false)"
+  >
+    <ng-container *nzModalContent>
+      <app-location-map
+        [lat]="draft()?.lat ?? null"
+        [lon]="draft()?.lon ?? null"
+        [focus]="focus()"
+        [editable]="true"
+        [expanded]="true"
+        (pointChange)="draft.set($event)"
+      />
+    </ng-container>
+  </nz-modal>
 }

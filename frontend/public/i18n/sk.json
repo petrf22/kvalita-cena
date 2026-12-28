@@ -11,7 +11,10 @@
     "yes": "Áno",
     "no": "Nie",
     "showMap": "Zobraziť mapu",
-    "mapHint": "Klikni do mapy alebo presuň značku na presné miesto."
+    "mapHint": "Klikni do mapy alebo presuň značku na presné miesto.",
+    "enlargeMap": "Zväčšiť mapu",
+    "enlargedMapTitle": "Vyber miesto na mape",
+    "usePlace": "Použiť miesto"
   },
   "quality": {
     "notRatedYet": "Kvalita: zatiaľ nehodnotená",

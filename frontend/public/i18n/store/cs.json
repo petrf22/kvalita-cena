@@ -71,7 +71,12 @@
     "foundFromAddress": "Souřadnice jsme našli podle adresy. Když sedí jinam, posuň značku na mapě.",
     "countryFromAddress": "Zemi jsme změnili podle nalezené adresy: {{country}}. Zkontroluj ji, určuje měnu cen v obchodě.",
     "notFound": "Adresu se nepodařilo dohledat. Zkontroluj připojení nebo ji doplň ručně; polohu lze vybrat na mapě.",
-    "unavailable": "Adresu teď nejde dohledat — služba OpenStreetMap je nedostupná. Vyplněnou adresu jsme nechali beze změny, zkontroluj ji."
+    "unavailable": "Adresu teď nejde dohledat — služba OpenStreetMap je nedostupná. Vyplněnou adresu jsme nechali beze změny, zkontroluj ji.",
+    "areaOnly": "Dům s touhle adresou OpenStreetMap nezná, jen obec: {{area}}. Označ místo obchodu na mapě, adresa zůstane beze změny.",
+    "areaChoose": "Dům s touhle adresou OpenStreetMap nezná. Vyber obec, mapa se na ni přesune, a pak v ní označ místo obchodu.",
+    "coordinatesLabel": "Souřadnice z jiné mapy",
+    "useCoordinates": "Použít",
+    "coordinatesInvalid": "Souřadnice nejde přečíst. Zadej je třeba jako 48.7293, 20.7390."
   },
   "detail": {
     "backToSearch": "Zpět na hledání",

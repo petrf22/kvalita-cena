@@ -71,7 +71,12 @@
     "foundFromAddress": "Die Koordinaten wurden anhand der Adresse gefunden. Zeigen sie woandershin, verschiebe die Markierung auf der Karte.",
     "countryFromAddress": "Wir haben das Land an die gefundene Adresse angepasst: {{country}}. Bitte prüfe es, es bestimmt die Währung der Preise im Geschäft.",
     "notFound": "Die Adresse wurde nicht gefunden. Prüfe die Verbindung oder gib sie manuell ein; den Standort kannst du auf der Karte auswählen.",
-    "unavailable": "Die Adresse kann gerade nicht ermittelt werden — der OpenStreetMap-Dienst ist nicht erreichbar. Die eingegebene Adresse wurde nicht geändert, bitte prüfe sie."
+    "unavailable": "Die Adresse kann gerade nicht ermittelt werden — der OpenStreetMap-Dienst ist nicht erreichbar. Die eingegebene Adresse wurde nicht geändert, bitte prüfe sie.",
+    "areaOnly": "OpenStreetMap kennt kein Gebäude mit dieser Adresse, nur die Gemeinde: {{area}}. Markiere das Geschäft auf der Karte, die Adresse bleibt unverändert.",
+    "areaChoose": "OpenStreetMap kennt kein Gebäude mit dieser Adresse. Wähle die Gemeinde, um die Karte dorthin zu bewegen, und markiere dann das Geschäft.",
+    "coordinatesLabel": "Koordinaten aus einer anderen Karte",
+    "useCoordinates": "Verwenden",
+    "coordinatesInvalid": "Die Koordinaten sind nicht lesbar. Gib sie zum Beispiel so ein: 48.7293, 20.7390."
   },
   "detail": {
     "backToSearch": "Zurück zur Suche",
