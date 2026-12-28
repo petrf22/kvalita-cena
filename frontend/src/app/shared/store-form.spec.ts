@@ -257,6 +257,79 @@ describe('StoreForm – předvyplnění z účtenky', () => {
     expect(show).toHaveBeenCalledOnce();
   });
 
+  it('samo dohledaný bod nedoplňuje adresu z OSM', () => {
+    service.geocode.mockReturnValue(geocoded(found));
+    form['applyPrefill']({ ...prefill, postalCode: null });
+    expect(form['currentLat']()).toBe(48.1);
+    expect(service.reverseGeocode).not.toHaveBeenCalled();
+    expect(form['postalCode']()).toBe('');
+  });
+
+  it('oprava adresy zahodí i nevybranou nabídku, vybraný bod nechá', () => {
+    vi.useFakeTimers();
+    try {
+      const other = { ...found, osmRef: 'way/6' };
+      service.geocode.mockReturnValue(geocoded(found, other));
+      form['applyPrefill'](prefill);
+      expect(form['geocodeCandidates']()).toHaveLength(2);
+      form['street'].set('');
+      form.onAddressChange();
+      expect(form['geocodeCandidates']()).toEqual([]);
+      vi.advanceTimersByTime(800);
+      expect(service.geocode).toHaveBeenCalledOnce();
+
+      form['street'].set('Nádražní 1');
+      form.onAddressChange();
+      vi.advanceTimersByTime(800);
+      form.selectCandidate(other);
+      form.onAddressChange();
+      expect(form['selectedCandidateRef']()).toEqual(other);
+      expect(form['geocodeCandidates']()).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  describe('GPS a odložené hledání', () => {
+    let onFix: (position: { coords: { latitude: number; longitude: number } }) => void;
+    let onDenied: () => void;
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.stubGlobal('navigator', {
+        geolocation: {
+          getCurrentPosition: (ok: typeof onFix, denied: typeof onDenied) => {
+            onFix = ok;
+            onDenied = denied;
+          },
+        },
+      });
+      form['applyPrefill'](prefill);
+      form['street'].set('Nádražní 7');
+      form.onAddressChange();
+      form.useMyLocation();
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    });
+
+    it('pomalou GPS hledání nepřebije, ani po další opravě adresy', () => {
+      form.onAddressChange();
+      vi.advanceTimersByTime(800);
+      expect(service.geocode).toHaveBeenCalledOnce();
+      onFix({ coords: { latitude: 50, longitude: 14 } });
+      expect(form['currentLat']()).toBe(50);
+    });
+
+    it('po odmítnutí GPS se hledání dokončí', () => {
+      onDenied();
+      expect(service.geocode).toHaveBeenCalledTimes(2);
+      expect(form['locating']()).toBe(false);
+    });
+  });
+
   it('zemi z účtenky nález ani zpětné hledání nepřepíše', () => {
     service.geocode.mockReturnValue(geocoded({ ...found, country: 'CZ' }));
     service.reverseGeocode.mockReturnValue(
