@@ -606,13 +606,16 @@ class StoreFormViewModel(
           manualLon = null
         } else {
           geocodeCandidates = emptyList()
+          // I když se nenajde ani obec — zapsaná adresa je pořád lepší než nejbližší známý dům.
+          keepAddress = result.status == "OK"
           // Automatické dohledání při psaní adresy je u prázdného výsledku TICHÉ: obchod jde
           // uložit i bez souřadnic (docs/datovy-model.md), takže to není chyba.
           if (result.status != "OK") locationMessage = UiText.Res(R.string.store_location_unavailable)
           else if (result.areas.isNotEmpty()) {
             geocodeAreas = result.areas
-            keepAddress = true
-            result.areas.singleOrNull()?.let { focusArea(it) }
+            // Samo dohledaná obec mapu jen připraví — otevření stahuje dlaždice přímo od
+            // poskytovatele, takže patří uživateli (docs/soukromi.md).
+            result.areas.singleOrNull()?.let { if (silent) mapFocus = it else focusArea(it) }
           }
           else if (!silent) locationMessage = UiText.Res(R.string.store_location_not_found)
         }

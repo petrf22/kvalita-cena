@@ -27,6 +27,7 @@ class ParseCoordinatesTest {
   @Test
   fun `jih a západ jsou záporné`() {
     assertEquals(-33.85 to -70.65, parseCoordinates("33.8500S, 70.6500W"))
+    assertEquals(-33.85 to -70.65, parseCoordinates("-33.8500, -70.6500"))
   }
 
   @Test
@@ -40,6 +41,9 @@ class ParseCoordinatesTest {
       "98.7293, 20.7390",
       "48.7293, 200.7390",
       "48.7293N, 20.7390N",
+      "-33.8500S, -70.6500W",
+      "33.8500S, -70.6500W",
+      "-33.8500N, 70.6500",
     ).forEach { assertNull(it, parseCoordinates(it)) }
   }
 }

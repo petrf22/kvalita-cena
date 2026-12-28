@@ -359,6 +359,14 @@ describe('StoreForm – předvyplnění z účtenky', () => {
       expect(form['mapFocus']()).toBeNull();
     });
 
+    it('adresu nechá i tehdy, když se nenajde ani obec', () => {
+      service.geocode.mockReturnValue(unknownHouse());
+      form['applyPrefill'](receipt);
+      form.onMapPointSelected({ lat: 48.731, lon: 20.741 });
+      expect(form['street']()).toBe('Smolník 210');
+      expect(form['postalCode']()).toBe('05566');
+    });
+
     it('z víc obcí se vybírá a výběr jen přesune mapu', () => {
       const other = { ...smolnik, osmRef: 'node/2', country: 'CZ' };
       service.geocode.mockReturnValue(unknownHouse(smolnik, other));

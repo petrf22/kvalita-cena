@@ -30,6 +30,9 @@ export function parseCoordinates(input: string): MapPoint | null {
   const pair = PAIR.exec(text);
   if (!pair) return null;
   if ((pair[1] && pair[3]) || (pair[4] && pair[6])) return null;
+  // Znaménko i světová strana naráz („-33.85S") je dvojznačné — raději chyba než bod jinde.
+  if (pair[2].startsWith('-') && (pair[1] || pair[3])) return null;
+  if (pair[5].startsWith('-') && (pair[4] || pair[6])) return null;
   const firstSide = (pair[1] ?? pair[3] ?? '').toUpperCase();
   const secondSide = (pair[4] ?? pair[6] ?? '').toUpperCase();
   const first = signed(pair[2], firstSide);

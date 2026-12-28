@@ -38,7 +38,8 @@ Pravidla: https://operations.osmfoundation.org/policies/nominatim/
 - Vypnout síť / vybrat místo bez známé adresy: zobrazí se zpráva, formulář lze doplnit
   ručně a dříve zvolená poloha zůstane zachovaná.
 - Dům, který OpenStreetMap nezná („Smolník 210", Smolník, 05566), se zemí SK i s předpokládanou
-  CZ: mapa se otevře na Smolníku v okrese Gelnica bez značky a formulář to řekne. Po označení
+  CZ: formulář řekne, že zná jen obec, a mapa se na ní bez značky ukáže — po automatickém hledání
+  až po „Zobrazit mapu", po ručním hned. Po označení
   místa zůstane adresa beze změny a země je Slovensko.
 - Totéž bez PSČ a pak PSČ doplnit: bod ani země z prvního hledání ve formuláři nezůstanou.
 - „Zvětšit mapu": „Zrušit" nic nezmění, „Použít místo" přenese bod do formuláře.
