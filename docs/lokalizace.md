@@ -324,6 +324,13 @@ v `docs/datovy-model.md`, „Uživatelská vrstva nad globálními daty". Práh 
 Práh by ho navíc zavřel právě těm, kdo na cizojazyčné zboží narážejí nejčastěji — novým
 uživatelům. Obrana je stejná jako u zbytku katalogu: nahlášení a moderace.
 
+**Název opsaný z účtenky se ukládá v jazyce země obchodu**, ne v jazyce appky
+(`ProductNameResolver.receiptLanguage`): platí pro zboží založené zveřejněním řádku i potvrzením
+návrhu z OFF. Dřív se slovenské označení uložilo jako český název, když měl uživatel appku česky.
+U zemí bez vlastního jazyka v appce (Francie, Itálie…) zůstává jazyk requestu; `en`
+v `country-locale` je u nich jen náhrada. Formulář nového zboží předvyplněný z účtenky má dál pole
+„Název" v jazyce appky, protože ho uživatel vidí a potvrzuje.
+
 **Formulář nabízí jazyk appky a jazyk ZEMĚ, zbytek až na vyžádání.** Pole „Název" je vždy
 v jazyce appky; sekce „Názvy v jiných jazycích" je sbalená a **nerozbaluje se sama ani tehdy,
 když OFF zná zboží jen cizojazyčně** — ten název je vidět v upozornění pod polem a rozbalená
