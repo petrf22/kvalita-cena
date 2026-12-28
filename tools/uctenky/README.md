@@ -116,7 +116,9 @@ Zadání modelů, slovník, povolená diakritika i desetinný oddělovač se ř�
    DE a AT → němčina, PL → polština atd.
 2. Když stát chybí nebo má víc jazyků (Švýcarsko, Belgie, Lucembursko), rozhodnou **slova
    pokladny** („Summe", „MwSt", „Gegeben"). Musí být aspoň dvě a žádný jiný jazyk jich nesmí mít stejně.
-3. Jinak je jazyk **neznámý**: platí jen společný slovník a pravidla, model se na názvy neptá.
+3. Účtenka bez státu i cizí měny, na které žádný jiný jazyk nemá víc slov pokladny než čeština, se bere
+   jako česká — stejně jako její měna a profil.
+4. Jinak je jazyk **neznámý**: platí jen společný slovník a pravidla, model se na názvy neptá.
    Hádaný jazyk by do nich doplnil cizí diakritiku.
 
 Nový jazyk je řádek v `LANGUAGES` a `COUNTRY_LANGUAGE`; slovník je volitelný.
