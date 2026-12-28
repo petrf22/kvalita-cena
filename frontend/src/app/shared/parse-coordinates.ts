@@ -3,53 +3,71 @@ export interface MapPoint {
   lon: number;
 }
 
-const NUMBER = String.raw`(-?\d{1,3}[.,]\d+)\s*°?`;
-/** Dvojice čísel, u každého smí před ním nebo za ním stát světová strana. */
-const PAIR = new RegExp(
-  String.raw`^([NSEW])?\s*${NUMBER}\s*([NSEW])?(?:\s*[,;]\s*|\s+)([NSEW])?\s*${NUMBER}\s*([NSEW])?$`,
+const NUMBER = String.raw`(\d{1,3}[.,]\d+)\s*°?`;
+const SEPARATOR = String.raw`(?:\s*[,;]\s*|\s+)`;
+const SIDE = '([NSEW])';
+/** „48.7293, 20.7390" — jen tady smí být znaménko; se světovou stranou by bylo dvojznačné. */
+const PLAIN = new RegExp(String.raw`^(-?\d{1,3}[.,]\d+)\s*°?${SEPARATOR}(-?\d{1,3}[.,]\d+)\s*°?$`);
+/** „N 48.7293 E 20.7390" */
+const SIDE_FIRST = new RegExp(
+  String.raw`^${SIDE}\s*${NUMBER}${SEPARATOR}${SIDE}\s*${NUMBER}$`,
   'i',
 );
-const OSM_VIEW = /#map=[\d.]+\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/;
-const OSM_MARKER_LAT = /[?&]mlat=(-?\d+(?:\.\d+)?)/;
-const OSM_MARKER_LON = /[?&]mlon=(-?\d+(?:\.\d+)?)/;
+/** „48.7293N 20.7390E" */
+const SIDE_LAST = new RegExp(String.raw`^${NUMBER}\s*${SIDE}${SEPARATOR}${NUMBER}\s*${SIDE}$`, 'i');
+
+// Hodnoty v odkazu musí být číselné CELÉ — z „mlat=48,7293" by jinak zbylo 48, bod o desítky km vedle.
+const DECIMAL = String.raw`(-?\d+(?:\.\d+)?)`;
+const OSM_VIEW = new RegExp(String.raw`#map=\d+(?:\.\d+)?/${DECIMAL}/${DECIMAL}(?=&|$)`);
+const OSM_MARKER = /[?&]ml(?:at|on)=/;
+const OSM_MARKER_LAT = new RegExp(String.raw`[?&]mlat=${DECIMAL}(?=[&#]|$)`);
+const OSM_MARKER_LON = new RegExp(String.raw`[?&]mlon=${DECIMAL}(?=[&#]|$)`);
 
 /**
  * Souřadnice zkopírované z jiné mapy: „48.7293, 20.7390", „48,7293; 20,7390", „48.7293N,
- * 20.7390E" nebo odkaz z openstreetmap.org. Desetinná část je povinná — „48,20" by jinak šlo
- * číst jako dvojici i jako jedno číslo. Nečitelný vstup = `null`. Mobilní protějšek se stejnými
- * testy: ui/common/ParseCoordinates.kt.
+ * 20.7390E", „N 48.7293 E 20.7390" nebo odkaz z openstreetmap.org. Desetinná část je povinná —
+ * „48,20" by jinak šlo číst jako dvojici i jako jedno číslo. Nečitelný vstup = `null`. Mobilní
+ * protějšek se stejnými testy: ui/common/ParseCoordinates.kt.
  */
 export function parseCoordinates(input: string): MapPoint | null {
   const text = input.trim();
-  const markerLat = OSM_MARKER_LAT.exec(text);
-  const markerLon = OSM_MARKER_LON.exec(text);
-  if (markerLat && markerLon) return validPoint(Number(markerLat[1]), Number(markerLon[1]));
+  if (OSM_MARKER.test(text)) {
+    // Nečitelná značka se nenahrazuje výřezem mapy, ten může být jinde.
+    const lat = OSM_MARKER_LAT.exec(text);
+    const lon = OSM_MARKER_LON.exec(text);
+    return lat && lon ? validPoint(Number(lat[1]), Number(lon[1])) : null;
+  }
   const view = OSM_VIEW.exec(text);
   if (view) return validPoint(Number(view[1]), Number(view[2]));
 
-  const pair = PAIR.exec(text);
-  if (!pair) return null;
-  if ((pair[1] && pair[3]) || (pair[4] && pair[6])) return null;
-  // Znaménko i světová strana naráz („-33.85S") je dvojznačné — raději chyba než bod jinde.
-  if (pair[2].startsWith('-') && (pair[1] || pair[3])) return null;
-  if (pair[5].startsWith('-') && (pair[4] || pair[6])) return null;
-  const firstSide = (pair[1] ?? pair[3] ?? '').toUpperCase();
-  const secondSide = (pair[4] ?? pair[6] ?? '').toUpperCase();
-  const first = signed(pair[2], firstSide);
-  const second = signed(pair[5], secondSide);
-  const isLon = (side: string) => side === 'E' || side === 'W';
-  const isLat = (side: string) => side === 'N' || side === 'S';
-  if ((isLon(firstSide) && isLon(secondSide)) || (isLat(firstSide) && isLat(secondSide))) {
-    return null;
-  }
-  return isLon(firstSide) || isLat(secondSide)
-    ? validPoint(second, first)
-    : validPoint(first, second);
+  const plain = PLAIN.exec(text);
+  if (plain) return validPoint(toNumber(plain[1]), toNumber(plain[2]));
+  const sideFirst = SIDE_FIRST.exec(text);
+  if (sideFirst) return sidedPoint(sideFirst[2], sideFirst[1], sideFirst[4], sideFirst[3]);
+  const sideLast = SIDE_LAST.exec(text);
+  if (sideLast) return sidedPoint(sideLast[1], sideLast[2], sideLast[3], sideLast[4]);
+  return null;
+}
+
+function sidedPoint(
+  first: string,
+  firstSide: string,
+  second: string,
+  secondSide: string,
+): MapPoint | null {
+  const isLat = (side: string) => 'NS'.includes(side.toUpperCase());
+  if (isLat(firstSide) === isLat(secondSide)) return null;
+  const a = signed(first, firstSide);
+  const b = signed(second, secondSide);
+  return isLat(firstSide) ? validPoint(a, b) : validPoint(b, a);
 }
 
 function signed(value: string, side: string): number {
-  const number = Number(value.replace(',', '.'));
-  return side === 'S' || side === 'W' ? -number : number;
+  return 'SW'.includes(side.toUpperCase()) ? -toNumber(value) : toNumber(value);
+}
+
+function toNumber(value: string): number {
+  return Number(value.replace(',', '.'));
 }
 
 function validPoint(lat: number, lon: number): MapPoint | null {
