@@ -576,7 +576,8 @@ vstup `prefill` v `app-store-picker`/`app-store-form`). Adresa chodí jako jeden
 `"[ulice, ]PSČ Město"` (`tools/uctenky/result.py`) a klient ji rozkládá zpátky; řetězec se
 dohledá přesnou shodou s číselníkem, ARES se sám nevolá (IČO z účtenky je sídlo firmy, ne
 provozovna). Souřadnice se z adresy dohledají samy na mobilu (`scheduleGeocode`) i na webu
-(`StoreForm.autoGeocode`, jen s ulicí i městem; mapu neotevře, dlaždice se stahují až na kliknutí).
+(`StoreForm.autoGeocode`, jen s ulicí i městem). Mapu ani jeden klient sám neotevře, pokud si to uživatel
+nezapne v Nastavení (`docs/soukromi.md`, „Mapové dlaždice").
 Ručně vyplněnou adresu web hledá dál až tlačítkem. Data jsou vlastní, `data_origin` zůstává `OWN`.
 Potvrzení obchodu u jedné účtenky přepočítá návrh u ostatních otevřených účtenek vlastníka
 (`ReceiptStoreResuggester`, na pozadí po commitu), takže druhá účtenka ze stejného, právě

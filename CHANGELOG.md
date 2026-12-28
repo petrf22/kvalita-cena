@@ -11,7 +11,11 @@ za jednoduchost skriptu.
 
 ### Přidáno
 - Mapu při výběru místa obchodu jde zvětšit přes celou obrazovku; místo se do formuláře přenese až potvrzením (web, mobil)
+- V Nastavení jde zapnout automatické otevírání mapy, když se při zakládání obchodu dohledá jeho poloha; výchozí je vypnuto (web, mobil)
 - Polohu obchodu jde zadat vložením souřadnic nebo odkazu z openstreetmap.org (web, mobil)
+
+### Změněno
+- Mapa ve formuláři obchodu se sama neotevře ani u nalezené adresy a obchodu z nabídky OpenStreetMap, stejně jako na webu (mobil)
 
 ### Opraveno
 - Když OpenStreetMap dům z adresy nezná, mapa se otevře aspoň na správné obci, ne na středu Česka (server, web, mobil)
