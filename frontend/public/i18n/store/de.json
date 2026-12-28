@@ -68,6 +68,8 @@
     "useMyLocation": "Meinen Standort verwenden",
     "willUseMapPosition": "Es wird die Position von der Karte unten / dein aktueller Standort verwendet.",
     "fromOsm": "Der Standort des Geschäfts aus OpenStreetMap wird verwendet. Du kannst ihn auf der Karte verschieben.",
+    "foundFromAddress": "Die Koordinaten wurden anhand der Adresse gefunden. Zeigen sie woandershin, verschiebe die Markierung auf der Karte.",
+    "countryFromAddress": "Wir haben das Land an die gefundene Adresse angepasst: {{country}}. Bitte prüfe es, es bestimmt die Währung der Preise im Geschäft.",
     "notFound": "Die Adresse wurde nicht gefunden. Prüfe die Verbindung oder gib sie manuell ein; den Standort kannst du auf der Karte auswählen.",
     "unavailable": "Die Adresse kann gerade nicht ermittelt werden — der OpenStreetMap-Dienst ist nicht erreichbar. Die eingegebene Adresse wurde nicht geändert, bitte prüfe sie."
   },

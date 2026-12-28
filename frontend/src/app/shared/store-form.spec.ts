@@ -66,13 +66,13 @@ describe('StoreForm – propojení adresy a mapy', () => {
     form['country'].set('SK');
     service.geocode.mockReturnValue(of({ candidates: [], attribution: 'OSM' }));
     form.geocode();
-    expect(service.geocode).toHaveBeenCalledWith('Hlavní 12', 'Brno', '12345', 'SK');
+    expect(service.geocode).toHaveBeenCalledWith('Hlavní 12', 'Brno', '12345', 'SK', true);
     expect(form['currentLat']()).toBe(49);
     expect(form['locationMessage']()).toBeTruthy();
   });
 
   it('jediný výsledek vybere rovnou pro mapu', () => {
-    const candidate = { lat: 49, lon: 15, displayName: 'Brno', osmRef: 'way/1' };
+    const candidate = { lat: 49, lon: 15, displayName: 'Brno', osmRef: 'way/1', country: 'CZ' };
     service.geocode.mockReturnValue(of({ candidates: [candidate], attribution: 'OSM' }));
     service.reverseGeocode.mockReturnValue(of(address('Brno')));
     form['city'].set('Brno');
@@ -83,14 +83,20 @@ describe('StoreForm – propojení adresy a mapy', () => {
 
   it('nové hledání s víc nálezy zahodí kandidáta z předchozí adresy', () => {
     service.reverseGeocode.mockReturnValue(of(address('Praha')));
-    form.selectCandidate({ lat: 50, lon: 14.4, displayName: 'Praha 1', osmRef: 'way/1' });
+    form.selectCandidate({
+      lat: 50,
+      lon: 14.4,
+      displayName: 'Praha 1',
+      osmRef: 'way/1',
+      country: 'CZ',
+    });
     expect(form['currentLat']()).toBe(50);
     form['city'].set('Brno');
     service.geocode.mockReturnValue(
       of({
         candidates: [
-          { lat: 49.2, lon: 16.6, displayName: 'Brno-střed', osmRef: 'way/2' },
-          { lat: 49.3, lon: 16.5, displayName: 'Brno-sever', osmRef: 'way/3' },
+          { lat: 49.2, lon: 16.6, displayName: 'Brno-střed', osmRef: 'way/2', country: 'CZ' },
+          { lat: 49.3, lon: 16.5, displayName: 'Brno-sever', osmRef: 'way/3', country: 'CZ' },
         ],
         attribution: 'OSM',
       }),
@@ -153,11 +159,30 @@ describe('StoreForm – předvyplnění z účtenky', () => {
     ico: '12345678',
     country: null,
   };
-  let service: { chains: ReturnType<typeof vi.fn>; search: ReturnType<typeof vi.fn> };
+  let service: {
+    chains: ReturnType<typeof vi.fn>;
+    search: ReturnType<typeof vi.fn>;
+    geocode: ReturnType<typeof vi.fn>;
+    reverseGeocode: ReturnType<typeof vi.fn>;
+  };
+  const found = {
+    lat: 48.1,
+    lon: 17.1,
+    displayName: 'Nádražní 1',
+    osmRef: 'way/5',
+    country: 'SK',
+  };
+  const geocoded = (...candidates: (typeof found)[]) =>
+    of({ status: OsmLookupStatus.Ok, candidates, attribution: 'OSM' });
   let form: StoreForm;
 
   beforeEach(() => {
-    service = { chains: vi.fn(() => of([])), search: vi.fn(() => of({ items: [] })) };
+    service = {
+      chains: vi.fn(() => of([])),
+      search: vi.fn(() => of({ items: [] })),
+      geocode: vi.fn(() => geocoded()),
+      reverseGeocode: vi.fn(() => of({ status: OsmLookupStatus.Unavailable, attribution: 'OSM' })),
+    };
     TestBed.configureTestingModule({
       providers: [
         { provide: StoreService, useValue: service },
@@ -210,6 +235,75 @@ describe('StoreForm – předvyplnění z účtenky', () => {
     form['applyPrefill'](prefill);
     expect(form['city']()).toBe('Jinde');
   });
+
+  it('souřadnice dohledá samo, převezme zemi nálezu a mapu neotevře', () => {
+    const show = vi.fn();
+    Object.assign(form, { locationMap: () => ({ show }) });
+    service.geocode.mockReturnValue(geocoded(found));
+    form['applyPrefill'](prefill);
+    expect(service.geocode).toHaveBeenCalledExactlyOnceWith(
+      'Nádražní 1',
+      'Vzorov',
+      '100 00',
+      'CZ',
+      true,
+    );
+    expect(form['currentLat']()).toBe(48.1);
+    expect(form['foundFromAddress']()).toBe(true);
+    expect(form['country']()).toBe('SK');
+    expect(form['countryFromAddress']()).toBe(true);
+    expect(show).not.toHaveBeenCalled();
+    form.geocode();
+    expect(show).toHaveBeenCalledOnce();
+  });
+
+  it('zemi z účtenky nález ani zpětné hledání nepřepíše', () => {
+    service.geocode.mockReturnValue(geocoded({ ...found, country: 'CZ' }));
+    service.reverseGeocode.mockReturnValue(
+      of({ status: OsmLookupStatus.Ok, country: 'CZ', city: 'Vzorov', attribution: 'OSM' }),
+    );
+    form['applyPrefill']({ ...prefill, country: 'SK' });
+    expect(service.geocode.mock.lastCall?.slice(3)).toEqual(['SK', false]);
+    expect(form['country']()).toBe('SK');
+    expect(form['countryFromAddress']()).toBe(false);
+  });
+
+  it('bez ulice samo nehledá', () => {
+    form['applyPrefill']({ ...prefill, street: null });
+    expect(service.geocode).not.toHaveBeenCalled();
+  });
+
+  it('samo nenalezenou adresu nehlásí, výpadek a ruční hledání ano', () => {
+    form['applyPrefill'](prefill);
+    expect(form['locationMessage']()).toBeNull();
+    form.geocode();
+    expect(form['locationMessage']()).toBe('store.location.notFound');
+    service.geocode.mockReturnValue(
+      of({ status: OsmLookupStatus.Unavailable, candidates: [], attribution: 'OSM' }),
+    );
+    form.geocode(true);
+    expect(form['locationMessage']()).toBe('store.location.unavailable');
+  });
+
+  it('oprava adresy zahodí samo dohledaný bod a hledá znovu, bod z mapy nechá', () => {
+    vi.useFakeTimers();
+    try {
+      service.geocode.mockReturnValueOnce(geocoded(found));
+      form['applyPrefill'](prefill);
+      form['street'].set('Nádražní 7');
+      form.onAddressChange();
+      expect(form['currentLat']()).toBeNull();
+      vi.advanceTimersByTime(800);
+      expect(service.geocode).toHaveBeenCalledTimes(2);
+      form.onMapPointSelected({ lat: 50, lon: 14 });
+      form.onAddressChange();
+      vi.advanceTimersByTime(800);
+      expect(service.geocode).toHaveBeenCalledTimes(2);
+      expect(form['currentLat']()).toBe(50);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('StoreForm – převzetí provozovny z OpenStreetMap', () => {
@@ -236,6 +330,7 @@ describe('StoreForm – převzetí provozovny z OpenStreetMap', () => {
     chains: ReturnType<typeof vi.fn>;
     search: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
+    geocode: ReturnType<typeof vi.fn>;
     reverseGeocode: ReturnType<typeof vi.fn>;
   };
   let form: StoreForm;
@@ -245,6 +340,7 @@ describe('StoreForm – převzetí provozovny z OpenStreetMap', () => {
       chains: vi.fn(() => of([{ id: '7', name: 'Albert', country: 'SK', aliases: [] }])),
       search: vi.fn(() => of({ items: [] })),
       create: vi.fn(() => of({ id: '9' })),
+      geocode: vi.fn(() => of({ status: OsmLookupStatus.Ok, candidates: [], attribution: 'OSM' })),
       reverseGeocode: vi.fn(() => of({ status: OsmLookupStatus.Unavailable, attribution: 'OSM' })),
     };
     TestBed.configureTestingModule({
@@ -312,6 +408,7 @@ describe('StoreForm – převzetí provozovny z OpenStreetMap', () => {
     expect(form['name']()).toBe('Albert');
     expect(form['street']()).toBe('Nádražní 12');
     expect(form['prefilled']()).toBe(false);
+    expect(service.geocode).not.toHaveBeenCalled();
   });
 
   it('bez OSM obchod z účtenky zůstává vlastní (dataOrigin se neposílá)', () => {

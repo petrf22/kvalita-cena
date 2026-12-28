@@ -1584,6 +1584,7 @@ export type OsmStoresAtAddressQueryVariables = Exact<{
   city: string;
   postalCode?: string | null | undefined;
   country?: string | null | undefined;
+  searchOtherCountries?: boolean | null | undefined;
 }>;
 
 
@@ -1594,10 +1595,11 @@ export type GeocodeAddressQueryVariables = Exact<{
   city: string;
   postalCode?: string | null | undefined;
   country?: string | null | undefined;
+  searchOtherCountries?: boolean | null | undefined;
 }>;
 
 
-export type GeocodeAddressQuery = { geocodeAddress: { attribution: string, candidates: Array<{ lat: number, lon: number, displayName: string, osmRef: string }> } };
+export type GeocodeAddressQuery = { geocodeAddress: { status: OsmLookupStatus, attribution: string, candidates: Array<{ lat: number, lon: number, displayName: string, osmRef: string, country: string | null }> } };
 
 export type ReverseGeocodeQueryVariables = Exact<{
   lat: number;
@@ -10135,13 +10137,14 @@ export const FlagStoreDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<FlagStoreMutation, FlagStoreMutationVariables>;
 export const OsmStoresAtAddressDocument = new TypedDocumentString(`
-    query OsmStoresAtAddress($name: String, $street: String, $city: String!, $postalCode: String, $country: String) {
+    query OsmStoresAtAddress($name: String, $street: String, $city: String!, $postalCode: String, $country: String, $searchOtherCountries: Boolean) {
   osmStoresAtAddress(
     name: $name
     street: $street
     city: $city
     postalCode: $postalCode
     country: $country
+    searchOtherCountries: $searchOtherCountries
   ) {
     status
     attribution
@@ -10160,19 +10163,22 @@ export const OsmStoresAtAddressDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<OsmStoresAtAddressQuery, OsmStoresAtAddressQueryVariables>;
 export const GeocodeAddressDocument = new TypedDocumentString(`
-    query GeocodeAddress($street: String, $city: String!, $postalCode: String, $country: String) {
+    query GeocodeAddress($street: String, $city: String!, $postalCode: String, $country: String, $searchOtherCountries: Boolean) {
   geocodeAddress(
     street: $street
     city: $city
     postalCode: $postalCode
     country: $country
+    searchOtherCountries: $searchOtherCountries
   ) {
+    status
     attribution
     candidates {
       lat
       lon
       displayName
       osmRef
+      country
     }
   }
 }

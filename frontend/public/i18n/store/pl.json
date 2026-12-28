@@ -68,6 +68,8 @@
     "useMyLocation": "Użyj mojej lokalizacji",
     "willUseMapPosition": "Zostanie użyta pozycja z mapy poniżej / twoja aktualna lokalizacja.",
     "fromOsm": "Zostanie użyta lokalizacja sklepu z OpenStreetMap. Możesz ją przesunąć na mapie.",
+    "foundFromAddress": "Współrzędne znaleziono według adresu. Jeśli wskazują gdzie indziej, przesuń znacznik na mapie.",
+    "countryFromAddress": "Zmieniliśmy kraj zgodnie ze znalezionym adresem: {{country}}. Sprawdź go, określa walutę cen w sklepie.",
     "notFound": "Nie udało się znaleźć adresu. Sprawdź połączenie lub wpisz go ręcznie; lokalizację możesz wybrać na mapie.",
     "unavailable": "Adresu nie można teraz wyszukać — usługa OpenStreetMap jest niedostępna. Wpisany adres pozostał bez zmian, sprawdź go."
   },
