@@ -132,4 +132,21 @@ class OsmStoreLookupServiceTest {
     verify(overpass).nearby(48.149, 17.108, 0.3, Coordinates.ROUNDING_SLACK_M);
     assertThat(result.candidates()).isEmpty();
   }
+
+  @Test
+  void candidateWithoutCountryGetsTheCountryOfTheFoundPoint() {
+    when(countries.supportedCountryCodes()).thenReturn(List.of("CZ", "SK"));
+    when(geocoding.lookup(any(), any(), any(), any(), any()))
+        .thenReturn(Optional.of(List.of(new GeocodeCandidate(48.1486, 17.1077, "Obchodná 5", "way/1", "SK"))));
+    OsmStoreCandidate without = new OsmStoreCandidate("Lidl", "Obchodná 5", "Bratislava", null, null, 48.1486,
+        17.1077, "node/7", 10, null);
+    OsmStoreCandidate own = new OsmStoreCandidate("Billa", "Obchodná 6", "Bratislava", null, "AT", 48.1486,
+        17.1077, "node/8", 20, null);
+    when(overpass.nearby(anyDouble(), anyDouble(), anyDouble(), anyDouble()))
+        .thenReturn(new OsmStoreCandidateResult(OsmLookupStatus.OK, List.of(without, own), "© OpenStreetMap"));
+
+    OsmStoreCandidateResult result = service.atAddress(null, "Obchodná 5", "Bratislava", null, "CZ", true, 0.3, 1L);
+
+    assertThat(result.candidates()).extracting(OsmStoreCandidate::country).containsExactly("SK", "AT");
+  }
 }
