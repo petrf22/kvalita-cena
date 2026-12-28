@@ -105,13 +105,23 @@ type Query {
   Souřadnice k zadané adrese přes OpenStreetMap Nominatim. Dotaz jde VŽDY ze serveru, nikdy
   z klienta (docs/soukromi.md — jinak by šla přímo IP uživatele) a odpověď se necachuje do
   core.*/osm.* — ukládá se jen zvolený bod jako core.store.lat/lon + osmRef s geoSource=OSM.
-  UI MUSÍ zobrazit attribution. Výpadek Nominatimu vrací prázdný seznam kandidátů, nikdy chybu
-  — založení obchodu bez souřadnic musí projít i tak.
+  UI MUSÍ zobrazit attribution. Výpadek Nominatimu vrací prázdný seznam kandidátů a status
+  UNAVAILABLE, nikdy chybu — založení obchodu bez souřadnic musí projít i tak.
 
   country bez zadání NEZNAMENÁ "celý svět" — server dosadí zemi přihlášeného uživatele, jinak
   app.i18n.default-country (docs/lokalizace.md), nikdy neomezené celosvětové hledání.
+
+  searchOtherCountries = true: když se adresa v country nenajde, zkusí se všechny podporované země.
+  Posílá se, jen když je country pouhý předpoklad (země z Nastavení) — zemi z účtenky ani vybranou
+  uživatelem nesmí stejnojmenná adresa jinde přebít. Zemi nálezu nese GeocodeCandidate.country.
   """
-  geocodeAddress(street: String, city: String!, postalCode: String, country: String): GeocodeResult!
+  geocodeAddress(
+    street: String
+    city: String!
+    postalCode: String
+    country: String
+    searchOtherCountries: Boolean
+  ): GeocodeResult!
 
   """
   Opačný směr než geocodeAddress — souřadnice na adresu, pro tlačítko "Použít mou polohu" při
@@ -196,6 +206,8 @@ type Query {
     city: String!
     postalCode: String
     country: String
+    "Viz geocodeAddress — jen když zemi obchodu účtenka neprozradila."
+    searchOtherCountries: Boolean
     radiusKm: Float = 0.3
   ): OsmStoreCandidateResult!
 
@@ -2131,9 +2143,13 @@ type GeocodeCandidate {
   displayName: String!
   "Formát '{typ}/{id}' (např. 'way/123456') — ukládá se do core.store.osm_ref při výběru."
   osmRef: String!
+  "Země bodu (kód ISO) — u searchOtherCountries se může lišit od hledané."
+  country: String
 }
 
 type GeocodeResult {
+  "UNAVAILABLE = Nominatim neodpověděl; prázdné candidates pak neznamenají neexistující adresu."
+  status: OsmLookupStatus!
   candidates: [GeocodeCandidate!]!
   "Povinný text zdroje/licence (ODbL) — UI ho musí zobrazit vedle výsledků."
   attribution: String!

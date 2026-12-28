@@ -77,7 +77,7 @@ public class OsmStoreLookupService {
    * stejné rozlišení jako u Overpassu, ať klient při výpadku nenabádá k založení duplicity.
    */
   public OsmStoreCandidateResult atAddress(String name, String street, String city, String postalCode,
-      String country, double radiusKm, Long viewerId) {
+      String country, boolean searchOtherCountries, double radiusKm, Long viewerId) {
     String attribution = geocodingService.attribution();
     // Bez ulice by Nominatim vrátil střed obce a nabídka by ukázala náhodné obchody z centra
     // jako obchody „u adresy z účtenky" — to je horší než žádná nabídka.
@@ -86,7 +86,8 @@ public class OsmStoreLookupService {
     }
     String resolvedCountry = countryResolver.resolve(country, viewerId);
     Optional<List<GeocodeCandidate>> points = geocodingService.lookup(street.trim(), city.trim(),
-        blankToNull(postalCode), resolvedCountry);
+        blankToNull(postalCode), resolvedCountry,
+        searchOtherCountries ? countryResolver.supportedCountryCodes() : List.of());
     if (points.isEmpty()) {
       return new OsmStoreCandidateResult(OsmLookupStatus.UNAVAILABLE, List.of(), attribution);
     }
@@ -95,7 +96,8 @@ public class OsmStoreLookupService {
     }
     // Nominatim řadí podle relevance — první bod je nejlepší shoda s adresou.
     GeocodeCandidate point = points.get().getFirst();
-    OsmStoreCandidateResult result = nearby(point.lat(), point.lon(), radiusKm, viewerId, resolvedCountry);
+    OsmStoreCandidateResult result = nearby(point.lat(), point.lon(), radiusKm, viewerId,
+        point.country() != null ? point.country() : resolvedCountry);
     return new OsmStoreCandidateResult(result.status(),
         OsmStoreCandidateFilter.rankByName(result.candidates(), name), result.attribution());
   }

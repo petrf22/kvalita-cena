@@ -44,9 +44,9 @@ class OsmStoreLookupServiceTest {
 
   @Test
   void geocoderOutageIsUnavailableAndSkipsOverpass() {
-    when(geocoding.lookup(any(), any(), any(), any())).thenReturn(Optional.empty());
+    when(geocoding.lookup(any(), any(), any(), any(), any())).thenReturn(Optional.empty());
 
-    OsmStoreCandidateResult result = service.atAddress("Albert", "Hlavní 1", "Brno", "602 00", null, 0.3, 1L);
+    OsmStoreCandidateResult result = service.atAddress("Albert", "Hlavní 1", "Brno", "602 00", null, false, 0.3, 1L);
 
     assertThat(result.status()).isEqualTo(OsmLookupStatus.UNAVAILABLE);
     assertThat(result.candidates()).isEmpty();
@@ -56,9 +56,9 @@ class OsmStoreLookupServiceTest {
 
   @Test
   void unknownAddressIsAnEmptyOkResult() {
-    when(geocoding.lookup(any(), any(), any(), any())).thenReturn(Optional.of(List.of()));
+    when(geocoding.lookup(any(), any(), any(), any(), any())).thenReturn(Optional.of(List.of()));
 
-    OsmStoreCandidateResult result = service.atAddress("Albert", "Neexistující 1", "Brno", null, null, 0.3, 1L);
+    OsmStoreCandidateResult result = service.atAddress("Albert", "Neexistující 1", "Brno", null, null, false, 0.3, 1L);
 
     assertThat(result.status()).isEqualTo(OsmLookupStatus.OK);
     assertThat(result.candidates()).isEmpty();
@@ -67,8 +67,8 @@ class OsmStoreLookupServiceTest {
 
   @Test
   void searchesAroundGeocodedPointAndRanksByReceiptName() {
-    when(geocoding.lookup(eq("Hlavní 1"), eq("Brno"), eq("602 00"), eq("CZ")))
-        .thenReturn(Optional.of(List.of(new GeocodeCandidate(49.19523, 16.60801, "Hlavní 1, Brno", "way/9"))));
+    when(geocoding.lookup(eq("Hlavní 1"), eq("Brno"), eq("602 00"), eq("CZ"), eq(List.of())))
+        .thenReturn(Optional.of(List.of(new GeocodeCandidate(49.19523, 16.60801, "Hlavní 1, Brno", "way/9", "CZ"))));
     OsmStoreCandidate lidl = new OsmStoreCandidate("Lidl", "Hlavní 2", "Brno", "60200", "CZ", 49.195, 16.608,
         "node/1", 40, null);
     OsmStoreCandidate albert = new OsmStoreCandidate("Albert", "Hlavní 1", "Brno", "60200", "CZ", 49.195, 16.608,
@@ -77,7 +77,7 @@ class OsmStoreLookupServiceTest {
         .thenReturn(new OsmStoreCandidateResult(OsmLookupStatus.OK, List.of(lidl, albert), "© OpenStreetMap"));
 
     OsmStoreCandidateResult result = service.atAddress("ALBERT Česká republika, s.r.o.", " Hlavní 1 ", "Brno",
-        "602 00", null, 0.3, 1L);
+        "602 00", null, false, 0.3, 1L);
 
     assertThat(result.status()).isEqualTo(OsmLookupStatus.OK);
     assertThat(result.candidates()).containsExactly(albert, lidl);
@@ -88,17 +88,17 @@ class OsmStoreLookupServiceTest {
   @Test
   void addressWithoutCityOrStreetIsNotGeocoded() {
     // Bez ulice by Nominatim vrátil střed obce a nabídka by byla náhodné obchody z centra.
-    assertThat(service.atAddress("Albert", "Hlavní 1", " ", null, null, 0.3, 1L).candidates()).isEmpty();
-    assertThat(service.atAddress("Albert", null, "Brno", "602 00", null, 0.3, 1L).candidates()).isEmpty();
-    assertThat(service.atAddress("Albert", " ", "Brno", "602 00", null, 0.3, 1L).status())
+    assertThat(service.atAddress("Albert", "Hlavní 1", " ", null, null, false, 0.3, 1L).candidates()).isEmpty();
+    assertThat(service.atAddress("Albert", null, "Brno", "602 00", null, false, 0.3, 1L).candidates()).isEmpty();
+    assertThat(service.atAddress("Albert", " ", "Brno", "602 00", null, false, 0.3, 1L).status())
         .isEqualTo(OsmLookupStatus.OK);
-    verify(geocoding, org.mockito.Mockito.never()).lookup(any(), any(), any(), any());
+    verify(geocoding, org.mockito.Mockito.never()).lookup(any(), any(), any(), any(), any());
   }
 
   @Test
   void knownStoresAreMatchedInTheCountryThatWasSearched() {
-    when(geocoding.lookup(eq("Obchodná 5"), eq("Bratislava"), eq(null), eq("SK")))
-        .thenReturn(Optional.of(List.of(new GeocodeCandidate(48.1486, 17.1077, "Obchodná 5", "way/1"))));
+    when(geocoding.lookup(eq("Obchodná 5"), eq("Bratislava"), eq(null), eq("SK"), eq(List.of())))
+        .thenReturn(Optional.of(List.of(new GeocodeCandidate(48.1486, 17.1077, "Obchodná 5", "way/1", "SK"))));
     // Kandidát z OSM bez addr:country — porovnat se musí v SK, ne v zemi z účtu (CZ).
     OsmStoreCandidate lidl = new OsmStoreCandidate("Lidl", "Obchodná 5", "Bratislava", null, null, 48.1486,
         17.1077, "node/7", 10, null);
@@ -108,8 +108,28 @@ class OsmStoreLookupServiceTest {
         .name("Lidl").street("Obchodná 5").city("Bratislava").country("SK").build()));
 
     OsmStoreCandidateResult result = service.atAddress("Lidl SR v.o.s.", "Obchodná 5", "Bratislava", null, "SK",
-        0.3, 1L);
+        false, 0.3, 1L);
 
+    assertThat(result.candidates()).isEmpty();
+  }
+
+  @Test
+  void guessedCountryIsWidenedAndStoresAreMatchedWhereTheAddressWasFound() {
+    when(countries.supportedCountryCodes()).thenReturn(List.of("CZ", "SK"));
+    when(geocoding.lookup(eq("Obchodná 5"), eq("Bratislava"), eq(null), eq("CZ"), eq(List.of("CZ", "SK"))))
+        .thenReturn(Optional.of(List.of(new GeocodeCandidate(48.1486, 17.1077, "Obchodná 5", "way/1", "SK"))));
+    OsmStoreCandidate lidl = new OsmStoreCandidate("Lidl", "Obchodná 5", "Bratislava", null, null, 48.1486,
+        17.1077, "node/7", 10, null);
+    when(overpass.nearby(anyDouble(), anyDouble(), anyDouble(), anyDouble()))
+        .thenReturn(new OsmStoreCandidateResult(OsmLookupStatus.OK, List.of(lidl), "© OpenStreetMap"));
+    when(stores.findIdentityCandidates(anyString(), anyString())).thenReturn(List.of(Store.builder()
+        .name("Lidl").street("Obchodná 5").city("Bratislava").country("SK").build()));
+
+    OsmStoreCandidateResult result = service.atAddress("Lidl", "Obchodná 5", "Bratislava", null, "CZ",
+        true, 0.3, 1L);
+
+    // Známý slovenský obchod se pozná, i když klient předpokládal Česko.
+    verify(overpass).nearby(48.149, 17.108, 0.3, Coordinates.ROUNDING_SLACK_M);
     assertThat(result.candidates()).isEmpty();
   }
 }
