@@ -56,10 +56,13 @@ public class LabelCurationService {
   private final ReceiptProperties receiptProperties;
   private final CatalogProperties catalogProperties;
 
-  /** Jedno nespárované označení v jednom rozsahu. {@code sampleStoreId} slouží jen k hledání zboží v rozsahu. */
+  /**
+   * Jedno nespárované označení v jednom rozsahu. {@code sampleStoreId} slouží jen k hledání zboží
+   * v rozsahu, podle {@code storeCountry} vybírá curate.py jazyk slovníku.
+   */
   public record UnmatchedLabel(String label, String labelNorm, String labelDisplay, Long chainId, String chainSlug,
       String chainName,
-      Long storeId, String storeName, Long sampleStoreId, BigDecimal netContentValue, String netContentUom,
+      Long storeId, String storeName, String storeCountry, Long sampleStoreId, BigDecimal netContentValue, String netContentUom,
       int lineCount, LocalDate lastSeenDay) {
   }
 
@@ -97,6 +100,7 @@ public class LabelCurationService {
                s.chain_id, c.slug AS chain_slug, c.name AS chain_name,
                CASE WHEN s.chain_id IS NULL THEN s.id END AS store_id,
                CASE WHEN s.chain_id IS NULL THEN s.name END AS store_name,
+               (array_agg(s.country ORDER BY l.updated_at DESC))[1] AS store_country,
                max(s.id) AS sample_store_id,
                (array_agg(l.net_content_hint_value ORDER BY l.updated_at DESC)
                  FILTER (WHERE l.net_content_hint_uom IS NOT NULL))[1] AS hint_value,
@@ -119,7 +123,7 @@ public class LabelCurationService {
         """, params, (rs, row) -> new UnmatchedLabel(
         rs.getString("label"), rs.getString("label_norm"), rs.getString("label_display"),
         rs.getObject("chain_id", Long.class), rs.getString("chain_slug"), rs.getString("chain_name"),
-        rs.getObject("store_id", Long.class), rs.getString("store_name"),
+        rs.getObject("store_id", Long.class), rs.getString("store_name"), rs.getString("store_country"),
         rs.getLong("sample_store_id"), rs.getBigDecimal("hint_value"), rs.getString("hint_uom"),
         rs.getInt("line_count"), toLocalDate(rs.getDate("last_seen_day"))));
   }
