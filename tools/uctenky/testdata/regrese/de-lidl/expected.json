@@ -1,0 +1,64 @@
+{
+  "profile": "obecny-de",
+  "merchant": {
+    "rawName": "LIDL",
+    "country": "DE",
+    "street": "Musterstrasse 20",
+    "postalCode": "12345",
+    "city": "Musterstadt"
+  },
+  "purchasedAt": "2026-08-03T12:15:00+02:00",
+  "currency": "EUR",
+  "locale": {
+    "country": "DE",
+    "currencyPrinted": true,
+    "language": "de"
+  },
+  "printedTotal": "2.16",
+  "computedTotal": "2.16",
+  "totalMatches": true,
+  "hasAmounts": true,
+  "lines": [
+    {
+      "lineNo": 1,
+      "kind": "ITEM",
+      "rawLabel": "Mineralwasser still",
+      "quantity": "2",
+      "quantityBasis": "PACKAGE",
+      "unitPrice": "0.29",
+      "lineTotal": "0.58",
+      "vatCode": "B"
+    },
+    {
+      "lineNo": 2,
+      "kind": "ITEM",
+      "rawLabel": "Pfand 0,25 EM",
+      "quantity": "2",
+      "quantityBasis": "PACKAGE",
+      "unitPrice": "0.25",
+      "lineTotal": "0.50",
+      "vatCode": "B"
+    },
+    {
+      "lineNo": 3,
+      "kind": "ITEM",
+      "rawLabel": "Mineralwasser medium",
+      "quantity": "2",
+      "quantityBasis": "PACKAGE",
+      "unitPrice": "0.29",
+      "lineTotal": "0.58",
+      "vatCode": "B"
+    },
+    {
+      "lineNo": 4,
+      "kind": "ITEM",
+      "rawLabel": "Pfand 0,25 EM",
+      "quantity": "2",
+      "quantityBasis": "PACKAGE",
+      "unitPrice": "0.25",
+      "lineTotal": "0.50",
+      "vatCode": "B"
+    }
+  ],
+  "warnings": []
+}

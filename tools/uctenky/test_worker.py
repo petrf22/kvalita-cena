@@ -925,6 +925,89 @@ class LanguageTest(unittest.TestCase):
         self.assertEqual(set(seen), {"sk"})
 
 
+class PaymentFooterTest(unittest.TestCase):
+    """Bez nalezeného součtu nesmí údaje o platbě kartou odejít ani jako řádky (docs/soukromi.md)."""
+
+    SECRETS = ("12345670", "765432", "VZOR99", "A0000000041010", "9876")
+
+    def _payload(self, text):
+        return json.dumps(result_mod.to_payload(parse.build_document(text), parse.server_text(text), "t"),
+                          ensure_ascii=False)
+
+    def test_udaje_terminalu_neodejdou_bez_souctu_v_zadne_zemi(self):
+        footer = ("T-ID 12345670\nTA-Nr. 765432 Beleg-Nr. 0000\nKartennr. ####9876\n"
+                  "Autorisierungsnummer VZOR99\nEMV-Daten: A0000000041010/00\n")
+        for name, head in (("CZ", "OBCHOD\nDIČ: CZ64945880\nCHLÉB 54,90 B\nPlatební karta 54,90\n"),
+                           ("SK", "OBCHOD\nIČ DPH: SK2023456789\nCHLIEB 1,90 B\nPlatobná karta 1,90\n"),
+                           ("DE", "MARKT\nUID Nr.: DE123456789\nBROT 1,90 B\nKreditkarte 1,90\n"),
+                           ("PL", "SKLEP\nNIP: PL5260250995\nCHLEB 4,90 C\nKarta platnicza 4,90\n")):
+            with self.subTest(name):
+                document = parse.build_document(head + footer)
+                self.assertIsNone(document["printedTotal"])
+                self.assertEqual(len(document["lines"]), 1)
+                payload = self._payload(head + footer)
+                for secret in self.SECRETS:
+                    self.assertNotIn(secret, payload)
+
+    def test_udaje_terminalu_neodejdou_ani_bez_radku_o_platbe(self):
+        payload = self._payload("OBCHOD\nTerminal ID: 12345670\nAutorizační kód: VZOR99\nPRODEJ 54,90 Kč")
+        self.assertNotIn("12345670", payload)
+        self.assertNotIn("VZOR99", payload)
+
+    def test_zbozi_podobne_slovum_z_paticky_zustane(self):
+        body = ["Hotovost", "KREM VISAGE 99,90 A", "CASHEW KESU 59,90 A", "TIDE GEL 199,00 A", "Hotově 358,80"]
+        self.assertEqual(normalize.without_payment_footer(body), body[:4])
+
+
+class GermanTest(unittest.TestCase):
+    """Německý profil (profiles/german.py); celé účtenky hlídá testdata/regrese/de-*."""
+
+    HEAD = "MARKT\nMusterstraße 1\n12345 Musterstadt\nUID Nr.: DE123456789\n"
+
+    def _parse(self, items, head=None):
+        return parse.build_document((head or self.HEAD) + items)
+
+    def test_vazene_zbozi_je_cena_za_kg_pod_i_nad_nazvem(self):
+        for items in ("BANANE 1,12 B\n0,662 kg x 1,69 EUR/kg\n", "0,662 kg x 1,69 EUR/kg\nBANANE 1,12 B\n"):
+            document = self._parse(items + "SUMME EUR 1,12\n")
+            self.assertEqual(document["warnings"], ["na účtence se nenašlo datum nákupu"])
+            line = document["lines"][0]
+            self.assertEqual((line["rawLabel"], line["quantity"], line["quantityBasis"], line["unitPrice"]),
+                             ("BANANE", "0.662", "PER_KG", "1.69"))
+
+    def test_mnozstvi_ktere_nesedi_se_neprilepi(self):
+        document = self._parse("MILCH 1,09 B\n3 Stk x 0,50\nBROT 2,00 B\nSUMME EUR 3,09\n")
+        self.assertEqual([line["quantity"] for line in document["lines"]], ["1", "1"])
+        self.assertTrue(any("množství nepatří" in warning for warning in document["warnings"]))
+
+    def test_sleva_patri_zbozi_vracene_lahve_ne(self):
+        document = self._parse("KAESE 3,00 B\nRabatt -0,50 B\nZwischensumme 2,50\nLeergut -0,25 A\n"
+                               "BROT 1.234,00 B\nSUMME EUR 1.236,25\n")
+        self.assertTrue(document["totalMatches"])
+        discounts = [line for line in document["lines"] if line["kind"] == "DISCOUNT"]
+        self.assertEqual([line.get("appliesToLineNo") for line in discounts], [1, None])
+
+    def test_cas_v_utc_se_za_nakup_nebere(self):
+        only_utc = self._parse("BROT 1,00 B\nSUMME EUR 1,00\n2026-08-03T10:15:30.000Z\n")
+        self.assertIsNone(only_utc["purchasedAt"])
+        split = self._parse("BROT 1,00 B\nSUMME EUR 1,00\n2026-08-03T10:15:30.000Z\n"
+                            "Datum: 03.08.2026\nUhrzeit: 12:15:05 Uhr\n")
+        self.assertEqual(split["purchasedAt"], "2026-08-03T12:15:00+02:00")
+
+    def test_rakousko_cte_nemecky_profil_s_varovanim(self):
+        document = self._parse("SEMMEL 0,39 B\nSUMME EUR 0,39\n",
+                               "MARKT\nRing 1\n1010 Wien\nUID: ATU12345678\n")
+        self.assertEqual((document["profile"], document["merchant"]["country"]), ("obecny-de", "AT"))
+        self.assertEqual((document["merchant"]["street"], document["merchant"]["postalCode"],
+                          document["merchant"]["city"]), ("Ring 1", "1010", "Wien"))
+        self.assertTrue(document["totalMatches"])
+        self.assertTrue(any("ze státu AT" in warning for warning in document["warnings"]))
+
+    def test_nemecky_tisk_bez_statu_pozna_jazyk(self):
+        document = self._parse("BROT 1,00 B\nSUMME EUR 1,00\nGegeben BAR 2,00\nRückgeld 1,00\n", "MARKT\n")
+        self.assertEqual((document["profile"], document["locale"]["country"]), ("obecny-de", None))
+
+
 class ReprocessTest(unittest.TestCase):
     """Nové rozpoznání (README.md, „Nové rozpoznání")."""
 

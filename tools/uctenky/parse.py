@@ -113,14 +113,23 @@ def _profile_for(raw_lines: list[str], profile_name: str | None,
         profile = profiles.by_name(profile_name)
     else:
         locale = locale or locale_detect.detect(["\n".join(raw_lines)])
-        profile = profiles.detect(raw_lines, _profile_country(locale))
+        profile = profiles.detect(raw_lines, _profile_country(locale, raw_lines))
     if profile is None:
         raise ValueError("neznámý profil: " + str(profile_name))
     return profile
 
 
-def _profile_country(locale: locale_detect.ReceiptLocale) -> str:
-    """Země, jejíž profily účtenku čtou. Bez známé země česká; v eurech česká být nemůže."""
+_LANGUAGE_PROFILE = {"de": "DE"}
+
+
+def _profile_country(locale: locale_detect.ReceiptLocale, raw_lines: list[str]) -> str:
+    """Země, jejíž profily účtenku čtou. Stát neznámý nebo bez profilu zastoupí jazyk účtenky
+    (německy tiskne i Švýcarsko), jinak česká; v eurech česká být nemůže."""
+    if locale.country and profiles.has_country(locale.country):
+        return locale.country
+    by_language = _LANGUAGE_PROFILE.get(languages.detect(raw_lines, locale.country) or "")
+    if by_language and (locale.country or locale.currency != "CZK" or not locale.currency_printed):
+        return by_language
     if locale.country:
         return locale.country
     return "SK" if locale.currency == "EUR" else locale_detect.DEFAULT_COUNTRY
@@ -154,6 +163,8 @@ def build_document(texts: list[str] | str, profile_name: str | None = None) -> d
     # Bez nalezeného součtu patička neskončí a platba by přišla jako zboží — číslo karty nesmí
     # na server ani tudy (docs/soukromi.md).
     body = [line for line in body if not normalize.is_sensitive(line)]
+    if footer.printed_total is None:
+        body = normalize.without_payment_footer(body)
     parsed = (profile.parse_items or lines_mod.parse_item_lines)(body)
 
     computed = sum((line.line_total for line in parsed.lines if line.line_total is not None), footer.rounding)

@@ -132,6 +132,35 @@ def is_sensitive(line: str) -> bool:
     return bool(_MASKED_NUMBER_RE.search(line))
 
 
+# Údaje platebního terminálu a fiskálního modulu — do řádků zboží nepatří nikde.
+_TERMINAL_RE = re.compile(
+    r"\b(?:terminal|autori[sz]|autcod|approved|approval|contactless|kontaktlos|bezkontakt|zahlung erfolgt|"
+    r"kundenbeleg|k-u-n-d-e-n|a0{5,}\d+)"
+    r"|\b(?:t-?id|tid|mid|ta-?nr|vu-?n(?:r|ummer)|trace|aid|emv|arqc|author|auth|tse)(?![a-z])"
+    r"|\b(?:pan|fik|bkp|pkp|okp)\s*:")
+# Platba, součet a daň. Platí až od první částky: „hotovost" umí stát i v záhlaví dokladu.
+_PAYMENT_RE = re.compile(
+    r"\b(?:platebni|platobn|hotovost|rekapitul|zaklad dane|dph\s*%|zu zahlen|gesamt|kreditkarte|kartenzahlung|"
+    r"girocard|bezahlung|ruckgeld|mwst|mastercard|karta platnicza|do zaplaty|sprzedaz opodatk)"
+    r"|\b(?:platba|hotove|kartou|vraceno|celkem|celkom|spolu|summe|gegeben|geg|steuer|betrag|gotowka|reszta|ptu|"
+    r"maestro|visa|subtotal|total|cash|change|tva|especes|contanti|efectivo)(?![a-z])")
+
+
+def without_payment_footer(body: list[str]) -> list[str]:
+    """Blok položek bez patičky, když se nenašel součet, který by ho ukončil.
+
+    Údaje o platbě kartou nesmí na server ani jako „nerozpoznaný řádek" (docs/soukromi.md).
+    Radši se ztratí konec položek účtenky, která stejně neprojde kontrolou součtu.
+    """
+    amount_seen = False
+    for index, line in enumerate(body):
+        plain = fold(line)
+        amount_seen = amount_seen or bool(AMOUNT_RE.search(line))
+        if _TERMINAL_RE.search(plain) or (amount_seen and _PAYMENT_RE.search(plain)):
+            return body[:index]
+    return body
+
+
 def clean_lines(text: str) -> list[str]:
     """Syrový OCR text na očištěné řádky bez prázdných a bez oddělovačů."""
     return [c for line in text.splitlines() if (c := clean_line(line)) and not is_noise(c)]
