@@ -20,6 +20,14 @@ export interface ChangelogRelease {
 
 // Nejnovější vydání první.
 export const CHANGELOG: ChangelogRelease[] = [
+  { version: "0.15.10", date: "2026-12-28", sections: [
+      { title: "Změněno", items: [
+        { text: "Stránku akčního letáku, kterou automat jednou přečetl, už znovu nečte: po chybě se dočtou jen chybějící stránky a stejný leták vystavený jako nový soubor využije dřívější přečtení", parts: ["server", "agent letáků"] },
+      ] },
+      { title: "Opraveno", items: [
+        { text: "Leták, jehož rozpoznaný výsledek server odmítne, se už nezkouší pořád dokola; nové čtení spustí moderátor přes „Rozpoznat znovu“", parts: ["server", "agent letáků"] },
+      ] },
+  ] },
   { version: "0.15.9", date: "2026-12-28", sections: [
       { title: "Změněno", items: [
         { text: "Nový obchod z účtenky má souřadnice dohledané z adresy rovnou po otevření formuláře, bez kliknutí na „Najít souřadnice“; mapa se otevře až na kliknutí", parts: ["web"] },
