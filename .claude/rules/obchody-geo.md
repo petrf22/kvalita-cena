@@ -33,4 +33,6 @@ paths:
   PSČ zahazuje; nové hledání napříč zeměmi musí totéž.
 - **`GeocodeResult.areas` není poloha obchodu**, jen střed obce pro mapu, když dům OSM nezná.
   Nepatří do `candidates` (jediný kandidát se sám uloží jako bod) ani do `lookup`, ze kterého
-  bere bod `osmStoresAtAddress`. Samo dohledaná obec mapu neotevírá (dlaždice, `docs/soukromi.md`).
+  bere bod `osmStoresAtAddress`.
+- **Mapa se bez klepnutí otevře jen se svolením z Nastavení** (`openMapIfAllowed` na webu
+  i mobilu) — otevření stahuje dlaždice přímo od poskytovatele (`docs/soukromi.md`).

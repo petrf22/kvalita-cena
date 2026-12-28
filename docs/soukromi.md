@@ -104,7 +104,11 @@ přes backend by šlo — oficiální OSM tile usage policy proxy nedoporučuje,
 za podmínek správného cacheování a identifikace — appka se do toho zatím nepouští, protože by
 to znamenalo provozovat vlastní cache vrstvu navíc. Zmírnění je proto jen v UI: mapa (a tedy
 i stahování dlaždic) se vytvoří až po explicitním kliknutí na „Zobrazit mapu", nikdy
-automaticky při načtení stránky/obrazovky — na rozdíl od zbytku dokumentu tahle výjimka není
+automaticky při načtení stránky/obrazovky. Platí to i pro polohu, kterou formulář obchodu
+dohledá sám nebo převezme z nabídky OSM: mapu jen připraví. Kdo chce, zapne si v Nastavení
+„Otevírat mapu automaticky" (výchozí vypnuto, volba zůstává v zařízení — web
+`AutoOpenMapService`, mobil `AutoOpenMapStore`); popisek volby říká, že tím OSM uvidí IP
+i zobrazenou oblast. Na rozdíl od zbytku dokumentu tahle výjimka není
 beze zbytku vyřešená, jen vědomě přijatá a zapsaná, ať se na ni nezapomene při případné budoucí
 revizi. Atribuce poskytovatele je v mapě samotné na obou klientech (web: roh Leaflet mapy;
 mobil: `CopyrightOverlay`, čte se z aktivního tile source, takže se s výměnou poskytovatele

@@ -41,6 +41,8 @@ Pravidla: https://operations.osmfoundation.org/policies/nominatim/
   CZ: formulář řekne, že zná jen obec, a mapa se na ní bez značky ukáže — po automatickém hledání
   až po „Zobrazit mapu", po ručním hned. Po označení
   místa zůstane adresa beze změny a země je Slovensko.
+- Nastavení → „Otevírat mapu automaticky" (výchozí vypnuto): po vypnutí se mapa u samo dohledané
+  adresy, obce ani provozovny z OSM neotevře; po zapnutí ano. Volba přežije restart.
 - Totéž bez PSČ a pak PSČ doplnit: bod ani země z prvního hledání ve formuláři nezůstanou.
 - „Zvětšit mapu": „Zrušit" nic nezmění, „Použít místo" přenese bod do formuláře.
 - Vložit souřadnice (`48.7293, 20.7390` i odkaz z openstreetmap.org): bod se posune, adresa

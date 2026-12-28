@@ -128,7 +128,9 @@ poskytovatele vyměnit) — na rozdíl od geokódování adres výš tahle jedna
 z klienta, ne přes náš server. Server by dlaždice mohl proxovat, appka to zatím nedělá — bylo
 by to za cenu vlastní cache infrastruktury navíc, kterou dnešní appka nemá. Znamená to, že
 poskytovatel dlaždic při otevření mapy uvidí tvoji IP adresu — appka tomu předchází tím, že se
-mapa nenačte, dokud si o ni výslovně neřekneš (není součástí běžného zobrazení stránky).
+mapa nenačte, dokud si o ni výslovně neřekneš (není součástí běžného zobrazení stránky) — buď
+jejím otevřením, nebo tím, že si v Nastavení zapneš její automatické otevírání při zakládání
+obchodu.
 
 ### 3.7 Technická data
 
