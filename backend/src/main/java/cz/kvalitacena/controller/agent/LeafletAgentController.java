@@ -44,10 +44,10 @@ public class LeafletAgentController {
   public record CheckedRequest(String error) {
   }
 
-  public record FailRequest(String error, OffsetDateTime leaseUntil) {
+  public record FailRequest(String error, OffsetDateTime leaseUntil, Boolean resultRejected) {
   }
 
-  public record ReadingRequest(OffsetDateTime leaseUntil, String model, Map<String, Object> data) {
+  public record ReadingRequest(OffsetDateTime leaseUntil, String model, Map<String, Object> data, Boolean replace) {
   }
 
   @GetMapping("/sources/due")
@@ -111,7 +111,8 @@ public class LeafletAgentController {
   @PostMapping("/{id}/pages/{pageNo}/reading")
   public ResponseEntity<Void> saveReading(@PathVariable Long id, @PathVariable int pageNo,
       @RequestBody ReadingRequest request) {
-    leafletService.saveReading(id, request.leaseUntil(), pageNo, request.model(), request.data());
+    leafletService.saveReading(id, request.leaseUntil(), pageNo, request.model(), request.data(),
+        Boolean.TRUE.equals(request.replace()));
     return ResponseEntity.noContent().build();
   }
 
@@ -123,7 +124,8 @@ public class LeafletAgentController {
 
   @PostMapping("/{id}/fail")
   public ResponseEntity<Void> fail(@PathVariable Long id, @RequestBody(required = false) FailRequest request) {
-    leafletService.fail(id, request == null ? null : request.error(), request == null ? null : request.leaseUntil());
+    leafletService.fail(id, request == null ? null : request.error(), request == null ? null : request.leaseUntil(),
+        request != null && Boolean.TRUE.equals(request.resultRejected()));
     return ResponseEntity.noContent().build();
   }
 
