@@ -116,8 +116,20 @@ class StoreFormViewModel(
   private fun adoptCountry(code: String?) {
     if (isEditing || countryKnown || code == null || code == country || code !in KNOWN_COUNTRIES) return
     suggestedCountry = null
+    if (assumedCountry == null) assumedCountry = country
     changeCountry(code)
     countryFromAddress = true
+  }
+
+  /** Předpoklad z Nastavení, než ho nahradila země nalezené adresy. */
+  private var assumedCountry: String? = null
+
+  /** Země převzatá ze zahozeného bodu by jinak určila zemi dalšího hledání i měnu cen. */
+  private fun revertAdoptedCountry() {
+    val assumed = assumedCountry ?: return
+    if (!countryFromAddress) return
+    countryFromAddress = false
+    changeCountry(assumed)
   }
 
   fun onCountryChange(code: String) {
@@ -461,14 +473,22 @@ class StoreFormViewModel(
    */
   private fun onAddressEdited() {
     clearAreas()
-    if (selectedCandidate != null && selectedCandidate === autoCandidate) selectedCandidate = null
+    if (selectedCandidate != null && selectedCandidate === autoCandidate) {
+      selectedCandidate = null
+      revertAdoptedCountry()
+    }
     if (selectedCandidate == null) geocodeCandidates = emptyList()
     scheduleGeocode()
   }
 
-  private fun clearAreas() {
+  /** Bod je vybraný, obec dosloužila; [keepAddress] platí dál i pro doladění značky. */
+  private fun leaveAreas() {
     geocodeAreas = emptyList()
     mapFocus = null
+  }
+
+  private fun clearAreas() {
+    leaveAreas()
     keepAddress = false
   }
 
@@ -630,7 +650,7 @@ class StoreFormViewModel(
   fun onMapPointSelected(lat: Double, lon: Double) {
     // Naplánované automatické hledání by přepsalo rozhodnutí uživatele.
     geocodeJob?.cancel()
-    geocodeAreas = emptyList()
+    leaveAreas()
     selectedCandidate = null
     manualLat = lat
     manualLon = lon
@@ -667,7 +687,7 @@ class StoreFormViewModel(
     manualLat = lat
     manualLon = lon
     selectedCandidate = null
-    geocodeAreas = emptyList()
+    leaveAreas()
     fillAddress(lat, lon, false)
   }
 

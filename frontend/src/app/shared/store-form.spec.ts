@@ -257,6 +257,17 @@ describe('StoreForm – předvyplnění z účtenky', () => {
     expect(show).toHaveBeenCalledOnce();
   });
 
+  it('se zahozeným bodem vrátí i zemi, kterou z něj převzalo', () => {
+    service.geocode.mockReturnValue(geocoded({ ...found, country: 'SI' }));
+    Object.assign(form, { countryOptions: signal(['CZ', 'SK', 'SI']) });
+    form['applyPrefill'](prefill);
+    expect(form['country']()).toBe('SI');
+    form.onAddressChange();
+    expect(form['currentLat']()).toBeNull();
+    expect(form['country']()).toBe('CZ');
+    expect(form['countryFromAddress']()).toBe(false);
+  });
+
   it('samo dohledaný bod nedoplňuje adresu z OSM', () => {
     service.geocode.mockReturnValue(geocoded(found));
     form['applyPrefill']({ ...prefill, postalCode: null });
@@ -345,6 +356,7 @@ describe('StoreForm – předvyplnění z účtenky', () => {
       expect(form['country']()).toBe('SK');
       expect(form['currentLat']()).toBe(48.732);
       expect(form['geocodeAreas']()).toEqual([]);
+      expect(form['mapFocus']()).toBeNull();
     });
 
     it('z víc obcí se vybírá a výběr jen přesune mapu', () => {

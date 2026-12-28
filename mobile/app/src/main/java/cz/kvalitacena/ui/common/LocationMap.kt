@@ -53,8 +53,9 @@ private const val ANIMATION_MS = 500L
  * Sdílí `createOsmMapView`/`MapLifecycleEffect`/`MyLocationButton` s [StoreMap]
  * (`ui/common/OsmMapView.kt`).
  *
- * [focus] (šířka, délka) je místo, na kterém se má mapa otevřít bez bodu (obec) — jen střed, žádná
- * značka ani výběr. V editovatelném režimu jde mapa zvětšit přes celou obrazovku.
+ * [focus] (šířka, délka) je místo, které má mapa ukázat (obec) — jen střed, žádná značka ani výběr.
+ * Má přednost i před bodem: kdo ho nastavil, hledá nové místo. Volající ho po výběru bodu zruší.
+ * V editovatelném režimu jde mapa zvětšit přes celou obrazovku.
  */
 @Composable
 fun LocationMap(
@@ -185,18 +186,18 @@ private fun MapContent(
       factory = {
         val hasPoint = lat != null && lon != null
         val initialPoint = when {
-          hasPoint -> GeoPoint(lat, lon)
           focus != null -> GeoPoint(focus.first, focus.second)
+          hasPoint -> GeoPoint(lat, lon)
           else -> DEFAULT_CENTER
         }
-        mapView.controller.setZoom(if (hasPoint) POINT_ZOOM else if (focus != null) AREA_ZOOM else DEFAULT_ZOOM)
+        mapView.controller.setZoom(if (focus != null) AREA_ZOOM else if (hasPoint) POINT_ZOOM else DEFAULT_ZOOM)
         mapView.controller.setCenter(initialPoint)
         lastKnownPoint = if (hasPoint) lat to lon else null
 
         marker.setInfoWindow(null) // appka nemá popisek k zobrazení, jen bod samotný
         marker.isDraggable = editable
         if (hasPoint) {
-          marker.position = initialPoint
+          marker.position = GeoPoint(lat, lon)
           mapView.overlays.add(marker)
         }
         if (editable) {
