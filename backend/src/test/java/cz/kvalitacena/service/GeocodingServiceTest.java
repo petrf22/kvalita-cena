@@ -165,6 +165,30 @@ class GeocodingServiceTest {
   }
 
   @Test
+  void foreignMatchWithDifferentPostalRegionIsIgnored() throws IOException {
+    // Skutečná odpověď Nominatimu na Smolník 210, 05566 při hledání ve všech zemích.
+    String slovenia = """
+        [{"lat":"46.0","lon":"14.2","display_name":"Smolnik, Božna","osm_type":"way","osm_id":4,
+          "address":{"country_code":"si","postcode":"1355"}}]""";
+    withNominatim(query -> query.contains("street=") && query.contains("countrycodes") ? slovenia : smolnik(query),
+        (service, queries) -> {
+          GeocodeResult result = service.geocode("Smolník 210", "Smolník", "05566", "CZ", List.of("CZ", "SK", "SI"));
+          assertThat(result.candidates()).isEmpty();
+          assertThat(result.areas()).singleElement().extracting(GeocodeCandidate::country).isEqualTo("SK");
+        });
+  }
+
+  @Test
+  void foreignMatchInTheSamePostalRegionIsKept() throws IOException {
+    String nearby = """
+        [{"lat":"48.14","lon":"17.10","display_name":"Obchodná 5","osm_type":"way","osm_id":1,
+          "address":{"country_code":"sk","postcode":"811 06"}}]""";
+    withNominatim(query -> query.contains("countrycodes") ? nearby : "[]", (service, queries) ->
+        assertThat(service.geocode("Obchodná 5", "Bratislava", "81101", "CZ", List.of("CZ", "SK")).candidates())
+            .hasSize(1));
+  }
+
+  @Test
   void withoutPostalCodeAllMunicipalitiesAreOffered() throws IOException {
     withNominatim(GeocodingServiceTest::smolnik, (service, queries) ->
         assertThat(service.geocode("Smolník 210", "Smolník", null, "CZ", List.of("CZ", "SK")).areas()).hasSize(2));

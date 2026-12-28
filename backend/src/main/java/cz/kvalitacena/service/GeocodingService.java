@@ -290,7 +290,29 @@ public class GeocodingService {
     if (!found.isEmpty() || (otherCountries.isEmpty() && Objects.equals(plainStreet, street))) {
       return found;
     }
-    return toCandidates(fetchFromNominatim(plainStreet, city, postalCode, country, otherCountries));
+    return toCandidates(fetchFromNominatim(plainStreet, city, postalCode, country, otherCountries).stream()
+        .filter(result -> otherCountries.isEmpty() || !contradictsPostalCode(result, postalCode, country))
+        .toList());
+  }
+
+  /**
+   * Nález v jiné než předpokládané zemi, kterému nesedí region PSČ. Nominatim neshodu PSČ tiše
+   * přejde: ke slovenskému „Smolník 210, 05566" vrátil slovinskou ulici Smolnik (1355) a formulář
+   * by podle ní změnil i zemi. Porovnává se délka a první dvě číslice, ne celé PSČ — to se mezi
+   * účtenkou a OSM v jednom městě běžně liší.
+   */
+  private static boolean contradictsPostalCode(NominatimResult result, String postalCode, String country) {
+    NominatimAddress address = result.address();
+    if (address == null || address.postcode() == null || postalCode == null
+        || (address.countryCode() != null && address.countryCode().equalsIgnoreCase(country))) {
+      return false;
+    }
+    String expected = postalCode.replaceAll("\\D", "");
+    String found = address.postcode().replaceAll("\\D", "");
+    if (expected.length() < 2 || found.length() < 2) {
+      return false;
+    }
+    return expected.length() != found.length() || !expected.substring(0, 2).equals(found.substring(0, 2));
   }
 
   /** Beze změny, když by z ulice nezbyl žádný název. */
