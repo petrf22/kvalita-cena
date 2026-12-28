@@ -338,10 +338,11 @@ class GraphQlClient(
     city: String,
     postalCode: String?,
     country: String?,
+    searchOtherCountries: Boolean,
   ): OsmStoreCandidateResult {
     val query = """
-      query(${'$'}name: String, ${'$'}street: String, ${'$'}city: String!, ${'$'}postalCode: String, ${'$'}country: String) {
-        osmStoresAtAddress(name: ${'$'}name, street: ${'$'}street, city: ${'$'}city, postalCode: ${'$'}postalCode, country: ${'$'}country) {
+      query(${'$'}name: String, ${'$'}street: String, ${'$'}city: String!, ${'$'}postalCode: String, ${'$'}country: String, ${'$'}searchOtherCountries: Boolean) {
+        osmStoresAtAddress(name: ${'$'}name, street: ${'$'}street, city: ${'$'}city, postalCode: ${'$'}postalCode, country: ${'$'}country, searchOtherCountries: ${'$'}searchOtherCountries) {
           status attribution
           candidates { name street city postalCode country lat lon osmRef distanceMeters brand }
         }
@@ -353,6 +354,7 @@ class GraphQlClient(
       put("city", city)
       put("postalCode", postalCode)
       put("country", country)
+      put("searchOtherCountries", searchOtherCountries)
     }
     return execute(
       query, variables, GraphQlResponse.serializer(OsmStoresAtAddressData.serializer()),
@@ -669,14 +671,21 @@ class GraphQlClient(
 
   /**
    * Geokódování adresy přes server (nikdy přímo z appky, viz docs/soukromi.md). Chyba/výpadek
-   * na backendu se vždy projeví jako prázdný seznam kandidátů, ne jako výjimka.
+   * na backendu se vždy projeví jako `status = UNAVAILABLE` a prázdný seznam, ne jako výjimka.
+   * [searchOtherCountries] jen u předpokládané země — Nominatim adresu z jiné země nenajde.
    */
-  suspend fun geocodeAddress(street: String?, city: String, postalCode: String?, country: String): GeocodeResult {
+  suspend fun geocodeAddress(
+    street: String?,
+    city: String,
+    postalCode: String?,
+    country: String,
+    searchOtherCountries: Boolean,
+  ): GeocodeResult {
     val gql = """
-      query(${'$'}street: String, ${'$'}city: String!, ${'$'}postalCode: String, ${'$'}country: String) {
-        geocodeAddress(street: ${'$'}street, city: ${'$'}city, postalCode: ${'$'}postalCode, country: ${'$'}country) {
-          attribution
-          candidates { lat lon displayName osmRef }
+      query(${'$'}street: String, ${'$'}city: String!, ${'$'}postalCode: String, ${'$'}country: String, ${'$'}searchOtherCountries: Boolean) {
+        geocodeAddress(street: ${'$'}street, city: ${'$'}city, postalCode: ${'$'}postalCode, country: ${'$'}country, searchOtherCountries: ${'$'}searchOtherCountries) {
+          status attribution
+          candidates { lat lon displayName osmRef country }
         }
       }
     """
@@ -685,8 +694,13 @@ class GraphQlClient(
       put("city", city)
       put("postalCode", postalCode)
       put("country", country)
+      put("searchOtherCountries", searchOtherCountries)
     }
-    return execute(gql, variables, GraphQlResponse.serializer(GeocodeAddressData.serializer())).geocodeAddress
+    // Server se Nominatimu může zeptat dvakrát za sebou, na výchozích 10 s je to na hraně.
+    return execute(
+      gql, variables, GraphQlResponse.serializer(GeocodeAddressData.serializer()),
+      readTimeoutSeconds = OSM_AT_ADDRESS_READ_TIMEOUT_S,
+    ).geocodeAddress
   }
 
   /** Předvyplnění formuláře obchodu z veřejného rejstříku ARES — null, když IČO neexistuje nebo je ARES nedostupný. */

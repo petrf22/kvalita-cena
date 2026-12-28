@@ -542,6 +542,7 @@
     <string name="store_form_existing_store_pending">Ten sklep jest już w katalogu, ale czeka na potwierdzenie przez innych użytkowników — na razie nie można go wybrać</string>
     <string name="store_location_searching">Szukam współrzędnych według adresu…</string>
     <string name="store_location_found_from_address">Współrzędne znaleziono według adresu. Jeśli wskazują gdzie indziej, przesuń znacznik na mapie.</string>
+    <string name="store_location_country_from_address">Zmieniliśmy kraj zgodnie ze znalezionym adresem: %1$s. Sprawdź go, określa walutę cen w sklepie.</string>
     <string name="store_location_search_again">Spróbuj wyszukać ponownie</string>
     <string name="store_location_will_use_map_position">Zostanie użyta pozycja z mapy poniżej / twoja aktualna lokalizacja.</string>
 

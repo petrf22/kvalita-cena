@@ -317,6 +317,17 @@ fun StoreFormScreen(storeId: String? = null, onDone: () -> Unit) {
       )
       Gap()
     }
+    if (viewModel.countryFromAddress) {
+      Text(
+        stringResource(
+          R.string.store_location_country_from_address,
+          stringResource(countryNameRes(viewModel.country)),
+        ),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      Gap()
+    }
     Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
       // Dohledání běží samo po vyplnění adresy — tohle je jen ruční zopakování, když tiše
       // selhalo (docs/design.md: chybový stav musí jít zopakovat).

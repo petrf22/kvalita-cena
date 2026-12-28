@@ -631,6 +631,7 @@
     <string name="store_form_existing_store_pending">Tenhle obchod už v katalogu je, ale čeká na potvrzení dalších přispěvatelů — zatím ho nejde vybrat</string>
     <string name="store_location_searching">Hledám souřadnice podle adresy…</string>
     <string name="store_location_found_from_address">Souřadnice se dohledaly podle adresy. Když sedí jinam, přesuň značku v mapě.</string>
+    <string name="store_location_country_from_address">Zemi jsme změnili podle nalezené adresy: %1$s. Zkontroluj ji, určuje měnu cen v obchodě.</string>
     <string name="store_location_search_again">Zkusit dohledat znovu</string>
     <string name="store_location_will_use_map_position">Použije se poloha z mapy níž / tvoje aktuální poloha.</string>
 

@@ -693,10 +693,14 @@ data class GeocodeCandidate(
   val lon: Double,
   val displayName: String,
   val osmRef: String,
+  /** Země bodu — u `searchOtherCountries` se může lišit od hledané. */
+  val country: String? = null,
 )
 
 @Serializable
 data class GeocodeResult(
+  /** `UNAVAILABLE` = Nominatim neodpověděl; prázdní kandidáti pak neznamenají neznámou adresu. */
+  val status: String = "OK",
   val candidates: List<GeocodeCandidate> = emptyList(),
   val attribution: String,
 )
