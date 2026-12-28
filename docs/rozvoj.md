@@ -771,3 +771,50 @@ s autorem — ven jde jen anonymizovaná kopie. **Rozhodnout:** zda hlasovat sm�
 (spíš ne, kvůli manipulaci), a zda autor dostane do vlákna upozornění, že jeho nápad je na
 nástěnce (ano, odpovědí správce).
 
+
+## Hostovaná AI, až domácí počítač nebude stačit (ROZHODNOUT)
+
+**Zadání:** účtenky zpracovává model na domácím PC provozovatele (`docs/ai.md`, „Kde to běží").
+Kdyby se appka začala používat ve velkém, nemusí to stačit. Zatím se nic nemění, tohle je
+podklad pro pozdější rozhodnutí.
+
+**Kdy to otevřít:** když budou účtenky pravidelně čekat ve frontě déle než den. Textový model
+trvá ~30 s na účtenku (`docs/ai.md`), strop je tedy pod 2 900 účtenkami denně; rychlost OCR
+změřená není a strop dál sníží. Dřív nejspíš začne vadit, že PC musí být zapnuté.
+
+**Kandidát: Hetzner Inference API** (stav k 2026-12-28, před rozhodnutím ověřit znovu na
+<https://www.hetzner.com/ai/inference-api/>). Placená služba od 2026-12-01, platí se jen za
+spotřebu, s nastavitelným měsíčním stropem na token. Podle Hetzneru běží jen v Německu
+a Finsku, obsah dotazů ani odpovědí se neukládá a netrénuje se na něm; zpracovatelská smlouva
+(DPA) je ke stažení v zákaznickém účtu. Limit je 100 požadavků za minutu na model a token. Obrázky umí:
+
+| Model | Licence | Vstup / výstup za 1M tokenů bez DPH | Pozor na |
+|---|---|---|---|
+| GLM 5.3 Flash | MIT | 0,10 / 0,40 € | uvažování nejde vypnout a účtuje se jako výstup |
+| Qwen4 35B | Apache-2.0 | 0,055 / 0,33 € | občas vloží cizí (i čínské) slovo, přiznává to i Hetzner |
+
+**Cena, hrubý odhad:** při 15 tis. tokenů vstupu a 4 tis. výstupu na účtenku asi 2–3 €
+za 1 000 účtenek. Počty tokenů nejsou změřené. Vlastní GPU server (GEX44, ~232 €/měs. bez
+IPv4, cena jen z výsledků vyhledávání) by se vyplatil až kolem 75–110 tisíc účtenek měsíčně.
+
+**Co by přechod obnášel:**
+
+1. **Nový souhlas.** Uživatel dnes souhlasí se zpracováním na počítači provozovatele. Předem
+   změnit zásady, zvednout `app.receipt.consent-version` a účtenky se starším souhlasem dál
+   zpracovávat doma (`docs/soukromi.md`, „Účtenky"). Platí i pro pouhé názvy řádků, i ty jsou
+   data uživatelů. Upravit i `docs/ai.md`, „Proč lokálně", který hostované API pro obsah
+   uživatelů odmítá.
+2. **Změřit kvalitu, nepředpokládat ji.** Větší obecný model nemusí číst účtenky lépe než
+   specializovaný `glm-ocr`, který Hetzner nenabízí. Porovnat regresní sadou
+   (`tools/uctenky/regrese.py --ocr`), nejdřív jen na vlastních účtenkách provozovatele.
+3. **Úprava workeru.** OCR je za rozhraním `Extractor`, ale `ai_pretty.py` a `ai_classify.py`
+   volají přímo API Ollamy. Pravidla „strukturu netahá model" a „AI nikdy nerozhoduje" platí dál.
+
+**Doporučené pořadí:** nejdřív jen textová část (čitelné názvy a kategorie): je to nejpomalejší
+změřený krok a fotky účtenek zůstanou doma. OCR až potom, pokud nebude stačit ani to.
+
+**Jde vyzkoušet i dřív:** agenti upozornění a letáků už hostovaný model používají a pracují jen
+s veřejnými daty, takže na nich jde Hetzner porovnat s DeepSeekem bez změny souhlasu.
+
+**Rozhodnout:** zda slib „zpracuje to provozovatel na svém počítači" opustit, nebo raději
+přijmout delší frontu.
