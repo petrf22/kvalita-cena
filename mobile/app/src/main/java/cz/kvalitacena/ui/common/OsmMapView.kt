@@ -1,9 +1,7 @@
 package cz.kvalitacena.ui.common
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.pm.PackageManager
 import android.view.MotionEvent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,12 +23,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import cz.kvalitacena.R
+import cz.kvalitacena.location.LOCATION_PERMISSIONS
 import cz.kvalitacena.location.LocationResult
 import cz.kvalitacena.location.getCurrentLocation
+import cz.kvalitacena.location.hasAnyLocationPermission
+import cz.kvalitacena.location.hasOnlyApproximateLocation
 import kotlinx.coroutines.launch
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.CopyrightOverlay
@@ -91,10 +91,17 @@ fun MapLifecycleEffect(mapView: MapView) {
  * Tlačítko "Na mou polohu" — jednorázový [getCurrentLocation] (LocationManager, ne průběžný
  * odběr přes MyLocationNewOverlay, viz docs/soukromi.md), stejný vzor jako "Použít mou polohu"
  * ve StoreFormScreen i pro hledání obchodů v okolí. Volající si polohu vycentruje sám
- * (`onLocationResolved`), tahle komponenta jen řeší oprávnění a načtení.
+ * (`onLocationResolved`), tahle komponenta jen řeší oprávnění a načtení. Žádá se o přesnou
+ * i přibližnou polohu naráz: bod nastavený z přibližné by byl o kilometry vedle
+ * (location/LocationPermissions.kt).
  */
 @Composable
-fun MyLocationButton(onLocationResolved: (Double, Double) -> Unit, modifier: Modifier = Modifier) {
+fun MyLocationButton(
+  onLocationResolved: (Double, Double) -> Unit,
+  modifier: Modifier = Modifier,
+  /** Upozornit na jen přibližnou polohu — vypnout tam, kde to říká už okolní obrazovka. */
+  warnApproximate: Boolean = true,
+) {
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
   var locating by remember { mutableStateOf(false) }
@@ -116,21 +123,25 @@ fun MyLocationButton(onLocationResolved: (Double, Double) -> Unit, modifier: Mod
   }
 
   val permissionLauncher = rememberLauncherForActivityResult(
-    ActivityResultContracts.RequestPermission(),
-  ) { granted -> if (granted) locate() else locating = false }
+    ActivityResultContracts.RequestMultiplePermissions(),
+  ) { result -> if (result.values.any { it }) locate() else locating = false }
 
   Column(modifier = modifier) {
     OutlinedButton(
       onClick = {
-        val hasPermission = ContextCompat.checkSelfPermission(
-          context,
-          Manifest.permission.ACCESS_COARSE_LOCATION,
-        ) == PackageManager.PERMISSION_GRANTED
-        if (hasPermission) locate() else permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (hasAnyLocationPermission(context)) locate() else permissionLauncher.launch(LOCATION_PERMISSIONS)
       },
     ) {
       if (locating) CircularProgressIndicator(modifier = Modifier.size(20.dp))
       else Text(stringResource(R.string.map_my_location))
+    }
+    // Bez `locating` v podmínce by se po udělení oprávnění nepřepočítalo.
+    if (warnApproximate && !locating && hasOnlyApproximateLocation(context)) {
+      Text(
+        stringResource(R.string.store_location_approximate_warning),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
     }
     if (unavailable) {
       Text(
