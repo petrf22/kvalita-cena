@@ -124,7 +124,7 @@ class StoreFormViewModel(
     countryFromAddress = false
     suggestedCountry = null
     changeCountry(code)
-    scheduleGeocode()
+    onAddressEdited()
   }
 
   /** Země vybraného řetězce — stejný název má v každé zemi jiný řetězec. */
@@ -182,6 +182,8 @@ class StoreFormViewModel(
     private set
   var selectedCandidate by mutableStateOf<GeocodeCandidate?>(null)
     private set
+  /** Bod, který se dohledal sám z adresy — oprava adresy ho smí zahodit ([onAddressEdited]). */
+  private var autoCandidate: GeocodeCandidate? = null
 
   /**
    * Provozovna převzatá z nabídky OpenStreetMap — na rozdíl od [selectedCandidate]
@@ -364,12 +366,12 @@ class StoreFormViewModel(
 
   fun onStreetChange(value: String) {
     street = value
-    scheduleGeocode()
+    onAddressEdited()
   }
 
   fun onPostalCodeChange(value: String) {
     postalCode = value
-    scheduleGeocode()
+    onAddressEdited()
   }
 
   fun onChainQueryChange(value: String) {
@@ -412,7 +414,7 @@ class StoreFormViewModel(
   fun onCityChange(value: String) {
     city = value
     scheduleSimilarCheck()
-    scheduleGeocode()
+    onAddressEdited()
   }
 
   /**
@@ -428,8 +430,20 @@ class StoreFormViewModel(
     if (city.isBlank() || hasCoordinates()) return
     geocodeJob = viewModelScope.launch {
       delay(GEOCODE_DEBOUNCE_MS)
-      geocode(silent = true)
+      // Uživatel čeká na GPS — automatické hledání by její odpověď zahodilo jako zastaralou.
+      if (!locating) geocode(silent = true)
     }
+  }
+
+  /**
+   * Ruční oprava adresy nebo země: bod dohledaný sám ani nevybraná nabídka ke staré adrese už
+   * neplatí (jinak by se český obchod uložil se slovenským bodem), hledá se znovu. Bod, který
+   * uživatel vybral, zůstává.
+   */
+  private fun onAddressEdited() {
+    if (selectedCandidate != null && selectedCandidate === autoCandidate) selectedCandidate = null
+    if (selectedCandidate == null) geocodeCandidates = emptyList()
+    scheduleGeocode()
   }
 
   private fun hasCoordinates(): Boolean =
@@ -510,7 +524,9 @@ class StoreFormViewModel(
           // Jediný nález není co vybírat — formulář ho rovnou použije a jen to oznámí
           // (store_location_found_from_address ve StoreFormScreen).
           geocodeCandidates = emptyList()
-          selectCandidate(result.candidates.single())
+          val candidate = result.candidates.single()
+          autoCandidate = if (silent) candidate else null
+          if (silent) usePoint(candidate) else selectCandidate(candidate)
         } else if (result.candidates.isNotEmpty()) {
           geocodeCandidates = result.candidates
           // Nový seznam kandidátů znamená novou volbu — dosavadní bod se musí zahodit, jinak
@@ -540,12 +556,20 @@ class StoreFormViewModel(
   }
 
   fun selectCandidate(candidate: GeocodeCandidate) {
+    usePoint(candidate)
+    fillAddress(candidate.lat, candidate.lon, false)
+  }
+
+  /**
+   * Jen bod, jeho `osmRef` a země. Automatický nález adresu NEDOPLŇUJE: text z OSM, který si
+   * nikdo nevyžádal, by se uložil jako vlastní data (`dataOrigin` OWN, docs/datovy-model.md).
+   */
+  private fun usePoint(candidate: GeocodeCandidate) {
     showMap = true
     adoptCountry(candidate.country)
     selectedCandidate = candidate
     manualLat = null
     manualLon = null
-    fillAddress(candidate.lat, candidate.lon, false)
   }
 
   /** Klik/přetažení značky na mapě (LocationMap, editable) — ruční bod, ne kandidát z geokódování. */
@@ -562,6 +586,8 @@ class StoreFormViewModel(
    * volá [beginLocating] před zjišťováním polohy a číslo předá zpět do [useMyLocation].
    */
   fun beginLocating(): Int {
+    geocodeJob?.cancel()
+    geocoding = false
     locating = true
     locationMessage = null
     return ++locationRequest
@@ -569,7 +595,10 @@ class StoreFormViewModel(
 
   /** Poloha se nezjistila (odmítnuté oprávnění, prázdný fix) — spinner nesmí zůstat viset. */
   fun cancelLocating(request: Int) {
-    if (request == locationRequest) locating = false
+    if (request != locationRequest) return
+    locating = false
+    // Hledání podle adresy ustoupilo GPS, bez ní se dokončí.
+    scheduleGeocode()
   }
 
   fun useMyLocation(lat: Double, lon: Double, request: Int) {
