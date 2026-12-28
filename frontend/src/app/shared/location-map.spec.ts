@@ -41,6 +41,19 @@ describe('LocationMap', () => {
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('.leaflet-container')).not.toBeNull();
     expect(element.querySelector('.location-map-marker')).not.toBeNull();
+
+    // Bod se zahodil a zbyla jen obec: mapa zůstává, značka ne.
+    fixture.componentRef.setInput('lat', null);
+    fixture.componentRef.setInput('lon', null);
+    fixture.componentRef.setInput('focus', { lat: 50.44, lon: 15.35 });
+    await fixture.whenStable();
+    expect(element.querySelector('.leaflet-container')).not.toBeNull();
+    expect(element.querySelector('.location-map-marker')).toBeNull();
+
+    fixture.componentRef.setInput('lat', 50.45);
+    fixture.componentRef.setInput('lon', 15.37);
+    await fixture.whenStable();
+    expect(element.querySelectorAll('.location-map-marker')).toHaveLength(1);
   });
 
   describe('zvětšená mapa', () => {

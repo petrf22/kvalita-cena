@@ -275,10 +275,11 @@ describe('StoreForm – předvyplnění z účtenky', () => {
     form['applyPrefill'](prefill);
     expect(form['mapRequested']()).toBe(false);
 
-    autoOpenMap.enabled.set(true);
+    autoOpenMap.setEnabled(true);
     form = TestBed.runInInjectionContext(() => new StoreForm());
     form['applyPrefill'](prefill);
     expect(form['mapRequested']()).toBe(true);
+    autoOpenMap.setEnabled(false);
   });
 
   it('samo dohledaný bod nedoplňuje adresu z OSM', () => {
@@ -370,6 +371,27 @@ describe('StoreForm – předvyplnění z účtenky', () => {
       expect(form['currentLat']()).toBe(48.732);
       expect(form['geocodeAreas']()).toEqual([]);
       expect(form['mapFocus']()).toBeNull();
+    });
+
+    it('adresu chrání i během opakovaného hledání a po jeho výpadku', () => {
+      service.geocode.mockReturnValueOnce(unknownHouse(smolnik));
+      form['applyPrefill'](receipt);
+      service.geocode.mockReturnValueOnce(new Subject());
+      form.geocode();
+      form.onMapPointSelected({ lat: 48.731, lon: 20.741 });
+      expect(form['street']()).toBe('Smolník 210');
+
+      service.geocode.mockReturnValueOnce(
+        of({
+          status: OsmLookupStatus.Unavailable,
+          candidates: [],
+          areas: [],
+          attribution: 'OSM',
+        }),
+      );
+      form.geocode();
+      form.onMapPointSelected({ lat: 48.732, lon: 20.742 });
+      expect(form['street']()).toBe('Smolník 210');
     });
 
     it('adresu nechá i tehdy, když se nenajde ani obec', () => {

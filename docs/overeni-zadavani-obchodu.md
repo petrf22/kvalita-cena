@@ -44,6 +44,8 @@ Pravidla: https://operations.osmfoundation.org/policies/nominatim/
 - Nastavení → „Otevírat mapu automaticky" (výchozí vypnuto): po vypnutí se mapa u samo dohledané
   adresy, obce ani provozovny z OSM neotevře; po zapnutí ano. Volba přežije restart.
 - Totéž bez PSČ a pak PSČ doplnit: bod ani země z prvního hledání ve formuláři nezůstanou.
+- Otevřít mapu u samo dohledaného bodu a adresu změnit na dům, který OSM nezná: stará značka
+  z mapy zmizí. Označit místo během opakovaného hledání: adresa zůstane.
 - „Zvětšit mapu": „Zrušit" nic nezmění, „Použít místo" přenese bod do formuláře.
 - Vložit souřadnice (`48.7293, 20.7390` i odkaz z openstreetmap.org): bod se posune, adresa
   zůstane. Nečitelný text ukáže chybu u pole a bod nezmění.
