@@ -3,6 +3,7 @@ package cz.kvalitacena.controller.agent;
 import cz.kvalitacena.service.LeafletService;
 import cz.kvalitacena.service.LeafletService.ChainInfo;
 import cz.kvalitacena.service.LeafletService.LeaseJob;
+import cz.kvalitacena.service.LeafletService.PageReading;
 import cz.kvalitacena.service.LeafletService.RegisterResult;
 import cz.kvalitacena.service.LeafletService.ResultRequest;
 import cz.kvalitacena.service.LeafletService.SourceDue;
@@ -26,6 +27,7 @@ import java.io.UncheckedIOException;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Agent akčních letáků (tools/letaky/, docs/letaky.md, „Strojové API pro agenta") — jen strojový
@@ -43,6 +45,9 @@ public class LeafletAgentController {
   }
 
   public record FailRequest(String error, OffsetDateTime leaseUntil) {
+  }
+
+  public record ReadingRequest(OffsetDateTime leaseUntil, String model, Map<String, Object> data) {
   }
 
   @GetMapping("/sources/due")
@@ -94,6 +99,19 @@ public class LeafletAgentController {
       contents.add(bytes(page));
     }
     leafletService.storePages(id, leaseUntil, offset, contents);
+    return ResponseEntity.noContent().build();
+  }
+
+  @GetMapping("/{id}/readings")
+  public List<PageReading> readings(@PathVariable Long id,
+      @RequestParam(value = "leaseUntil", required = false) OffsetDateTime leaseUntil) {
+    return leafletService.readings(id, leaseUntil);
+  }
+
+  @PostMapping("/{id}/pages/{pageNo}/reading")
+  public ResponseEntity<Void> saveReading(@PathVariable Long id, @PathVariable int pageNo,
+      @RequestBody ReadingRequest request) {
+    leafletService.saveReading(id, request.leaseUntil(), pageNo, request.model(), request.data());
     return ResponseEntity.noContent().build();
   }
 

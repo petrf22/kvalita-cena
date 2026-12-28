@@ -424,6 +424,66 @@ class LeafletFlowIntegrationTest {
         ErrorCode.UNSUPPORTED_COUNTRY);
   }
 
+  /** docs/letaky.md, „Co se čte jen jednou". */
+  @Test
+  void pageReadIsReusedUntilModeratorAsksForNewRecognition() throws IOException {
+    Authentication moderator = persist(b -> b.moderator(true));
+    String seed = "cteni-" + UUID.randomUUID();
+    Map<String, Object> data = Map.of("polozky", List.of(Map.of("nazev", "Máslo")));
+    byte[] first = png(seed + 1);
+    byte[] second = png(seed + 2);
+
+    Long id = leafletService.register(png(seed), "a.png", null, null, czChainId(), null, null).id();
+    LeaseJob job = leaseUntil(id);
+    leafletService.storePages(id, job.leaseUntil(), List.of(first, second));
+    assertThat(leafletService.readings(id, job.leaseUntil())).isEmpty();
+    leafletService.saveReading(id, job.leaseUntil(), 1, "m1", data);
+    leafletService.saveReading(id, job.leaseUntil(), 1, "m2", Map.of("polozky", List.of()));
+    assertError(() -> leafletService.saveReading(id, job.leaseUntil().minusMinutes(1), 2, "m1", data),
+        ErrorCode.LEAFLET_STATE_INVALID);
+    assertError(() -> leafletService.readings(id, job.leaseUntil().minusMinutes(1)), ErrorCode.LEAFLET_STATE_INVALID);
+    leafletService.fail(id, "stránka 2", job.leaseUntil());
+
+    // Další pokus nahraje stránky znovu, přečtení první stránky zůstává.
+    LeaseJob retry = leaseUntil(id);
+    leafletService.storePages(id, retry.leaseUntil(), List.of(first, second));
+    assertThat(leafletService.readings(id, retry.leaseUntil())).singleElement().satisfies(r -> {
+      assertThat(r.page()).isEqualTo(1);
+      assertThat(r.model()).isEqualTo("m1");
+      assertThat(r.data()).isEqualTo(data);
+    });
+    jdbcTemplate.update("UPDATE ai.leaflet SET status = 'FAILED' WHERE id = ?", id);
+    api.requeueLeaflet(id, moderator);
+    assertThat(readingCount(id)).isEqualTo(1);
+
+    // Jiný soubor se stejnou stránkou (přegenerované PDF), tady na druhém místě.
+    Long other = leafletService.register(png(seed + "b"), "b.png", null, null, czChainId(), null, null).id();
+    LeaseJob otherJob = leaseUntil(other);
+    leafletService.storePages(other, otherJob.leaseUntil(), List.of(png(seed + 3), first));
+    assertThat(leafletService.readings(other, otherJob.leaseUntil())).singleElement()
+        .satisfies(r -> assertThat(r.page()).isEqualTo(2));
+
+    leafletService.submitResult(other, new ResultRequest(otherJob.leaseUntil(), null, null, today, today.plusDays(6),
+        List.of(), null));
+    api.requeueLeaflet(other, moderator);
+    assertThat(readingCount(other)).isZero();
+  }
+
+  @Test
+  void unusedPageReadingsArePurged() {
+    String sha = UUID.randomUUID().toString();
+    jdbcTemplate.update("INSERT INTO ai.leaflet_page_reading (image_sha256, data, last_used_at) VALUES "
+        + "(?, '{}', now() - interval '31 days'), (?, '{}', now() - interval '29 days')", sha + "-old", sha + "-new");
+    leafletService.purgeFiles();
+    assertThat(jdbcTemplate.queryForList("SELECT image_sha256 FROM ai.leaflet_page_reading WHERE image_sha256 LIKE ?",
+        String.class, sha + "%")).containsExactly(sha + "-new");
+  }
+
+  private int readingCount(Long leafletId) {
+    return jdbcTemplate.queryForObject("SELECT count(*) FROM ai.leaflet_page_reading r JOIN ai.leaflet_page p "
+        + "ON p.image_sha256 = r.image_sha256 WHERE p.leaflet_id = ?", Integer.class, leafletId);
+  }
+
   private List<String> pageKeys(Long leafletId) {
     return jdbcTemplate.queryForList("SELECT storage_key FROM ai.leaflet_page WHERE leaflet_id = ? ORDER BY page_no",
         String.class, leafletId);

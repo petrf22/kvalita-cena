@@ -1,0 +1,29 @@
+# 01-leaflet-page-reading.yaml — přečtení stránky letáku modelem se ukládá podle otisku obrázku
+# (docs/letaky.md, „Co se čte jen jednou“)
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-28-01-leaflet-page-reading
+      author: Petr F.
+      changes:
+        - sql:
+            sql: |
+              -- NULL = stránka nahraná před touto migrací.
+              ALTER TABLE ai.leaflet_page ADD COLUMN image_sha256 VARCHAR(64);
+              CREATE INDEX idx_leaflet_page_image ON ai.leaflet_page (image_sha256);
+
+              -- Bez cizího klíče na leták: stejnou stránku může mít víc letáků a nahrání stránek
+              -- dalším pokusem řádky ai.leaflet_page nahrazuje.
+              CREATE TABLE ai.leaflet_page_reading (
+                image_sha256 VARCHAR(64) PRIMARY KEY,
+                model        VARCHAR(100),
+                data         JSONB NOT NULL,
+                created_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                last_used_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+              );
+              CREATE INDEX idx_leaflet_page_reading_used ON ai.leaflet_page_reading (last_used_at);
+      rollback:
+        - sql:
+            sql: |
+              DROP TABLE IF EXISTS ai.leaflet_page_reading;
+              DROP INDEX IF EXISTS ai.idx_leaflet_page_image;
+              ALTER TABLE ai.leaflet_page DROP COLUMN image_sha256;
