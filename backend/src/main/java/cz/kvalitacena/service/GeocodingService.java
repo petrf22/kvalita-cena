@@ -20,6 +20,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -104,11 +105,49 @@ public class GeocodingService {
     return reverseCache;
   }
 
+  /**
+   * Dům, který OSM nezná (běžné v obcích bez ulic), dá prázdné {@code candidates} — pak se dohledá
+   * aspoň obec do {@code areas}, ať se má mapa kde otevřít. Středem obce se poloha obchodu nikdy
+   * nenahrazuje, proto stojí mimo {@code candidates} i mimo {@link #lookup}.
+   */
   public GeocodeResult geocode(String street, String city, String postalCode, String country,
       List<String> otherCountries) {
     Optional<List<GeocodeCandidate>> found = lookup(street, city, postalCode, country, otherCountries);
-    return new GeocodeResult(found.isPresent() ? OsmLookupStatus.OK : OsmLookupStatus.UNAVAILABLE,
-        found.orElse(List.of()), attribution());
+    boolean unknownHouse = found.isPresent() && found.get().isEmpty() && street != null && !street.isBlank();
+    Optional<List<GeocodeCandidate>> areas = unknownHouse
+        ? lookupAreas(city, postalCode, country, otherCountries)
+        : Optional.of(List.of());
+    // Výpadek až při hledání obce je taky UNAVAILABLE — klient pak nabídne zopakování.
+    boolean available = found.isPresent() && areas.isPresent();
+    return new GeocodeResult(available ? OsmLookupStatus.OK : OsmLookupStatus.UNAVAILABLE,
+        found.orElse(List.of()), areas.orElse(List.of()), attribution());
+  }
+
+  /**
+   * Obec bez ulice. Předpokládaná země ({@code otherCountries} není prázdné) se nezkouší zvlášť:
+   * stejnojmenná obec v ní bývá a Nominatim neshodu PSČ tiše přejde, takže by ta pravá v sousední
+   * zemi nikdy nevyhrála. Ze stejného důvodu mají přednost obce, kterým PSČ sedí.
+   */
+  private Optional<List<GeocodeCandidate>> lookupAreas(String city, String postalCode, String country,
+      List<String> otherCountries) {
+    String key = String.join("|", "area", n(city), n(postalCode), n(country), String.join(",", otherCountries));
+    return cached(key, () -> {
+      List<NominatimResult> results = fetchFromNominatim(null, city, postalCode, country, otherCountries);
+      List<NominatimResult> samePostalCode = results.stream()
+          .filter(result -> hasPostalCode(result, postalCode))
+          .toList();
+      return toCandidates(samePostalCode.isEmpty() ? results : samePostalCode);
+    });
+  }
+
+  private static boolean hasPostalCode(NominatimResult result, String postalCode) {
+    return postalCode != null && !postalCode.isBlank()
+        && result.address() != null && result.address().postcode() != null
+        && withoutSpaces(result.address().postcode()).equals(withoutSpaces(postalCode));
+  }
+
+  private static String withoutSpaces(String value) {
+    return value.replaceAll("\\s", "");
   }
 
   /**
@@ -126,6 +165,10 @@ public class GeocodingService {
       List<String> otherCountries) {
     String key = String.join("|",
         n(street), n(city), n(postalCode), n(country), String.join(",", otherCountries));
+    return cached(key, () -> fetchWithRetry(street, city, postalCode, country, otherCountries));
+  }
+
+  private Optional<List<GeocodeCandidate>> cached(String key, Supplier<List<GeocodeCandidate>> fetch) {
     List<GeocodeCandidate> cached = cache().getIfPresent(key);
     if (cached != null) {
       return Optional.of(cached);
@@ -134,7 +177,7 @@ public class GeocodingService {
       return Optional.empty();
     }
     try {
-      return Optional.of(cache().get(key, k -> fetchWithRetry(street, city, postalCode, country, otherCountries)));
+      return Optional.of(cache().get(key, k -> fetch.get()));
     } catch (NominatimUnavailableException e) {
       unavailableUntilMs.set(System.currentTimeMillis() + OUTAGE_BACKOFF_MS);
       return Optional.empty();
@@ -242,12 +285,12 @@ public class GeocodingService {
 
   private List<GeocodeCandidate> fetchWithRetry(String street, String city, String postalCode, String country,
       List<String> otherCountries) {
-    List<GeocodeCandidate> found = fetchFromNominatim(street, city, postalCode, country, List.of());
+    List<GeocodeCandidate> found = toCandidates(fetchFromNominatim(street, city, postalCode, country, List.of()));
     String plainStreet = withoutStreetWord(street);
     if (!found.isEmpty() || (otherCountries.isEmpty() && Objects.equals(plainStreet, street))) {
       return found;
     }
-    return fetchFromNominatim(plainStreet, city, postalCode, country, otherCountries);
+    return toCandidates(fetchFromNominatim(plainStreet, city, postalCode, country, otherCountries));
   }
 
   /** Beze změny, když by z ulice nezbyl žádný název. */
@@ -264,7 +307,7 @@ public class GeocodingService {
   }
 
   /** Neprázdné {@code countries} nahradí {@code country}. */
-  private List<GeocodeCandidate> fetchFromNominatim(String street, String city, String postalCode, String country,
+  private List<NominatimResult> fetchFromNominatim(String street, String city, String postalCode, String country,
       List<String> countries) {
     try {
       throttle();
@@ -287,11 +330,7 @@ public class GeocodingService {
           .retrieve()
           .body(NominatimResult[].class);
 
-      if (results == null) return List.of();
-      return java.util.Arrays.stream(results)
-          .map(this::toCandidate)
-          .filter(java.util.Objects::nonNull)
-          .toList();
+      return results == null ? List.of() : List.of(results);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new NominatimUnavailableException();
@@ -317,6 +356,10 @@ public class GeocodingService {
     if (waitMs > 0) {
       Thread.sleep(waitMs);
     }
+  }
+
+  private List<GeocodeCandidate> toCandidates(List<NominatimResult> results) {
+    return results.stream().map(this::toCandidate).filter(Objects::nonNull).toList();
   }
 
   private GeocodeCandidate toCandidate(NominatimResult result) {

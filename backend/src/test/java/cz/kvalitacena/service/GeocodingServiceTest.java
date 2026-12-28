@@ -129,8 +129,72 @@ class GeocodingServiceTest {
 
       assertThat(result.status()).isEqualTo(OsmLookupStatus.OK);
       assertThat(result.candidates()).isEmpty();
-      assertThat(queries).hasSize(1);
+      assertThat(result.areas()).isEmpty();
+      // Druhý dotaz hledá obec, taky jen v doložené zemi.
+      assertThat(queries).hasSize(2);
+      assertThat(queries).allMatch(query -> query.contains("country=CZ") && !query.contains("countrycodes"));
     });
+  }
+
+  private static final String SMOLNIK_CZ = """
+      {"lat":"50.38","lon":"15.65","display_name":"Smolník, Hořice","osm_type":"node","osm_id":2,
+       "address":{"country_code":"cz","postcode":"507 71"}}""";
+  private static final String SMOLNIK_SK = """
+      {"lat":"48.73","lon":"20.74","display_name":"Smolník, okres Gelnica","osm_type":"relation","osm_id":3,
+       "address":{"country_code":"sk","postcode":"055 66"}}""";
+
+  /** Dům nezná, obec ano: v Česku jen českou, ve víc zemích obě. */
+  private static String smolnik(String query) {
+    if (query.contains("street=")) return "[]";
+    return query.contains("countrycodes") ? "[" + SMOLNIK_CZ + "," + SMOLNIK_SK + "]" : "[" + SMOLNIK_CZ + "]";
+  }
+
+  @Test
+  void unknownHouseFallsBackToTheMunicipalityWithMatchingPostalCode() throws IOException {
+    withNominatim(GeocodingServiceTest::smolnik, (service, queries) -> {
+      GeocodeResult result = service.geocode("Smolník 210", "Smolník", "05566", "CZ", List.of("CZ", "SK"));
+
+      assertThat(result.status()).isEqualTo(OsmLookupStatus.OK);
+      assertThat(result.candidates()).isEmpty();
+      assertThat(result.areas()).singleElement().extracting(GeocodeCandidate::country).isEqualTo("SK");
+      assertThat(queries).hasSize(3);
+      // Podruhé z cache.
+      service.geocode("Smolník 210", "Smolník", "05566", "CZ", List.of("CZ", "SK"));
+      assertThat(queries).hasSize(3);
+    });
+  }
+
+  @Test
+  void withoutPostalCodeAllMunicipalitiesAreOffered() throws IOException {
+    withNominatim(GeocodingServiceTest::smolnik, (service, queries) ->
+        assertThat(service.geocode("Smolník 210", "Smolník", null, "CZ", List.of("CZ", "SK")).areas()).hasSize(2));
+  }
+
+  @Test
+  void municipalityIsNotSearchedWhenAddressIsFoundOrHasNoStreet() throws IOException {
+    withNominatim(query -> query.contains("street=") ? BRATISLAVA : "[]", (service, queries) -> {
+      assertThat(service.geocode("Obchodná 5", "Bratislava", null, "SK", List.of()).areas()).isEmpty();
+      assertThat(service.geocode(null, "Neexistuje", null, "SK", List.of()).areas()).isEmpty();
+      assertThat(queries).hasSize(2);
+    });
+  }
+
+  @Test
+  void outageDuringMunicipalityLookupIsReportedAndNotCached() throws IOException {
+    withNominatim(query -> query.contains("street=") ? "[]" : null, (service, queries) -> {
+      GeocodeResult result = service.geocode("Smolník 210", "Smolník", "05566", "SK", List.of());
+
+      assertThat(result.status()).isEqualTo(OsmLookupStatus.UNAVAILABLE);
+      assertThat(result.areas()).isEmpty();
+      assertThat(service.geocode("Smolník 210", "Smolník", "05566", "SK", List.of()).status())
+          .isEqualTo(OsmLookupStatus.UNAVAILABLE);
+    });
+  }
+
+  @Test
+  void lookupNeverReturnsTheMunicipality() throws IOException {
+    withNominatim(GeocodingServiceTest::smolnik, (service, queries) ->
+        assertThat(service.lookup("Smolník 210", "Smolník", "05566", "SK", List.of())).hasValue(List.of()));
   }
 
   @Test
