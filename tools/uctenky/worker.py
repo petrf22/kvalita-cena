@@ -32,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ai_classify  # noqa: E402
 import ai_pretty  # noqa: E402
 import api as api_mod  # noqa: E402
+import locale_detect  # noqa: E402
 import ocr as ocr_mod  # noqa: E402
 import parse  # noqa: E402
 import pretty  # noqa: E402
@@ -49,7 +50,15 @@ def read_job(api: api_mod.WorkerApi, extractor: ocr_mod.Extractor, job: dict,
     else:
         texts = [extractor.ocr(api.image(path)) for path in job["imagePaths"]]
         model = extractor.model
-    return texts, model, parse.build_document(texts)
+    return texts, model, parse.build_document(texts, known=known_locale(job))
+
+
+def known_locale(job: dict) -> locale_detect.Known | None:
+    """Stát, měna a jazyk z prvního rozpoznání — jen u uloženého textu, který už je neprozradí.
+    Starší server je neposílá."""
+    if job.get("imagePaths"):
+        return None
+    return locale_detect.Known(job.get("storeCountry"), job.get("printedCurrency"), job.get("language"))
 
 
 def finish_job(api: api_mod.WorkerApi, job: dict, texts: list[str], model: str | None, document: dict,
@@ -57,7 +66,7 @@ def finish_job(api: api_mod.WorkerApi, job: dict, texts: list[str], model: str |
                classifier=None, categories: list[dict] | None = None) -> str:
     """Fáze 2: čitelné názvy a návrh kategorie textovým modelem, odeslání výsledku."""
     receipt_id = job["receiptId"]
-    payload = result_mod.to_payload(document, parse.server_text(texts), model,
+    payload = result_mod.to_payload(document, parse.server_text(texts, known=known_locale(job)), model,
                                     dictionary, prettifier, log, classifier, categories)
     api.result(receipt_id, payload)
     items = sum(1 for line in payload["lines"])

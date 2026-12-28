@@ -132,18 +132,34 @@ def is_sensitive(line: str) -> bool:
     return bool(_MASKED_NUMBER_RE.search(line))
 
 
-# Údaje platebního terminálu a fiskálního modulu — do řádků zboží nepatří nikde.
+# Údaje platebního terminálu — do řádků zboží ani do syrového textu nepatří nikde.
 _TERMINAL_RE = re.compile(
     r"\b(?:terminal|autori[sz]|autcod|approved|approval|contactless|kontaktlos|bezkontakt|zahlung erfolgt|"
     r"kundenbeleg|k-u-n-d-e-n|a0{5,}\d+)"
-    r"|\b(?:t-?id|tid|mid|ta-?nr|vu-?n(?:r|ummer)|trace|aid|emv|arqc|author|auth|tse)(?![a-z])"
-    r"|\b(?:pan|fik|bkp|pkp|okp)\s*:")
-# Platba, součet a daň. Platí až od první částky: „hotovost" umí stát i v záhlaví dokladu.
-_PAYMENT_RE = re.compile(
-    r"\b(?:platebni|platobn|hotovost|rekapitul|zaklad dane|dph\s*%|zu zahlen|gesamt|kreditkarte|kartenzahlung|"
-    r"girocard|bezahlung|ruckgeld|mwst|mastercard|karta platnicza|do zaplaty|sprzedaz opodatk)"
-    r"|\b(?:platba|hotove|kartou|vraceno|celkem|celkom|spolu|summe|gegeben|geg|steuer|betrag|gotowka|reszta|ptu|"
-    r"maestro|visa|subtotal|total|cash|change|tva|especes|contanti|efectivo)(?![a-z])")
+    r"|\b(?:t-?id|tid|mid|ta-?nr|vu-?n(?:r|ummer)|trace|aid|emv|arqc|author|auth)(?![a-z])"
+    r"|\bpan\s*:")
+_FISCAL_RE = re.compile(r"\btse(?![a-z])|\b(?:fik|bkp|pkp|okp)\s*:")
+# Čím se platilo a rozpis daně. Platí až od první částky: „hotovost" umí stát i v záhlaví dokladu.
+_PAID_RE = re.compile(
+    r"\b(?:platebni|platobn|hotovost|rekapitul|zaklad dane|dph\s*%|kreditkarte|kartenzahlung|"
+    r"girocard|bezahlung|ruckgeld|mwst|mastercard|karta platnicza|sprzedaz opodatk)"
+    r"|\b(?:platba|hotove|kartou|vraceno|gegeben|geg|steuer|betrag|gotowka|reszta|ptu|"
+    r"maestro|visa|cash|change|tva|especes|contanti|efectivo)(?![a-z])"
+    r"|^bar(?:zahlung)?\s+(?:eur\s*)?-?\d")
+_SUM_RE = re.compile(r"\b(?:zu zahlen|gesamt|do zaplaty)|\b(?:celkem|celkom|spolu|summe|subtotal|total)(?![a-z])")
+# Částka, ne datum („24.08.2026") ani jeho část.
+_MONEY_RE = re.compile(rf"(?<![\d.,]){AMOUNT}(?![\d]|[.,]\d)")
+
+
+def payment_start(lines: list[str]) -> int | None:
+    """Index prvního řádku o platbě, dani, fiskálním modulu nebo terminálu; None, když tam není."""
+    amount_seen = False
+    for index, line in enumerate(lines):
+        plain = fold(line)
+        amount_seen = amount_seen or bool(_MONEY_RE.search(line))
+        if _TERMINAL_RE.search(plain) or _FISCAL_RE.search(plain) or (amount_seen and _PAID_RE.search(plain)):
+            return index
+    return None
 
 
 def without_payment_footer(body: list[str]) -> list[str]:
@@ -152,13 +168,27 @@ def without_payment_footer(body: list[str]) -> list[str]:
     Údaje o platbě kartou nesmí na server ani jako „nerozpoznaný řádek" (docs/soukromi.md).
     Radši se ztratí konec položek účtenky, která stejně neprojde kontrolou součtu.
     """
+    body = body[:payment_start(body)]
     amount_seen = False
     for index, line in enumerate(body):
-        plain = fold(line)
-        amount_seen = amount_seen or bool(AMOUNT_RE.search(line))
-        if _TERMINAL_RE.search(plain) or (amount_seen and _PAYMENT_RE.search(plain)):
+        amount_seen = amount_seen or bool(_MONEY_RE.search(line))
+        if amount_seen and _SUM_RE.search(fold(line)):
             return body[:index]
     return body
+
+
+def without_terminal(lines: list[str]) -> list[str]:
+    """Řádky po první údaj terminálu pod položkami — pojistka, kdyby se za součet vzala částka až
+    z rozpisu daně pod ním. V hlavičce (před první částkou) vypadne jen ten jeden řádek."""
+    kept, amount_seen = [], False
+    for line in lines:
+        amount_seen = amount_seen or bool(_MONEY_RE.search(line))
+        if _TERMINAL_RE.search(fold(line)):
+            if amount_seen:
+                break
+            continue
+        kept.append(line)
+    return kept
 
 
 def clean_lines(text: str) -> list[str]:

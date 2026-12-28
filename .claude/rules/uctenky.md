@@ -62,3 +62,10 @@ paths:
 - **`storeAddressRaw` se rozkládá na třech místech stejně** — server
   `ReceiptMatchingService.splitAddress`, web `receipt-store-prefill.ts`, mobil
   `ReceiptStorePrefill.kt`. Tvar skládá `tools/uctenky/result.py`; změna patří do všech čtyř.
+- **Uložený syrový text nestačí k určení státu ani jazyka** — patička s DIČ v něm není. Při novém
+  rozpoznání po retenci je proto dodá server (`WorkerReceiptJob.storeCountry/printedCurrency/language`
+  → `locale_detect.Known`). Nový údaj z patičky, na kterém závisí volba profilu, musí jít stejnou
+  cestou, jinak horší rozbor tiše nahradí správné ceny.
+- **Součet v rozpisu daně vypadá jako celková částka** („Gesamtbetrag 5,42", „SPOLU") a stojí až pod
+  údaji terminálu. Řádek se součtem zároveň určuje, kde končí text pro server, takže chybný součet
+  znamená i únik platebních údajů — hledej ho jen nad platbou (`normalize.payment_start`).

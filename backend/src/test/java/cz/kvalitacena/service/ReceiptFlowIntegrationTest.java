@@ -1040,6 +1040,11 @@ class ReceiptFlowIntegrationTest {
         line("ROHLIK", "1", QuantityUnit.PCS, "3.00", "3.00", null, PriceKind.REGULAR)));
     Long lineId = lines(receiptId).getFirst().getId();
     jdbcTemplate.update("UPDATE core.receipt SET processed_at = now() - interval '40 days' WHERE id = ?", receiptId);
+    // Patička s DIČ v uloženém textu není — stát, měnu a jazyk z prvního rozpoznání dodá server.
+    jdbcTemplate.update("UPDATE core.receipt SET store_country_raw = 'CZ', printed_currency = 'CZK' WHERE id = ?",
+        receiptId);
+    jdbcTemplate.update("UPDATE ai.receipt_job SET extraction = CAST(? AS JSONB) WHERE receipt_id = ?",
+        "{\"locale\": {\"language\": \"cs\"}}", receiptId);
     retentionService.deleteExpiredImages();
 
     assertThat(workerService.requeue(List.of(receiptId), null).requeued()).containsExactly(receiptId);
@@ -1047,6 +1052,9 @@ class ReceiptFlowIntegrationTest {
       assertThat(j.receiptId()).isEqualTo(receiptId);
       assertThat(j.imagePaths()).isEmpty();
       assertThat(j.rawText()).isEqualTo("raw");
+      assertThat(j.storeCountry()).isEqualTo("CZ");
+      assertThat(j.printedCurrency()).isEqualTo("CZK");
+      assertThat(j.language()).isEqualTo("cs");
     });
     workerService.submitResult(receiptId, new WorkerReceiptResult(ReceiptProcessingStatus.UNREADABLE,
         null, null, null, null, null, null, null, null, null, List.of()));

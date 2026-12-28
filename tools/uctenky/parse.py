@@ -108,12 +108,13 @@ def _cut_line(fragment: str, full: str) -> bool:
 
 
 def _profile_for(raw_lines: list[str], profile_name: str | None,
-                 locale: locale_detect.ReceiptLocale | None = None):
+                 locale: locale_detect.ReceiptLocale | None = None,
+                 language: str | None = None):
     if profile_name:
         profile = profiles.by_name(profile_name)
     else:
         locale = locale or locale_detect.detect(["\n".join(raw_lines)])
-        profile = profiles.detect(raw_lines, _profile_country(locale, raw_lines))
+        profile = profiles.detect(raw_lines, _profile_country(locale, language or languages.detect(raw_lines, locale.country)))
     if profile is None:
         raise ValueError("neznámý profil: " + str(profile_name))
     return profile
@@ -122,12 +123,12 @@ def _profile_for(raw_lines: list[str], profile_name: str | None,
 _LANGUAGE_PROFILE = {"de": "DE"}
 
 
-def _profile_country(locale: locale_detect.ReceiptLocale, raw_lines: list[str]) -> str:
+def _profile_country(locale: locale_detect.ReceiptLocale, language: str | None) -> str:
     """Země, jejíž profily účtenku čtou. Stát neznámý nebo bez profilu zastoupí jazyk účtenky
     (německy tiskne i Švýcarsko), jinak česká; v eurech česká být nemůže."""
     if locale.country and profiles.has_country(locale.country):
         return locale.country
-    by_language = _LANGUAGE_PROFILE.get(languages.detect(raw_lines, locale.country) or "")
+    by_language = _LANGUAGE_PROFILE.get(language or "")
     if by_language and (locale.country or locale.currency != "CZK" or not locale.currency_printed):
         return by_language
     if locale.country:
@@ -135,28 +136,39 @@ def _profile_country(locale: locale_detect.ReceiptLocale, raw_lines: list[str]) 
     return "SK" if locale.currency == "EUR" else locale_detect.DEFAULT_COUNTRY
 
 
-def server_text(texts: list[str] | str, profile_name: str | None = None) -> str | None:
+def _locale(texts: list[str], raw_lines: list[str],
+            known: locale_detect.Known | None) -> tuple[locale_detect.ReceiptLocale, str | None]:
+    """Stát s měnou a jazyk účtenky; `known` doplní, co z uloženého textu už poznat nejde."""
+    locale = locale_detect.with_known(locale_detect.detect(texts), known)
+    return locale, languages.detect(raw_lines, locale.country) or (known.language if known else None)
+
+
+def server_text(texts: list[str] | str, profile_name: str | None = None,
+                known: locale_detect.Known | None = None) -> str | None:
     """Syrový text pro server (rawText) — hlavička a položky po řádek s celkovou částkou.
 
     Patička (číslo karty, autorizační kód, věrnostní body) se zahazuje stejně jako
     v dokumentu; bez řádku s celkovou částkou se nedá oddělit, a tak se text neposílá
-    vůbec. Řádky s maskovaným číslem karty vypadnou i nad patičkou.
+    vůbec. Řádky s maskovaným číslem karty vypadnou i nad patičkou a u prvního údaje
+    platebního terminálu text končí, i kdyby se součet našel až pod ním.
     """
     texts = [texts] if isinstance(texts, str) else texts
     raw_lines = merge_segments(texts)
-    _, footer = _profile_for(raw_lines, profile_name, locale_detect.detect(texts)).split_body(raw_lines)
+    locale, language = _locale(texts, raw_lines, known)
+    _, footer = _profile_for(raw_lines, profile_name, locale, language).split_body(raw_lines)
     if footer.total_index is None:
         return None
-    kept = raw_lines[: footer.total_index + 1]
+    kept = normalize.without_terminal(raw_lines[: footer.total_index + 1])
     return "\n".join(line for line in kept if not normalize.is_sensitive(line))
 
 
-def build_document(texts: list[str] | str, profile_name: str | None = None) -> dict:
+def build_document(texts: list[str] | str, profile_name: str | None = None,
+                   known: locale_detect.Known | None = None) -> dict:
     """OCR text (jedna nebo víc částí) na dokument s řádky a kontrolou součtu."""
     texts = [texts] if isinstance(texts, str) else texts
     raw_lines = merge_segments(texts)
-    locale = locale_detect.detect(texts)
-    profile = _profile_for(raw_lines, profile_name, locale)
+    locale, language = _locale(texts, raw_lines, known)
+    profile = _profile_for(raw_lines, profile_name, locale, language)
 
     header = profile.read_header(raw_lines)
     body, footer = profile.split_body(raw_lines)
@@ -208,7 +220,7 @@ def build_document(texts: list[str] | str, profile_name: str | None = None) -> d
         "currency": locale.currency,
         # Jen doložené údaje: server podle nich vyřazuje obchody z jiné země a s jinou měnou.
         "locale": {"country": locale.country, "currencyPrinted": locale.currency_printed,
-                   "language": languages.detect(raw_lines, locale.country)},
+                   "language": language},
         "printedTotal": normalize.format_amount(footer.printed_total) if footer.printed_total else None,
         "computedTotal": normalize.format_amount(computed),
         "totalMatches": matches,

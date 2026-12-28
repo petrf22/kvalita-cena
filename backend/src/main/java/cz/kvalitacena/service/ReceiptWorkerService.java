@@ -113,9 +113,10 @@ public class ReceiptWorkerService {
         r.setProcessingStatus(ReceiptProcessingStatus.PROCESSING);
       }
       result.add(imagesGone
-          ? new WorkerReceiptJob(r.getId(), r.getCapturedAt(), leaseUntil, List.of(), job.getRawText())
+          ? new WorkerReceiptJob(r.getId(), r.getCapturedAt(), leaseUntil, List.of(), job.getRawText(),
+              r.getStoreCountryRaw(), r.getPrintedCurrency(), language(job.getExtraction()))
           : new WorkerReceiptJob(r.getId(), r.getCapturedAt(), leaseUntil,
-              imagePaths(r.getId(), imageRepository.findByReceiptIdOrderBySeqAsc(r.getId())), null));
+              imagePaths(r.getId(), imageRepository.findByReceiptIdOrderBySeqAsc(r.getId())), null, null, null, null));
     }
     return result;
   }
@@ -547,6 +548,19 @@ public class ReceiptWorkerService {
     ReceiptSumStatus status = doc.get("printedTotal") == null ? ReceiptSumStatus.UNKNOWN
         : matches ? ReceiptSumStatus.MATCH : ReceiptSumStatus.MISMATCH;
     return new SumCheck(status, computed);
+  }
+
+  /** Jazyk účtenky z předchozího výsledku workeru ({@code locale.language}); starší ho nemá. */
+  private String language(String extraction) {
+    if (extraction == null) {
+      return null;
+    }
+    try {
+      String language = objectMapper.readTree(extraction).path("locale").path("language").asText(null);
+      return language != null && language.matches("[a-z]{2}") ? language : null;
+    } catch (JsonProcessingException e) {
+      return null;
+    }
   }
 
   private String toJson(Object extraction) {
