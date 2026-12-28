@@ -994,6 +994,97 @@ class GermanTest(unittest.TestCase):
                             "Datum: 03.08.2026\nUhrzeit: 12:15:05 Uhr\n")
         self.assertEqual(split["purchasedAt"], "2026-08-03T12:15:00+02:00")
 
+    def _rewe(self):
+        return (Path(__file__).parent / "testdata/regrese/de-rewe/00.ocr.txt").read_text(encoding="utf-8")
+
+    def test_soucet_se_nehleda_za_platbou_a_text_nenese_terminal(self):
+        text = self._rewe().replace("Gesamtbetrag 4,94 0,48 5,42", "Gesamtbetrag 5,42")
+        for changed, total in ((text, "35.39"), (text.replace("SUMME EUR 35,39\n", ""), None)):
+            with self.subTest(total):
+                self.assertEqual(parse.build_document(changed)["printedTotal"], total)
+                sent = json.dumps(result_mod.to_payload(parse.build_document(changed), parse.server_text(changed), "t"))
+                self.assertNotIn("Terminal", sent)
+                self.assertNotIn("Trace", sent)
+
+    def test_hotovost_ukonci_hledani_souctu(self):
+        document = self._parse("BROT 1,00 B\nSUMME EUR 1,00\nBAR EUR 5,00\nGesamtbetrag 0,07\n")
+        self.assertEqual(document["printedTotal"], "1.00")
+
+    def test_mnozstvi_na_radku_zbozi(self):
+        cases = (
+            ("BANANE 0,662 kg x 1,69 EUR/kg 1,12 B", ("BANANE", "0.662", "PER_KG", "1.69")),
+            ("BANANE\n0,662 kg x 1,69 EUR/kg 1,12 B", ("BANANE", "0.662", "PER_KG", "1.69")),
+            ("BROT 2 x 0,50 EUR 1,00 B", ("BROT", "2", "PACKAGE", "0.50")),
+            ("BROT\n2 x 0,50 1,00 B", ("BROT", "2", "PACKAGE", "0.50")),
+            ("WASSER 0,29 x 2 0,58 B", ("WASSER", "2", "PACKAGE", "0.29")),
+            ("KAESE 200 g x 0,02 EUR/g 4,00 B", ("KAESE", "0.2", "PER_KG", "20.00")),
+            # Násobné balení není množství — výpočet nesedí, název zůstane celý.
+            ("BIER 6 x 0,50 3,99 B", ("BIER 6 x 0,50", "1", "PACKAGE", "3.99")),
+        )
+        for text, expected in cases:
+            with self.subTest(text):
+                lines = self._parse(text + "\nSUMME EUR 9,99\n")["lines"]
+                self.assertEqual(len(lines), 1)
+                self.assertEqual(tuple(lines[0].get(key) for key in
+                                       ("rawLabel", "quantity", "quantityBasis", "unitPrice")), expected)
+
+    def test_jednotka_za_lomitkem(self):
+        def item(quantity):
+            document = self._parse(f"BANANE 1,12 B\n{quantity}\nSUMME EUR 1,12\n")
+            line = document["lines"][0]
+            return line["quantity"], line["quantityBasis"], document["warnings"]
+
+        self.assertEqual(item("0,662 x 1,69 EUR/kg")[:2], ("0.662", "PER_KG"))
+        self.assertEqual(item("662 g x 1,69 EUR/kg")[:2], ("0.662", "PER_KG"))
+        # Bez jediné jednotky je desetinné množství hmotnost (jako u profilu pocet-cena), ne 0,662 kusu.
+        self.assertEqual(item("0,662 x 1,69")[:2], ("0.662", "PER_KG"))
+        for conflict in ("0,662 kg x 1,69 EUR/Stk", "0,662 kg x 1,69 EUR/l"):
+            quantity, basis, warnings = item(conflict)
+            self.assertEqual((quantity, basis), ("1", "PACKAGE"))
+            self.assertTrue(any("množství nepatří" in warning for warning in warnings))
+
+    def test_zaporna_zaloha_neni_sleva_na_zbozi(self):
+        for label in ("Pfand", "Leergut", "Einwegpfand", "Pfandrückgabe"):
+            document = self._parse(f"BROT 1,00 B\n{label} -0,25 A\nSUMME EUR 0,75\n")
+            self.assertTrue(document["totalMatches"])
+            payload = result_mod.to_payload(document, None, "t")
+            self.assertEqual([line["discountAmount"] for line in payload["lines"]], [None], label)
+
+    def test_prvni_polozka_neni_hlavicka(self):
+        for first, label in (("4011 BANANEN 1,12 B", "4011 BANANEN"), ("KASSELER 2,00 B", "KASSELER"),
+                             ("4011 BANANEN\n0,662 kg x 1,69 EUR/kg 1,12 B", "4011 BANANEN")):
+            for head, city in ((self.HEAD, "Musterstadt"), ("", None)):
+                with self.subTest(first, head=bool(head)):
+                    document = parse.build_document(head + first + "\nSUMME EUR 1,12\nUID Nr.: DE123456789\n")
+                    self.assertEqual([line["rawLabel"] for line in document["lines"]], [label])
+                    self.assertEqual(document["merchant"].get("city"), city)
+
+    def test_adresa_tesne_nad_mnozstvim_zustane_adresou(self):
+        document = parse.build_document("MARKT\nRing 1\n1010 Wien\n0,662 kg x 1,69 EUR/kg\nBANANE 1,12 B\n"
+                                        "SUMME EUR 1,12\nUID: ATU12345678\n")
+        self.assertEqual((document["merchant"]["city"], document["lines"][0]["quantity"]), ("Wien", "0.662"))
+
+    def test_oteviraci_doba_neni_polozka(self):
+        document = self._parse("BROT 1,00 B\nSUMME EUR 1,00\n", self.HEAD + "Mo-Sa 7.00 - 22.00\n")
+        self.assertEqual([line["rawLabel"] for line in document["lines"]], ["BROT"])
+
+    def test_pobocka_ma_prednost_pred_sidlem(self):
+        headquarters, branch = "Zentralweg 9\n80331 München\n", "Filiale 321\nHauptstr. 5\n10115 Berlin\n"
+        for head in (headquarters + branch, branch + "MARKT GmbH\n" + headquarters):
+            merchant = self._parse("BROT 1,00 B\nSUMME EUR 1,00\n",
+                                   "MARKT\n" + head + "UID Nr.: DE123456789\n")["merchant"]
+            self.assertEqual((merchant["street"], merchant["postalCode"], merchant["city"],
+                              merchant["headquartersPostalCode"]), ("Hauptstr. 5", "10115", "Berlin", "80331"))
+        single = self._parse("BROT 1,00 B\nSUMME EUR 1,00\n", self.HEAD + "Filiale 321\n")["merchant"]
+        self.assertEqual((single["street"], single["postalCode"]), ("Musterstraße 1", "12345"))
+        self.assertNotIn("headquartersPostalCode", single)
+
+    def test_mena_u_vsech_popisku_souctu(self):
+        for label in ("GESAMT", "Gesamtsumme", "Gesamtbetrag", "SUMME", "Zu zahlen"):
+            document = self._parse(f"BROT 1,25 B\n{label} EUR 1,25\nGegeben BAR 5,00\nRückgeld 3,75\n", "MARKT\n")
+            self.assertEqual((document["currency"], document["locale"]["currencyPrinted"], document["profile"]),
+                             ("EUR", True, "obecny-de"), label)
+
     def test_rakousko_cte_nemecky_profil_s_varovanim(self):
         document = self._parse("SEMMEL 0,39 B\nSUMME EUR 0,39\n",
                                "MARKT\nRing 1\n1010 Wien\nUID: ATU12345678\n")
@@ -1024,6 +1115,28 @@ class ReprocessTest(unittest.TestCase):
         self.assertEqual(api.results[7]["status"], "PROCESSED")
         self.assertIsNone(api.results[7]["model"])
         self.assertTrue(api.results[7]["lines"])
+
+    def test_ulozeny_text_da_stejne_radky_jako_cela_uctenka(self):
+        """Text pro server nemá patičku s DIČ ani hlavičku sloupce — stát a jazyk proto dodá server."""
+        root = Path(__file__).parent / "testdata" / "regrese"
+        for case in sorted(path for path in root.iterdir() if path.is_dir()):
+            with self.subTest(case.name):
+                texts = [path.read_text(encoding="utf-8") for path in sorted(case.glob("*.ocr.txt"))]
+                full = parse.build_document(texts)
+                stored = parse.server_text(texts)
+                if stored is None:
+                    continue
+                locale = full["locale"]
+                job = {"receiptId": 7, "imagePaths": [], "rawText": stored, "storeCountry": locale["country"],
+                       "printedCurrency": full["currency"] if locale["currencyPrinted"] else None,
+                       "language": locale["language"]}
+                api = FakeApi([job])
+                worker.run_batch(api, None, 5, log=lambda *_: None)
+                again = api.results[7]
+                self.assertEqual(again["lines"], result_mod.to_payload(full, None, "t")["lines"])
+                self.assertEqual((again["extraction"]["profile"], again["storeCountry"], again["currency"]),
+                                 (full["profile"], locale["country"], full["currency"]))
+                self.assertEqual(again["extraction"]["locale"]["language"], locale["language"])
 
     def test_jednorazovy_beh_po_requeue_docte_vsechny_vracene(self):
         def batches(sizes, requeued):

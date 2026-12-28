@@ -14,6 +14,8 @@ za jednoduchost skriptu.
 
 ### Opraveno
 - Když se na účtence nenajde celková částka, údaje z platby kartou se neposílají na server jako řádky účtenky (rozpoznávání účtenek)
+- Opakované rozpoznání účtenky, jejíž fotka už je smazaná, zachová zemi, měnu a jazyk z prvního čtení (server, rozpoznávání účtenek)
+- Německé zálohy na lahve se nezveřejňují jako zboží (server)
 - Rakouská adresa se čtyřmístným PSČ se z účtenky správně rozdělí na ulici, PSČ a město (server, web, mobil)
 - Názvy z účtenky se čistí v jejím jazyce: slovenská účtenka dostane slovenskou diakritiku, německá německou, ne českou (rozpoznávání účtenek)
 - Zboží založené ze zahraniční účtenky má název uložený v jazyce země obchodu, ne v jazyce aplikace (server)

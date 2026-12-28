@@ -262,7 +262,9 @@ Ctrl+C. Ten vyprší nejpozději za 15 minut, pak ji `run-worker.sh` vyzvedne. P
 hlásí `--once` větou `fronta je prázdná`.
 
 Dokud má server obrázky (30 dní po zpracování), dělá se nové OCR i rozbor. Potom už jen
-nový rozbor uloženého textu, bez OCR. Ten končí řádkem s celkovou částkou, takže oprava
+nový rozbor uloženého textu, bez OCR. Uložený text nemá patičku s DIČ, proto server k němu
+pošle stát, vytištěnou měnu a jazyk z prvního rozpoznání (`locale_detect.Known`) — bez nich by se
+německá účtenka přečetla českým profilem. Ten končí řádkem s celkovou částkou, takže oprava
 čtení patičky se na něm neprojeví: datum nákupu ani adresa prodejny COOP z bloku terminálu
 se tím nezmění.
 
@@ -324,7 +326,9 @@ useknutý, název zůstane prázdný a obchod se dál hledá podle IČO a adresy
 
 Z patičky účtenky parser vezme jen datum, čas a celkovou částku. Patičku odděluje řádek se součtem; když se
 nenajde, blok položek skončí u prvního řádku o platbě, dani nebo platebním terminálu
-(`normalize.without_payment_footer`), jinak by údaje z platby kartou odešly jako nerozpoznané řádky. Číslo karty, autorizační
+(`normalize.without_payment_footer`), jinak by údaje z platby kartou odešly jako nerozpoznané řádky.
+Německý součet se hledá jen nad platbou (`normalize.payment_start`) a syrový text končí u prvního údaje
+terminálu, i kdyby se za součet vzala částka pod ním (`normalize.without_terminal`). Číslo karty, autorizační
 kód, čísla pokladny ani věrnostní údaje se na server nevrátí. Hlídají to testy. Jedinou
 výjimkou je adresa prodejny COOP z bloku platebního terminálu (`profiles/coop.py`,
 `docs/soukromi.md`, „Účtenky“).

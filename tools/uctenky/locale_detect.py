@@ -47,7 +47,7 @@ _MARK = r"(?P<mark>kc|czk|eur|€|zl|pln)"
 _WORD_MARK_RE = re.compile(rf"(?<![a-z]){_MARK}(?![a-z])")
 _AMOUNT = r"-?\d[\d ]*[.,]\d{2}"
 _TOTAL_RE = re.compile(
-    r"^(?:celkem|celkom|k uhrad|na uhradu|k zaplaceni|na zaplatenie|soucet|spolu|suma|summe|zu zahlen|do zaplaty|"
+    r"^(?:celkem|celkom|k uhrad|na uhradu|k zaplaceni|na zaplatenie|soucet|spolu|suma|summe|gesamt|zu zahlen|do zaplaty|"
     r"razem|total)")
 _UNIT_PRICE_RE = re.compile(rf"(?<![a-z]){_MARK}\s*/\s*(?:kg|ks|g|l|ml|mj|szt)\b")
 _COLUMN_RE = re.compile(rf"^(?:.*\b(?:cena|cenou)\s*)?{_MARK}$")
@@ -162,6 +162,29 @@ def _is_slovak(folded: list[str], printed: set[str], currency: str | None) -> bo
     if postals:
         return all(postal[0] in "089" for postal in postals)
     return currency == "EUR"
+
+
+@dataclass(frozen=True)
+class Known:
+    """Co se o účtence zjistilo dřív z celého tisku. Uložený text nemá patičku (DIČ, daň), takže
+    při novém rozpoznání by se z něj stát, měna ani jazyk už poznat nemusely."""
+
+    country: str | None = None
+    # Jen měna doložená tiskem, ne odhad.
+    currency: str | None = None
+    language: str | None = None
+
+
+def with_known(found: ReceiptLocale, known: Known | None) -> ReceiptLocale:
+    """Doplní, co text neprozradil; co v něm je, má přednost."""
+    if known is None:
+        return found
+    country = found.country or known.country
+    if found.currency_printed:
+        return ReceiptLocale(country, found.currency, True)
+    if known.currency:
+        return ReceiptLocale(country, known.currency, True)
+    return ReceiptLocale(country, _RECEIPT_CURRENCY.get(country, found.currency), False)
 
 
 def detect(texts: list[str]) -> ReceiptLocale:
