@@ -73,6 +73,7 @@ public class ReceiptService {
   public Receipt upload(UUID ownerPublicUid, List<byte[]> images, Integer consentVersion,
       boolean archiveConsent, OffsetDateTime capturedAt, UUID clientUploadId) {
     AppUser owner = requireUser(ownerPublicUid);
+    lockUploads(owner);
     // Opakovaný upload z fronty mobilu (odpověď se ztratila, účtenka už je uložená) vrátí
     // tutéž účtenku — před denním limitem, jinak by opakování sebralo místo navíc.
     if (clientUploadId != null) {
@@ -218,7 +219,17 @@ public class ReceiptService {
     }
   }
 
-  /** Počítá se z DB, ne v paměti — limit přežije restart a platí i napříč instancemi. */
+  /**
+   * Nahrání jednoho vlastníka jdou za sebou, fotky i elektronické účtenky — do commitu. Volat
+   * PŘED kontrolou {@code clientUploadId} a denního limitu: souběžné požadavky by jinak obě
+   * kontroly prošly nad stejným stavem (limit by šel překročit, opakování by spadlo na
+   * {@code uq_receipt_owner_client_upload}).
+   */
+  void lockUploads(AppUser owner) {
+    receiptRepository.lockForUpload("receipt-upload:" + owner.getId());
+  }
+
+  /** Volat až pod {@link #lockUploads}. Počítá se z DB, ne v paměti — limit přežije restart a platí i napříč instancemi. */
   void requireDailyLimit(AppUser owner) {
     long today = receiptRepository.countByOwnerUserIdAndCreatedAtAfter(owner.getId(), OffsetDateTime.now().minusDays(1));
     if (today >= receiptProperties.getMaxReceiptsPerDay()) {

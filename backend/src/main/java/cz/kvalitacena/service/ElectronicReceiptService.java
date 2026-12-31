@@ -51,8 +51,7 @@ public class ElectronicReceiptService {
   public Receipt submit(UUID ownerPublicUid, ElectronicReceiptInput input) {
     AppUser owner = receiptService.requireUser(ownerPublicUid);
     // Tentýž soubor načtený znovu (klíč je otisk souboru) otevře původní účtenku.
-    // Zámek před kontrolou: opakování během párování prvního požadavku na něj počká.
-    receiptRepository.lockForUpload("receipt-upload:" + owner.getId() + ":" + input.clientUploadId());
+    receiptService.lockUploads(owner);
     Optional<Receipt> existing = receiptRepository.findByOwnerUserIdAndClientUploadId(owner.getId(),
         input.clientUploadId());
     if (existing.isPresent()) {
