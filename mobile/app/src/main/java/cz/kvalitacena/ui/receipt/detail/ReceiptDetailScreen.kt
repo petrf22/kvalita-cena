@@ -875,7 +875,7 @@ private fun ReceiptNoticeBanner(summary: ReceiptNoticeSummary, onProductClick: (
 @Composable
 internal fun LinePriceSummary(line: ReceiptLine, money: ReceiptMoney) {
   val locale = LocalConfiguration.current.locales[0]
-  val quantityFormat = remember(locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 3 } }
+  val quantityFormat = remember(locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 4 } }
   val unitPrice = line.unitPrice?.let { money.format(it) }
   val quantity = line.quantity?.let { quantityFormat.format(it) }
   val detail = when {

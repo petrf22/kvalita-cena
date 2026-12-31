@@ -2300,6 +2300,65 @@ class ReceiptFlowIntegrationTest {
         .isInstanceOf(cz.kvalitacena.exception.TooManyRequestsException.class);
   }
 
+  @Test
+  void electronicReceiptRejectsInvalidCurrency() {
+    AppUser owner = persistUser();
+    var lines = List.of(electronicLine("Lučina", "1", QuantityUnit.PCS, "1.29", "1.29"));
+    for (String currency : List.of("eur", "", "Kč")) {
+      var input = new cz.kvalitacena.controller.ElectronicReceiptInput(UUID.randomUUID(), "Obchod", null, null,
+          currency, OffsetDateTime.now().minusHours(3), null, null, lines);
+      assertThatThrownBy(() -> electronicService.submit(owner.getPublicUid(), input))
+          .isInstanceOf(ValidationException.class);
+    }
+    assertThat(receiptRepository.countByOwnerUserId(owner.getId())).isZero();
+  }
+
+  @Test
+  void electronicReceiptKeepsFourDecimalsOfWeight() {
+    AppUser owner = persistUser();
+    Long id = electronicService.submit(owner.getPublicUid(), electronic(UUID.randomUUID(), null, List.of(
+        electronicLine("Jamón", "0.0895", QuantityUnit.KG, "1032.29", "92.39")))).getId();
+    assertThat(lines(id).getFirst().getQuantity()).isEqualByComparingTo("0.0895");
+  }
+
+  @Test
+  void concurrentElectronicSubmitsReturnTheSameReceipt() throws Exception {
+    AppUser owner = persistUser();
+    var input = electronic(UUID.randomUUID(), null, List.of(
+        electronicLine("Lučina", "1", QuantityUnit.PCS, "31.90", "31.90")));
+    var tx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+    try (var pool = java.util.concurrent.Executors.newSingleThreadExecutor()) {
+      var second = new java.util.concurrent.atomic.AtomicReference<java.util.concurrent.Future<Long>>();
+      // První transakce zůstane otevřená, dokud druhé odeslání prokazatelně nečeká.
+      Long first = tx.execute(status -> {
+        Long id = electronicService.submit(owner.getPublicUid(), input).getId();
+        second.set(pool.submit(() -> electronicService.submit(owner.getPublicUid(), input).getId()));
+        assertThatThrownBy(() -> second.get().get(1, java.util.concurrent.TimeUnit.SECONDS))
+            .isInstanceOf(java.util.concurrent.TimeoutException.class);
+        return id;
+      });
+      assertThat(second.get().get(20, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(first);
+    }
+    assertThat(receiptRepository.countByOwnerUserId(owner.getId())).isEqualTo(1);
+  }
+
+  @Test
+  void electronicReceiptWithSuggestionIsNotUnseen() {
+    Fixture f = fixture();
+    AppUser owner = persistUser();
+    Product coded = packaged(f, "Známé " + UUID.randomUUID());
+    String label = "Známé zboží " + UUID.randomUUID();
+    Store eshop = storeRepository.findAll().stream().filter(s -> "03024130".equals(s.getIco())).findFirst().orElseThrow();
+    jdbcTemplate.update("INSERT INTO core.product_store_label (product_id, chain_id, label, status, source) "
+        + "VALUES (?, ?, ?, 'ACTIVE', 'OPERATOR')", coded.getId(), eshop.getChain().getId(), label);
+
+    Long id = electronicService.submit(owner.getPublicUid(), electronic(UUID.randomUUID(), null, List.of(
+        electronicLine(label, "1", QuantityUnit.PCS, "31.90", "31.90")))).getId();
+
+    assertThat(lines(id).getFirst().getStatus()).isEqualTo(ReceiptLineStatus.SUGGESTED);
+    assertThat(receiptRepository.countUnseen(owner.getId())).isZero();
+  }
+
   private static cz.kvalitacena.controller.ElectronicReceiptInput electronic(UUID key, BigDecimal total,
       List<cz.kvalitacena.controller.ElectronicReceiptInput.Line> lines) {
     return new cz.kvalitacena.controller.ElectronicReceiptInput(key, "VELKÁ PECKA s.r.o.", "03024130", "CZ", "CZK",

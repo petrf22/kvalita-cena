@@ -56,7 +56,7 @@ public class ReceiptLine implements Persistable<Long> {
   @Column(name = "internal_code", length = 40)
   private String internalCode;
 
-  @Column(name = "quantity", precision = 10, scale = 3)
+  @Column(name = "quantity", precision = 11, scale = 4)
   private BigDecimal quantity;
 
   @Enumerated(EnumType.STRING)

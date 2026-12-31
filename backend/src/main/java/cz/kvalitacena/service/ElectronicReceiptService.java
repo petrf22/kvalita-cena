@@ -51,10 +51,17 @@ public class ElectronicReceiptService {
   public Receipt submit(UUID ownerPublicUid, ElectronicReceiptInput input) {
     AppUser owner = receiptService.requireUser(ownerPublicUid);
     // Tentýž soubor načtený znovu (klíč je otisk souboru) otevře původní účtenku.
+    // Zámek před kontrolou: opakování během párování prvního požadavku na něj počká.
+    receiptRepository.lockForUpload("receipt-upload:" + owner.getId() + ":" + input.clientUploadId());
     Optional<Receipt> existing = receiptRepository.findByOwnerUserIdAndClientUploadId(owner.getId(),
         input.clientUploadId());
     if (existing.isPresent()) {
       return existing.get();
+    }
+    // Bez měny by potvrzení nemělo co porovnat s obchodem a eura by se zapsala jako koruny.
+    String currency = ReceiptLineFactory.currency(input.currency());
+    if (currency == null) {
+      throw new ValidationException(ErrorCode.RECEIPT_RESULT_INVALID);
     }
     OffsetDateTime now = OffsetDateTime.now();
     if (input.purchasedAt() != null && input.purchasedAt().isAfter(now.plusHours(1))) {
@@ -70,15 +77,12 @@ public class ElectronicReceiptService {
 
     BigDecimal total = ReceiptLineFactory.amount(input.totalAmount());
     BigDecimal computed = computedTotal(lines, input.otherCharges());
-    String currency = ReceiptLineFactory.currency(input.currency());
     Receipt receipt = receiptRepository.save(Receipt.builder()
         .ownerUserId(owner.getId())
         .origin(ReceiptOrigin.ELECTRONIC)
         .clientUploadId(input.clientUploadId())
         .processingStatus(ReceiptProcessingStatus.PROCESSED)
         .processedAt(now)
-        // Účtenku právě odeslal a rovnou ji otevře — není to novinka, na kterou by se upozorňovalo.
-        .seenAt(now)
         .storeNameRaw(ReceiptLineFactory.truncate(input.storeName(), 200))
         .storeIcoRaw(ReceiptLineFactory.truncate(input.storeIco(), 20))
         .storeCountryRaw(ReceiptLineFactory.country(input.storeCountry()))
@@ -103,6 +107,9 @@ public class ElectronicReceiptService {
     }
     lineRepository.saveAll(numbered);
     lineRepository.flush();
+    // Účtenku právě odeslal sám, není to novinka. Až po řádcích: návrh s pozdějším updated_at by
+    // ji označil za nepřečtenou (ReceiptRepository.countUnseen).
+    receipt.setSeenAt(OffsetDateTime.now());
     log.info("Elektronická účtenka {} založena ({} řádků)", receipt.getId(), numbered.size());
     return receipt;
   }

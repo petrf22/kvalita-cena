@@ -38,6 +38,18 @@ databaseChangeLog:
                 DROP COLUMN origin,
                 ALTER COLUMN consent_version SET NOT NULL;
 
+  # Elektronický doklad váží na čtyři místa (0,0895 kg); zaokrouhlení na tři by rozešlo množství,
+  # cenu za kg a zaplacenou částku.
+  - changeSet:
+      id: 2026-12-31-01-receipt-line-quantity-scale
+      author: Petr F.
+      changes:
+        - sql:
+            sql: ALTER TABLE core.receipt_line ALTER COLUMN quantity TYPE NUMERIC(11,4);
+      rollback:
+        - sql:
+            sql: ALTER TABLE core.receipt_line ALTER COLUMN quantity TYPE NUMERIC(10,3);
+
   # E-shop nemá prodejnu, ale každá cena patří ke konkrétnímu obchodu s povinným městem. Jeden
   # obchod na e-shop s městem „Online" (stejné slovo ve všech jazycích appky), bez adresy a bodu:
   # sídlo firmy by ceny zařadilo do filtru Praha a na mapu, kde žádná prodejna není.

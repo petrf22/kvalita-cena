@@ -517,7 +517,7 @@ export class ReceiptDetailPage {
       line.unitPrice != null
         ? this.format.receiptMoney(line.unitPrice, receipt?.currency, receipt?.conversion)
         : null;
-    const quantity = line.quantity != null ? this.format.number(line.quantity) : null;
+    const quantity = line.quantity != null ? this.format.number(line.quantity, 4) : null;
     // U váhového zboží je jednotková cena za kg/l, ne zaplacená částka (docs/datovy-model.md).
     const weighed = line.quantityUnit !== QuantityUnit.Pcs;
     if (quantity && price) {
