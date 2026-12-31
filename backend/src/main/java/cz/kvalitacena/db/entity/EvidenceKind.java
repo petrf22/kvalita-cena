@@ -8,5 +8,7 @@ package cz.kvalitacena.db.entity;
 public enum EvidenceKind {
   NONE,
   PRICE_TAG_PHOTO,
-  RECEIPT_OCR
+  RECEIPT_OCR,
+  /** Elektronická účtenka přečtená klientem — server ji nemá čím ověřit, proto ne RECEIPT_OCR. */
+  RECEIPT_CLIENT
 }

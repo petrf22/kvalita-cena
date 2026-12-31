@@ -83,3 +83,4 @@ databaseChangeLog:
   - include: { file: 2026-12-22/02-leaflet-country-chain-version.yaml, relativeToChangelogFile: true }
   - include: { file: 2026-12-26/01-receipt-country-currency.yaml, relativeToChangelogFile: true }
   - include: { file: 2026-12-28/01-leaflet-page-reading.yaml, relativeToChangelogFile: true }
+  - include: { file: 2026-12-31/01-electronic-receipt.yaml, relativeToChangelogFile: true }

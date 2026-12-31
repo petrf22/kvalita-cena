@@ -24,6 +24,7 @@ import cz.kvalitacena.security.ViewerContext;
 import cz.kvalitacena.security.ViewerContextResolver;
 import cz.kvalitacena.service.CountryResolver;
 import cz.kvalitacena.service.CurrencyResolver;
+import cz.kvalitacena.service.ElectronicReceiptService;
 import cz.kvalitacena.service.ProductOverlayService;
 import cz.kvalitacena.service.NewProductDefaultsService;
 import cz.kvalitacena.service.ReceiptItemRematchService;
@@ -65,6 +66,7 @@ public class ReceiptGraphQlController {
   private static final int MAX_SUGGESTIONS = 20;
 
   private final ReceiptService receiptService;
+  private final ElectronicReceiptService electronicReceiptService;
   private final ReceiptReviewService reviewService;
   private final ReceiptMatchingService matchingService;
   private final ReceiptRepository receiptRepository;
@@ -140,6 +142,11 @@ public class ReceiptGraphQlController {
   }
 
   // --- mutace
+
+  @MutationMapping
+  public Receipt submitElectronicReceipt(@Argument ElectronicReceiptInput input, Authentication authentication) {
+    return electronicReceiptService.submit(viewer(authentication).publicUid(), input);
+  }
 
   @MutationMapping
   public Receipt updateReceiptHeader(@Argument Long id, @Argument Long storeId,
