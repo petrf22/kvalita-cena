@@ -674,6 +674,13 @@ zboží na katalogovou položku"; soukromí: `docs/soukromi.md`, „Účtenky"; 
   `images_deleted_at` retenci obrázků. `client_upload_id` je klíč idempotence nahrání
   (unikátní na vlastníka): mobil po ztracené odpovědi upload opakuje se stejným klíčem
   a server vrátí už uloženou účtenku místo druhé identické.
+  `origin` `PHOTO`/`ELECTRONIC` (migrace `2026-12-31/`): elektronickou přečetl klient
+  (`ElectronicReceiptService`, `docs/soukromi.md`, „Elektronická účtenka"). Vzniká rovnou
+  `PROCESSED` bez `ai.receipt_job`, bez obrázků a s `consent_version = NULL`; `sum_status`
+  počítá server z odeslaných řádků, bez celkové částky je `UNKNOWN`.
+- **E-shop je jeden obchod s městem „Online"** (`Rohlík.cz`), bez adresy a souřadnic. Město je
+  povinné a sídlo firmy by ceny zařadilo do filtru Praha a na mapu. Návrh obchodu z účtenky mu
+  u řetězce typu `ONLINE` stačí podle IČO, adresu nemá z čeho porovnat.
 - **`core.receipt_image`** — části jedné účtenky v pořadí `seq`. Soubor je v `MediaStorage`
   pod `receipts/`, **ne** v `core.media` (ta je veřejná a dlouze cachovaná).
 - **`core.receipt_line`** — řádek účtenky: `label_raw` přesně jak ho obchod tiskne,
@@ -725,10 +732,11 @@ zboží na katalogovou položku"; soukromí: `docs/soukromi.md`, „Účtenky"; 
   `USER`/`OPERATOR`: mapování od provozovatele (`tools/uctenky/curate.py`) vzniká rovnou
   `ACTIVE` bez potvrzení řádku a přepsat jde jen výslovně (`docs/rozvoj.md`). Do veřejného
   našeptávače názvů zboží **nepatří** — zkratky typu `TUK.ROHLIK` nikdo nepíše do hledání.
-- **`core.price_observation.evidence_kind`** (`NONE`/`PRICE_TAG_PHOTO`/`RECEIPT_OCR`) — druhá
+- **`core.price_observation.evidence_kind`** (`NONE`/`PRICE_TAG_PHOTO`/`RECEIPT_OCR`/`RECEIPT_CLIENT`) — druhá
   osa vedle `source` (`docs/rozvoj.md`, „Zdroj ceny"). Nastavuje výhradně server podle
   skutečně připojeného artefaktu (`receipt_line_id` → řádek zpracované účtenky), nikdy klient
-  v inputu. Do `weightFor()` zatím nevstupuje (`f_evid` je cílový stav, `docs/reputace.md`).
+  v inputu. `RECEIPT_CLIENT` = elektronická účtenka přečtená klientem: server ji nemá čím ověřit,
+  takže nesmí dostat násobič `RECEIPT_OCR`. Do `weightFor()` zatím nevstupuje (`f_evid` je cílový stav, `docs/reputace.md`).
 - **`core.price_observation.client_submission_id`** (UUID, nullable) — náhodné id JEDNOHO
   odeslání `submitObservations`, které klient vygeneruje před prvním pokusem a při opakování
   pošle znovu (mobilní fronta po ztracené odpovědi). `PriceObservationService.submit` pak vrátí

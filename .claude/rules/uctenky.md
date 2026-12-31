@@ -69,3 +69,10 @@ paths:
 - **Součet v rozpisu daně vypadá jako celková částka** („Gesamtbetrag 5,42", „SPOLU") a stojí až pod
   údaji terminálu. Řádek se součtem zároveň určuje, kde končí text pro server, takže chybný součet
   znamená i únik platebních údajů — hledej ho jen nad platbou (`normalize.payment_start`).
+- **Elektronická účtenka (`origin = ELECTRONIC`) nemá úlohu, obrázky ani souhlas** — kód, který
+  u zpracované účtenky čeká `ai.receipt_job`, `images_deleted_at` nebo `consent_version`, na ní
+  spadne nebo tvrdí, že se obrázky smazaly. PDF ani jeho text se na server neposílá ani při chybě
+  čtení (`docs/soukromi.md`, „Elektronická účtenka").
+- **„cca 0.4541 kg" na dokladu Rohlíku je navážený kus, „cca 0.25 kg" balení** — pozná se podle
+  čtyř desetinných míst. Navážený jde za kg a váha se z `label` odstraní, jinak by každé vážení
+  bylo pro párování nové zboží; u balení v `label` zůstává, ať se nenaučí dvě velikosti jako jedna.

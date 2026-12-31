@@ -236,6 +236,20 @@ Konkrétní mechanismus (oříznutí podle pozice v obraze, ruční vymezení ob
 worker, který citlivé řádky rozpozná a zahodí ještě před uložením) není rozhodnutý — k dořešení
 spolu s oddílem v `docs/soukromi.md` zmíněným výš.
 
+## Elektronické účtenky: co zbývá (PLÁNOVÁNO)
+
+Web čte PDF z Rohlik.cz přímo v prohlížeči (`docs/stav-implementace.md`, „Účtenky"). Dál:
+
+- **Ověřit pravidla na dalších dokladech** — se slevou, vratkou, zálohou a zalomeným názvem.
+  Dnešní doklad slevy neoznačuje, zboží v akci by se zapsalo s běžnou cenou; formulář na to jen
+  upozorní. Skutečné řešení je „Ruční druh ceny u jednotlivého řádku účtenky" výš.
+- **Další e-shopy** — nový parser do `electronic/electronic-receipt.ts` podle IČO dodavatele
+  a migrace s obchodem „Online".
+- **Čtení PDF v mobilu** — výběr a sdílení souboru do appky. Systémové čtení textu z PDF je až od
+  Androidu 15, pro starší je potřeba knihovna; parser musí projít stejnými testovacími daty.
+- **Kategorie nového zboží** — navrhuje ji jen worker, který e-účtenku nedostane, takže nové
+  zboží může skončit v „Nezařazeno".
+
 ## Mapování obchodního označení zboží na katalogovou položku (ČÁSTEČNĚ)
 
 **Stav (2026-09-30):** `core.product_store_label` implementované přesně podle návrhu níž,
@@ -394,7 +408,7 @@ nejsou alternativy — účtenka vyfocená telefonem je obojí. Kdyby `RECEIPT` 
 který klient zápis poslal:
 
 - `source` = **kanál** (`MOBILE`/`WEB`/`IMPORT`) — kdo záznam poslal; odvozuje server, beze změny,
-- `evidence_kind` = **na čem cena stojí** (`NONE`/`PRICE_TAG_PHOTO`/`RECEIPT_OCR`/`LEAFLET`).
+- `evidence_kind` = **na čem cena stojí** (`NONE`/`PRICE_TAG_PHOTO`/`RECEIPT_OCR`/`RECEIPT_CLIENT`/`LEAFLET`).
 
 Druhá osa není nový nápad — je to přesně ten sloupec, který si `docs/ai.md` („Vazba na
 `f_evid`") rezervuje a který `f_evid` (1,30 účtenka+OCR / 1,15 foto cedulky / 1,00 bez důkazu,
