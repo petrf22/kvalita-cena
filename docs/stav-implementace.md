@@ -526,6 +526,12 @@ prahy a limity `docs/ai.md`, „Účtenky"; nasazení workeru `docs/nasazeni.md`
 s přepočtem v závorce (`docs/lokalizace.md`, „Multi-měna"). U ostatních zemí je správně jen země
 a měna, rozbor řádků pro ně chybí.
 
+**Elektronické účtenky (2026-12):** web přečte PDF daňového dokladu z Rohlik.cz v prohlížeči
+a odešle jen zkontrolované položky (`frontend/.../receipts/electronic/`, `ElectronicReceiptService`;
+soukromí `docs/soukromi.md`, „Elektronická účtenka"). Dál jde o běžnou účtenku, dokončit ji jde
+i v mobilu. Pravidla vznikla podle jediného dokladu; zbývá `docs/rozvoj.md`, „Elektronické
+účtenky: co zbývá".
+
 **Tok:** klient nafotí účtenku po dílech (mobil: CameraX + OpenCV, web: výběr souborů), uživatel
 zakryje citlivé údaje (maska vypálená do pixelů na zařízení), odsouhlasí zpracování a pošle
 `POST /api/receipts` → `core.receipt` + `ai.receipt_job` → worker na PC provozovatele

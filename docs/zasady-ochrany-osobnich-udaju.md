@@ -117,6 +117,9 @@ ostatní uživatelé ani moderátoři, jen ty a zpracování popsané níž.
 - **Označení zboží z účtenky** (např. „TUK.ROHLIK"), které spojíš se zbožím v katalogu, se stane
   sdíleným katalogovým údajem, aby se příště spárovalo samo — bez údaje o tom, kdo a kdy zboží
   koupil.
+- **Elektronickou účtenku** (PDF z e-shopu) přečte přímo tvůj prohlížeč a soubor na server
+  neodejde. Po tvé kontrole se odešle jen obchod, datum, celková částka a položky, které necháš
+  vybrané — ne tvoje jméno, adresa ani číslo dokladu a objednávky.
 - **Volitelně** můžeš provozovateli dovolit, aby si obrázky účtenky ponechal pro zlepšování
   rozpoznávání. Bez tohoto zaškrtnutí se obrázky po lhůtě v bodě 5 prostě smažou.
 

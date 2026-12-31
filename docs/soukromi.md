@@ -382,6 +382,26 @@ nese čas, místo a celý obsah jednoho nákupu konkrétního člověka. Pravidl
   periodicky ptá serveru), žádný push přes Google ani e-mail — obsah nákupu nejde třetí straně
   ani do schránky.
 
+### Elektronická účtenka — čte ji zařízení, ne server
+
+Účtenka z e-shopu je PDF s textem, takže ji nemusí číst OCR provozovatele. Soubor proto
+**nikdy neopustí zařízení**: web ho přečte v prohlížeči (`features/receipts/electronic/`), ukáže
+kontrolu a mutací `submitElectronicReceipt` pošle jen to, co uživatel nechá zaškrtnuté.
+
+- **Odejde:** název a IČO prodejce, země, měna, datum nákupu, celková částka, poplatky mimo
+  zboží (doprava, zaokrouhlení) a vybrané položky. Bez některé položky se celková částka ani
+  poplatky neposílají — rozdíl by prozradil cenu toho, co uživatel vynechal.
+- **Neodejde:** soubor, jeho název, syrový text, odběratel a adresa, číslo dokladu a objednávky,
+  spropitné. Vstup API pro ně nemá pole a parser je nevrací (hlídá to `rohlik-parser.spec.ts`).
+- **Klíč idempotence je otisk celého souboru**, ne čísla dokladu — číslo by šlo z otisku uhodnout.
+- **Doklad, který klient nepřečte, se neodešle.** Nabídnout místo toho odeslání souboru by slib
+  „zůstane v zařízení" tiše obešlo.
+- **Souhlas se zpracováním obrázků se nežádá** (`consent_version` je `NULL`) — žádný obrázek ani
+  zpracování provozovatelem tu není.
+- Knihovna pdf.js i její worker se servírují z vlastního webu, ne z CDN.
+
+Uložená účtenka je dál soukromý přehled se stejnými pravidly jako nafocená.
+
 ## Identita bez osobních údajů
 
 `auth.app_user` samo nemá pole pro jméno, adresu ani telefon — je to vždy "identita bez
