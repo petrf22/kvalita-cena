@@ -186,3 +186,9 @@
     justify-content: space-between;
   }
 }
+
+.upload-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-2);
+}

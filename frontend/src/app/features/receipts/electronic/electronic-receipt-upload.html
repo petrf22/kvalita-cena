@@ -1,0 +1,176 @@
+<ng-container *transloco="let t; scope: 'receipts'">
+  <nz-alert
+    nzType="info"
+    nzShowIcon
+    [nzMessage]="t('receipts.electronic.privacyTitle')"
+    [nzDescription]="t('receipts.electronic.privacyText')"
+    class="block"
+  />
+
+  <div class="block">
+    <p class="hint">{{ t('receipts.electronic.supported') }}</p>
+    <input
+      #fileInput
+      type="file"
+      accept="application/pdf,.pdf"
+      class="file-input"
+      (change)="onFileSelected($event)"
+    />
+    <button
+      nz-button
+      type="button"
+      [nzType]="receipt() ? 'default' : 'primary'"
+      [disabled]="reading() || locked()"
+      (click)="fileInput.click()"
+    >
+      <span nz-icon nzType="file-text"></span>
+      {{ receipt() ? t('receipts.electronic.chooseOther') : t('receipts.electronic.choose') }}
+    </button>
+  </div>
+
+  @if (reading()) {
+    <div class="reading" role="status">
+      <nz-spin nzSimple />
+      <span>{{ t('receipts.electronic.reading') }}</span>
+    </div>
+  }
+
+  @if (problem(); as problem) {
+    <nz-alert
+      nzType="error"
+      nzShowIcon
+      [nzMessage]="t('receipts.electronic.problem.' + problem)"
+      class="block"
+    />
+  }
+
+  @if (receipt(); as receipt) {
+    <dl class="summary block">
+      <div>
+        <dt>{{ t('receipts.electronic.store') }}</dt>
+        <dd>{{ receipt.storeName }}</dd>
+      </div>
+      <div>
+        <dt>{{ t('receipts.electronic.total') }}</dt>
+        <dd>{{ format.money(receipt.totalAmount, receipt.currency) }}</dd>
+      </div>
+      @if (receipt.otherCharges !== 0) {
+        <div>
+          <dt>{{ t('receipts.electronic.otherCharges') }}</dt>
+          <dd>{{ format.money(receipt.otherCharges, receipt.currency) }}</dd>
+        </div>
+      }
+      <div>
+        <dt id="electronic-date">{{ t('receipts.electronic.date') }}</dt>
+        <dd>
+          <nz-date-picker
+            [nzShowTime]="{ nzFormat: 'HH:mm' }"
+            [nzFormat]="format.dateInputFormat() + ' HH:mm'"
+            [nzDisabledDate]="isFuture"
+            [nzDisabled]="locked()"
+            [ngModel]="purchasedAt()"
+            (ngModelChange)="purchasedAt.set($event)"
+            name="electronicPurchasedAt"
+            aria-labelledby="electronic-date"
+          />
+          <p class="hint">{{ t('receipts.electronic.dateHint') }}</p>
+        </dd>
+      </div>
+    </dl>
+
+    <section class="block" aria-labelledby="electronic-lines">
+      <h3 id="electronic-lines" class="section-title">{{ t('receipts.electronic.linesTitle') }}</h3>
+      <p class="hint">{{ t('receipts.electronic.linesHint') }}</p>
+      <nz-alert
+        nzType="warning"
+        nzShowIcon
+        [nzMessage]="t('receipts.electronic.priceNote')"
+        class="block"
+      />
+      @if (hasWeighed()) {
+        <p class="hint">{{ t('receipts.electronic.weighedNote') }}</p>
+      }
+      <label
+        nz-checkbox
+        class="line"
+        [ngModel]="allSelected()"
+        [nzIndeterminate]="selected().size > 0 && !allSelected()"
+        [nzDisabled]="locked()"
+        (ngModelChange)="toggleAll($event)"
+        name="electronicAll"
+      >
+        {{ t('receipts.electronic.selectAll') }}
+      </label>
+      <ul class="lines">
+        @for (line of receipt.lines; track $index) {
+          <li>
+            <label
+              nz-checkbox
+              class="line"
+              [ngModel]="selected().has($index)"
+              [nzDisabled]="locked()"
+              (ngModelChange)="toggle($index, $event)"
+              [name]="'electronicLine' + $index"
+            >
+              <span class="line-name">{{ line.labelDisplay }}</span>
+              <span class="line-detail">{{ lineDetail(line, receipt.currency) }}</span>
+            </label>
+            <span class="line-total">{{ format.money(line.lineTotal, receipt.currency) }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (waitingForNetwork()) {
+    <nz-alert
+      nzType="info"
+      nzShowIcon
+      [nzMessage]="t('receipts.upload.waitingTitle')"
+      [nzDescription]="t('receipts.electronic.waitingText')"
+      [nzAction]="cancelWaiting"
+      class="block"
+    />
+    <ng-template #cancelWaiting>
+      <button nz-button nzSize="small" type="button" (click)="cancelPending()">
+        {{ t('receipts.upload.cancelSend') }}
+      </button>
+    </ng-template>
+  }
+
+  @if (sendError()) {
+    <nz-alert nzType="error" nzShowIcon [nzMessage]="sendError()" class="block" />
+  }
+
+  <div class="actions">
+    @if (receipt(); as receipt) {
+      <button
+        nz-button
+        nzType="primary"
+        type="button"
+        [nzLoading]="sending()"
+        [disabled]="blocker() !== null || waitingForNetwork()"
+        (click)="submit()"
+      >
+        {{ t('receipts.electronic.submit') }}
+      </button>
+    }
+    <button nz-button type="button" [disabled]="sending()" (click)="cancelled.emit()">
+      {{ 'common.cancel' | transloco }}
+    </button>
+    @if (receipt(); as receipt) {
+      <span class="hint" role="status">
+        @if (blocker(); as reason) {
+          {{ t('receipts.electronic.' + reason) }}
+        } @else {
+          {{
+            t('receipts.electronic.selectedCount', {
+              count: selected().size,
+              total: receipt.lines.length,
+            })
+          }}
+        }
+      </span>
+    }
+  </div>
+</ng-container>

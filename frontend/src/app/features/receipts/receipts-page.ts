@@ -40,6 +40,7 @@ import {
   receiptStatusKey,
   receiptStoreName,
 } from './receipt-status';
+import { ElectronicReceiptUpload } from './electronic/electronic-receipt-upload';
 import { ReceiptUpload } from './receipt-upload';
 
 const PAGE_SIZE = 20;
@@ -78,6 +79,7 @@ type ListState = 'loading' | 'ready' | 'error' | 'offline';
     NzRadioModule,
     NzSpinModule,
     NzTagModule,
+    ElectronicReceiptUpload,
     ReceiptUpload,
   ],
   providers: [provideTranslocoScope('receipts')],
@@ -112,6 +114,8 @@ export class ReceiptsPage {
   private loadSubscription: Subscription | null = null;
 
   protected readonly showUpload = signal(false);
+  /** Nahrání PDF e-účtenky; s fotkami se neukazuje naráz. */
+  protected readonly showElectronic = signal(false);
   protected readonly justUploaded = signal(false);
   protected readonly deletingId = signal<string | null>(null);
   protected readonly actionError = signal<string | null>(null);
@@ -240,7 +244,19 @@ export class ReceiptsPage {
 
   protected openUpload(): void {
     this.justUploaded.set(false);
+    this.showElectronic.set(false);
     this.showUpload.set(true);
+  }
+
+  protected openElectronic(): void {
+    this.justUploaded.set(false);
+    this.showUpload.set(false);
+    this.showElectronic.set(true);
+  }
+
+  /** E-účtenka je zpracovaná hned — rovnou k potvrzení obchodu a cen. */
+  protected onElectronicUploaded(id: string): void {
+    void this.router.navigate(['/receipts', id]);
   }
 
   protected onUploaded(): void {

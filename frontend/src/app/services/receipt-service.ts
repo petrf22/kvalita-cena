@@ -3,6 +3,7 @@ import { DestroyRef, Injectable, effect, inject, signal } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
 import { graphql } from '../models/generated';
 import type { ReceiptListFilter } from '../models/generated/enums';
+import type { ElectronicReceiptInput } from '../models/generated/graphql';
 import { AuthService } from './auth-service';
 import { CountryService } from './country-service';
 import { GraphQlService } from './graphql-service';
@@ -11,6 +12,7 @@ import { GraphQlService } from './graphql-service';
 export const receiptListFieldsFragment = graphql(`
   fragment ReceiptListFields on Receipt {
     id
+    origin
     processingStatus
     reviewStatus
     createdAt
@@ -279,6 +281,23 @@ export class ReceiptService {
     return this.graphQl
       .execute(document, { lineId })
       .pipe(map((data) => data.receiptLineProductDefaults));
+  }
+
+  /**
+   * Elektronická účtenka přečtená v prohlížeči — odchází jen to, co je v `input`, soubor nikdy
+   * (docs/soukromi.md, „Elektronická účtenka"). Vrací id účtenky, u téhož souboru původní.
+   */
+  submitElectronic(input: ElectronicReceiptInput) {
+    const document = graphql(`
+      mutation SubmitElectronicReceipt($input: ElectronicReceiptInput!) {
+        submitElectronicReceipt(input: $input) {
+          id
+        }
+      }
+    `);
+    return this.graphQl
+      .execute(document, { input })
+      .pipe(map((data) => data.submitElectronicReceipt.id));
   }
 
   /** Změna obchodu na serveru znovu spustí strojové párování řádků (jiný řetězec = jiné zkratky). */
