@@ -104,6 +104,7 @@
     "store": "Store",
     "date": "Purchase date",
     "dateHint": "The invoice doesn't state a time, so noon is filled in.",
+    "dateInFuture": "The invoice date is in the future ({{date}}). Enter the actual purchase date.",
     "dateRequired": "Enter the purchase date.",
     "total": "Purchase total",
     "otherCharges": "Including delivery and rounding",

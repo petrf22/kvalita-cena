@@ -11,7 +11,12 @@ import type { PdfTextItem } from './pdf-text';
 const ROW_TOLERANCE = 2;
 
 /** Doklad tiskne za názvem „cca 0.25 kg" / „cca 1 piece". */
-const SIZE_SUFFIX = /\s+cca\s+(\d+(?:\.\d+)?)\s*(kg|g|ml|l|piece)$/i;
+const SIZE_SUFFIX = /\s+cca\s+(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l|piece)$/i;
+/**
+ * Velikost, která po odebrání přípony v názvu zbyla: neznámý zápis, nebo za ní stojí cizí text.
+ * Závorka „(cca 350 g)" je součást názvu.
+ */
+const LEFTOVER_SIZE = /(?:^|\s)cca(?:\s|$)/i;
 /** Balení má gramáž na nejvýš tři desetinná místa, skutečně navážený kus na čtyři („0.4541"). */
 const WEIGHED_DECIMALS = 4;
 
@@ -20,6 +25,9 @@ const WEIGHED_DECIMALS = 4;
  * pokračování názvu není.
  */
 const MAX_WRAP_GAP = 10;
+
+/** Mezera mezi kusy téhož názvu; samostatný text na stejném řádku stojí dál. */
+const MAX_FRAGMENT_GAP = 3;
 
 /** Řádky tabulky, které jsou v součtu, ale nejsou zboží. */
 const NOT_GOODS = /^(doprava|doručení|haléřové vyrovnání|zaokrouhlení|sleva|kredit)/i;
@@ -121,7 +129,7 @@ function toEntries(rows: Row[], columns: Columns): Entry[] {
     const values = row.items.filter((item) => item.x >= columns.quantity.x - 1);
     const text = name.map((item) => item.text);
     if (values.length > 0 && text.length > 0) {
-      if (!startsAtNameColumn(name[0], columns)) throw new ElectronicReceiptError('layout');
+      if (!isNameText(name, columns)) throw new ElectronicReceiptError('layout');
       entries.push({ items: values, name: text, lastNameItem: name[0] });
     } else if (values.length === 0 && continuesName(entries.at(-1), name, columns)) {
       entries.at(-1)!.name.push(...text);
@@ -138,15 +146,17 @@ function continuesName(
   name: PdfTextItem[],
   columns: Columns,
 ): previous is Entry {
-  if (!previous || !startsAtNameColumn(name[0], columns)) return false;
+  if (!previous || !isNameText(name, columns)) return false;
   // Velikost stojí vždy na konci názvu — za ní už pokračovat nemůže.
   if (SIZE_SUFFIX.test(previous.name.join(' '))) return false;
   const last = previous.lastNameItem;
   return last.page === name[0].page && last.y - name[0].y <= MAX_WRAP_GAP;
 }
 
-function startsAtNameColumn(item: PdfTextItem, columns: Columns): boolean {
-  return Math.abs(item.x - columns.name.x) <= 1;
+/** Text začíná ve sloupci názvu a všechny jeho kusy na sebe navazují. */
+function isNameText(items: PdfTextItem[], columns: Columns): boolean {
+  if (items.length === 0 || Math.abs(items[0].x - columns.name.x) > 1) return false;
+  return items.every((item, i) => i === 0 || item.x - items[i - 1].right <= MAX_FRAGMENT_GAP);
 }
 
 function toLine(name: string, entry: Entry, columns: Columns, total: number): ElectronicLine {
@@ -162,7 +172,7 @@ function toLine(name: string, entry: Entry, columns: Columns, total: number): El
   const suffix = SIZE_SUFFIX.exec(name);
   const display = suffix ? name.slice(0, suffix.index) : name;
   const base = { labelDisplay: display, lineTotal: total / 100 };
-  if (count <= 0) throw new ElectronicReceiptError('layout');
+  if (count <= 0 || LEFTOVER_SIZE.test(display)) throw new ElectronicReceiptError('layout');
 
   if (unit !== 'ks') {
     return {
@@ -175,9 +185,19 @@ function toLine(name: string, entry: Entry, columns: Columns, total: number): El
       netContentUom: null,
     };
   }
-  const size = suffix?.[1] ?? '';
+  const size = suffix?.[1].replace(',', '.') ?? '1';
   const sizeUnit = suffix?.[2].toLowerCase() ?? 'piece';
-  if (sizeUnit === 'kg' && (size.split('.')[1]?.length ?? 0) >= WEIGHED_DECIMALS) {
+  const decimals = size.split('.')[1]?.length ?? 0;
+  const weighed = decimals >= WEIGHED_DECIMALS;
+  // Navážené zboží známe jen v kg. Jiný zápis by prošel jako balení se zaplacenou částkou místo
+  // ceny za kg, a součet by přitom seděl.
+  if (Number(size) <= 0 || (sizeUnit !== 'kg' && weighed)) {
+    throw new ElectronicReceiptError('layout');
+  }
+  if (decimals > 0 && ['g', 'ml', 'piece'].includes(sizeUnit)) {
+    throw new ElectronicReceiptError('layout');
+  }
+  if (weighed) {
     // Vážené zboží: cena za kg ze zaplacené částky. Váha do označení nepatří, jinak by každé
     // vážení bylo pro párování nové zboží. Cena za kus je u víc kusů jen zaokrouhlený průměr.
     const weight = Number((count * Number(size)).toFixed(4));
@@ -194,12 +214,14 @@ function toLine(name: string, entry: Entry, columns: Columns, total: number): El
   }
   if (Math.abs(unitPrice * count - total) > count) throw new ElectronicReceiptError('layout');
   const content = netContent(Number(size), sizeUnit);
+  const singlePiece = sizeUnit === 'piece' && Number(size) === 1;
   return {
     ...base,
     // Velikost zůstává v označení i v názvu: podle označení se učí párování, podle názvu se
     // hledá zboží z účtenky. Bez ní by dvě velikosti skončily u jednoho zboží.
-    label: sizeUnit === 'piece' ? display : name,
-    labelDisplay: withSize(display, content),
+    label: singlePiece ? display : name,
+    labelDisplay:
+      sizeUnit === 'piece' && !singlePiece ? `${display} ${size}ks` : withSize(display, content),
     quantity: count,
     quantityUnit: QuantityUnit.Pcs,
     unitPrice: unitPrice / 100,

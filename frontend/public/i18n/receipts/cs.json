@@ -104,6 +104,7 @@
     "store": "Obchod",
     "date": "Datum nákupu",
     "dateHint": "Čas doklad neuvádí, proto je předvyplněné poledne.",
+    "dateInFuture": "Doklad má datum v budoucnosti ({{date}}). Vyplň skutečné datum nákupu.",
     "dateRequired": "Vyplň datum nákupu.",
     "total": "Celkem za nákup",
     "otherCharges": "Z toho doprava a zaokrouhlení",
