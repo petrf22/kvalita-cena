@@ -118,6 +118,7 @@
     "waitingText": "You're offline. The receipt will be sent once you're connected — keep this page open.",
     "detailNote": "Electronic receipt: read by your device, the file was not sent to the server.",
     "problem": {
+      "accountChanged": "The signed-in account changed, so the loaded receipt was discarded. Choose the PDF again.",
       "tooLarge": "The file is too large (at most 5 MB and 20 pages).",
       "password": "The PDF is password-protected and can't be read.",
       "damaged": "The file couldn't be read as a PDF.",

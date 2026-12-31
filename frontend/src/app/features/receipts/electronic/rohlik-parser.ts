@@ -15,6 +15,12 @@ const SIZE_SUFFIX = /\s+cca\s+(\d+(?:\.\d+)?)\s*(kg|g|ml|l|piece)$/i;
 /** Balení má gramáž na nejvýš tři desetinná místa, skutečně navážený kus na čtyři („0.4541"). */
 const WEIGHED_DECIMALS = 4;
 
+/**
+ * Rozteč řádků zalomeného názvu je menší než rozteč řádků tabulky (≈ 11,7 b.) — cokoli dál
+ * pokračování názvu není.
+ */
+const MAX_WRAP_GAP = 10;
+
 /** Řádky tabulky, které jsou v součtu, ale nejsou zboží. */
 const NOT_GOODS = /^(doprava|doručení|haléřové vyrovnání|zaokrouhlení|sleva|kredit)/i;
 
@@ -23,6 +29,7 @@ interface Row {
 }
 
 interface Columns {
+  name: PdfTextItem;
   quantity: PdfTextItem;
   unitPrice: PdfTextItem;
   total: PdfTextItem;
@@ -43,6 +50,7 @@ export const ROHLIK: EshopParser = {
     const header = rows[headerIndex];
     if (!header || totalIndex < headerIndex) throw new ElectronicReceiptError('layout');
     const columns: Columns = {
+      name: required(cell(header, 'Položka')),
       quantity: required(cell(header, 'Množství')),
       unitPrice: required(cell(header, 'Cena za jed. vč. DPH')),
       total: required(cell(header, 'Cena vč. DPH')),
@@ -94,9 +102,16 @@ function toRows(items: PdfTextItem[]): Row[] {
 
 interface Entry extends Row {
   name: string[];
+  /** Poslední řádek názvu — od něj se měří, jestli další text ještě navazuje. */
+  lastNameItem: PdfTextItem;
 }
 
-/** Řádek jen s textem v prvním sloupci je pokračování zalomeného názvu předchozí položky. */
+/**
+ * Řádek jen s textem v prvním sloupci smí být pokračování zalomeného názvu, ale jen když na něj
+ * prokazatelně navazuje ({@link continuesName}). Jiný text (záhlaví další strany s číslem
+ * objednávky) by se jinak dostal do názvu zboží a s ním na server i do sdíleného katalogu —
+ * takový doklad se odmítne.
+ */
 function toEntries(rows: Row[], columns: Columns): Entry[] {
   const entries: Entry[] = [];
   for (const row of rows) {
@@ -106,14 +121,32 @@ function toEntries(rows: Row[], columns: Columns): Entry[] {
     const values = row.items.filter((item) => item.x >= columns.quantity.x - 1);
     const text = name.map((item) => item.text);
     if (values.length > 0 && text.length > 0) {
-      entries.push({ items: values, name: text });
-    } else if (values.length === 0 && entries.length > 0) {
+      if (!startsAtNameColumn(name[0], columns)) throw new ElectronicReceiptError('layout');
+      entries.push({ items: values, name: text, lastNameItem: name[0] });
+    } else if (values.length === 0 && continuesName(entries.at(-1), name, columns)) {
       entries.at(-1)!.name.push(...text);
+      entries.at(-1)!.lastNameItem = name[0];
     } else {
       throw new ElectronicReceiptError('layout');
     }
   }
   return entries;
+}
+
+function continuesName(
+  previous: Entry | undefined,
+  name: PdfTextItem[],
+  columns: Columns,
+): previous is Entry {
+  if (!previous || !startsAtNameColumn(name[0], columns)) return false;
+  // Velikost stojí vždy na konci názvu — za ní už pokračovat nemůže.
+  if (SIZE_SUFFIX.test(previous.name.join(' '))) return false;
+  const last = previous.lastNameItem;
+  return last.page === name[0].page && last.y - name[0].y <= MAX_WRAP_GAP;
+}
+
+function startsAtNameColumn(item: PdfTextItem, columns: Columns): boolean {
+  return Math.abs(item.x - columns.name.x) <= 1;
 }
 
 function toLine(name: string, entry: Entry, columns: Columns, total: number): ElectronicLine {
@@ -160,21 +193,30 @@ function toLine(name: string, entry: Entry, columns: Columns, total: number): El
     };
   }
   if (Math.abs(unitPrice * count - total) > count) throw new ElectronicReceiptError('layout');
+  const content = netContent(Number(size), sizeUnit);
   return {
     ...base,
-    // Gramáž v označení zůstává — dvě velikosti téhož zboží se nesmí naučit jako jedno.
+    // Velikost zůstává v označení i v názvu: podle označení se učí párování, podle názvu se
+    // hledá zboží z účtenky. Bez ní by dvě velikosti skončily u jednoho zboží.
     label: sizeUnit === 'piece' ? display : name,
+    labelDisplay: withSize(display, content),
     quantity: count,
     quantityUnit: QuantityUnit.Pcs,
     unitPrice: unitPrice / 100,
-    ...netContent(Number(size), sizeUnit),
+    ...content,
   };
 }
 
-function netContent(
-  value: number,
-  unit: string,
-): Pick<ElectronicLine, 'netContentValue' | 'netContentUom'> {
+/** „Lučina" + 100 G → „Lučina 100g", ve tvaru čitelných názvů workeru (tools/uctenky/pretty.py). */
+function withSize(name: string, { netContentValue, netContentUom }: NetContent): string {
+  if (netContentValue === null || netContentUom === null) return name;
+  const unit = { G: 'g', KG: 'kg', ML: 'ml', L: 'l', PCS: 'ks' }[netContentUom];
+  return `${name} ${String(netContentValue).replace('.', ',')}${unit}`;
+}
+
+type NetContent = Pick<ElectronicLine, 'netContentValue' | 'netContentUom'>;
+
+function netContent(value: number, unit: string): NetContent {
   const small = value < 1;
   const inThousandths = Math.round(value * 1000);
   switch (unit) {

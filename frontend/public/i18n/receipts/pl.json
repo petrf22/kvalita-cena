@@ -118,6 +118,7 @@
     "waitingText": "Jesteś offline. Paragon wyśle się sam po połączeniu — zostaw tę stronę otwartą.",
     "detailNote": "Paragon elektroniczny: odczytało go twoje urządzenie, plik nie został wysłany na serwer.",
     "problem": {
+      "accountChanged": "Zmieniło się zalogowane konto, dlatego wczytany paragon został odrzucony. Wybierz PDF ponownie.",
       "tooLarge": "Plik jest za duży (najwyżej 5 MB i 20 stron).",
       "password": "PDF jest chroniony hasłem i nie da się go odczytać.",
       "damaged": "Nie udało się odczytać pliku jako PDF.",

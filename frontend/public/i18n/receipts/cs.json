@@ -118,6 +118,7 @@
     "waitingText": "Jsi offline. Účtenka se odešle sama, jakmile se připojíš — nech tuhle stránku otevřenou.",
     "detailNote": "Elektronická účtenka: přečetlo ji tvoje zařízení, soubor se na server neodeslal.",
     "problem": {
+      "accountChanged": "Přihlášený účet se změnil, proto jsme načtenou účtenku zahodili. Vyber PDF znovu.",
       "tooLarge": "Soubor je moc velký (nejvýš 5 MB a 20 stran).",
       "password": "PDF je chráněné heslem, takže ho nejde přečíst.",
       "damaged": "Soubor se nepodařilo přečíst jako PDF.",

@@ -118,6 +118,7 @@
     "waitingText": "Du bist offline. Der Beleg wird gesendet, sobald du verbunden bist — lass diese Seite geöffnet.",
     "detailNote": "Elektronischer Beleg: von deinem Gerät gelesen, die Datei wurde nicht an den Server gesendet.",
     "problem": {
+      "accountChanged": "Das angemeldete Konto hat sich geändert, deshalb wurde der geladene Beleg verworfen. Wähle die PDF-Datei erneut aus.",
       "tooLarge": "Die Datei ist zu groß (höchstens 5 MB und 20 Seiten).",
       "password": "Die PDF-Datei ist passwortgeschützt und kann nicht gelesen werden.",
       "damaged": "Die Datei konnte nicht als PDF gelesen werden.",
