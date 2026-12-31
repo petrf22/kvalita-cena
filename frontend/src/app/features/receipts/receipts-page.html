@@ -1,11 +1,17 @@
 <ng-container *transloco="let t; scope: 'receipts'">
   <div class="page-head">
     <h1 class="page-title">{{ t('receipts.title') }}</h1>
-    @if (!showUpload()) {
-      <button nz-button nzType="primary" type="button" (click)="openUpload()">
-        <span nz-icon nzType="upload"></span>
-        {{ t('receipts.uploadButton') }}
-      </button>
+    @if (!showUpload() && !showElectronic()) {
+      <div class="upload-buttons">
+        <button nz-button nzType="primary" type="button" (click)="openUpload()">
+          <span nz-icon nzType="upload"></span>
+          {{ t('receipts.uploadButton') }}
+        </button>
+        <button nz-button type="button" (click)="openElectronic()">
+          <span nz-icon nzType="file-text"></span>
+          {{ t('receipts.electronic.button') }}
+        </button>
+      </div>
     }
   </div>
   <p class="intro">{{ t('receipts.intro') }}</p>
@@ -13,6 +19,15 @@
   @if (showUpload()) {
     <nz-card [nzTitle]="t('receipts.upload.title')" class="page-block">
       <app-receipt-upload (uploaded)="onUploaded()" (cancelled)="showUpload.set(false)" />
+    </nz-card>
+  }
+
+  @if (showElectronic()) {
+    <nz-card [nzTitle]="t('receipts.electronic.title')" class="page-block">
+      <app-electronic-receipt-upload
+        (uploaded)="onElectronicUploaded($event)"
+        (cancelled)="showElectronic.set(false)"
+      />
     </nz-card>
   }
 
@@ -98,7 +113,7 @@
           <span nz-icon nzType="file-text" class="empty-icon"></span>
           <h2 class="empty-title">{{ t('receipts.emptyTitle') }}</h2>
           <p class="empty-text">{{ t('receipts.emptyText') }}</p>
-          @if (!showUpload()) {
+          @if (!showUpload() && !showElectronic()) {
             <button nz-button nzType="primary" type="button" (click)="openUpload()">
               <span nz-icon nzType="upload"></span>
               {{ t('receipts.uploadButton') }}

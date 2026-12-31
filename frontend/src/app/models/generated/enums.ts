@@ -626,6 +626,15 @@ export const ReceiptMatchSource = {
 } as const;
 
 export type ReceiptMatchSource = typeof ReceiptMatchSource[keyof typeof ReceiptMatchSource];
+/** Kdo účtenku přečetl. */
+export const ReceiptOrigin = {
+  /** Elektronická, přečetl ji klient — obrázky nemá a nikdy neměla. */
+  Electronic: 'ELECTRONIC',
+  /** Nafocená, čte ji stroj provozovatele. */
+  Photo: 'PHOTO'
+} as const;
+
+export type ReceiptOrigin = typeof ReceiptOrigin[keyof typeof ReceiptOrigin];
 /** Stav strojového zpracování účtenky (worker, docs/ai.md). */
 export const ReceiptProcessingStatus = {
   Failed: 'FAILED',

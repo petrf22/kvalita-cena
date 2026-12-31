@@ -56,22 +56,26 @@
 
         <div class="detail-grid" [class.images-open]="imagesExpanded()">
           <section class="images-column" [attr.aria-label]="t('receipts.images.title')">
-            <button
-              nz-button
-              type="button"
-              class="images-toggle"
-              [attr.aria-expanded]="imagesExpanded()"
-              (click)="imagesExpanded.set(!imagesExpanded())"
-            >
-              <span nz-icon nzType="picture"></span>
-              {{ imagesExpanded() ? t('receipts.images.hide') : t('receipts.images.show') }}
-            </button>
-            <div class="images-body">
-              <app-receipt-images
-                [paths]="receipt.imagePaths"
-                [deletedAt]="receipt.imagesDeletedAt"
-              />
-            </div>
+            @if (receipt.origin === 'ELECTRONIC') {
+              <p class="muted">{{ t('receipts.electronic.detailNote') }}</p>
+            } @else {
+              <button
+                nz-button
+                type="button"
+                class="images-toggle"
+                [attr.aria-expanded]="imagesExpanded()"
+                (click)="imagesExpanded.set(!imagesExpanded())"
+              >
+                <span nz-icon nzType="picture"></span>
+                {{ imagesExpanded() ? t('receipts.images.hide') : t('receipts.images.show') }}
+              </button>
+              <div class="images-body">
+                <app-receipt-images
+                  [paths]="receipt.imagePaths"
+                  [deletedAt]="receipt.imagesDeletedAt"
+                />
+              </div>
+            }
           </section>
 
           <div class="lines-column">
