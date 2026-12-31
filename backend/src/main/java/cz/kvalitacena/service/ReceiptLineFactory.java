@@ -90,7 +90,8 @@ final class ReceiptLineFactory {
     if (value == null || value.signum() <= 0 || value.compareTo(new BigDecimal("9999999")) > 0) {
       return null;
     }
-    return value.setScale(3, java.math.RoundingMode.HALF_UP);
+    // Čtyři místa: elektronický doklad váží na desetiny gramu (0,0895 kg).
+    return value.setScale(4, java.math.RoundingMode.HALF_UP);
   }
 
   /**
