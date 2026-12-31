@@ -74,6 +74,15 @@
             aria-labelledby="electronic-date"
           />
           <p class="hint">{{ t('receipts.electronic.dateHint') }}</p>
+          @if (futureDate(); as date) {
+            <nz-alert
+              nzType="warning"
+              nzShowIcon
+              [nzMessage]="
+                t('receipts.electronic.dateInFuture', { date: format.date(date.toISOString()) })
+              "
+            />
+          }
         </dd>
       </div>
     </dl>

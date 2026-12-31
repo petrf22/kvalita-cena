@@ -104,6 +104,7 @@
     "store": "Sklep",
     "date": "Data zakupu",
     "dateHint": "Dokument nie podaje godziny, dlatego wpisano południe.",
+    "dateInFuture": "Data na dokumencie jest w przyszłości ({{date}}). Podaj rzeczywistą datę zakupu.",
     "dateRequired": "Podaj datę zakupu.",
     "total": "Suma zakupów",
     "otherCharges": "W tym dostawa i zaokrąglenie",

@@ -36,3 +36,22 @@ export function toElectronicReceiptInput(
       })),
   };
 }
+
+/**
+ * Předvyplněné datum nákupu. U dnešního dokladu dopoledne by poledne bylo v budoucnosti, proto
+ * se posune na teď. Doklad s pozdějším dnem vrátí `null` — datum musí opravit uživatel, tiše
+ * nabídnout dnešek by chybné datum schovalo i před kontrolou serveru.
+ */
+export function prefilledPurchaseDate(purchasedAt: Date, now: Date): Date | null {
+  if (purchasedAt.getTime() <= now.getTime()) return purchasedAt;
+  return pragueDay(purchasedAt) === pragueDay(now) ? now : null;
+}
+
+function pragueDay(date: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Prague',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}

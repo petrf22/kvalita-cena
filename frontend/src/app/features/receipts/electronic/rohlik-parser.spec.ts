@@ -114,6 +114,51 @@ describe('doklad Rohlik.cz', () => {
     expect(problemOf([...unfinished, { ...stray, x: nameX + 20 }])).toBe('layout');
   });
 
+  it('cizí text na stejném řádku za názvem doklad odmítne', () => {
+    const lucina = ROHLIK_ITEMS.find((item) => item.text === 'Lučina cca 0.1 kg')!;
+    const beside = (name: string, gap: number) => [
+      ...replaceText('Lučina cca 0.1 kg', name),
+      { ...lucina, x: lucina.right + gap, right: 300, text: 'Číslo objednávky: 4444555566' },
+    ];
+    expect(problemOf(beside('Lučina cca 0.1 kg', 20))).toBe('layout');
+    // I těsně za dokončenou velikostí, a daleko za názvem bez velikosti.
+    expect(problemOf(beside('Lučina cca 0.1 kg', 2))).toBe('layout');
+    expect(problemOf(beside('Lučina', 20))).toBe('layout');
+  });
+
+  it('název rozdělený na navazující kusy spojí', () => {
+    const items = ROHLIK_ITEMS.flatMap((item) =>
+      item.text === 'Lučina cca 0.1 kg'
+        ? [
+            { ...item, right: item.x + 20, text: 'Lučina' },
+            { ...item, x: item.x + 22, text: 'cca 0.1 kg' },
+          ]
+        : [item],
+    );
+    expect(parseElectronicReceipt(items).lines[2].label).toBe('Lučina cca 0.1 kg');
+  });
+
+  it('váhu s desetinnou čárkou čte stejně, neznámý zápis váhy odmítne', () => {
+    const name = 'Světničkové kuře polévková směs';
+    const withWeight = (size: string) => replaceText(`${name} cca 0.4541 kg`, `${name} ${size}`);
+    expect(
+      parseElectronicReceipt(withWeight('cca 0,4541 kg')).lines.find((l) => l.label === name),
+    ).toMatchObject({ quantity: 0.4541, quantityUnit: QuantityUnit.Kg, unitPrice: 57.89 });
+    for (const size of ['cca 454.1 g', 'cca 0.4541 l', 'cca 0.45.41 kg', 'cca 1 lb', 'cca 0 kg']) {
+      expect(problemOf(withWeight(size))).toBe('layout');
+    }
+  });
+
+  it('počet kusů v balení zůstává v obou názvech', () => {
+    const eggs = (count: number) =>
+      parseElectronicReceipt(
+        replaceText('Ředkvičky, svazek cca 1 piece', `Vejce cca ${count} piece`),
+      ).lines[1];
+    expect(eggs(6)).toMatchObject({ label: 'Vejce cca 6 piece', labelDisplay: 'Vejce 6ks' });
+    expect(eggs(10)).toMatchObject({ label: 'Vejce cca 10 piece', labelDisplay: 'Vejce 10ks' });
+    expect(eggs(1)).toMatchObject({ label: 'Vejce', labelDisplay: 'Vejce' });
+  });
+
   it('placenou dopravu započte do součtu, ale ne mezi zboží', () => {
     let changed = false;
     const items = ROHLIK_ITEMS.map((item) => {

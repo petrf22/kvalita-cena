@@ -24,7 +24,7 @@ import {
   ElectronicReceiptError,
   ElectronicReceiptProblem,
 } from './electronic-receipt-model';
-import { toElectronicReceiptInput } from './electronic-receipt-input';
+import { prefilledPurchaseDate, toElectronicReceiptInput } from './electronic-receipt-input';
 import {
   PDF_MAX_BYTES,
   PdfReadError,
@@ -90,6 +90,13 @@ export class ElectronicReceiptUpload {
   protected readonly hasWeighed = computed(
     () => this.receipt()?.lines.some((line) => line.quantityUnit !== QuantityUnit.Pcs) ?? false,
   );
+  /** Datum z dokladu je v budoucnosti a uživatel ho ještě neopravil. */
+  protected readonly futureDate = computed(() => {
+    const receipt = this.receipt();
+    return receipt !== null && this.purchasedAt() === null && this.isFuture(receipt.purchasedAt)
+      ? receipt.purchasedAt
+      : null;
+  });
   protected readonly blocker = computed(() => {
     if (this.selected().size === 0) return 'noneSelected';
     return this.purchasedAt() ? null : 'dateRequired';
@@ -132,8 +139,7 @@ export class ElectronicReceiptUpload {
         return;
       }
       this.uploadId = uploadId;
-      // Nákup z dneška před polednem: předvyplněné poledne by bylo v budoucnosti.
-      this.purchasedAt.set(new Date(Math.min(receipt.purchasedAt.getTime(), Date.now())));
+      this.purchasedAt.set(prefilledPurchaseDate(receipt.purchasedAt, new Date()));
       this.selected.set(new Set(receipt.lines.keys()));
       this.receipt.set(receipt);
     } catch (err) {

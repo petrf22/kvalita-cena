@@ -104,6 +104,7 @@
     "store": "Geschäft",
     "date": "Einkaufsdatum",
     "dateHint": "Der Beleg nennt keine Uhrzeit, deshalb ist 12 Uhr eingetragen.",
+    "dateInFuture": "Das Belegdatum liegt in der Zukunft ({{date}}). Gib das tatsächliche Einkaufsdatum an.",
     "dateRequired": "Gib das Einkaufsdatum an.",
     "total": "Gesamtbetrag",
     "otherCharges": "Davon Lieferung und Rundung",
