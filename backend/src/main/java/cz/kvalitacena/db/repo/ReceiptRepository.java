@@ -115,9 +115,8 @@ public interface ReceiptRepository extends JpaRepository<Receipt, Long> {
   Optional<Receipt> findByOwnerUserIdAndClientUploadId(Long ownerUserId, UUID clientUploadId);
 
   /**
-   * Transakční advisory zámek do commitu — řadí za sebe souběžná odeslání téže účtenky (vzor
-   * {@code PriceObservationRepository.lockForSubmit}). Druhé pak najde uloženou účtenku, místo
-   * aby spadlo na {@code uq_receipt_owner_client_upload}.
+   * Transakční advisory zámek do commitu — volá se přes {@code ReceiptService.lockUploads}
+   * (vzor {@code PriceObservationRepository.lockForSubmit}).
    */
   @Query(value = "SELECT count(*) FROM (SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))) AS l",
       nativeQuery = true)

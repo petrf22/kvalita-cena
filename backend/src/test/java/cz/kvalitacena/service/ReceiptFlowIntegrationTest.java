@@ -2343,6 +2343,32 @@ class ReceiptFlowIntegrationTest {
   }
 
   @Test
+  void dailyLimitHoldsForConcurrentPdfAndPhoto() throws Exception {
+    AppUser owner = persistUser();
+    var lines = List.of(electronicLine("Lučina", "1", QuantityUnit.PCS, "31.90", "31.90"));
+    int limit = receiptProperties.getMaxReceiptsPerDay();
+    for (int i = 0; i < limit - 1; i++) {
+      electronicService.submit(owner.getPublicUid(), electronic(UUID.randomUUID(), null, lines));
+    }
+    var tx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+    try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+      var others = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+      // Poslední volné místo zabere otevřená transakce, ostatní na ni musí počkat.
+      tx.executeWithoutResult(status -> {
+        electronicService.submit(owner.getPublicUid(), electronic(UUID.randomUUID(), null, lines));
+        others.add(pool.submit(() -> electronicService.submit(owner.getPublicUid(),
+            electronic(UUID.randomUUID(), null, lines))));
+        others.add(pool.submit(() -> receiptService.upload(owner.getPublicUid(), List.of(jpeg()), 1, false, null, null)));
+        others.forEach(other -> assertThatThrownBy(() -> other.get(1, java.util.concurrent.TimeUnit.SECONDS))
+            .isInstanceOf(java.util.concurrent.TimeoutException.class));
+      });
+      others.forEach(other -> assertThatThrownBy(() -> other.get(20, java.util.concurrent.TimeUnit.SECONDS))
+          .hasCauseInstanceOf(cz.kvalitacena.exception.TooManyRequestsException.class));
+    }
+    assertThat(receiptRepository.countByOwnerUserId(owner.getId())).isEqualTo(limit);
+  }
+
+  @Test
   void electronicReceiptWithSuggestionIsNotUnseen() {
     Fixture f = fixture();
     AppUser owner = persistUser();
