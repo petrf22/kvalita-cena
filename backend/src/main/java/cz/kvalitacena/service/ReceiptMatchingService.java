@@ -2,6 +2,7 @@ package cz.kvalitacena.service;
 
 import cz.kvalitacena.config.CatalogProperties;
 import cz.kvalitacena.config.ReceiptProperties;
+import cz.kvalitacena.db.entity.ChainType;
 import cz.kvalitacena.db.entity.CodeType;
 import cz.kvalitacena.db.entity.NetContentUom;
 import cz.kvalitacena.db.entity.OffProduct;
@@ -115,6 +116,11 @@ public class ReceiptMatchingService {
       return Optional.empty();
     }
     Store best = candidates.getFirst();
+    // E-shop adresu prodejny nemá a mít nemůže — jediný obchod se stejným IČO stačí.
+    if (candidates.size() == 1 && ico != null && ico.equals(best.getIco()) && best.getChain() != null
+        && best.getChain().getChainType() == ChainType.ONLINE) {
+      return Optional.of(best);
+    }
     // Jediná pobočka řetězce, která zbyla, neznamená, že je to ta z účtenky: dotaz vyřadí jen
     // pobočky, které adrese odporují, ne ty, u kterých nebylo co porovnat.
     if (candidates.size() == 1 && (best.getChain() == null || addressCompared(best, parts))) {

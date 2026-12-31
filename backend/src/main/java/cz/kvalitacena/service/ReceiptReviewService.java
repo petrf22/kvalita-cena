@@ -21,6 +21,7 @@ import cz.kvalitacena.db.entity.Receipt;
 import cz.kvalitacena.db.entity.ReceiptLine;
 import cz.kvalitacena.db.entity.ReceiptLineStatus;
 import cz.kvalitacena.db.entity.ReceiptMatchSource;
+import cz.kvalitacena.db.entity.ReceiptOrigin;
 import cz.kvalitacena.db.entity.ReceiptProcessingStatus;
 import cz.kvalitacena.db.entity.ReceiptReviewStatus;
 import cz.kvalitacena.db.entity.Store;
@@ -359,7 +360,9 @@ public class ReceiptReviewService {
     List<PriceObservation> saved = priceObservationService.submit(new SubmitObservationsInput(
             product.getId(), receipt.getStoreId(), rows.basis(), receipt.getPurchasedAt(), null,
             null, prices, null),
-        ownerPublicUid, source, EvidenceKind.RECEIPT_OCR, line.getId());
+        ownerPublicUid, source,
+        receipt.getOrigin() == ReceiptOrigin.ELECTRONIC ? EvidenceKind.RECEIPT_CLIENT : EvidenceKind.RECEIPT_OCR,
+        line.getId());
     line.setObservationId(saved.getFirst().getId());
     line.setStatus(ReceiptLineStatus.MATCHED);
     line.setSkipReason(null);

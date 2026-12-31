@@ -91,6 +91,7 @@ class ReceiptFlowIntegrationTest {
 
   @Autowired private ReceiptService receiptService;
   @Autowired private ReceiptWorkerService workerService;
+  @Autowired private ElectronicReceiptService electronicService;
   @Autowired private ReceiptReviewService reviewService;
   @Autowired private ReceiptImageRetentionService retentionService;
   @Autowired private ReceiptMatchingService matchingService;
@@ -2228,6 +2229,87 @@ class ReceiptFlowIntegrationTest {
     assertThat(mis.getSumStatus()).isEqualTo(ReceiptSumStatus.MISMATCH);
     assertThat(mis.getComputedTotal()).isEqualByComparingTo("9.90");
     assertThat(receiptRepository.findById(unknown).orElseThrow().getSumStatus()).isEqualTo(ReceiptSumStatus.UNKNOWN);
+  }
+
+  @Test
+  void electronicReceiptIsReadyAtOnceSuggestsEshopAndPublishesWithClientEvidence() {
+    AppUser owner = persistUser();
+    var input = electronic(UUID.randomUUID(), new BigDecimal("56.19"), List.of(
+        electronicLine("Lučina cca 0.1 kg " + UUID.randomUUID(), "1", QuantityUnit.PCS, "29.90", "29.90"),
+        electronicLine("Kuře polévková směs " + UUID.randomUUID(), "0.4541", QuantityUnit.KG, "57.89", "26.29")));
+
+    Receipt receipt = electronicService.submit(owner.getPublicUid(), input);
+
+    Long id = receipt.getId();
+    assertThat(receipt.getProcessingStatus()).isEqualTo(ReceiptProcessingStatus.PROCESSED);
+    assertThat(receipt.getSumStatus()).isEqualTo(ReceiptSumStatus.MATCH);
+    assertThat(jobRepository.findByReceiptId(id)).isEmpty();
+    // Obchod Rohlík.cz z migrace — e-shop se navrhne i bez adresy, podle IČO.
+    Store eshop = storeRepository.findById(receipt.getSuggestedStoreId()).orElseThrow();
+    assertThat(eshop.getName()).isEqualTo("Rohlík.cz");
+    assertThat(eshop.getCity()).isEqualTo("Online");
+    assertThat(receipt.getStoreId()).isNull();
+
+    // Tentýž soubor podruhé je tatáž účtenka, u jiného uživatele jeho vlastní.
+    assertThat(electronicService.submit(owner.getPublicUid(), input).getId()).isEqualTo(id);
+    AppUser stranger = persistUser();
+    assertThatThrownBy(() -> receiptService.get(stranger.getPublicUid(), id)).isInstanceOf(NotFoundException.class);
+    assertThat(electronicService.submit(stranger.getPublicUid(), input).getId()).isNotEqualTo(id);
+
+    updateHeader(owner.getPublicUid(), id, eshop.getId(), null);
+    var result = reviewService.confirmLines(owner.getPublicUid(), id,
+        lines(id).stream().map(ReceiptLine::getId).toList(), ObservationSource.WEB, true);
+    assertThat(result.skipped()).isEmpty();
+    assertThat(result.confirmed()).isEqualTo(2);
+    List<Map<String, Object>> prices = jdbcTemplate.queryForList("""
+        SELECT o.price_amount, o.quantity_basis, o.evidence_kind FROM core.price_observation o
+        JOIN core.receipt_line l ON l.id = o.receipt_line_id WHERE l.receipt_id = ? ORDER BY l.line_no""", id);
+    assertThat(prices).extracting(p -> p.get("evidence_kind")).containsOnly(EvidenceKind.RECEIPT_CLIENT.name());
+    assertThat(prices).extracting(p -> p.get("quantity_basis")).containsExactly("PACKAGE", "PER_KG");
+    assertThat((BigDecimal) prices.get(1).get("price_amount")).isEqualByComparingTo("57.89");
+
+    // Retence obrázků se e-účtenky netýká — jinak by detail tvrdil, že se obrázky smazaly.
+    jdbcTemplate.update("UPDATE core.receipt SET processed_at = now() - interval '400 days', "
+        + "created_at = now() - interval '400 days' WHERE id = ?", id);
+    retentionService.deleteExpiredImages();
+    assertThat(receiptRepository.findById(id).orElseThrow().getImagesDeletedAt()).isNull();
+  }
+
+  @Test
+  void electronicReceiptSumIsCheckedByServerAndUnknownWithoutTotal() {
+    AppUser owner = persistUser();
+    var lines = List.of(electronicLine("Lučina", "2", QuantityUnit.PCS, "31.90", "63.80"));
+    assertThat(electronicService.submit(owner.getPublicUid(), electronic(UUID.randomUUID(), null, lines))
+        .getSumStatus()).isEqualTo(ReceiptSumStatus.UNKNOWN);
+    assertThat(electronicService.submit(owner.getPublicUid(), electronic(UUID.randomUUID(), new BigDecimal("99"), lines))
+        .getSumStatus()).isEqualTo(ReceiptSumStatus.MISMATCH);
+  }
+
+  @Test
+  void electronicReceiptRequiresLoginAndLinesAndSharesDailyLimit() {
+    var lines = List.of(electronicLine("Lučina", "1", QuantityUnit.PCS, "31.90", "31.90"));
+    assertThatThrownBy(() -> electronicService.submit(null, electronic(UUID.randomUUID(), null, lines)))
+        .isInstanceOf(cz.kvalitacena.exception.UnauthorizedException.class);
+    AppUser owner = persistUser();
+    assertThatThrownBy(() -> electronicService.submit(owner.getPublicUid(), electronic(UUID.randomUUID(), null, List.of())))
+        .isInstanceOf(ValidationException.class);
+    for (int i = 0; i < receiptProperties.getMaxReceiptsPerDay(); i++) {
+      electronicService.submit(owner.getPublicUid(), electronic(UUID.randomUUID(), null, lines));
+    }
+    assertThatThrownBy(() -> electronicService.submit(owner.getPublicUid(), electronic(UUID.randomUUID(), null, lines)))
+        .isInstanceOf(cz.kvalitacena.exception.TooManyRequestsException.class);
+  }
+
+  private static cz.kvalitacena.controller.ElectronicReceiptInput electronic(UUID key, BigDecimal total,
+      List<cz.kvalitacena.controller.ElectronicReceiptInput.Line> lines) {
+    return new cz.kvalitacena.controller.ElectronicReceiptInput(key, "VELKÁ PECKA s.r.o.", "03024130", "CZ", "CZK",
+        OffsetDateTime.now().minusHours(3), total, BigDecimal.ZERO, lines);
+  }
+
+  private static cz.kvalitacena.controller.ElectronicReceiptInput.Line electronicLine(String label, String quantity,
+      QuantityUnit unit, String unitPrice, String total) {
+    return new cz.kvalitacena.controller.ElectronicReceiptInput.Line(label, null, new BigDecimal(quantity), unit,
+        new BigDecimal(unitPrice), new BigDecimal(total), null, null);
   }
 
   /** Zveřejní jeden nespárovaný řádek jako zboží z účtenky a vrátí jeho id. */

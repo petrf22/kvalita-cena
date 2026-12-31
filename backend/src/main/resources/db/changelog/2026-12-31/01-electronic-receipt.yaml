@@ -1,0 +1,57 @@
+# 01-electronic-receipt.yaml — elektronická účtenka přečtená v zařízení (docs/soukromi.md,
+# „Elektronická účtenka").
+#
+# core.receipt.origin: PHOTO = obrázky čte worker provozovatele, ELECTRONIC = PDF přečetl klient
+# a na server došly jen potvrzené údaje (žádný obrázek, žádná úloha ve frontě, žádný souhlas se
+# zpracováním obrázků — proto consent_version smí být u ELECTRONIC NULL).
+# evidence_kind RECEIPT_CLIENT: údaje četl klient a server je nemá čím ověřit, takže nesmí dostat
+# stejný budoucí násobič váhy jako RECEIPT_OCR (docs/reputace.md, f_evid).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-31-01-electronic-receipt
+      author: Petr F.
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE core.receipt
+                ADD COLUMN origin VARCHAR(10) NOT NULL DEFAULT 'PHOTO',
+                ALTER COLUMN consent_version DROP NOT NULL,
+                ADD CONSTRAINT chk_receipt_origin CHECK (origin IN ('PHOTO','ELECTRONIC')),
+                ADD CONSTRAINT chk_receipt_photo_consent CHECK (origin <> 'PHOTO' OR consent_version IS NOT NULL);
+
+              ALTER TABLE core.price_observation
+                DROP CONSTRAINT chk_price_observation_evidence_kind,
+                ADD CONSTRAINT chk_price_observation_evidence_kind
+                  CHECK (evidence_kind IN ('NONE','PRICE_TAG_PHOTO','RECEIPT_OCR','RECEIPT_CLIENT'));
+      rollback:
+        - sql:
+            sql: |
+              UPDATE core.price_observation SET evidence_kind = 'NONE' WHERE evidence_kind = 'RECEIPT_CLIENT';
+              ALTER TABLE core.price_observation
+                DROP CONSTRAINT chk_price_observation_evidence_kind,
+                ADD CONSTRAINT chk_price_observation_evidence_kind
+                  CHECK (evidence_kind IN ('NONE','PRICE_TAG_PHOTO','RECEIPT_OCR'));
+              DELETE FROM core.receipt WHERE origin = 'ELECTRONIC';
+              ALTER TABLE core.receipt
+                DROP CONSTRAINT chk_receipt_photo_consent,
+                DROP CONSTRAINT chk_receipt_origin,
+                DROP COLUMN origin,
+                ALTER COLUMN consent_version SET NOT NULL;
+
+  # E-shop nemá prodejnu, ale každá cena patří ke konkrétnímu obchodu s povinným městem. Jeden
+  # obchod na e-shop s městem „Online" (stejné slovo ve všech jazycích appky), bez adresy a bodu:
+  # sídlo firmy by ceny zařadilo do filtru Praha a na mapu, kde žádná prodejna není.
+  - changeSet:
+      id: 2026-12-31-01-rohlik-online-store
+      author: Petr F.
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO core.store (chain_id, name, city, country, ico, url, status)
+              SELECT c.id, 'Rohlík.cz', 'Online', 'CZ', '03024130', 'https://www.rohlik.cz', 'ACTIVE'
+              FROM core.retail_chain c
+              WHERE c.country = 'CZ' AND c.slug = 'rohlik-cz'
+              ON CONFLICT DO NOTHING;
+      # Obchod může mít ceny — při návratu zůstává.
+      rollback:
+        - empty: {}

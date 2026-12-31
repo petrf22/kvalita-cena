@@ -96,7 +96,7 @@ public interface ReceiptRepository extends JpaRepository<Receipt, Long> {
    * než ji kdo přečetl; pro ně platí {@code staleCutoff} od nahrání.
    */
   @Query(value = """
-      SELECT * FROM core.receipt r WHERE r.images_deleted_at IS NULL AND (
+      SELECT * FROM core.receipt r WHERE r.origin = 'PHOTO' AND r.images_deleted_at IS NULL AND (
         (r.processed_at IS NOT NULL AND r.processed_at < :cutoff
           AND (NOT r.archive_consent OR r.archived_at IS NOT NULL OR r.processed_at < :archiveCutoff))
         OR r.created_at < :staleCutoff)
@@ -106,7 +106,7 @@ public interface ReceiptRepository extends JpaRepository<Receipt, Long> {
       @Param("archiveCutoff") OffsetDateTime archiveCutoff, @Param("staleCutoff") OffsetDateTime staleCutoff);
 
   @Query(value = """
-      SELECT * FROM core.receipt r WHERE r.archive_consent AND r.archived_at IS NULL
+      SELECT * FROM core.receipt r WHERE r.origin = 'PHOTO' AND r.archive_consent AND r.archived_at IS NULL
         AND r.images_deleted_at IS NULL AND r.processed_at IS NOT NULL
       ORDER BY r.processed_at LIMIT :limit
       """, nativeQuery = true)

@@ -93,11 +93,7 @@ public class ReceiptService {
     if (images.size() > receiptProperties.getMaxImagesPerReceipt()) {
       throw new ValidationException(ErrorCode.RECEIPT_TOO_MANY_IMAGES, receiptProperties.getMaxImagesPerReceipt());
     }
-    // Počítá se z DB, ne v paměti — limit přežije restart a platí i napříč instancemi.
-    long today = receiptRepository.countByOwnerUserIdAndCreatedAtAfter(owner.getId(), OffsetDateTime.now().minusDays(1));
-    if (today >= receiptProperties.getMaxReceiptsPerDay()) {
-      throw new TooManyRequestsException(ErrorCode.RECEIPT_DAILY_LIMIT, receiptProperties.getMaxReceiptsPerDay());
-    }
+    requireDailyLimit(owner);
 
     // Nejdřív zpracovat všechny obrázky (validace + překreslení z pixelů), teprve pak cokoli
     // zapsat — vadná pátá část nesmí nechat na disku čtyři osiřelé soubory.
@@ -222,7 +218,15 @@ public class ReceiptService {
     }
   }
 
-  private AppUser requireUser(UUID publicUid) {
+  /** Počítá se z DB, ne v paměti — limit přežije restart a platí i napříč instancemi. */
+  void requireDailyLimit(AppUser owner) {
+    long today = receiptRepository.countByOwnerUserIdAndCreatedAtAfter(owner.getId(), OffsetDateTime.now().minusDays(1));
+    if (today >= receiptProperties.getMaxReceiptsPerDay()) {
+      throw new TooManyRequestsException(ErrorCode.RECEIPT_DAILY_LIMIT, receiptProperties.getMaxReceiptsPerDay());
+    }
+  }
+
+  AppUser requireUser(UUID publicUid) {
     if (publicUid == null) {
       throw new UnauthorizedException(ErrorCode.RECEIPT_REQUIRES_LOGIN);
     }

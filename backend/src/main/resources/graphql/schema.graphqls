@@ -407,6 +407,13 @@ type Mutation {
   submitObservations(input: SubmitObservationsInput!): [PriceObservation!]!
 
   """
+  Uloží elektronickou účtenku, kterou přečetl klient (docs/soukromi.md, „Elektronická účtenka").
+  Soubor ani syrový text se neposílá. Účtenka je hned PROCESSED; obchod a ceny potvrzuje vlastník
+  jako u nafocené. Stejný clientUploadId vrátí původní účtenku. Vyžaduje přihlášení.
+  """
+  submitElectronicReceipt(input: ElectronicReceiptInput!): Receipt!
+
+  """
   Oprava hlavičky účtenky — obchod (potvrzení návrhu nebo jiný) a datum a čas nákupu. Změna
   obchodu znovu spustí strojové párování řádků (jiný řetězec = jiné zkratky).
   """
@@ -433,7 +440,7 @@ type Mutation {
 
   """
   Zapíše ceny z vybraných spárovaných řádků (observedAt = datum a čas nákupu, druh důkazu
-  RECEIPT_OCR). Každý řádek zvlášť — kolize jednoho (stejné zboží týž den už zapsané) ostatní
+  RECEIPT_OCR, u elektronické účtenky RECEIPT_CLIENT). Každý řádek zvlášť — kolize jednoho (stejné zboží týž den už zapsané) ostatní
   neshodí, vrátí se ve skipped se skipReason. S publishUnmatched se zveřejní i nespárované
   řádky: cena se zapíše na „zboží z účtenky" (matchSource RECEIPT_ITEM) — existující položku
   se stejným označením nebo názvem v rozsahu obchodu, jinak novou (docs/datovy-model.md,
@@ -2612,9 +2619,51 @@ enum QuantityUnit {
   L
 }
 
-"Naskenovaná účtenka — soukromá, vidí ji jen vlastník (docs/soukromi.md, „Účtenky“)."
+"Kdo účtenku přečetl."
+enum ReceiptOrigin {
+  "Nafocená, čte ji stroj provozovatele."
+  PHOTO
+  "Elektronická, přečetl ji klient — obrázky nemá a nikdy neměla."
+  ELECTRONIC
+}
+
+"""
+Elektronická účtenka přečtená v zařízení. Jen údaje o prodejci a zboží: odběratel, číslo dokladu
+ani objednávky sem nepatří.
+"""
+input ElectronicReceiptInput {
+  "Klíč idempotence odvozený z otisku souboru."
+  clientUploadId: ID!
+  storeName: String
+  storeIco: String
+  storeCountry: String
+  "Měna vytištěná na dokladu."
+  currency: String!
+  purchasedAt: DateTime
+  "Celkem z dokladu. Klient ho vynechá, když uživatel některou položku neodeslal."
+  totalAmount: BigDecimal
+  "Doprava, zaokrouhlení a jiné částky v součtu, které nejsou zboží."
+  otherCharges: BigDecimal
+  lines: [ElectronicReceiptLineInput!]!
+}
+
+input ElectronicReceiptLineInput {
+  "Označení z dokladu — podle něj se učí párování, proto bez váhy konkrétního kusu."
+  label: String!
+  labelDisplay: String
+  quantity: BigDecimal!
+  quantityUnit: QuantityUnit!
+  "Cena za kus, u KG/L za kg/l — nikdy zaplacená částka."
+  unitPrice: BigDecimal!
+  lineTotal: BigDecimal!
+  netContentValue: BigDecimal
+  netContentUom: NetContentUom
+}
+
+"Účtenka — soukromá, vidí ji jen vlastník (docs/soukromi.md, „Účtenky“)."
 type Receipt {
   id: ID!
+  origin: ReceiptOrigin!
   processingStatus: ReceiptProcessingStatus!
   reviewStatus: ReceiptReviewStatus!
   createdAt: DateTime!

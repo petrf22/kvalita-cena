@@ -44,7 +44,13 @@ public class Receipt implements Persistable<Long> {
   @Builder.Default
   private ReceiptReviewStatus reviewStatus = ReceiptReviewStatus.PENDING;
 
-  @Column(name = "consent_version", nullable = false)
+  @Enumerated(EnumType.STRING)
+  @Column(name = "origin", nullable = false, length = 10, updatable = false)
+  @Builder.Default
+  private ReceiptOrigin origin = ReceiptOrigin.PHOTO;
+
+  /** Souhlas se zpracováním obrázků; {@code null} jen u {@link ReceiptOrigin#ELECTRONIC}. */
+  @Column(name = "consent_version")
   private Integer consentVersion;
 
   @Column(name = "archive_consent", nullable = false)
