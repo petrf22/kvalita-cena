@@ -1,0 +1,124 @@
+import { NetContentUom, QuantityUnit } from '../../../models/generated/enums';
+import { parseElectronicReceipt } from './electronic-receipt';
+import { ElectronicReceiptError } from './electronic-receipt-model';
+import type { PdfTextItem } from './pdf-text';
+import { ROHLIK_ITEMS } from './rohlik-fixture';
+
+function problemOf(items: PdfTextItem[]): string {
+  try {
+    parseElectronicReceipt(items);
+  } catch (err) {
+    if (err instanceof ElectronicReceiptError) return err.problem;
+    throw err;
+  }
+  return 'ok';
+}
+
+function replaceText(from: string, to: string): PdfTextItem[] {
+  return ROHLIK_ITEMS.map((item) => (item.text === from ? { ...item, text: to } : item));
+}
+
+describe('doklad Rohlik.cz', () => {
+  const receipt = parseElectronicReceipt(ROHLIK_ITEMS);
+  const line = (start: string) => receipt.lines.find((item) => item.label.startsWith(start))!;
+
+  it('přečte všechno zboží i přes konec strany a součet sedí', () => {
+    expect(receipt.lines).toHaveLength(41);
+    expect(receipt.totalAmount).toBe(3981.41);
+    expect(receipt.otherCharges).toBe(0);
+    expect(receipt.storeIco).toBe('03024130');
+    expect(receipt.purchasedAt.toISOString()).toBe('2026-06-02T10:00:00.000Z');
+  });
+
+  it('balení má cenu za kus a gramáž jako vodítko, velikost zůstává v označení', () => {
+    expect(line('Lučina')).toEqual({
+      label: 'Lučina cca 0.1 kg',
+      labelDisplay: 'Lučina',
+      quantity: 2,
+      quantityUnit: QuantityUnit.Pcs,
+      unitPrice: 31.9,
+      lineTotal: 63.8,
+      netContentValue: 100,
+      netContentUom: NetContentUom.G,
+    });
+    expect(line('Olma BIO')).toMatchObject({ netContentValue: 1, netContentUom: NetContentUom.L });
+    expect(line('Mandarinky')).toMatchObject({
+      netContentValue: 2.3,
+      netContentUom: NetContentUom.Kg,
+    });
+  });
+
+  it('„cca 1 piece" není gramáž ani součást názvu', () => {
+    expect(line('Ředkvičky')).toMatchObject({ label: 'Ředkvičky, svazek', netContentValue: null });
+  });
+
+  it('vážené zboží má cenu za kg, nikdy zaplacenou částku, a označení bez váhy', () => {
+    expect(line('Světničkové kuře polévková')).toMatchObject({
+      label: 'Světničkové kuře polévková směs',
+      quantity: 0.4541,
+      quantityUnit: QuantityUnit.Kg,
+      unitPrice: 57.89,
+      lineTotal: 26.29,
+      netContentValue: null,
+    });
+    // Víc kusů: 4 × 157,11 = 628,44, doklad má 628,42 — cena za kus je zaokrouhlený průměr.
+    expect(line('Pirinat')).toMatchObject({
+      quantity: 0.8068,
+      unitPrice: 778.9,
+      lineTotal: 628.42,
+    });
+    expect(receipt.lines.filter((item) => item.quantityUnit === QuantityUnit.Kg)).toHaveLength(7);
+  });
+
+  it('nevrátí nic o odběrateli, číslo dokladu, objednávky ani spropitné', () => {
+    const output = JSON.stringify(receipt);
+    for (const secret of ['Testovací', 'Vzorov', '10000', '111122223333', '4444555566', '4011']) {
+      expect(output).not.toContain(secret);
+    }
+  });
+
+  it('zalomený název spojí s předchozí položkou', () => {
+    const items = ROHLIK_ITEMS.flatMap((item) =>
+      item.text === 'Lučina cca 0.1 kg'
+        ? [
+            { ...item, text: 'Lučina velmi dlouhý název' },
+            { ...item, y: item.y - 5.5, text: 'cca 0.1 kg' },
+          ]
+        : [item],
+    );
+    expect(parseElectronicReceipt(items).lines[2]).toMatchObject({
+      label: 'Lučina velmi dlouhý název cca 0.1 kg',
+      labelDisplay: 'Lučina velmi dlouhý název',
+    });
+  });
+
+  it('placenou dopravu započte do součtu, ale ne mezi zboží', () => {
+    let changed = false;
+    const items = ROHLIK_ITEMS.map((item) => {
+      const inDelivery = item.page === 1 && Math.abs(item.y - 38.4) < 1 && item.right > 560;
+      if (inDelivery) {
+        changed = true;
+        return { ...item, text: '49,00 Kč' };
+      }
+      return item.text === '3 981,41 Kč' ? { ...item, text: '4 030,41 Kč' } : item;
+    });
+    expect(changed).toBe(true);
+    const paid = parseElectronicReceipt(items);
+    expect(paid.otherCharges).toBe(49);
+    expect(paid.lines).toHaveLength(41);
+  });
+
+  it('nesedící součet, neznámý tvar a cizí doklad odmítne', () => {
+    expect(problemOf(replaceText('3 981,41 Kč', '3 981,40 Kč'))).toBe('sumMismatch');
+    expect(problemOf(replaceText('Množství', 'Počet'))).toBe('layout');
+    expect(problemOf(replaceText('IČ: 03024130', 'IČ: 12345678'))).toBe('unknownShop');
+  });
+
+  it('IČO Rohlíku u odběratele z cizího dokladu Rohlík neudělá', () => {
+    const items = replaceText('IČ: 03024130', 'IČ: 12345678');
+    const customer = ROHLIK_ITEMS.find((item) => item.text === 'Odběratel')!;
+    expect(problemOf([...items, { ...customer, y: 580, text: 'IČ: 03024130' }])).toBe(
+      'unknownShop',
+    );
+  });
+});
