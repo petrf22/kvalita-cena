@@ -52,12 +52,12 @@
       </div>
       <div>
         <dt>{{ t('receipts.electronic.total') }}</dt>
-        <dd>{{ format.money(receipt.totalAmount, receipt.currency) }}</dd>
+        <dd>{{ format.receiptMoney(receipt.totalAmount, receipt.currency) }}</dd>
       </div>
       @if (receipt.otherCharges !== 0) {
         <div>
           <dt>{{ t('receipts.electronic.otherCharges') }}</dt>
-          <dd>{{ format.money(receipt.otherCharges, receipt.currency) }}</dd>
+          <dd>{{ format.receiptMoney(receipt.otherCharges, receipt.currency) }}</dd>
         </div>
       }
       <div>
@@ -115,7 +115,9 @@
               <span class="line-name">{{ line.labelDisplay }}</span>
               <span class="line-detail">{{ lineDetail(line, receipt.currency) }}</span>
             </label>
-            <span class="line-total">{{ format.money(line.lineTotal, receipt.currency) }}</span>
+            <span class="line-total">{{
+              format.receiptMoney(line.lineTotal, receipt.currency)
+            }}</span>
           </li>
         }
       </ul>

@@ -118,6 +118,7 @@
     "waitingText": "Si offline. Doklad sa odošle sám, len čo sa pripojíš — nechaj túto stránku otvorenú.",
     "detailNote": "Elektronický doklad: prečítalo ho tvoje zariadenie, súbor sa na server neodoslal.",
     "problem": {
+      "accountChanged": "Prihlásený účet sa zmenil, preto sme načítaný doklad zahodili. Vyber PDF znova.",
       "tooLarge": "Súbor je príliš veľký (najviac 5 MB a 20 strán).",
       "password": "PDF je chránené heslom, takže sa nedá prečítať.",
       "damaged": "Súbor sa nepodarilo prečítať ako PDF.",

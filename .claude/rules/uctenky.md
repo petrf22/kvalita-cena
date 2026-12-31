@@ -75,4 +75,7 @@ paths:
   čtení (`docs/soukromi.md`, „Elektronická účtenka").
 - **„cca 0.4541 kg" na dokladu Rohlíku je navážený kus, „cca 0.25 kg" balení** — pozná se podle
   čtyř desetinných míst. Navážený jde za kg a váha se z `label` odstraní, jinak by každé vážení
-  bylo pro párování nové zboží; u balení v `label` zůstává, ať se nenaučí dvě velikosti jako jedna.
+  bylo pro párování nové zboží; u balení velikost zůstává v `label` (učení párování) i v `labelDisplay`
+  (podle něj se zakládá a hledá zboží z účtenky), jinak dvě velikosti skončí u jednoho zboží.
+- **Text, který parser nezařadí, je důvod doklad odmítnout, ne ho připojit k názvu** — záhlaví další
+  strany nese číslo objednávky a název zboží jde do sdíleného katalogu.

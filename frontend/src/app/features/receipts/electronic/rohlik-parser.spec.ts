@@ -33,7 +33,7 @@ describe('doklad Rohlik.cz', () => {
   it('balení má cenu za kus a gramáž jako vodítko, velikost zůstává v označení', () => {
     expect(line('Lučina')).toEqual({
       label: 'Lučina cca 0.1 kg',
-      labelDisplay: 'Lučina',
+      labelDisplay: 'Lučina 100g',
       quantity: 2,
       quantityUnit: QuantityUnit.Pcs,
       unitPrice: 31.9,
@@ -88,8 +88,30 @@ describe('doklad Rohlik.cz', () => {
     );
     expect(parseElectronicReceipt(items).lines[2]).toMatchObject({
       label: 'Lučina velmi dlouhý název cca 0.1 kg',
-      labelDisplay: 'Lučina velmi dlouhý název',
+      labelDisplay: 'Lučina velmi dlouhý název 100g',
     });
+  });
+
+  it('dvě velikosti téhož zboží mají různý název, podle kterého se zakládá', () => {
+    const items = replaceText('Pribináček velký vanilkový cca 0.125 kg', 'Lučina cca 0.2 kg');
+    const names = parseElectronicReceipt(items)
+      .lines.map((item) => item.labelDisplay)
+      .filter((name) => name.startsWith('Lučina'));
+    expect(names).toEqual(['Lučina 100g', 'Lučina 200g']);
+  });
+
+  it('cizí text v tabulce nepřipojí k názvu zboží, doklad odmítne', () => {
+    const order = 'Číslo objednávky: 4444555566';
+    const nameX = 50.3;
+    // Záhlaví druhé strany, i kdyby poslední položka první strany velikost neměla.
+    const header = { page: 2, x: nameX, y: 750, right: 180, text: order };
+    expect(problemOf([...ROHLIK_ITEMS, header])).toBe('layout');
+    // Text pod hotovým názvem, moc daleko a mimo sloupec názvu.
+    const lucina = ROHLIK_ITEMS.find((item) => item.text === 'Lučina cca 0.1 kg')!;
+    const stray = { ...lucina, y: lucina.y - 5.5, text: order };
+    expect(problemOf([...ROHLIK_ITEMS, stray])).toBe('layout');
+    const unfinished = replaceText('Lučina cca 0.1 kg', 'Lučina');
+    expect(problemOf([...unfinished, { ...stray, x: nameX + 20 }])).toBe('layout');
   });
 
   it('placenou dopravu započte do součtu, ale ne mezi zboží', () => {
