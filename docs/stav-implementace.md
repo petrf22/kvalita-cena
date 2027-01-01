@@ -661,8 +661,9 @@ před datem (`16:03:58 17.10.2026`), ten tvar od té doby čte i obecný profil.
 
 - **Čitelný název.** Worker posílá `labelDisplay`. Vzniká ze slovníku
   `tools/uctenky/slovnik/<jazyk>/*.tsv` a pravidel (`pretty.py`). Lokální model
-  `qwen2.5:14b-instruct` (`ai_pretty.py`, tentýž jako u návrhu kategorie) ho smí jen dočistit pod kontrolou `accept`. Výsledek
-  ukazuje `replay.py`.
+  `qwen2.5:14b-instruct` (`ai_pretty.py`, tentýž jako u návrhu kategorie) ho smí jen dočistit pod kontrolou `merge`. Výsledek
+  ukazuje `replay.py`. Označení, které katalog už zná, se modelu neposílá (`known-labels`)
+  a zobrazí se název spárovaného zboží.
 - **Odhad.** Server nespárovaný řádek zkusí spárovat jednoznačnou podobností názvu
   (`ReceiptMatchingService.unambiguousByName`, `match_source = FUZZY`). Hlídá přitom gramáž
   a EAN. Web i mobil odhad označí a nezaškrtnou ho předem.

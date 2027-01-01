@@ -157,6 +157,13 @@ internal fun publishSummary(sentIds: Collection<String>, result: ConfirmReceiptL
 internal val ReceiptLine.shownLabel: String
   get() = labelDisplay?.trim()?.takeIf { it.isNotEmpty() } ?: labelRaw
 
+/**
+ * Předvyplněný název nového zboží. Spárovaný řádek nese název zboží, které uživatel právě
+ * odmítá („Jiné zboží" → založit) — tam se vychází ze syrového tisku.
+ */
+internal val ReceiptLine.newProductName: String
+  get() = if (product != null) labelRaw else shownLabel
+
 /** Syrový tisk z pokladny jako sekundární údaj — jen když se od hlavního textu liší. */
 internal val ReceiptLine.rawLabelIfDifferent: String?
   get() = labelRaw.takeIf { it.trim() != shownLabel.trim() }

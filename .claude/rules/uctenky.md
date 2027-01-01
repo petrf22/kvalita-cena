@@ -9,6 +9,10 @@ paths:
 
 # Pasti: účtenky
 
+- **`ReceiptLine.labelDisplay` v API není sloupec `label_display`** — u spárovaného řádku (kromě
+  odhadu `FUZZY`) je to název zboží dosazený při čtení. Neukládej ho do řádku a nové zboží jím
+  u spárovaného řádku nepředvyplňuj (`newProductName` na webu i v mobilu), jinak se název
+  odmítnutého nebo OFF zboží zapíše do katalogu.
 - **Řádek účtenky s `matchSource = OFF` je `SUGGESTED` BEZ `product`** — jediná výjimka
   z `chk_receipt_line_product`. Zboží se nad OFF snapshotem založí až potvrzením řádku
   (`ReceiptReviewService.productFromOff` → `OffProductCatalogService.create`), nikdy při

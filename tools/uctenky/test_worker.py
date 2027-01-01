@@ -803,6 +803,58 @@ class WorkerLoopTest(unittest.TestCase):
         self.assertEqual(api.results[2]["status"], "PROCESSED")
 
 
+class KnownLabelsTest(unittest.TestCase):
+    """Řádek, který katalog zná, se modelu na název neposílá (docs/ai.md, „Známé označení")."""
+
+    class Ocr:
+        model = "fake"
+
+        def ocr(self, image):
+            return "TATRA XASLO 19,90 A\nNOVY SYR 29,90 A\nCelkem k úhradě 49,80 Kč\n30.09.2026 07:42:11\n"
+
+    class Prettifier:
+        model = "p"
+
+        def __init__(self):
+            self.sent = []
+
+        def complete(self, names, language):
+            self.sent.append(names)
+            return {}
+
+    def _run(self, known_labels):
+        api = FakeApi([{"receiptId": 1, "imagePaths": ["/x/ok"]}])
+        api.known_labels = known_labels
+        prettifier, logged = self.Prettifier(), []
+        worker.run_batch(api, self.Ocr(), 5, log=logged.append, dictionary=pretty.Dictionary(language="cs"),
+                         prettifier=prettifier)
+        self.assertEqual([line["labelDisplay"] for line in api.results[1]["lines"]], ["Tatra xaslo", "Novy syr"])
+        return prettifier.sent, logged
+
+    def test_model_dostane_jen_neznamy_radek(self):
+        asked = []
+
+        def known_labels(receipt_id, body):
+            asked.append((receipt_id, body))
+            return [0]
+
+        sent, _ = self._run(known_labels)
+        self.assertEqual(sent, [{"1": "Novy syr"}])
+        self.assertEqual(asked[0][0], 1)
+        self.assertEqual([line["label"] for line in asked[0][1]["lines"]], ["TATRA XASLO", "NOVY SYR"])
+
+    def test_vse_zname_model_nevola(self):
+        self.assertEqual(self._run(lambda *_: [0, 1])[0], [])
+
+    def test_starsi_server_bez_dotazu_neni_chyba(self):
+        def missing(receipt_id, body):
+            raise worker.api_mod.ApiError(404, "")
+
+        sent, logged = self._run(missing)
+        self.assertEqual(sent, [{"0": "Tatra xaslo", "1": "Novy syr"}])
+        self.assertTrue(any("známá označení nedostupná" in line for line in logged))
+
+
 class CategoryDictionaryWorkerTest(unittest.TestCase):
     def test_slovnik_kategorii_plati_i_bez_modelu(self):
         class CategoriesApi(FakeApi):

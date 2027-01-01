@@ -73,6 +73,7 @@ import {
   lineGtin,
   lineLabel,
   lineRawLabel,
+  newProductName,
   lineSummary,
   matchSourceKey,
   nextInGuide,
@@ -166,6 +167,7 @@ export class ReceiptDetailPage {
   protected readonly lineGtin = lineGtin;
   protected readonly lineLabel = lineLabel;
   protected readonly lineRawLabel = lineRawLabel;
+  protected readonly newProductName = newProductName;
   protected readonly isGuess = isLineGuess;
   protected readonly statusKey = receiptStatusKey;
   protected readonly statusColor = receiptStatusColor;

@@ -154,6 +154,9 @@ Postup:
    slovo, které neprojde („filet" → „filé"), zůstane z pravidel a ostatní se přijmou. Obojí worker
    zapíše do logu, podle něj doplň slovník. Zdroj `AI`. Výpadek modelu není chyba účtenky.
 
+Řádek, který katalog už zná z dřívějšího spárování, se modelu neposílá a klient u něj ukáže název
+zboží z katalogu (`docs/ai.md`, „Známé označení"). Slovník a model tak řeší hlavně nové texty.
+
 Slovník je zvlášť pro každý jazyk: `slovnik/<kód>/` a pod ním `slovnik/spolecne/` se značkami, které
 platí všude. Česká zkratka tak nerozepíše slovenské označení. Co patří jen do jednoho jazyka, do
 společné části nepiš.

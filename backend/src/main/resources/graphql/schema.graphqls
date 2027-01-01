@@ -2733,8 +2733,10 @@ type ReceiptLine {
   "Text přesně tak, jak ho obchod tiskne (např. TUK.ROHLIK)."
   labelRaw: String!
   """
-  Čitelný název od workeru (ROHLÍK43GR → Rohlík 43g) — jen pro zobrazení, hledání a předvyplnění
-  nového zboží. Párování se učí podle labelRaw. Null u účtenek zpracovaných dřív.
+  Název řádku pro zobrazení: u spárovaného řádku název zboží z katalogu (kromě nepotvrzeného
+  odhadu FUZZY), jinak čitelný název od workeru (ROHLÍK43GR → Rohlík 43g). Nové zboží se jím
+  předvyplní jen u nespárovaného řádku. Párování se učí podle labelRaw. Null u účtenek
+  zpracovaných dřív.
   """
   labelDisplay: String
   internalCode: String

@@ -67,7 +67,8 @@ def finish_job(api: api_mod.WorkerApi, job: dict, texts: list[str], model: str |
     """Fáze 2: čitelné názvy a návrh kategorie textovým modelem, odeslání výsledku."""
     receipt_id = job["receiptId"]
     payload = result_mod.to_payload(document, parse.server_text(texts, known=known_locale(job)), model,
-                                    dictionary, prettifier, log, classifier, categories)
+                                    dictionary, prettifier, log, classifier, categories,
+                                    known=lambda header: _known_labels(api, receipt_id, header, log))
     api.result(receipt_id, payload)
     items = sum(1 for line in payload["lines"])
     mark = "OK " if document["totalMatches"] else "!! "
@@ -116,6 +117,15 @@ def _report_failure(api: api_mod.WorkerApi, job: dict, error: Exception, log=pri
         api.fail(job["receiptId"], f"{type(error).__name__}: {error}", job.get("leaseUntil"))
     except Exception as report_error:  # noqa: BLE001
         log(f"!! nepodařilo se nahlásit chybu: {report_error}")
+
+
+def _known_labels(api: api_mod.WorkerApi, receipt_id: int, header: dict, log=print) -> set[int]:
+    """Řádky, které server už zná. Starší server dotaz nemá (404) — názvy pak jdou jako dřív."""
+    try:
+        return set(api.known_labels(receipt_id, header))
+    except (api_mod.ApiError, OSError, ValueError, TypeError) as error:
+        log(f"     ~ známá označení nedostupná ({error}), názvy půjdou přes model")
+        return set()
 
 
 def _categories(api: api_mod.WorkerApi, log=print) -> list[dict]:

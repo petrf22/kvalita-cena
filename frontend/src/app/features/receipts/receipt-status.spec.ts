@@ -34,6 +34,7 @@ import {
   lineGtin,
   lineLabel,
   lineRawLabel,
+  newProductName,
   lineSummary,
   matchSourceKey,
   nextInGuide,
@@ -317,6 +318,15 @@ describe('název řádku', () => {
     const pretty = line('1', { labelRaw: 'ROHLÍK43GR', labelDisplay: 'Rohlík 43g' });
     expect(lineLabel(pretty)).toBe('Rohlík 43g');
     expect(lineRawLabel(pretty)).toBe('ROHLÍK43GR');
+  });
+
+  it('nové zboží místo spárovaného se nepředvyplní názvem odmítnutého', () => {
+    const unmatched = line('1', { labelRaw: 'TATRA MASLO', labelDisplay: 'Tatra maslo' });
+    expect(newProductName(unmatched)).toBe('Tatra maslo');
+    const product = { id: '7', name: 'Tatra máslo' } as ReceiptLine['product'];
+    expect(newProductName({ ...unmatched, labelDisplay: 'Tatra máslo', product })).toBe(
+      'TATRA MASLO',
+    );
   });
 
   it('starší účtenka bez čitelného názvu ukáže syrový tisk jen jednou', () => {
