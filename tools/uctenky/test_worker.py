@@ -1014,6 +1014,41 @@ class PaymentFooterTest(unittest.TestCase):
         self.assertNotIn("12345670", payload)
         self.assertNotIn("VZOR99", payload)
 
+    def test_soucet_z_bloku_terminalu_neplati_v_zadnem_profilu(self):
+        """OCR vynechalo součet a částka terminálu ho napodobuje — ve všech profilech regresní sady."""
+        terminal = ("Platba kartou {0}\nTID:12345670 MID:53330000\nVisa Debit\nRRN:9876 AUTCOD:765432\n"
+                    "AID: A0000000041010\n{1} {0}\n")
+        seen = set()
+        for case in sorted((Path(__file__).parent / "testdata/regrese").iterdir()):
+            texts = [part.read_text(encoding="utf-8") for part in sorted(case.glob("*.ocr.txt"))]
+            original, raw = parse.build_document(texts), parse.merge_segments(texts)
+            profile = original["profile"]
+            _, footer = parse.profiles.by_name(profile).split_body(raw)
+            head = "\n".join(raw[:footer.total_index]) + "\n"
+            seen.add(profile)
+            for label in ("Total", "Celkem", "Celkem Kč", "Součet", "Suma", "NA UHRADU EUR", "Gesamtbetrag"):
+                with self.subTest(case=case.name, label=label):
+                    text = head + terminal.format("257,14", label)
+                    document = parse.build_document(text, profile)
+                    payload = json.dumps(result_mod.to_payload(document, parse.server_text(text, profile), "t"),
+                                         ensure_ascii=False)
+                    self.assertIsNone(document["printedTotal"])
+                    for secret in (*self.SECRETS, "Visa", "Platba kartou"):
+                        self.assertNotIn(secret, payload)
+        self.assertGreaterEqual(len(seen), 8)
+
+    def test_hotove_jidlo_nad_souctem_neni_platba(self):
+        document = parse.build_document("OBCHOD\nIČO: 12345679\nHotové jídlo 79,90\nVISACKA 10,00 A\nCelkem 89,90 Kč\n"
+                                        "Platba kartou 89,90\nTID:12345670\n")
+        self.assertTrue(document["totalMatches"])
+        self.assertEqual([line["rawLabel"] for line in document["lines"]], ["Hotové jídlo", "VISACKA"])
+
+    def test_datum_z_bloku_terminalu_zustane(self):
+        document = parse.build_document("OBCHOD\nIČO: 12345679\nROHLIK 2,90 A\nPlatba kartou 2,90\nTID:12345670\n"
+                                        "01.10.2026 12:00\nTotal 2,90\n")
+        self.assertEqual(document["purchasedAt"], "2026-10-01T12:00:00+02:00")
+        self.assertEqual([line["rawLabel"] for line in document["lines"]], ["ROHLIK"])
+
     def test_zbozi_podobne_slovum_z_paticky_zustane(self):
         body = ["Hotovost", "KREM VISAGE 99,90 A", "CASHEW KESU 59,90 A", "TIDE GEL 199,00 A", "Hotově 358,80"]
         self.assertEqual(normalize.without_payment_footer(body), body[:4])

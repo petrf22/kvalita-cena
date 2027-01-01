@@ -77,6 +77,8 @@ paths:
 - **Součet v rozpisu daně vypadá jako celková částka** („Gesamtbetrag 5,42", „SPOLU") a stojí až pod
   údaji terminálu. Řádek se součtem zároveň určuje, kde končí text pro server, takže chybný součet
   znamená i únik platebních údajů — hledej ho jen nad platbou (`normalize.payment_start`).
+  Pojistka pro všechny profily je `parse._split_body`: součet pod platbou nebo terminálem zahodí.
+  `split_body` profilu proto v parse.py nikdy nevolej přímo.
 - **Elektronická účtenka (`origin = ELECTRONIC`) nemá úlohu, obrázky ani souhlas** — kód, který
   u zpracované účtenky čeká `ai.receipt_job`, `images_deleted_at` nebo `consent_version`, na ní
   spadne nebo tvrdí, že se obrázky smazaly. PDF ani jeho text se na server neposílá ani při chybě

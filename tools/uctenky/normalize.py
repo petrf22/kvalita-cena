@@ -162,6 +162,24 @@ def payment_start(lines: list[str]) -> int | None:
     return None
 
 
+# „Platba kartou 257,14" — celý řádek je platba. Zboží má za názvem ještě něco („Hotové jídlo 79,90").
+_PAYMENT_LINE_RE = re.compile(
+    rf"^(?:(?:platba|placeno)(?: kartou| hotove)?|platebni karta|platobna karta|hotov(?:e|ost)|kartou|"
+    rf"(?:visa|mastercard|maestro)(?: debit| credit)?)\s*:?\s*{AMOUNT}\s*(?:kc|czk|eur|€)?$")
+
+
+def paid_above(lines: list[str]) -> bool:
+    """Je v řádcích (nad údajným součtem) už platba nebo terminál? Schválně užší než `payment_start`:
+    planý poplach tady znamená účtenku bez součtu, ne jen kratší patičku."""
+    amount_seen = False
+    for line in lines:
+        plain = fold(line)
+        amount_seen = amount_seen or bool(_MONEY_RE.search(line))
+        if amount_seen and (_TERMINAL_RE.search(plain) or _PAYMENT_LINE_RE.match(plain)):
+            return True
+    return False
+
+
 def without_payment_footer(body: list[str]) -> list[str]:
     """Blok položek bez patičky, když se nenašel součet, který by ho ukončil.
 
