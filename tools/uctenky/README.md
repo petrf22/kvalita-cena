@@ -147,11 +147,12 @@ Postup:
 3. **Lokální model** (`--pretty-model`, výchozí `qwen2.5:14b-instruct`, Apache-2.0, stejný
    jako u návrhu kategorie, aby se ve VRAM nestřídaly dva; prázdné = vypnuto): dostane jen názvy se slovy, která slovník nevyřešil, jednou dávkou za účtenku.
    Zadání je v jazyce účtenky (pro němčinu i s velkými podstatnými jmény). Smí doplnit diakritiku, opravit velikost písmen a rozepsat zkratku s tečkou.
-   **Každý výstup projde kontrolou** `ai_pretty.accept`: stejný počet slov, čísla a jednotky
+   **Každý výstup projde kontrolou** `ai_pretty.merge`: stejný počet slov, čísla a jednotky
    beze změny, písmena beze změny kromě PŘIDANÉ diakritiky z abecedy jazyka účtenky (slovenský
    název české „ě" ani „ř" nedostane; němčina smí i „KAESE" → „Käse"), zkratka smí jen pokračovat
-   („sels." → „Selské"). Co neprojde, se zahodí (worker to zapíše do logu) a platí verze
-   z pravidel. Zdroj `AI`. Výpadek modelu není chyba účtenky.
+   („sels." → „Selské"). Jiný počet slov nebo změněné číslo zahodí celý výstup. Jednotlivé
+   slovo, které neprojde („filet" → „filé"), zůstane z pravidel a ostatní se přijmou. Obojí worker
+   zapíše do logu, podle něj doplň slovník. Zdroj `AI`. Výpadek modelu není chyba účtenky.
 
 Slovník je zvlášť pro každý jazyk: `slovnik/<kód>/` a pod ním `slovnik/spolecne/` se značkami, které
 platí všude. Česká zkratka tak nerozepíše slovenské označení. Co patří jen do jednoho jazyka, do
@@ -277,7 +278,7 @@ průchod přes `qwen2.5:14b-instruct` zahodil řádek `3.000 ks x 36.90 Kč /ks`
 zaplacených 110,70, tedy trojnásobek ceny z regálu. Jindy tentýž model přejmenoval zboží,
 a to kontrolní součet nezachytí. Proto model dělá jen OCR (podrobně
 [`normalize.py`](normalize.py)). Jedinou výjimkou je kosmetika čitelného názvu: ta nemění
-strukturu ani syrový tisk a hlídá ji deterministická kontrola (`ai_pretty.accept`).
+strukturu ani syrový tisk a hlídá ji deterministická kontrola (`ai_pretty.merge`).
 
 **U váhového zboží je cena za kg/l, nikdy zaplacená částka.** Z řádku
 `0,302 kg x 289,00 Kč/kg 87,30` jde na server cena 289,00 za kg.
