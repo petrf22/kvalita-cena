@@ -39,6 +39,9 @@ TUČNÝ	tučný
 PŘÍRODNÍ	přírodní
 NEPERLIVÁ	neperlivá
 MÁSLO	máslo
+# Značky — ne ve společné části: klíč je bez diakritiky a přepsal by i „magnésia" nebo „Tátra"
+MAGNESIA	Magnesia
+TATRA	Tatra
 # Slova, která jsou správně — položka jen ušetří dotaz na model
 CHLEB	chleb
 TVAROH	tvaroh

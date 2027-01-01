@@ -1749,6 +1749,16 @@ class PrettyLabelTest(unittest.TestCase):
                 result = pretty.pretty_label(raw, None, dictionary)
                 self.assertEqual((result.text, result.unresolved), (expected, ()))
 
+    def test_znacka_plati_jen_v_jazyce_kde_je_znackou(self):
+        # Klíč slovníku je bez diakritiky — portugalské „magnésia" není minerálka Magnesia.
+        result = pretty.pretty_label("MAGNÉSIA 100G", None, pretty.load_dictionary("pt"))
+        self.assertEqual((result.text, result.unresolved), ("Magnésia 100g", ("MAGNÉSIA",)))
+        for language in ("cs", "sk"):
+            with self.subTest(language):
+                dictionary = pretty.load_dictionary(language)
+                self.assertEqual(pretty.pretty_label("VODA MAGNESIA", None, dictionary).text, "Voda Magnesia")
+                self.assertEqual(pretty.pretty_label("SYR TATRA", None, dictionary).text.split()[1], "Tatra")
+
     def test_priklady_ze_zadani(self):
         self.assertEqual(self._pretty("ROHLÍK43GR").text, "Rohlík 43g")
         self.assertEqual(self._pretty("NUGETA ARASÍDOVÁ340G").text, "Nugeta arašídová 340g")
