@@ -1,0 +1,32 @@
+Kaufland česká republika v.o.s.
+Prodejna: Vzorové Hradiště
+Vzorové Hradiště, Vzorového Města 12
+******
+Cena CZK
+Grilovaná stehna min.300g 74,00 F
+TUC Bake Rolls mini BBQ 80 g 29,90 F
+Jablka Evelina (kg)
+0,600 kg * 59,90 35,94 F
+Rohlík 43g 3 * 2,90 8,70 F
+Tyčinka nugát Fig. 12,90 F
+FLINT bílý 50g bezl.
+2 * 12,90 25,80 F
+Maliny balené 200g 69,90 F
+Součet 257,14
+Platba kartou 257,14
+Daň % Brutto Netto Daň
+F=12,00% 257,14 229,59 27,55
+Platby kartou
+Kaufland CZ 0000
+Doklad zákazníka
+TID:00000000 MID:00000000
+Platba
+Visa Debit CTLS
+Online ################1234
+TRX:000000 REC:0000
+RRN:0000 000000 AUTCOD:000000
+AID: A0000000000000
+Date: 01.10.26 Time: 12:00
+Transakce úspěšná
+Částka 257,14 CZK
+Data EMV:0000000000/0000////00/A

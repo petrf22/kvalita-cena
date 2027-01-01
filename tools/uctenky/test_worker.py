@@ -1422,6 +1422,102 @@ class CoopProfileTest(unittest.TestCase):
         self.assertNotIn("Lhotská", text)
 
 
+class KauflandProfileTest(unittest.TestCase):
+    """Český Kaufland: adresa bez PSČ a IČO, množství s hvězdičkou (účtenka 64)."""
+
+    TEXT = (Path(__file__).parent / "testdata/regrese/kaufland/00.ocr.txt").read_text(encoding="utf-8")
+
+    def test_prodejna_a_datum(self):
+        document = parse.build_document(self.TEXT)
+        self.assertEqual((document["profile"], document["warnings"]), ("kaufland", []))
+        self.assertEqual(document["purchasedAt"], "2026-10-01T12:00:00+02:00")
+        payload = result_mod.to_payload(document, parse.server_text(self.TEXT), "t")
+        self.assertEqual((payload["storeName"], payload["storeAddress"]),
+                         ("Kaufland", "Vzorového Města 12, Vzorové Hradiště"))
+        self.assertTrue(payload["rawText"].endswith("Součet 257,14"))
+
+    def test_vahove_zbozi_je_cena_za_kg_a_kusy_cena_za_kus(self):
+        lines = {line["rawLabel"]: line for line in parse.build_document(self.TEXT)["lines"]}
+        for label, expected in (("Jablka Evelina (kg)", ("0.600", "PER_KG", "59.90", "35.94")),
+                                ("Rohlík 43g", ("3", "PACKAGE", "2.90", "8.70")),
+                                ("FLINT bílý 50g bezl.", ("2", "PACKAGE", "12.90", "25.80"))):
+            with self.subTest(label):
+                line = lines[label]
+                self.assertEqual((line["quantity"], line["quantityBasis"], line["unitPrice"], line["lineTotal"]), expected)
+
+    def test_bez_hlavicky_sloupce_se_prvni_polozka_neztrati(self):
+        text = self.TEXT.replace("Cena CZK\nGrilovaná stehna min.300g 74,00 F\nTUC Bake Rolls mini BBQ 80 g 29,90 F\n", "")
+        document = parse.build_document(text)
+        self.assertEqual(document["lines"][0]["rawLabel"], "Jablka Evelina (kg)")
+
+    def test_kaufland_v_polozkach_neni_obchod(self):
+        text = "POTRAVINY\nIČO: 12345679\nKAUFLAND TASKA 9,90 A\nCelkem 9,90 Kč\n"
+        self.assertEqual(parse.build_document(text)["profile"], "obecny")
+
+        two_lines = "POTRAVINY\nIČO: 12345679\nKAUFLAND TASKA\n2 x 9,90 Kč 19,80 A\nCelkem 19,80 Kč\n"
+        document = parse.build_document(two_lines)
+        self.assertEqual((document["profile"], document["lines"][0]["rawLabel"]), ("obecny", "KAUFLAND TASKA"))
+
+    def test_bez_souctu_neodejdou_udaje_terminalu(self):
+        missing = self.TEXT.replace("Součet 257,14\n", "")
+        # Částka z terminálu vypadá jako součet, ale stojí až pod platbou.
+        for text in (missing, missing.replace("Částka 257,14 CZK", "Total 257,14")):
+            document = parse.build_document(text)
+            self.assertIsNone(document["printedTotal"])
+            self.assertEqual(document["purchasedAt"], "2026-10-01T12:00:00+02:00")
+            self.assertEqual(len(document["lines"]), 7)
+            payload = json.dumps(result_mod.to_payload(document, parse.server_text(text), "t"), ensure_ascii=False)
+            for secret in ("TID", "AID", "1234\"", "AUTCOD", "RRN", "Visa", "Platba"):
+                self.assertNotIn(secret, payload)
+
+    HEAD = "Kaufland česká republika v.o.s.\nProdejna: Brno\nBrno, Hlavní 12\n******\nCena CZK\n"
+
+    def _only_line(self, item, total):
+        document = parse.build_document(f"{self.HEAD}{item}\nSoučet {total}\nPlatba kartou {total}\n")
+        self.assertTrue(document["totalMatches"])
+        self.assertEqual(len(document["lines"]), 1)
+        line = document["lines"][0]
+        return (line["rawLabel"], line["quantity"], line["quantityBasis"], line["unitPrice"]), document["warnings"]
+
+    def test_nasobeni_hvezdickou_i_krizkem(self):
+        for mark in "*×✕xX":
+            for item in (f"Jablka (kg) 0,600 kg {mark} 59,90 35,94 F", f"Jablka (kg)\n0,600 kg {mark} 59,90 35,94 F"):
+                with self.subTest(item):
+                    self.assertEqual(self._only_line(item, "35,94")[0], ("Jablka (kg)", "0.600", "PER_KG", "59.90"))
+            self.assertEqual(self._only_line(f"ROHLIK 3 {mark} 2,90 8,70 F", "8,70")[0],
+                             ("ROHLIK", "3", "PACKAGE", "2.90"))
+
+    def test_velikost_baleni_neni_pocet_kusu(self):
+        for mark in "*x":
+            line, warnings = self._only_line(f"PIVO 6 {mark} 0,50 99,90 F", "99,90")
+            self.assertEqual(line, ("PIVO 6 * 0,50", "1", "PACKAGE", "99.90"))
+            self.assertTrue(any("neodpovídá zaplacené" in warning for warning in warnings))
+
+    def test_nesedici_vaha_zustane_za_kg_s_varovanim(self):
+        line, warnings = self._only_line("SALAM 0,500 kg * 10,00 99,90 F", "99,90")
+        self.assertEqual(line, ("SALAM", "0.500", "PER_KG", "10.00"))
+        self.assertTrue(any("neodpovídá zaplacené" in warning for warning in warnings))
+
+    def test_hotove_jidlo_neni_platba(self):
+        self.assertEqual(self._only_line("Hotové jídlo 99,90 F", "99,90")[0][0], "Hotové jídlo")
+
+    def test_hotove_jidlo_s_cenou_pod_nazvem_neusekne_uctenku(self):
+        for quantity, basis in (("0,500 kg * 200,00", "PER_KG"), ("2 * 50,00", "PACKAGE")):
+            with self.subTest(quantity):
+                text = (f"{self.HEAD}Rohlík 5,00 F\nHotové jídlo\n{quantity} 100,00 F\nMléko 20,00 F\n"
+                        "Součet 125,00\nPlatba kartou 125,00\n")
+                document = parse.build_document(text)
+                self.assertTrue(document["totalMatches"])
+                self.assertEqual([line["rawLabel"] for line in document["lines"]], ["Rohlík", "Hotové jídlo", "Mléko"])
+                self.assertEqual(document["lines"][1]["quantityBasis"], basis)
+                self.assertTrue(parse.server_text(text).endswith("Součet 125,00"))
+
+    def test_mezera_pred_cislem_domu(self):
+        for printed, street in (("Hlavní12", "Hlavní 12"), ("Hlavní12/3a", "Hlavní 12/3a"), ("Hlavní 12/3", "Hlavní 12/3")):
+            text = self.HEAD.replace("Hlavní 12", printed) + "ROHLIK 2,90 F\nSoučet 2,90\n"
+            self.assertEqual(parse.build_document(text)["merchant"]["street"], street)
+
+
 class BillaProfileTest(unittest.TestCase):
     """Nahoře je sídlo firmy společné všem prodejnám, prodejna je až na řádku „FIL"."""
 
