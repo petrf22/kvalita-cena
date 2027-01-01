@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import sys
 import tempfile
 import urllib.error
@@ -1036,6 +1037,81 @@ class PaymentFooterTest(unittest.TestCase):
                     for secret in (*self.SECRETS, "Visa", "Platba kartou"):
                         self.assertNotIn(secret, payload)
         self.assertGreaterEqual(len(seen), 8)
+
+    HEAD = "OBCHOD\nIČO: 12345679\n"
+
+    def _labels(self, text, profile=None):
+        """Názvy řádků; cestou ověří, že platba neodešla nikde — ani v textu, ani ve varování."""
+        document = parse.build_document(text, profile)
+        payload = json.dumps(result_mod.to_payload(document, parse.server_text(text, profile), "t"), ensure_ascii=False)
+        for secret in (*self.SECRETS, "53330000", "RRN", "KARTOU", "Placeno"):
+            self.assertNotIn(secret, payload)
+        return document, [line["rawLabel"] for line in document["lines"]]
+
+    def test_terminal_pod_cenami_v_celych_korunach(self):
+        terminal = "TID:12345670 MID:53330000\nRRN:9876 AUTCOD:765432\nCELKEM 5,00\n"
+        for payment in ("KARTOU 5\n", ""):
+            with self.subTest(payment=payment):
+                document, labels = self._labels(self.HEAD + "ROHLIK\n12% 1x 5 5\n" + payment + terminal, "pocet-cena")
+                self.assertIsNone(document["printedTotal"])
+                self.assertEqual(labels, ["ROHLIK"])
+
+    def test_polozky_konci_na_hranici_ktera_zneplatnila_soucet(self):
+        for body, expected in (("CHLEB 45,00 A\nPlaceno 45,00\nRRN:9876\nTotal 45,00\n", ["CHLEB"]),
+                               ("CHLEB 45,00 A\nRRN:9876\nTotal 45,00\n", ["CHLEB"]),
+                               ("Hotové jídlo 79,90\nROHLIK 2,90 A\nPlatba kartou 82,80\nTID:12345670\nTotal 82,80\n",
+                                ["Hotové jídlo", "ROHLIK"])):
+            with self.subTest(body=body):
+                document, labels = self._labels(self.HEAD + body)
+                self.assertIsNone(document["printedTotal"])
+                self.assertEqual(labels, expected)
+
+    def test_skutecny_soucet_nad_platbou_ma_prednost(self):
+        """Slovenský profil bere „NA ÚHRADU" před „CELKOM", i když stojí až pod terminálem."""
+        document, labels = self._labels("OBCHOD\nIČ DPH: SK2023456789\nCHLIEB 1,90 B\nCELKOM 1,90\nKarta 1,90\n"
+                                        "TID:12345670\nNA UHRADU 1,90\n")
+        self.assertTrue(document["totalMatches"])
+        self.assertEqual(labels, ["CHLIEB"])
+
+    def test_slovenska_karta_s_puvodni_patickou(self):
+        case = Path(__file__).parent / "testdata/regrese/sk-kaufland"
+        texts = [part.read_text(encoding="utf-8") for part in sorted(case.glob("*.ocr.txt"))]
+        full = parse.build_document(texts)
+        kept = [re.sub(r"(?m)^NA UHRADU.*\n", "", text) for text in texts]
+        self.assertNotEqual(kept, texts)
+        for tax_total in ("SPOLU: 2,05", "SPOLU 11,84 2,05", "DPH"):
+            with self.subTest(tax_total=tax_total):
+                document = parse.build_document([re.sub(r"(?m)^SPOLU.*$", tax_total, text) for text in kept])
+                self.assertEqual(document["profile"], "obecny-sk")
+                self.assertIsNone(document["printedTotal"])
+                self.assertEqual(document["lines"], full["lines"])
+
+    def test_puvodni_paticka_bez_souctu_neposle_platbu(self):
+        """Každý případ regresní sady se skutečnou patičkou, jen bez řádku se součtem."""
+        for case in sorted((Path(__file__).parent / "testdata/regrese").iterdir()):
+            with self.subTest(case=case.name):
+                raw = parse.merge_segments([part.read_text(encoding="utf-8") for part in sorted(case.glob("*.ocr.txt"))])
+                profile = parse.build_document("\n".join(raw))["profile"]
+                _, footer = parse.profiles.by_name(profile).split_body(raw)
+                text = "\n".join(raw[:footer.total_index] + raw[footer.total_index + 1:])
+                document = parse.build_document(text, profile)
+                self.assertIsNone(document["printedTotal"])
+                sent = normalize.fold(json.dumps([document["lines"], document["warnings"]], ensure_ascii=False))
+                self.assertNotRegex(sent, r"kart[aou]|mastercard|visa|hotovost|terminal|tid:|mid:|rrn|autcod|a0{5}")
+
+    def test_zbozi_podobne_platbe_soucet_nezneplatni(self):
+        for goods in ("KOOL-AID 20,00 A", "KOOL-AID 1000 ml 20,00 A", "Karta 20,00", "Bezkontaktní teploměr 20,00 A",
+                      "Pan Tadeusz 20,00 A"):
+            for first in ("", "ROHLIK 2,90 A\n"):
+                with self.subTest(goods=goods, first=first):
+                    total = "22,90" if first else "20,00"
+                    document = parse.build_document(f"{self.HEAD}{first}{goods}\nCelkem {total} Kč\n")
+                    self.assertTrue(document["totalMatches"])
+                    self.assertEqual(len(document["lines"]), 2 if first else 1)
+
+    def test_terminal_v_hlavicce_soucet_nezneplatni(self):
+        document, labels = self._labels(self.HEAD + "TID: 12345670\nROHLIK 2,90 A\nCelkem 2,90 Kč\n")
+        self.assertEqual(document["printedTotal"], "2.90")
 
     def test_hotove_jidlo_nad_souctem_neni_platba(self):
         document = parse.build_document("OBCHOD\nIČO: 12345679\nHotové jídlo 79,90\nVISACKA 10,00 A\nCelkem 89,90 Kč\n"

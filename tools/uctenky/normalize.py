@@ -136,19 +136,38 @@ def is_sensitive(line: str) -> bool:
 _TERMINAL_RE = re.compile(
     r"\b(?:terminal|autori[sz]|autcod|approved|approval|contactless|kontaktlos|bezkontakt|zahlung erfolgt|"
     r"kundenbeleg|k-u-n-d-e-n|a0{5,}\d+)"
-    r"|\b(?:t-?id|tid|mid|ta-?nr|vu-?n(?:r|ummer)|trace|aid|emv|arqc|author|auth)(?![a-z])"
+    r"|\b(?:t-?id|tid|mid|ta-?nr|vu-?n(?:r|ummer)|trace|aid|rrn|emv|arqc|author|auth)(?![a-z])"
     r"|\bpan\s*:")
 _FISCAL_RE = re.compile(r"\btse(?![a-z])|\b(?:fik|bkp|pkp|okp)\s*:")
-# Čím se platilo a rozpis daně. Platí až od první částky: „hotovost" umí stát i v záhlaví dokladu.
+# Čím se platilo. Platí až od první částky: „hotovost" umí stát i v záhlaví dokladu.
 _PAID_RE = re.compile(
-    r"\b(?:platebni|platobn|hotovost|rekapitul|zaklad dane|dph\s*%|kreditkarte|kartenzahlung|"
-    r"girocard|bezahlung|ruckgeld|mwst|mastercard|karta platnicza|sprzedaz opodatk)"
-    r"|\b(?:platba|hotove|kartou|vraceno|gegeben|geg|steuer|betrag|gotowka|reszta|ptu|"
-    r"maestro|visa|cash|change|tva|especes|contanti|efectivo)(?![a-z])"
+    r"\b(?:platebni|platobn|hotovost|kreditkarte|kartenzahlung|"
+    r"girocard|bezahlung|ruckgeld|mastercard|karta platnicza)"
+    r"|\b(?:platba|hotove|kartou|vraceno|gegeben|geg|betrag|gotowka|reszta|"
+    r"maestro|visa|cash|change|especes|contanti|efectivo)(?![a-z])"
     r"|^bar(?:zahlung)?\s+(?:eur\s*)?-?\d")
+_TAX_RE = re.compile(
+    r"\b(?:rekapitul|zaklad dane|dph\s*%|mwst|sprzedaz opodatk)|\b(?:steuer|ptu|tva)(?![a-z])")
 _SUM_RE = re.compile(r"\b(?:zu zahlen|gesamt|do zaplaty)|\b(?:celkem|celkom|spolu|summe|subtotal|total)(?![a-z])")
 # Částka, ne datum („24.08.2026") ani jeho část.
 _MONEY_RE = re.compile(rf"(?<![\d.,]){AMOUNT}(?![\d]|[.,]\d)")
+# „12% 1x 5 5" — pokladna s částkami bez haléřů (profil pocet-cena); množství a cena položku prozradí.
+_QTY_PRICE_RE = re.compile(r"\d\s*x\s+\d", re.IGNORECASE)
+
+
+def _has_price(line: str) -> bool:
+    """Řádek s cenou — pod prvním takovým už není hlavička."""
+    return bool(_MONEY_RE.search(line) or _QTY_PRICE_RE.search(line))
+
+
+# „Platba kartou 257,14" — celý řádek je platba. Zboží má za názvem ještě něco („Hotové jídlo 79,90").
+_PAID_AMOUNT = rf"\s*:?\s*(?P<paid>{AMOUNT}|\d{{1,6}})\s*(?:kc|czk|eur|€)?$"
+_PAYMENT_LINE_RE = re.compile(
+    r"^(?:(?:platba|placeno)(?: kartou| hotove)?|platebni karta|platobna karta|hotov(?:e|ost)|kartou|"
+    r"prijat[aoe] (?:hotovost|castka|plateb\w*\.?\s?karta)|"
+    rf"(?:visa|mastercard|maestro)(?: debit| credit)?){_PAID_AMOUNT}")
+# Slovenské „KARTA 13,89" vypadá stejně jako zboží (přání, dárková karta), viz payment_boundary.
+_CARD_LINE_RE = re.compile(rf"^karta{_PAID_AMOUNT}")
 
 
 def payment_start(lines: list[str]) -> int | None:
@@ -156,28 +175,59 @@ def payment_start(lines: list[str]) -> int | None:
     amount_seen = False
     for index, line in enumerate(lines):
         plain = fold(line)
-        amount_seen = amount_seen or bool(_MONEY_RE.search(line))
-        if _TERMINAL_RE.search(plain) or _FISCAL_RE.search(plain) or (amount_seen and _PAID_RE.search(plain)):
+        amount_seen = amount_seen or _has_price(line)
+        if _TERMINAL_RE.search(plain) or _FISCAL_RE.search(plain) or (
+                amount_seen and (_PAID_RE.search(plain) or _TAX_RE.search(plain) or _CARD_LINE_RE.match(plain)
+                                or _PAYMENT_LINE_RE.match(plain))):
             return index
     return None
 
 
-# „Platba kartou 257,14" — celý řádek je platba. Zboží má za názvem ještě něco („Hotové jídlo 79,90").
-_PAYMENT_LINE_RE = re.compile(
-    rf"^(?:(?:platba|placeno)(?: kartou| hotove)?|platebni karta|platobna karta|hotov(?:e|ost)|kartou|"
-    rf"(?:visa|mastercard|maestro)(?: debit| credit)?)\s*:?\s*{AMOUNT}\s*(?:kc|czk|eur|€)?$")
+# Terminál, který smí zneplatnit součet. Zkratky jen s hodnotou za sebou a ne za pomlčkou: „KOOL-AID 20,00"
+# nebo „Bezkontaktní teploměr" je zboží a planý poplach by účtenku připravil o součet.
+_TERMINAL_ID_RE = re.compile(
+    r"(?<!\w)(?<!\w-)(?:t-?id|mid|ta-?nr|vu-?n(?:r|ummer)|trace|aid|rrn|emv(?:-daten)?|arqc|author|auth|pan|terminal(?: id)?)"
+    r"(?:\.?\s*[:#]\s*\S|\.?(?:\s*nr\.?)?(?:\s+(?!\d+(?:g|kg|ml|l|ks)\b)(?=[a-z]*\d)[a-z\d]{4,}|\d{4,})"
+    r"(?![.,]?\d|\s*(?:g|kg|ml|l|ks)\b))"
+    r"|\b(?:autcod|autoriza?c|autorisierung|zahlung erfolgt|kundenbeleg|k-u-n-d-e-n|a0{5,}\d+)"
+    r"|\b(?:bezkontaktni|bezkontaktna|contactless|kontaktlose?) (?:platba|payment|zahlung)")
 
 
-def paid_above(lines: list[str]) -> bool:
-    """Je v řádcích (nad údajným součtem) už platba nebo terminál? Schválně užší než `payment_start`:
-    planý poplach tady znamená účtenku bez součtu, ne jen kratší patičku."""
-    amount_seen = False
-    for line in lines:
+def is_terminal_id(line: str) -> bool:
+    """Řádek, který je jednoznačně údaj terminálu, ne zboží s podobným názvem."""
+    return bool(_TERMINAL_ID_RE.search(fold(line)))
+
+
+def payment_boundary(lines: list[str], total: Decimal) -> int | None:
+    """Index prvního řádku platby nebo terminálu nad údajným součtem `total`; None, když tam není.
+
+    Schválně užší než `payment_start`: planý poplach tady znamená účtenku bez součtu, ne jen kratší
+    patičku. Samotná „KARTA" je platba, jen když na ni údajný součet vystačí — se zbožím nad sebou
+    by skutečný součet byl vyšší než její cena.
+    """
+    price_above = False
+    for index, line in enumerate(lines):
         plain = fold(line)
-        amount_seen = amount_seen or bool(_MONEY_RE.search(line))
-        if amount_seen and (_TERMINAL_RE.search(plain) or _PAYMENT_LINE_RE.match(plain)):
-            return True
-    return False
+        card = _CARD_LINE_RE.match(plain)
+        if price_above and card and total <= parse_amount(card["paid"]):
+            return index
+        price_above = price_above or _has_price(line)
+        # V hlavičce (před první cenou) číslo terminálu stát smí, řádek s placenou částkou ne.
+        if _PAYMENT_LINE_RE.match(plain) or (price_above and is_terminal_id(line)):
+            return index
+    return None
+
+
+def without_summary(body: list[str]) -> list[str]:
+    """Položky nad známou hranicí platby bez mezisoučtu a rozpisu daně. Slova o platbě se tu už
+    nehledají — „Hotové jídlo" je zboží."""
+    price_above = False
+    for index, line in enumerate(body):
+        plain = fold(line)
+        price_above = price_above or _has_price(line)
+        if price_above and (_SUM_RE.search(plain) or _TAX_RE.search(plain)):
+            return body[:index]
+    return body
 
 
 def without_payment_footer(body: list[str]) -> list[str]:
@@ -189,7 +239,7 @@ def without_payment_footer(body: list[str]) -> list[str]:
     body = body[:payment_start(body)]
     amount_seen = False
     for index, line in enumerate(body):
-        amount_seen = amount_seen or bool(_MONEY_RE.search(line))
+        amount_seen = amount_seen or _has_price(line)
         if amount_seen and _SUM_RE.search(fold(line)):
             return body[:index]
     return body
@@ -200,7 +250,7 @@ def without_terminal(lines: list[str]) -> list[str]:
     z rozpisu daně pod ním. V hlavičce (před první částkou) vypadne jen ten jeden řádek."""
     kept, amount_seen = [], False
     for line in lines:
-        amount_seen = amount_seen or bool(_MONEY_RE.search(line))
+        amount_seen = amount_seen or _has_price(line)
         if _TERMINAL_RE.search(fold(line)):
             if amount_seen:
                 break
