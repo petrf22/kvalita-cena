@@ -1449,6 +1449,8 @@ class BillaProfileTest(unittest.TestCase):
                 self.assertIsNone(payload["storeAddress"])
                 # Server podle PSČ sídla zahodí adresu, kterou uložila starší verze workeru.
                 self.assertEqual(payload["storeHeadquartersPostalCode"], "251 01")
+                # Totéž platí pro dotaz na známá označení, jinak by obchod vyšel jinak.
+                self.assertEqual(result_mod._known_request(payload)["storeHeadquartersPostalCode"], "251 01")
 
     def test_polozka_zacinajici_fil_neni_prodejna(self):
         text = self.HEADER.format(branch="") + "FIL. LOSOS B 79,90\nCelkem Kč 79,90\n"

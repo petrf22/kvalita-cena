@@ -632,6 +632,37 @@ class ReceiptFlowIntegrationTest {
   }
 
   @Test
+  void knownLabelsIgnoreStoredHeadquartersAddressLikeResult() {
+    Fixture f = fixture();
+    AppUser owner = persistUser();
+    String headquarters = "251 01 Říčany u Prahy";
+    List<WorkerReceiptResult.Line> lines = List.of(
+        displayLine("TATRA MASLO 250G", "Tatra maslo 250g", null, null, null));
+    Long other = uploadWithHeader(owner, "BILLA", headquarters, null, lines);
+    updateHeader(owner.getPublicUid(), other, branch(f, "Plzeňská 1100", "Rokycany", null).getId(), null);
+    Long lineId = lines(other).getFirst().getId();
+    Product butter = chainProduct(f, "Tatra máslo", new BigDecimal("250"), NetContentUom.G);
+    reviewService.matchLine(owner.getPublicUid(), lineId, butter.getId(), false);
+    reviewService.confirmLines(owner.getPublicUid(), other, List.of(lineId), ObservationSource.WEB);
+    Long receiptId = uploadWithHeader(owner, "FIL JIČÍN HUSOVA 1058", headquarters, null, lines);
+
+    workerService.requeue(List.of(receiptId), null);
+    workerService.lease(10);
+    assertThat(knownWithoutAddress(receiptId, null)).containsExactly(0);
+    // Uložené sídlo se zahodí už tady — jinak by se obchod určil jinak než z výsledku.
+    assertThat(knownWithoutAddress(receiptId, "25101")).isEmpty();
+    workerService.submitResult(receiptId, new WorkerReceiptResult(ReceiptProcessingStatus.PROCESSED,
+        "test-model-2", "raw2", null, "BILLA", null, null, null, null, "CZK", lines, null, null, "25101"));
+    assertThat(receiptRepository.findById(receiptId).orElseThrow().getSuggestedStoreId()).isNull();
+  }
+
+  private List<Integer> knownWithoutAddress(Long receiptId, String headquartersPostalCode) {
+    return workerService.knownLabels(receiptId, new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest(
+        "BILLA", null, null, null, "CZK", false, headquartersPostalCode,
+        List.of(new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest.Line("TATRA MASLO 250G", null))));
+  }
+
+  @Test
   void reprocessingKeepsStoredBranchAddressWhenBranchLineIsUnreadable() {
     List<WorkerReceiptResult.Line> lines = List.of(
         line("ROHLIK", "1", QuantityUnit.PCS, "2.90", "2.90", null, PriceKind.REGULAR));
@@ -1403,10 +1434,10 @@ class ReceiptFlowIntegrationTest {
     var lines = List.of(new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest.Line("Tatra máslo. 250G", null),
         new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest.Line("NEZNAME ZBOZI", null));
     assertThat(workerService.knownLabels(other, new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest(
-        f.store().getName(), "Hlavní 1, Praha", "CZ" + f.ico(), null, "CZK", false, lines))).containsExactly(0);
+        f.store().getName(), "Hlavní 1, Praha", "CZ" + f.ico(), null, "CZK", false, null, lines))).containsExactly(0);
     // Bez poznaného obchodu se neví, čí označení platí.
     assertThat(workerService.knownLabels(other, new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest(
-        null, null, null, null, null, null, lines))).isEmpty();
+        null, null, null, null, null, null, null, lines))).isEmpty();
 
     workerService.submitResult(other, new WorkerReceiptResult(ReceiptProcessingStatus.PROCESSED, "test-model", "raw",
         null, f.store().getName(), "Hlavní 1, Praha", "CZ" + f.ico(), OffsetDateTime.now().minusHours(2),
@@ -1422,7 +1453,7 @@ class ReceiptFlowIntegrationTest {
 
     // Hotová účtenka už není ve frontě, worker se na ni ptát nesmí.
     assertThatThrownBy(() -> workerService.knownLabels(other,
-        new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest(null, null, null, null, null, null, lines)))
+        new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest(null, null, null, null, null, null, null, lines)))
         .isInstanceOf(cz.kvalitacena.exception.NotFoundException.class);
   }
 
