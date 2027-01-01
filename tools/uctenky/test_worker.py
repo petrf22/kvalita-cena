@@ -1739,6 +1739,16 @@ class PrettyLabelTest(unittest.TestCase):
     def _pretty(self, raw, chain="albert"):
         return pretty.pretty_label(raw, chain, _dictionary())
 
+    def test_slova_ktera_model_menil_vyresi_slovnik(self):
+        # Model vracel „přirozená", „másla" a „filé" — bez nedořešených slov se ho worker neptá.
+        dictionary = pretty.load_dictionary("cs")
+        for raw, expected in (("MAGNESIA PRIRODNI NEPERLIVA 1,5L", "Magnesia přírodní neperlivá 1,5l"),
+                              ("TATRA MASLO 250G", "Tatra máslo 250g"),
+                              ("KUŘECÍ FILET", "Kuřecí filet")):
+            with self.subTest(raw):
+                result = pretty.pretty_label(raw, None, dictionary)
+                self.assertEqual((result.text, result.unresolved), (expected, ()))
+
     def test_priklady_ze_zadani(self):
         self.assertEqual(self._pretty("ROHLÍK43GR").text, "Rohlík 43g")
         self.assertEqual(self._pretty("NUGETA ARASÍDOVÁ340G").text, "Nugeta arašídová 340g")
