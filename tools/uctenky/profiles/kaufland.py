@@ -23,17 +23,22 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
+from decimal import Decimal
 from itertools import takewhile
 
 import lines as lines_mod
-from normalize import AMOUNT, AMOUNT_RE, fold
+import normalize
+from normalize import AMOUNT, AMOUNT_RE, fold, parse_amount
 from profiles import generic
 from profiles.base import Footer, Profile, ReceiptHeader
 
 CHAIN_SLUG = "kaufland"
 NAME = "Kaufland"
 HEADER_LINES = 10
+LINE_TOLERANCE = Decimal("0.01")
 
+# Firma, ne zboží vlastní značky („KAUFLAND TASKA" jako první položka jiného obchodu).
+_COMPANY_RE = re.compile(r"^kaufland\b.*(?:\bceska\b|\bv\.? ?o\.? ?s\b)")
 _NAME_RE = re.compile(r"^kaufland\b")
 _BRANCH_RE = re.compile(r"^prodejna\b")
 _COLUMN_HEADER_RE = re.compile(r"^cena\s+(?:czk|kc)$")
@@ -41,9 +46,14 @@ _SEPARATOR_RE = re.compile(r"^[*\s]+$")
 # Město může být s čárkou („Praha 4, Nusle, Hlavní 5"), ulice s číslem je vždy za poslední.
 _ADDRESS_RE = re.compile(r"^(?P<city>\D.*),\s*(?P<street>[^,]*\D\s?\d+[a-zA-Z]?(?:/\d+[a-zA-Z]?)?)$")
 
+# OCR občas mezeru před číslem domu vynechá; server i klienti ji v adrese vyžadují (splitAddress).
+_GLUED_NUMBER_RE = re.compile(r"(?<=[^\s\d/])(?=\d+[a-zA-Z]?(?:/\d+[a-zA-Z]?)?$)")
+
+_ITEM_PRICE_RE = re.compile(rf"(?P<total>{AMOUNT})\s+[A-Z]$")
+# Hvězdičku čte OCR i jako „×", to normalize.clean_line převádí na „x".
 _TOTAL_TAIL = rf"\s+(?P<total>{AMOUNT}(?:\s+[A-Z])?)$"
-_WEIGHT_RE = re.compile(rf"(?P<qty>\d+[.,]\d+)\s*(?P<uom>kg|l)\s*\*\s*(?P<unit>{AMOUNT}){_TOTAL_TAIL}", re.IGNORECASE)
-_PIECES_RE = re.compile(rf"(?<![\d.,])(?P<qty>\d+)\s*(?:ks\s*)?\*\s*(?P<unit>{AMOUNT}){_TOTAL_TAIL}", re.IGNORECASE)
+_WEIGHT_RE = re.compile(rf"(?P<qty>\d+[.,]\d+)\s*(?P<uom>kg|l)\s*[*x]\s*(?P<unit>{AMOUNT}){_TOTAL_TAIL}", re.IGNORECASE)
+_PIECES_RE = re.compile(rf"(?<![\d.,])(?P<qty>\d+)\s*(?:ks\s*)?[*x]\s*(?P<unit>{AMOUNT}){_TOTAL_TAIL}", re.IGNORECASE)
 # Datum je u platby kartou jen v bloku terminálu: „Date: 01.10.26 Time: 12:00".
 _TERMINAL_DATE_RE = re.compile(r"^date:?\s*(?P<date>\d{1,2}\.\d{1,2}\.\d{2,4})\s+time:?\s*(?P<time>\d{1,2}:\d{2})",
                                re.IGNORECASE)
@@ -55,19 +65,24 @@ def _header(raw_lines: list[str]) -> list[str]:
 
 
 def matches(raw_lines: list[str]) -> bool:
-    return any(_NAME_RE.match(fold(line)) for line in _header(raw_lines))
+    header = [fold(line) for line in _header(raw_lines)]
+    return any(_COMPANY_RE.search(line) for line in header) or any(
+        _NAME_RE.match(line) and _BRANCH_RE.match(below) for line, below in zip(header, header[1:]))
 
 
 def _items_start(raw_lines: list[str]) -> int:
     """Za posledním poznaným řádkem hlavičky; název první položky na dvou řádcích sem nepatří."""
-    start = 0
+    start, closed = 0, False
     for index, line in enumerate(_header(raw_lines)):
         folded = fold(line)
         if _COLUMN_HEADER_RE.match(folded):
             return index + 1
-        if (_NAME_RE.match(folded) or _BRANCH_RE.match(folded) or _SEPARATOR_RE.match(line)
-                or _ADDRESS_RE.match(line)):
+        if closed:
+            continue
+        separator, address = bool(_SEPARATOR_RE.match(line)), bool(_ADDRESS_RE.match(line))
+        if separator or address or _NAME_RE.match(folded) or _BRANCH_RE.match(folded):
             start = index + 1
+        closed = separator
     return start
 
 
@@ -78,40 +93,75 @@ def read_header(raw_lines: list[str]) -> ReceiptHeader:
         raw_name=NAME,
         chain_slug=CHAIN_SLUG,
         country=generic.COUNTRY,
-        street=address["street"].strip() if address else None,
+        street=_GLUED_NUMBER_RE.sub(" ", address["street"].strip()) if address else None,
         city=address["city"].strip() if address else None,
         ico=generic.find_ico(raw_lines),
     )
 
 
 def _purchased_at(footer: list[str]) -> datetime | None:
-    for line in footer:
-        match = _TERMINAL_DATE_RE.match(line)
-        if match:
-            return generic.parse_datetime(f"{match['date']} {match['time']}")
-    return None
+    found = next((date for line in footer if (date := generic.parse_datetime(line))), None)
+    if found is None:
+        found = generic.parse_split_datetime(footer)
+    if found is None:
+        terminal = next((match for line in footer if (match := _TERMINAL_DATE_RE.match(line))), None)
+        found = generic.parse_datetime(f"{terminal['date']} {terminal['time']}") if terminal else None
+    return found
+
+
+def _payment_start(lines: list[str]) -> int:
+    """Začátek platby. Řádek s cenou a sazbou DPH je zboží („Hotové jídlo 99,90 F"), i když jeho
+    název zní jako platba — zůstane z něj jen částka."""
+    masked = [match["total"] if (match := _ITEM_PRICE_RE.search(line)) else line for line in lines]
+    payment = normalize.payment_start(masked)
+    return len(lines) if payment is None else payment
 
 
 def split_body(raw_lines: list[str]) -> tuple[list[str], Footer]:
     start = _items_start(raw_lines)
     rest = raw_lines[start:]
+    # Součet stojí nad platbou. Částka z bloku terminálu se za něj vydávat nesmí: patička by pak
+    # platila za položky a údaje o kartě by odešly na server (docs/soukromi.md).
+    rest = rest[:_payment_start(rest)]
     body, footer = generic.split_body(rest)
     # Obecný profil by začátek bloku hledal znovu a název položky podobný hlavičce by zahodil.
     body = rest[:generic._header_end(rest) + len(body)]  # noqa: SLF001
-    total_index = None if footer.total_index is None else footer.total_index + start
-    below = raw_lines[total_index:] if total_index is not None else []
-    return body, Footer(purchased_at=footer.purchased_at or _purchased_at(below), printed_total=footer.printed_total,
-                        total_index=total_index, rounding=footer.rounding)
+    end = len(rest) if footer.total_index is None else footer.total_index
+    return body, Footer(purchased_at=_purchased_at([*raw_lines[start + end:], *raw_lines[:start]]),
+                        printed_total=footer.printed_total,
+                        total_index=None if footer.total_index is None else start + end, rounding=footer.rounding)
 
 
-def _common_shape(line: str) -> str:
-    """„0,600 kg * 59,90 35,94 F" -> tvar, který umí společné skládání („… x 59,90 Kč/kg 35,94 F")."""
-    line = _WEIGHT_RE.sub(lambda m: f"{m['qty']} {m['uom']} x {m['unit']} Kč/{m['uom']} {m['total']}", line)
-    return _PIECES_RE.sub(lambda m: f"{m['qty']} x {m['unit']} Kč {m['total']}", line)
+def _agrees(match: re.Match[str]) -> bool:
+    total = AMOUNT_RE.search(match["total"])
+    quantity = lines_mod.parse_amount_or_number(match["qty"])
+    return abs(quantity * parse_amount(match["unit"]) - parse_amount(total[0])) <= LINE_TOLERANCE
+
+
+def _common_shape(line: str) -> tuple[str, str | None]:
+    """„0,600 kg * 59,90 35,94 F" -> tvar pro společné skládání („… x 59,90 Kč/kg 35,94 F") a varování."""
+    warning = f"množství × cena neodpovídá zaplacené částce: {line!r}"
+    weight = _WEIGHT_RE.search(line)
+    if weight:
+        # Vážené zboží je za kg i při nesouladu: řádek pak jako podezřelý označí i server
+        # (ReceiptLineChecks), za zaplacenou částku by prošel bez povšimnutí.
+        shaped = f"{weight['qty']} {weight['uom']} x {weight['unit']} Kč/{weight['uom']} {weight['total']}"
+        return line[:weight.start()] + shaped, None if _agrees(weight) else warning
+    pieces = _PIECES_RE.search(line)
+    if pieces is None:
+        return line, None
+    if _agrees(pieces):
+        return line[:pieces.start()] + f"{pieces['qty']} x {pieces['unit']} Kč {pieces['total']}", None
+    # „PIVO 6 * 0,50 99,90 F" je velikost balení, ne šest kusů po 0,50 — zůstane v názvu. Hvězdička
+    # místo „x", které by společné skládání za množství vzalo.
+    return line[:pieces.start()] + f"{pieces['qty']} * {pieces['unit']} {pieces['total']}", warning
 
 
 def parse_items(body: list[str]) -> lines_mod.ParseResult:
-    return lines_mod.parse_item_lines([_common_shape(line) for line in body])
+    shaped = [_common_shape(line) for line in body]
+    result = lines_mod.parse_item_lines([line for line, _ in shaped])
+    result.warnings.extend(warning for _, warning in shaped if warning)
+    return result
 
 
 PROFILE = Profile(
