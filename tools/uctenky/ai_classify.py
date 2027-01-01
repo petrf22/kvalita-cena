@@ -62,14 +62,22 @@ def _leaf_slug(category: str) -> str:
     return category.replace("›", "/").rsplit("/", 1)[-1].strip()
 
 
+def _is_null(value) -> bool:
+    """Model místo JSON null občas napíše řetězec „null"."""
+    return value is None or isinstance(value, str) and value.strip().lower() in ("", "null", "none")
+
+
 def accept(answer, line: dict, slugs: set[str]) -> tuple[str | None, str | None, list[str]]:
     """(kategorie, jednotka, důvody zamítnutí) — co neprojde kontrolou, je None."""
     reasons: list[str] = []
+    if _is_null(answer):
+        # „Nejde o zboží" nebo „nevím" — zadání to dovoluje, není to zamítnutí.
+        return None, None, []
     if not isinstance(answer, dict):
         return None, None, ["odpověď není objekt"]
     # Model vrací platný JSON, ale ne nutně tvar, o který si řekl („unit": ["L"], objekt…) —
     # cokoli jiného než řetězec se zahodí, nesmí to shodit celou účtenku (seznam není hashovatelný).
-    category = answer.get("category")
+    category = None if _is_null(answer.get("category")) else answer["category"]
     if isinstance(category, str) and category not in slugs:
         leaf = _leaf_slug(category)
         if leaf in slugs:
@@ -80,7 +88,7 @@ def accept(answer, line: dict, slugs: set[str]) -> tuple[str | None, str | None,
     if category is not None and (not isinstance(category, str) or category not in slugs):
         reasons.append(f"neznámá kategorie „{category}“")
         category = None
-    unit = answer.get("unit")
+    unit = None if _is_null(answer.get("unit")) else answer["unit"]
     if unit is not None and not isinstance(unit, str):
         reasons.append(f"jednotka není text: {unit!r}")
         unit = None
@@ -169,6 +177,8 @@ def classify(out_lines: list[dict], categories: list[dict], classifier, log=prin
         except (TypeError, ValueError, AttributeError) as error:
             # Poradní výstup — nečekaný tvar odpovědi je jen řádek bez návrhu, ne chyba účtenky.
             category, unit, reasons = known.get(key), None, [f"nečekaný tvar odpovědi ({error})"]
+        if key not in answers and key not in known:
+            reasons = ["položku v odpovědi vynechal"]
         for reason in reasons:
             log(f"     ~ kategorie „{name}“: model zamítnut — {reason}")
         line["categoryHint"] = category

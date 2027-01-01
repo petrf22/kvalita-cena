@@ -54,8 +54,10 @@ _COMPANY_LINE_RE = re.compile(
     r"pokladn|provozovna|filiálka|tel\.?|www\.)",
     re.IGNORECASE,
 )
+# I bez diakritiky: pokladna s anglickým překladem tiskne „Soucet s DPH/VAT 301,00" a pod ním
+# daňový rozpis — nepoznaný součet by z něj i z rozpisu udělal zboží.
 _TOTAL_RE = re.compile(
-    rf"^(?:celkem(?:\s+k\s+úhradě)?|k\s+úhradě|k\s+zaplacení|součet|suma|total)\b\D*"
+    rf"^(?:celkem(?:\s+k\s+[uú]hrad[eě])?|k\s+[uú]hrad[eě]|k\s+zaplacen[ií]|sou[cč]et|suma|total)\b\D*"
     rf"(?P<total>{AMOUNT})\s*{CURRENCY_MARK}\s*$",
     re.IGNORECASE,
 )
@@ -81,6 +83,10 @@ _DATETIME_RES = (
     # 2026.12.15. 14:57 | 2026. 12. 15. 14:57 (Maďarsko)
     re.compile(r"\b(?P<year>\d{4})\.\s?(?P<month>\d{1,2})\.\s?(?P<day>\d{1,2})\.?\s+(?P<hour>\d{1,2}):(?P<minute>\d{2})"),
 )
+
+# Celý řádek je datum s časem, za ním smí být jen jedno označení pokladny nebo dokladu.
+_DATETIME_LINE_RE = re.compile(
+    r"^\d{1,2}[./]\d{1,2}[./](?:\d{4}|\d{2})\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s+[A-Z]*\d+)?$", re.IGNORECASE)
 
 
 def matches(raw_lines: list[str]) -> bool:
@@ -220,8 +226,15 @@ def parse_split_datetime(lines: list[str]) -> datetime | None:
     return None
 
 
+def _is_datetime_line(line: str) -> bool:
+    """„08.12.2026 15:37:28 K129018" pod hlavičkou — datum a číslo pokladny, ne zboží."""
+    return bool(_DATETIME_LINE_RE.match(line))
+
+
 def split_body(raw_lines: list[str]) -> tuple[list[str], Footer]:
     start = _header_end(raw_lines)
+    while start < len(raw_lines) and _is_datetime_line(raw_lines[start]):
+        start += 1
     end, printed_total = len(raw_lines), None
     for index in range(start, len(raw_lines)):
         total = _TOTAL_RE.match(raw_lines[index])

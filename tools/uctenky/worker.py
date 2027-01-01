@@ -124,6 +124,8 @@ def _known_labels(api: api_mod.WorkerApi, receipt_id: int, header: dict, log=pri
     try:
         return set(api.known_labels(receipt_id, header))
     except (api_mod.ApiError, OSError, ValueError, TypeError) as error:
+        if isinstance(error, api_mod.ApiError) and error.status == 404 and "RECEIPT_NOT_FOUND" not in error.body:
+            error = "nasazený server je starší než worker a dotaz ještě neumí"
         log(f"     ~ známá označení nedostupná ({error}), názvy půjdou přes model")
         return set()
 

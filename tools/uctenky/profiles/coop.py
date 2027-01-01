@@ -72,6 +72,9 @@ _VAT = r"0|10|12|15|21"
 ITEM_HEAD_RE = re.compile(rf"^(?:(?P<vat>{_VAT})\s+)?(?P<name>.+?)\s+(?P<total>{AMOUNT})\s*$")
 WEIGHT_CODE_RE = re.compile(r"^v[aá]hov[ýy]\s*k[oó]d\s*:?\s*(?P<code>\d{8,14})\s*$", re.IGNORECASE)
 
+# „Naše cena" — cenovka vytištěná pod položkou bez částky, nenese nic o zboží.
+_INFO_LINE_RE = re.compile(r"^na[sš]e\s+cena$", re.IGNORECASE)
+
 
 def _fix_coop(text: str) -> str:
     """„C00P Vzorov" → „COOP Vzorov", „C00p Lhota" → „Coop Lhota" — nuly jen uvnitř slova COOP."""
@@ -219,6 +222,9 @@ def parse_items(body: list[str]) -> lines_mod.ParseResult:
         result.warnings.append(f"nerozpoznaný tvar řádku: {raw!r}")
 
     for raw in body:
+        if _INFO_LINE_RE.match(raw):
+            # Položka nad poznámkou dál čeká na množství a váhový kód.
+            continue
         qty_line = lines_mod.PRE_QTY_RE.match(raw)
         if qty_line:
             qty = _qty_from(qty_line)
