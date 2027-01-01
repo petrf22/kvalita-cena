@@ -58,7 +58,7 @@ def report(texts: list[str], profile_name: str | None = None, log=print) -> dict
     raw_lines = parse.merge_segments(texts)
     document = parse.build_document(texts, profile_name)
     profile = parse._profile_for(raw_lines, profile_name)  # noqa: SLF001 — stejná volba jako v build_document
-    _, footer = profile.split_body(raw_lines)
+    _, footer = parse._split_body(profile, raw_lines)  # noqa: SLF001
 
     log(f"== řádky po spojení dílů ({len(raw_lines)}), profil {document['profile']}")
     for index, line in enumerate(raw_lines):

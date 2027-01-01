@@ -17,6 +17,7 @@ za jednoduchost skriptu.
 
 ### Opraveno
 - Účtenky z českého Kauflandu: prodejna a datum nákupu se rozpoznají, hlavička se neukazuje jako zboží a vážené zboží má cenu za kilogram místo zaplacené částky (rozpoznávání účtenek)
+- Když se na účtence nepřečte celková částka, nevezme se místo ní částka z platebního terminálu a údaje o platbě kartou se neodešlou na server (rozpoznávání účtenek)
 
 ## [0.15.12] – 2026-12-28
 

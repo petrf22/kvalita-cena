@@ -7,6 +7,7 @@ dokument, ze kterého worker složí výsledek pro server.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from decimal import Decimal
 from difflib import SequenceMatcher
 
@@ -16,6 +17,7 @@ import locale_detect
 import normalize
 import profiles
 from profiles import generic
+from profiles.base import Footer
 
 # Tolerance kontrolního součtu. Na reálných účtenkách sedí na haléř; nenulová je jen
 # proto, aby jeden zaokrouhlovací řádek neshodil celý import.
@@ -148,6 +150,24 @@ def _locale(texts: list[str], raw_lines: list[str],
     return locale, language
 
 
+def _split_body(profile, raw_lines: list[str]) -> tuple[list[str], Footer]:
+    """Blok položek a patička; součet z bloku terminálu se za součet účtenky nebere.
+
+    Když OCR skutečný součet vynechá, najde profil „Total 257,14" až u platby kartou. Řádky nad ním
+    by pak prošly jako zboží i s TID a autorizačním kódem (docs/soukromi.md). Společně pro všechny
+    profily, ať na to nemusí myslet každý nový.
+    """
+    body, footer = profile.split_body(raw_lines)
+    if footer.total_index is None or not normalize.paid_above(raw_lines[:footer.total_index]):
+        return body, footer
+    purchased_at = footer.purchased_at
+    if purchased_at is None:
+        # Datum mohlo stát mezi platbou a falešným součtem, kam profil pro patičku nesahá.
+        below = raw_lines[normalize.payment_start(raw_lines) or 0:]
+        purchased_at = next((found for line in below if (found := generic.parse_datetime(line))), None)
+    return body, replace(footer, purchased_at=purchased_at, printed_total=None, total_index=None)
+
+
 def server_text(texts: list[str] | str, profile_name: str | None = None,
                 known: locale_detect.Known | None = None) -> str | None:
     """Syrový text pro server (rawText) — hlavička a položky po řádek s celkovou částkou.
@@ -160,7 +180,7 @@ def server_text(texts: list[str] | str, profile_name: str | None = None,
     texts = [texts] if isinstance(texts, str) else texts
     raw_lines = merge_segments(texts)
     locale, language = _locale(texts, raw_lines, known)
-    _, footer = _profile_for(raw_lines, profile_name, locale, language).split_body(raw_lines)
+    _, footer = _split_body(_profile_for(raw_lines, profile_name, locale, language), raw_lines)
     if footer.total_index is None:
         return None
     kept = normalize.without_terminal(raw_lines[: footer.total_index + 1])
@@ -176,7 +196,7 @@ def build_document(texts: list[str] | str, profile_name: str | None = None,
     profile = _profile_for(raw_lines, profile_name, locale, language)
 
     header = profile.read_header(raw_lines)
-    body, footer = profile.split_body(raw_lines)
+    body, footer = _split_body(profile, raw_lines)
     # Bez nalezeného součtu patička neskončí a platba by přišla jako zboží — číslo karty nesmí
     # na server ani tudy (docs/soukromi.md).
     body = [line for line in body if not normalize.is_sensitive(line)]
