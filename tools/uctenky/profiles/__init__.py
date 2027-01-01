@@ -7,12 +7,12 @@ jen detekci a tři metody, ne vlastní parser.
 
 from __future__ import annotations
 
-from profiles import albert, billa, coop, generic, german, pocet_cena, slovak, tamda, tesco, winshop
+from profiles import albert, billa, coop, generic, german, kaufland, pocet_cena, slovak, tamda, tesco, winshop
 from profiles.base import Profile, ReceiptHeader
 
 # WinShop a pocet-cena jsou pokladny poznané podle tvaru účtenky, ne řetězce — až za profily
 # řetězců, které by je mohly používat.
-_PROFILES: tuple[Profile, ...] = (albert.PROFILE, billa.PROFILE, tamda.PROFILE, coop.PROFILE, tesco.PROFILE,
+_PROFILES: tuple[Profile, ...] = (albert.PROFILE, billa.PROFILE, kaufland.PROFILE, tamda.PROFILE, coop.PROFILE, tesco.PROFILE,
                                  winshop.PROFILE, pocet_cena.PROFILE)
 
 

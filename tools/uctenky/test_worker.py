@@ -1370,6 +1370,46 @@ class CoopProfileTest(unittest.TestCase):
         self.assertNotIn("Lhotská", text)
 
 
+class KauflandProfileTest(unittest.TestCase):
+    """Český Kaufland: adresa bez PSČ a IČO, množství s hvězdičkou (účtenka 64)."""
+
+    TEXT = (Path(__file__).parent / "testdata/regrese/kaufland/00.ocr.txt").read_text(encoding="utf-8")
+
+    def test_prodejna_a_datum(self):
+        document = parse.build_document(self.TEXT)
+        self.assertEqual((document["profile"], document["warnings"]), ("kaufland", []))
+        self.assertEqual(document["purchasedAt"], "2026-10-01T12:00:00+02:00")
+        payload = result_mod.to_payload(document, parse.server_text(self.TEXT), "t")
+        self.assertEqual((payload["storeName"], payload["storeAddress"]),
+                         ("Kaufland", "Vzorového Města 12, Vzorové Hradiště"))
+        self.assertTrue(payload["rawText"].endswith("Součet 257,14"))
+
+    def test_vahove_zbozi_je_cena_za_kg_a_kusy_cena_za_kus(self):
+        lines = {line["rawLabel"]: line for line in parse.build_document(self.TEXT)["lines"]}
+        for label, expected in (("Jablka Evelina (kg)", ("0.600", "PER_KG", "59.90", "35.94")),
+                                ("Rohlík 43g", ("3", "PACKAGE", "2.90", "8.70")),
+                                ("FLINT bílý 50g bezl.", ("2", "PACKAGE", "12.90", "25.80"))):
+            with self.subTest(label):
+                line = lines[label]
+                self.assertEqual((line["quantity"], line["quantityBasis"], line["unitPrice"], line["lineTotal"]), expected)
+
+    def test_bez_hlavicky_sloupce_se_prvni_polozka_neztrati(self):
+        text = self.TEXT.replace("Cena CZK\nGrilovaná stehna min.300g 74,00 F\nTUC Bake Rolls mini BBQ 80 g 29,90 F\n", "")
+        document = parse.build_document(text)
+        self.assertEqual(document["lines"][0]["rawLabel"], "Jablka Evelina (kg)")
+
+    def test_kaufland_v_polozkach_neni_obchod(self):
+        text = "POTRAVINY\nIČO: 12345679\nKAUFLAND TASKA 9,90 A\nCelkem 9,90 Kč\n"
+        self.assertEqual(parse.build_document(text)["profile"], "obecny")
+
+    def test_bez_souctu_neodejdou_udaje_terminalu(self):
+        payload = json.dumps(result_mod.to_payload(
+            parse.build_document(self.TEXT.replace("Součet 257,14\n", "")),
+            parse.server_text(self.TEXT.replace("Součet 257,14\n", "")), "t"), ensure_ascii=False)
+        for secret in ("TID", "1234\"", "AUTCOD", "RRN"):
+            self.assertNotIn(secret, payload)
+
+
 class BillaProfileTest(unittest.TestCase):
     """Nahoře je sídlo firmy společné všem prodejnám, prodejna je až na řádku „FIL"."""
 

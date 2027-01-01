@@ -103,6 +103,10 @@ _SK_VAT_RE = re.compile(r"(?<![a-z0-9])sk ?\d{4} ?\d{3} ?\d{3}(?![\da-z])")
 _ICO_LABEL_RE = re.compile(r"(?<![a-z])ico\s*[:.]?\s*\d{8}(?!\d)")
 _POSTAL_CITY_RE = re.compile(r"(?:^|,\s*)(?P<postal>\d{3} ?\d{2})\s+[a-z]")
 _ADDRESS_LINES = 20
+# „Kaufland česká republika v.o.s." — DIČ na účtence není a slova „Brutto", „Netto" by ji jinak
+# vydala za německou. Jen název firmy nahoře; níž může jít o zemi původu zboží.
+_CZECH_COMPANY_RE = re.compile(r"(?<![a-z])ceska republika,?\s+(?:v\.? ?o\.? ?s|s\.? ?r\.? ?o|a\.? ?s)(?![a-z])")
+_COMPANY_LINES = 5
 
 
 @dataclass(frozen=True)
@@ -196,6 +200,9 @@ def detect(texts: list[str]) -> ReceiptLocale:
     printed = {_MARKS[match["mark"]] for line in folded for match in _WORD_MARK_RE.finditer(line)}
     country = country or _vat_shape_country(lines, folded, printed)
     currency = next((mark for line in folded if (mark := _price_mark(line))), None)
+    if country is None and printed <= {"CZK"} and any(
+            _CZECH_COMPANY_RE.search(line) for line in folded[:_COMPANY_LINES]):
+        country = "CZ"
     if country is None and _is_slovak(folded, printed, currency):
         country = "SK"
     domestic = _RECEIPT_CURRENCY.get(country)
