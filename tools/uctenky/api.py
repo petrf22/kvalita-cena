@@ -57,6 +57,10 @@ class WorkerApi(_Client):
     def result(self, receipt_id: int, payload: dict) -> None:
         self._request("POST", f"/api/worker/receipts/{receipt_id}/result", payload)
 
+    def known_labels(self, receipt_id: int, body: dict) -> list[int]:
+        """Pořadí řádků, které katalog už zná (kód nebo naučené označení obchodu)."""
+        return self._request("POST", f"/api/worker/receipts/{receipt_id}/known-labels", body) or []
+
     def fail(self, receipt_id: int, error: str, lease_until: str | None = None) -> None:
         # leaseUntil z lease určuje pronájem — server pak ignoruje hlášení ze staršího pronájmu.
         body = {"error": error[:500], "leaseUntil": lease_until}

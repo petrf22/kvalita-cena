@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import cz.kvalitacena.config.ReceiptProperties;
 import cz.kvalitacena.controller.worker.WorkerArchiveCandidate;
 import cz.kvalitacena.controller.worker.WorkerCategory;
+import cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest;
 import cz.kvalitacena.controller.worker.WorkerReceiptJob;
 import cz.kvalitacena.controller.worker.WorkerReceiptResult;
 import cz.kvalitacena.db.entity.Category;
@@ -195,6 +196,45 @@ public class ReceiptWorkerService {
       return "already queued, leased until " + job.getLeaseUntil() + " (attempts " + tried + ")";
     }
     return "already queued (attempts " + tried + ")";
+  }
+
+  /**
+   * Indexy řádků, které katalog už zná (kód nebo naučené označení obchodu). Jen u účtenky ve
+   * frontě. Obchod se určí stejně jako v {@link #submitResult}: potvrzený, jinak návrh z hlavičky,
+   * kterou worker právě přečetl. Worker nedostane název ani zboží, jen pořadí řádků.
+   */
+  @Transactional(readOnly = true)
+  public List<Integer> knownLabels(Long receiptId, WorkerKnownLabelsRequest request) {
+    Receipt receipt = receiptRepository.findById(receiptId)
+        .filter(r -> jobRepository.findByReceiptId(receiptId).map(j -> j.getProcessedAt() == null).orElse(false))
+        .orElseThrow(() -> new NotFoundException(ErrorCode.RECEIPT_NOT_FOUND));
+    Store store = receipt.getStoreId() != null
+        ? storeRepository.findById(receipt.getStoreId()).orElse(null)
+        : matchingService.suggestStore(withHeader(receipt, request)).orElse(null);
+    List<WorkerKnownLabelsRequest.Line> lines = Optional.ofNullable(request.lines()).orElse(List.of());
+    List<Integer> known = new ArrayList<>();
+    for (int i = 0; i < Math.min(lines.size(), receiptProperties.getMaxLines()); i++) {
+      WorkerKnownLabelsRequest.Line line = lines.get(i);
+      if (line != null && matchingService.isKnown(truncate(line.label(), 200), truncate(line.internalCode(), 40),
+          store, receipt.getOwnerUserId())) {
+        known.add(i);
+      }
+    }
+    return known;
+  }
+
+  /** Nespravovaná kopie s hlavičkou od workeru — do databáze se nezapisuje, to dělá až výsledek. */
+  private static Receipt withHeader(Receipt receipt, WorkerKnownLabelsRequest request) {
+    String printedCurrency = Boolean.TRUE.equals(request.currencyPrinted()) ? currency(request.currency()) : null;
+    return Receipt.builder()
+        .id(receipt.getId())
+        .ownerUserId(receipt.getOwnerUserId())
+        .storeNameRaw(firstNonNull(truncate(request.storeName(), 200), receipt.getStoreNameRaw()))
+        .storeAddressRaw(firstNonNull(truncate(request.storeAddress(), 300), receipt.getStoreAddressRaw()))
+        .storeIcoRaw(firstNonNull(truncate(request.storeIco(), 20), receipt.getStoreIcoRaw()))
+        .storeCountryRaw(firstNonNull(country(request.storeCountry()), receipt.getStoreCountryRaw()))
+        .printedCurrency(firstNonNull(printedCurrency, receipt.getPrintedCurrency()))
+        .build();
   }
 
   @Transactional

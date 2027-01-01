@@ -169,6 +169,17 @@ balení („8X50ML") je vodítkem celková gramáž (400 ml), protože cena je z
    kategorii, aby se ve VRAM nestřídal s dalším. Má licenci Apache-2.0; pozor, varianty 3B
    a 72B mají vlastní licenci Qwen.
 
+**Známé označení model znovu nevymýšlí.** Texty na účtenkách se opakují a jednou spárované
+označení už server má (`core.product_store_label`, po prvním potvrzení řádku). Worker se proto
+před krokem 3 zeptá `POST /api/worker/receipts/{id}/known-labels`, které řádky katalog zná (kód
+nebo označení v řetězci či prodejně podle hlavičky), a modelu pošle jen zbytek. Odpověď nese jen
+pořadí řádků. Shoda nehledí na diakritiku, interpunkci ani velikost písmen; text, který OCR
+přečetlo jinak, známý není, dokud ho někdo jednou nepotvrdí. Klient pak u spárovaného řádku
+dostane v `labelDisplay` **název zboží z katalogu**. Dosazuje se až při čtení
+(`ReceiptGraphQlController.labelDisplay`), do řádku se neukládá: po zrušení spárování by tam
+zůstal cizí název a název z Open Food Facts do `core.*` nesmí. Nepotvrzený odhad (`FUZZY`) název
+nemění. Když obchod z hlavičky poznat nejde nebo je server starší, platí postup výš.
+
 Model tu dělá **jen kosmetiku pod deterministickou kontrolou** (`ai_pretty.merge`). Smí
 doplnit diakritiku, opravit velikost písmen a rozepsat zkratku s tečkou. Jiný počet
 slov, změněné číslo nebo jednotka zahodí celý výstup. Po slovech kontrola zamítne změněné

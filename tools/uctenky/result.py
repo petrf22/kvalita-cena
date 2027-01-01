@@ -8,6 +8,7 @@ bez ceny, ne jako výmysl.
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from decimal import Decimal
 
 import ai_classify
@@ -37,7 +38,8 @@ def chain_of(document: dict) -> str:
 
 def to_payload(document: dict, raw_text: str | None, model: str,
                dictionary: pretty.Dictionary | pretty.Dictionaries | None = None, prettifier=None, log=print,
-               classifier=None, categories: list[dict] | None = None) -> dict:
+               classifier=None, categories: list[dict] | None = None, known=None) -> dict:
+    """`known(hlavička s řádky) -> {index}` vrací řádky, které katalog už zná (worker.py)."""
     status = status_of(document)
     # Které modely za výsledkem stojí. OCR model má na serveru vlastní sloupec
     # (ai.receipt_job.model), textové modely by jinak nebyly zapsané nikde — a bez nich nejde
@@ -109,23 +111,35 @@ def to_payload(document: dict, raw_text: str | None, model: str,
     language = document["locale"].get("language")
     if dictionary is not None:
         dictionary = dictionary.for_language(language)
-    _add_display_names(payload["lines"], chain_of(document), dictionary, prettifier, language, log)
+    _add_display_names(payload["lines"], chain_of(document), dictionary, prettifier, language, log,
+                       known and (lambda: known(_known_request(payload))))
     # Až po čitelných názvech — model zatřiďuje „Mléko polotučné", ne „MLEKO POL.".
     ai_classify.classify(payload["lines"], categories or [], classifier, log, dictionary, chain_of(document),
                          language)
     return payload
 
 
+def _known_request(payload: dict) -> dict:
+    """Hlavička určuje obchod, a tím i to, čí naučená označení platí."""
+    header = ("storeName", "storeAddress", "storeIco", "storeCountry", "currency", "currencyPrinted")
+    return {**{key: payload.get(key) for key in header},
+            "lines": [{"label": line["label"], "internalCode": line["internalCode"]} for line in payload["lines"]]}
+
+
 def _add_display_names(out_lines: list[dict], chain: str, dictionary: pretty.Dictionary | None,
-                       prettifier, language: str | None, log) -> None:
+                       prettifier, language: str | None, log, known=None) -> None:
     """Čitelný název a vodítko gramáže ke každému řádku (pretty.py, ai_pretty.py).
 
     Jen návrh pro oči a hledání — `label` (syrový tisk) zůstává beze změny, podle něj se na
-    serveru učí mapování na zboží.
+    serveru učí mapování na zboží. Řádku, který katalog už zná (`known`), dá název spárované
+    zboží na serveru — model ho nevymýšlí znovu, zůstane jen záložní název z pravidel.
     """
     if dictionary is None:
         return
     items = [pretty.pretty_label(line["label"], chain, dictionary) for line in out_lines]
+    if known and prettifier is not None and any(item.unresolved for item in items):
+        found = known()
+        items = [replace(item, unresolved=()) if index in found else item for index, item in enumerate(items)]
     items = ai_pretty.polish(items, prettifier, language, log)
     for line, item in zip(out_lines, items):
         line["labelDisplay"] = item.text

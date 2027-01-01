@@ -59,6 +59,12 @@ public class WorkerReceiptController {
     return workerService.requeue(request.receiptIds(), request.processedSince());
   }
 
+  /** Pořadí řádků, které katalog už zná — model k nim název nevymýšlí (docs/ai.md, „Známé označení"). */
+  @PostMapping("/{id}/known-labels")
+  public List<Integer> knownLabels(@PathVariable Long id, @RequestBody WorkerKnownLabelsRequest request) {
+    return workerService.knownLabels(id, request);
+  }
+
   @PostMapping("/{id}/result")
   public ResponseEntity<Void> result(@PathVariable Long id, @RequestBody WorkerReceiptResult result) {
     workerService.submitResult(id, result);

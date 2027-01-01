@@ -293,6 +293,16 @@ export function lineLabel(line: Pick<ReceiptLine, 'labelRaw' | 'labelDisplay'>):
   return line.labelDisplay?.trim() || line.labelRaw;
 }
 
+/**
+ * Předvyplněný název nového zboží. Spárovaný řádek nese název zboží, které uživatel právě
+ * odmítá („Jiné zboží" → založit) — tam se vychází ze syrového tisku.
+ */
+export function newProductName(
+  line: Pick<ReceiptLine, 'labelRaw' | 'labelDisplay' | 'product'>,
+): string {
+  return line.product ? line.labelRaw : lineLabel(line);
+}
+
 /** Syrový tisk z účtenky, když se od zobrazeného názvu liší (k porovnání s obrázkem) — jinak `null`. */
 export function lineRawLabel(line: Pick<ReceiptLine, 'labelRaw' | 'labelDisplay'>): string | null {
   return lineLabel(line) === line.labelRaw ? null : line.labelRaw;

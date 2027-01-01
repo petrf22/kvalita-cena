@@ -213,7 +213,7 @@ fun ReceiptDetailScreen(
         online = online,
         onCreateProduct = { line ->
           viewModel.startNewProduct(line)
-          onCreateProduct(line.id, line.shownLabel, globalGtinOrNull(line.internalCode), receipt.store?.id)
+          onCreateProduct(line.id, line.newProductName, globalGtinOrNull(line.internalCode), receipt.store?.id)
         },
         onAddStore = onAddStore,
         onProductClick = onProductClick,
@@ -232,7 +232,7 @@ fun ReceiptDetailScreen(
         // EAN z hledání (naskenovaný z obalu) má přednost — účtenka sama EAN nenese.
         val code = viewModel.codeForNewProduct() ?: globalGtinOrNull(line.internalCode)
         viewModel.startNewProduct(line)
-        onCreateProduct(line.id, line.shownLabel, code, receipt?.store?.id)
+        onCreateProduct(line.id, line.newProductName, code, receipt?.store?.id)
       },
       onScanCode = onScanCode,
       onProductClick = onProductClick,

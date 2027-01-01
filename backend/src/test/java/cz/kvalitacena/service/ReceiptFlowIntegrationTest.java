@@ -112,6 +112,7 @@ class ReceiptFlowIntegrationTest {
   @Autowired private ProductCatalogService catalogService;
   @Autowired private ReceiptItemRematchService rematchService;
   @Autowired private cz.kvalitacena.controller.worker.WorkerReceiptController workerController;
+  @Autowired private cz.kvalitacena.controller.ReceiptGraphQlController graphQlController;
   @Autowired private cz.kvalitacena.config.OpenFoodFactsProperties offProperties;
   @Autowired private cz.kvalitacena.config.ReceiptProperties receiptProperties;
   @Autowired @org.springframework.beans.factory.annotation.Qualifier("receiptTaskExecutor")
@@ -1379,6 +1380,66 @@ class ReceiptFlowIntegrationTest {
     ReceiptLine other = lines(otherReceipt).getFirst();
     assertThat(other.getMatchSource()).isEqualTo(ReceiptMatchSource.LABEL);
     assertThat(other.getProductId()).isEqualTo(right.getId()).isNotEqualTo(guess.getId());
+  }
+
+  @Test
+  void pairedLabelIsKnownToWorkerAndShownUnderProductName() {
+    Fixture f = fixture();
+    AppUser first = persistUser();
+    Product butter = chainProduct(f, "Tatra máslo", new BigDecimal("250"), NetContentUom.G);
+    Long receiptId = uploadAndProcess(first, f, List.of(
+        displayLine("TATRA MASLO 250G", "Tatra maslo 250g", null, null, null)));
+    updateHeader(first.getPublicUid(), receiptId, f.store().getId(), null);
+    Long lineId = lines(receiptId).getFirst().getId();
+    reviewService.matchLine(first.getPublicUid(), lineId, butter.getId(), false);
+    reviewService.confirmLines(first.getPublicUid(), receiptId, List.of(lineId), ObservationSource.WEB);
+
+    // Účtenka jiného člověka z téhož řetězce: server zná první řádek ještě před výsledkem
+    // (bez ohledu na interpunkci a diakritiku), druhý ne.
+    AppUser second = persistUser();
+    Long other = receiptService.upload(second.getPublicUid(), List.of(jpeg()), 1, false, OffsetDateTime.now(), null)
+        .getId();
+    workerService.lease(10);
+    var lines = List.of(new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest.Line("Tatra máslo. 250G", null),
+        new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest.Line("NEZNAME ZBOZI", null));
+    assertThat(workerService.knownLabels(other, new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest(
+        f.store().getName(), "Hlavní 1, Praha", "CZ" + f.ico(), null, "CZK", false, lines))).containsExactly(0);
+    // Bez poznaného obchodu se neví, čí označení platí.
+    assertThat(workerService.knownLabels(other, new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest(
+        null, null, null, null, null, null, lines))).isEmpty();
+
+    workerService.submitResult(other, new WorkerReceiptResult(ReceiptProcessingStatus.PROCESSED, "test-model", "raw",
+        null, f.store().getName(), "Hlavní 1, Praha", "CZ" + f.ico(), OffsetDateTime.now().minusHours(2),
+        new BigDecimal("46.52"), "CZK", List.of(
+            displayLine("TATRA MASLO 250G", "Tatra maslo 250g", null, null, null))));
+    ReceiptLine line = lines(other).getFirst();
+    assertThat(line.getMatchSource()).isEqualTo(ReceiptMatchSource.LABEL);
+    assertThat(shownName(line)).isEqualTo("Tatra máslo");
+
+    // Zrušené spárování vrátí název z účtenky — název zboží se do řádku neuložil.
+    reviewService.unmatchLine(second.getPublicUid(), line.getId());
+    assertThat(shownName(lines(other).getFirst())).isEqualTo("Tatra maslo 250g");
+
+    // Hotová účtenka už není ve frontě, worker se na ni ptát nesmí.
+    assertThatThrownBy(() -> workerService.knownLabels(other,
+        new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest(null, null, null, null, null, null, lines)))
+        .isInstanceOf(cz.kvalitacena.exception.NotFoundException.class);
+  }
+
+  @Test
+  void fuzzyGuessKeepsNameFromReceipt() {
+    Fixture f = fixture();
+    Product milk = chainProduct(f, "Olma Selské mléko", new BigDecimal("1"), NetContentUom.L);
+    Long receiptId = uploadAndProcess(persistUser(), f, List.of(
+        displayLine("OLMA SELS.MLÉ.3,9%1L", "Olma Selské mléko 3,9% 1l", "1", "L", null)));
+    ReceiptLine line = lines(receiptId).getFirst();
+    assertThat(line.getMatchSource()).isEqualTo(ReceiptMatchSource.FUZZY);
+    assertThat(line.getProductId()).isEqualTo(milk.getId());
+    assertThat(shownName(line)).isEqualTo("Olma Selské mléko 3,9% 1l");
+  }
+
+  private String shownName(ReceiptLine line) {
+    return graphQlController.labelDisplay(List.of(line), null).get(line);
   }
 
   @Test

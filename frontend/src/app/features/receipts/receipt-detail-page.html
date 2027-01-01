@@ -849,7 +849,7 @@
                 }}
               </p>
               <app-product-form
-                [initialName]="lineLabel(line)"
+                [initialName]="newProductName(line)"
                 [barcode]="createGtin(line)"
                 [receiptLineId]="line.id"
                 [store]="receipt.store"

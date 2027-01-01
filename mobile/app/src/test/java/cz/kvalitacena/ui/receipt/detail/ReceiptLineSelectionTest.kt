@@ -258,6 +258,19 @@ class ReceiptLineSelectionTest {
   }
 
   @Test
+  fun noveZboziMistoSparovanehoSeNepredvyplniNazvemOdmitnuteho() {
+    val unmatched = line("1", labelRaw = "TATRA MASLO", labelDisplay = "Tatra maslo")
+    assertEquals("Tatra maslo", unmatched.newProductName)
+    val matched = line(
+      "1",
+      labelRaw = "TATRA MASLO",
+      labelDisplay = "Tatra máslo",
+      product = ProductSummary(id = "7", name = "Tatra máslo", category = Category(id = "1", name = "Máslo", slug = "maslo", path = "maslo")),
+    )
+    assertEquals("TATRA MASLO", matched.newProductName)
+  }
+
+  @Test
   fun starsiUctenkaBezCitelnehoNazvu() {
     val l = line("1", labelRaw = "ROHLÍK43GR", labelDisplay = null)
     assertEquals("ROHLÍK43GR", l.shownLabel)
