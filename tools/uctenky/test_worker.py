@@ -137,6 +137,27 @@ Platební karta **** 1234
         self.assertNotIn("**** 1234", serialized)
         self.assertIn("TUK.ROHLIK 43G", payload["rawText"])
 
+    def test_soucet_bez_diakritiky_a_danovy_rozpis_nejsou_zbozi(self):
+        text = """ČAJOVNA U MLÝNA s.r.o.
+Hlavní 12
+123 45 Vzorov
+IČ: 12345678 DIČ: CZ12345678
+08.12.2026 15:37:28 K129018
+caj por 85,00
+medovnik por 216,00
+Soucet s DPH/VAT 301,00
+Z toho DPH/VAT 12% 9,11
+Dan zakl.12% 75,89
+Z toho DPH/VAT 21% 37,49
+Dan zakl.21% 178,51
+Celkem 301,00
+"""
+        document = parse.build_document(text)
+        self.assertEqual([line["rawLabel"] for line in document["lines"]], ["caj por", "medovnik por"])
+        self.assertTrue(document["totalMatches"])
+        self.assertEqual(document["warnings"], [])
+        self.assertEqual(document["purchasedAt"], "2026-12-08T15:37:00+01:00")
+
     def test_bez_celkove_castky_se_syrovy_text_neposila(self):
         self.assertIsNone(parse.server_text("TUK.ROHLIK 43G 3,50 B\nPlatební karta **** 1234"))
 
@@ -853,7 +874,7 @@ class KnownLabelsTest(unittest.TestCase):
 
         sent, logged = self._run(missing)
         self.assertEqual(sent, [{"0": "Tatra xaslo", "1": "Novy syr"}])
-        self.assertTrue(any("známá označení nedostupná" in line for line in logged))
+        self.assertTrue(any("známá označení nedostupná (nasazený server je starší" in line for line in logged))
 
 
 class CategoryDictionaryWorkerTest(unittest.TestCase):
@@ -1480,6 +1501,11 @@ class CoopProfileTest(unittest.TestCase):
         self.assertEqual((kelimek["quantity"], kelimek["quantityBasis"], kelimek["unitPrice"]), ("1", "PACKAGE", "19.90"))
         self.assertEqual((rohlik["quantity"], rohlik["unitPrice"]), ("6", "3.20"))
         self.assertEqual((milena["quantity"], milena["unitPrice"]), ("2", "9.90"))
+
+    def test_nase_cena_neni_zbozi_a_neodtrhne_mnozstvi(self):
+        document = parse.build_document(COOP_RECEIPT.replace("6 ks x 3,20", "Naše cena\n6 ks x 3,20"))
+        self.assertEqual(document["lines"], self.lines)
+        self.assertEqual(document["warnings"], [])
 
     def test_sazba_dph_neni_v_nazvu(self):
         self.assertEqual(self.lines[0]["rawLabel"], "Dušená šunka výběrová")
@@ -2407,6 +2433,14 @@ class ClassifyTest(unittest.TestCase):
                              log=logged.append)
         self.assertIsNone(lines[0]["categoryHint"])
         self.assertTrue(any("neznámá kategorie „mleko/jogurty“" in message for message in logged))
+
+    def test_null_od_modelu_neni_zamitnuti(self):
+        lines = [{"label": "TASKA", "quantityUnit": "PCS"}, {"label": "MLEKO", "quantityUnit": "PCS"}]
+        logged = []
+        ai_classify.classify(lines, self.CATEGORIES,
+                             FakeClassifier({"0": None, "1": {"category": "mleko", "unit": "NULL"}}), log=logged.append)
+        self.assertEqual([(l["categoryHint"], l["unitHint"]) for l in lines], [(None, None), ("mleko", None)])
+        self.assertEqual(logged, [])
 
     def test_jednotka_proti_vytistene_gramazi_se_zahodi(self):
         lines = [{"label": "TESTOV. 500G", "quantityUnit": "PCS", "netContentUom": "G"}]
