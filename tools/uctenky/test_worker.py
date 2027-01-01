@@ -1501,6 +1501,17 @@ class KauflandProfileTest(unittest.TestCase):
     def test_hotove_jidlo_neni_platba(self):
         self.assertEqual(self._only_line("Hotové jídlo 99,90 F", "99,90")[0][0], "Hotové jídlo")
 
+    def test_hotove_jidlo_s_cenou_pod_nazvem_neusekne_uctenku(self):
+        for quantity, basis in (("0,500 kg * 200,00", "PER_KG"), ("2 * 50,00", "PACKAGE")):
+            with self.subTest(quantity):
+                text = (f"{self.HEAD}Rohlík 5,00 F\nHotové jídlo\n{quantity} 100,00 F\nMléko 20,00 F\n"
+                        "Součet 125,00\nPlatba kartou 125,00\n")
+                document = parse.build_document(text)
+                self.assertTrue(document["totalMatches"])
+                self.assertEqual([line["rawLabel"] for line in document["lines"]], ["Rohlík", "Hotové jídlo", "Mléko"])
+                self.assertEqual(document["lines"][1]["quantityBasis"], basis)
+                self.assertTrue(parse.server_text(text).endswith("Součet 125,00"))
+
     def test_mezera_pred_cislem_domu(self):
         for printed, street in (("Hlavní12", "Hlavní 12"), ("Hlavní12/3a", "Hlavní 12/3a"), ("Hlavní 12/3", "Hlavní 12/3")):
             text = self.HEAD.replace("Hlavní 12", printed) + "ROHLIK 2,90 F\nSoučet 2,90\n"

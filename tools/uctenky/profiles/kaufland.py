@@ -109,10 +109,19 @@ def _purchased_at(footer: list[str]) -> datetime | None:
     return found
 
 
+def _is_item_row(lines: list[str], index: int) -> bool:
+    """Název s cenou a sazbou DPH, nebo samotný název, pod kterým stojí jeho množství a cena."""
+    if _ITEM_PRICE_RE.search(lines[index]):
+        return True
+    below = lines[index + 1] if index + 1 < len(lines) else ""
+    return not AMOUNT_RE.search(lines[index]) and bool(_WEIGHT_RE.match(below) or _PIECES_RE.match(below))
+
+
 def _payment_start(lines: list[str]) -> int:
-    """Začátek platby. Řádek s cenou a sazbou DPH je zboží („Hotové jídlo 99,90 F"), i když jeho
-    název zní jako platba — zůstane z něj jen částka."""
-    masked = [match["total"] if (match := _ITEM_PRICE_RE.search(line)) else line for line in lines]
+    """Začátek platby. Řádek zboží („Hotové jídlo 99,90 F", i s cenou až pod názvem) jí není, i když
+    jeho název zní jako platba — zůstane z něj jen částka."""
+    masked = [(amount[0] if (amount := AMOUNT_RE.search(line)) else "") if _is_item_row(lines, index) else line
+              for index, line in enumerate(lines)]
     payment = normalize.payment_start(masked)
     return len(lines) if payment is None else payment
 
