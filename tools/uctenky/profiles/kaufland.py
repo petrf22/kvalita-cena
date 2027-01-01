@@ -134,7 +134,7 @@ def split_body(raw_lines: list[str]) -> tuple[list[str], Footer]:
     rest = rest[:_payment_start(rest)]
     body, footer = generic.split_body(rest)
     # Obecný profil by začátek bloku hledal znovu a název položky podobný hlavičce by zahodil.
-    body = rest[:generic._header_end(rest) + len(body)]  # noqa: SLF001
+    body = [line for line in rest[:generic.items_start(rest) + len(body)] if not generic.is_datetime_line(line)]
     end = len(rest) if footer.total_index is None else footer.total_index
     return body, Footer(purchased_at=_purchased_at([*raw_lines[start + end:], *raw_lines[:start]]),
                         printed_total=footer.printed_total,

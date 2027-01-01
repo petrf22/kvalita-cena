@@ -18,7 +18,7 @@ from datetime import datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from normalize import AMOUNT, AMOUNT_RE, CURRENCY_MARK, VAT_PREFIX_COUNTRY, is_valid_ico, parse_amount
+from normalize import AMOUNT, AMOUNT_RE, CURRENCY_MARK, VAT_PREFIX_COUNTRY, fold, is_valid_ico, parse_amount
 from profiles.base import Footer, Profile, ReceiptHeader
 
 COUNTRY = "CZ"
@@ -57,13 +57,17 @@ _COMPANY_LINE_RE = re.compile(
 # I bez diakritiky: pokladna s anglickým překladem tiskne „Soucet s DPH/VAT 301,00" a pod ním
 # daňový rozpis — nepoznaný součet by z něj i z rozpisu udělal zboží.
 _TOTAL_RE = re.compile(
-    rf"^(?:celkem(?:\s+k\s+[uú]hrad[eě])?|k\s+[uú]hrad[eě]|k\s+zaplacen[ií]|sou[cč]et|suma|total)\b\D*"
+    rf"^(?:celkem(?:\s+k\s+[uú]hrad[eě])?|k\s+[uú]hrad[eě]|k\s+zaplacen[ií]|sou[cč]et|suma|total)\b(?P<label>\D*)"
     rf"(?P<total>{AMOUNT})\s*{CURRENCY_MARK}\s*$",
     re.IGNORECASE,
 )
-# Mezisoučet a zaokrouhlení NAD celkovou částkou (Penny) — nejsou to položky, blok položek
+# „Soucet bez DPH 53,57", „Celkem DPH 6,43", „Celkem základ daně" — dílčí částka, ne celková.
+# DPH v popisku celkové částky stojí jen jako „s DPH", „vč. DPH" nebo s „incl.".
+_PARTIAL_LABEL_RE = re.compile(r"\b(?:bez|zaklad\w*)\b")
+_VAT_INCLUDED_RE = re.compile(r"\b(?:s|vc|vcetne|vratane)\b\.?\s*dph|\bincl")
+# Mezisoučet, dílčí součet a zaokrouhlení NAD celkovou částkou (Penny) — nejsou to položky, blok položek
 # jimi končí. Zaokrouhlení se ale do kontrolního součtu připočte (Footer.rounding).
-_SUBTOTAL_RE = re.compile(r"^(?:mezisou[čc]et|zaokrouhlen[ií])\b", re.IGNORECASE)
+_SUBTOTAL_RE = re.compile(r"^(?:mezisou[čc]et|sou[cč]et|zaokrouhlen[ií])\b", re.IGNORECASE)
 _ROUNDING_RE = re.compile(rf"^zaokrouhlen[ií]\b\D*?(?P<amount>{AMOUNT})\s*{CURRENCY_MARK}\s*$", re.IGNORECASE)
 # Datum a čas na dvou řádcích (Penny): „Datum: 20.09.2026" a pod ním „Čas: 08:22:39".
 _DATE_ONLY_RE = re.compile(r"\b(?P<day>\d{1,2})[./](?P<month>\d{1,2})[./](?P<year>\d{4}|\d{2})\b")
@@ -226,18 +230,35 @@ def parse_split_datetime(lines: list[str]) -> datetime | None:
     return None
 
 
-def _is_datetime_line(line: str) -> bool:
+def _match_total(line: str) -> re.Match | None:
+    """Řádek s celkovou částkou, ne se základem daně ani samotnou daní."""
+    match = _TOTAL_RE.match(line)
+    if match is None:
+        return None
+    label = fold(match["label"])
+    if _PARTIAL_LABEL_RE.search(label) or ("dph" in label and not _VAT_INCLUDED_RE.search(label)):
+        return None
+    return match
+
+
+def is_datetime_line(line: str) -> bool:
     """„08.12.2026 15:37:28 K129018" pod hlavičkou — datum a číslo pokladny, ne zboží."""
     return bool(_DATETIME_LINE_RE.match(line))
 
 
-def split_body(raw_lines: list[str]) -> tuple[list[str], Footer]:
+def items_start(raw_lines: list[str]) -> int:
+    """Index prvního řádku položek: za hlavičkou a za datem, které stojí hned pod ní."""
     start = _header_end(raw_lines)
-    while start < len(raw_lines) and _is_datetime_line(raw_lines[start]):
+    while start < len(raw_lines) and is_datetime_line(raw_lines[start]):
         start += 1
+    return start
+
+
+def split_body(raw_lines: list[str]) -> tuple[list[str], Footer]:
+    start = items_start(raw_lines)
     end, printed_total = len(raw_lines), None
     for index in range(start, len(raw_lines)):
-        total = _TOTAL_RE.match(raw_lines[index])
+        total = _match_total(raw_lines[index])
         if total:
             end, printed_total = index, parse_amount(total["total"])
             break
@@ -245,7 +266,7 @@ def split_body(raw_lines: list[str]) -> tuple[list[str], Footer]:
     body_end, rounding = end, Decimal(0)
     if printed_total is not None:
         for index in range(start, end):
-            if _SUBTOTAL_RE.match(raw_lines[index]):
+            if _SUBTOTAL_RE.match(raw_lines[index]) or _TOTAL_RE.match(raw_lines[index]):
                 body_end = min(body_end, index)
                 rounded = _ROUNDING_RE.match(raw_lines[index])
                 if rounded:

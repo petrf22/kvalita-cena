@@ -158,6 +158,23 @@ Celkem 301,00
         self.assertEqual(document["warnings"], [])
         self.assertEqual(document["purchasedAt"], "2026-12-08T15:37:00+01:00")
 
+    def test_dilci_soucet_neni_celkova_castka(self):
+        head = "OBCHOD\nIČO: 12345679\nCHLEB 60,00 A\n"
+        for partial in ("Mezisoučet 60,00\nSoucet bez DPH 53,57\nDPH 6,43\nSoucet s DPH 60,00\n",
+                        "Soucet bez DPH 53,57\nDPH 6,43\n", "Součet bez DPH 53,57\n", "Celkem bez DPH 53,57\n",
+                        "Celkem DPH 6,43\n", "Celkem základ daně 53,57\n", "Soucet DPH 6,43\n"):
+            with self.subTest(partial=partial):
+                document = parse.build_document(head + partial + "Celkem 60,00\n")
+                self.assertEqual((document["printedTotal"], document["totalMatches"]), ("60.00", True))
+                self.assertEqual([line["rawLabel"] for line in document["lines"]], ["CHLEB"])
+
+    def test_tvary_celkove_castky(self):
+        for label in ("Soucet s DPH/VAT", "Součet", "Součet Kč", "Součet vč. DPH:", "Soucet CZK", "Celkem s DPH",
+                      "Celkem včetně DPH", "Celkem k uhrade", "K ÚHRADĚ", "Celkem Kč:", "Total DPH/VAT incl."):
+            with self.subTest(label=label):
+                document = parse.build_document(f"OBCHOD\nIČO: 12345679\nCHLEB 301,00 A\n{label} 301,00\n")
+                self.assertEqual(document["printedTotal"], "301.00")
+
     def test_bez_celkove_castky_se_syrovy_text_neposila(self):
         self.assertIsNone(parse.server_text("TUK.ROHLIK 43G 3,50 B\nPlatební karta **** 1234"))
 
@@ -1087,6 +1104,18 @@ class PaymentFooterTest(unittest.TestCase):
                 self.assertIsNone(document["printedTotal"])
                 self.assertEqual(labels, expected)
 
+    def test_platba_bez_castky_na_radku_zneplatni_soucet_pod_ni(self):
+        """Částka platby chybí nebo stojí jinde; součet pod ní je z terminálu, i když sedí."""
+        for payment in ("Platba kartou\nVisa Debit\nTRX:000001 REC:0123\n", "Platba kartou:\nREC:0123\n",
+                        "Platební karta\nREC:0123\n", "Visa Debit\nREC:0123\n", "TRX:000001 REC:0123\n"):
+            for total in ("Soucet 60,00", "Součet 60,00", "Celkem 60,00"):
+                with self.subTest(payment=payment, total=total):
+                    text = f"{self.HEAD}CHLEB 60,00 A\n{payment}{total}\n"
+                    document, labels = self._labels(text)
+                    self.assertEqual((document["printedTotal"], labels), (None, ["CHLEB"]))
+                    self.assertIsNone(parse.server_text(text))
+                    self.assertNotRegex(self._payload(text), "TRX|REC|Visa")
+
     def test_skutecny_soucet_nad_platbou_ma_prednost(self):
         """Slovenský profil bere „NA ÚHRADU" před „CELKOM", i když stojí až pod terminálem."""
         document, labels = self._labels("OBCHOD\nIČ DPH: SK2023456789\nCHLIEB 1,90 B\nCELKOM 1,90\nKarta 1,90\n"
@@ -1586,6 +1615,13 @@ class KauflandProfileTest(unittest.TestCase):
         text = self.TEXT.replace("Cena CZK\nGrilovaná stehna min.300g 74,00 F\nTUC Bake Rolls mini BBQ 80 g 29,90 F\n", "")
         document = parse.build_document(text)
         self.assertEqual(document["lines"][0]["rawLabel"], "Jablka Evelina (kg)")
+
+    def test_datum_pod_hlavickou_sloupce_neukroji_posledni_polozku(self):
+        expected = parse.build_document(self.TEXT)
+        document = parse.build_document(self.TEXT.replace("Cena CZK\n", "Cena CZK\n08.12.2026 15:37:28 K129018\n"))
+        self.assertEqual(document["lines"], expected["lines"])
+        self.assertEqual(document["lines"][-1]["rawLabel"], "Maliny balené 200g")
+        self.assertEqual((document["computedTotal"], document["warnings"]), ("257.14", []))
 
     def test_kaufland_v_polozkach_neni_obchod(self):
         text = "POTRAVINY\nIČO: 12345679\nKAUFLAND TASKA 9,90 A\nCelkem 9,90 Kč\n"
