@@ -832,7 +832,7 @@
           <ng-container *nzModalContent>
             @if (createForLine(); as line) {
               <p class="create-hint">
-                {{ t('receipts.create.labelPrefix') }} <strong>{{ lineLabel(line) }}</strong>
+                {{ t('receipts.create.labelPrefix') }} <strong>{{ newProductName(line) }}</strong>
                 @if (lineRawLabel(line); as raw) {
                   <span class="raw-text line-code" [title]="t('receipts.line.raw')">{{ raw }}</span>
                 }

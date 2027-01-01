@@ -237,8 +237,8 @@ public class ReceiptMatchingService {
 
   /**
    * Zná už katalog tenhle řádek s jistotou (kód nebo naučené označení, kroky 1–2)? Worker se
-   * u něj neptá modelu na čitelný název — název dodá spárované zboží
-   * ({@code ReceiptGraphQlController.labelDisplay}).
+   * u něj neptá modelu na čitelný název — klient ukáže název spárovaného
+   * zboží ({@code ReceiptLine.product}).
    */
   public boolean isKnown(String labelRaw, String internalCode, Store store, Long viewerId) {
     Long chainId = store != null && store.getChain() != null ? store.getChain().getId() : null;

@@ -1035,6 +1035,7 @@ data class ReceiptLineCounts(
  * [quantityUnit] PCS/KG/L. [unitPrice] je u váhového zboží cena za kg/l, ne
  * zaplacená částka ([lineTotal]). [labelDisplay] je čitelný název od workeru jen pro oči,
  * hledání a předvyplnění — párování se učí podle [labelRaw]; u starších účtenek chybí.
+ * Název spárovaného zboží v něm není, ten je v [product].
  */
 @Serializable
 data class ReceiptLine(

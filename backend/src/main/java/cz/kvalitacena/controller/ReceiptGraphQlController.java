@@ -309,24 +309,6 @@ public class ReceiptGraphQlController {
     return result;
   }
 
-  /**
-   * U spárovaného řádku název zboží z katalogu, jinak čitelný název od workeru. Dosazuje se až
-   * při čtení a do řádku se neukládá: po zrušení spárování by tam zůstal cizí název a název
-   * z Open Food Facts do {@code core.*} nesmí. Odhad (FUZZY) je jen domněnka, ten název nemění.
-   */
-  @BatchMapping(typeName = "ReceiptLine", field = "labelDisplay")
-  public Map<ReceiptLine, String> labelDisplay(List<ReceiptLine> lines, Authentication authentication) {
-    Map<ReceiptLine, Product> products = lineProduct(lines, authentication);
-    Map<ReceiptLine, String> result = new LinkedHashMap<>();
-    for (ReceiptLine line : lines) {
-      Product product = products.get(line);
-      boolean guess = line.getMatchSource() == ReceiptMatchSource.FUZZY && line.getStatus() != ReceiptLineStatus.MATCHED;
-      boolean named = product != null && !guess && product.getName() != null && !product.getName().isBlank();
-      result.put(line, named ? product.getName() : line.getLabelDisplay());
-    }
-    return result;
-  }
-
   @SchemaMapping(typeName = "ReceiptLine", field = "nonProduct")
   public boolean nonProduct(ReceiptLine line) {
     return lineChecks.isNonProduct(line);

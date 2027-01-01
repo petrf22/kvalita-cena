@@ -285,26 +285,33 @@ export function selectLabelKey(
   return 'receipts.line.selectLabel';
 }
 
+type LabelSource = Pick<
+  ReceiptLine,
+  'labelRaw' | 'labelDisplay' | 'product' | 'matchSource' | 'status'
+>;
+
 /**
- * Název řádku pro oči: čitelný název od workeru („Rohlík 43g"), jinak syrový tisk
- * („ROHLÍK43GR") — starší účtenky čitelný název nemají. Párování se učí vždy podle syrového.
+ * Předvyplněný název nového zboží: čitelný název od workeru („Rohlík 43g"), jinak syrový tisk
+ * („ROHLÍK43GR") — starší účtenky čitelný název nemají. Nikdy název spárovaného zboží: to
+ * uživatel volbou „Jiné zboží" právě odmítá a může být z Open Food Facts.
  */
-export function lineLabel(line: Pick<ReceiptLine, 'labelRaw' | 'labelDisplay'>): string {
+export function newProductName(line: Pick<ReceiptLine, 'labelRaw' | 'labelDisplay'>): string {
   return line.labelDisplay?.trim() || line.labelRaw;
 }
 
 /**
- * Předvyplněný název nového zboží. Spárovaný řádek nese název zboží, které uživatel právě
- * odmítá („Jiné zboží" → založit) — tam se vychází ze syrového tisku.
+ * Název řádku pro oči: u spárovaného řádku název zboží z katalogu, jinak název z účtenky.
+ * Nepotvrzený odhad (`FUZZY`) je jen domněnka, ten název nemění. Párování se učí vždy podle
+ * syrového tisku.
  */
-export function newProductName(
-  line: Pick<ReceiptLine, 'labelRaw' | 'labelDisplay' | 'product'>,
-): string {
-  return line.product ? line.labelRaw : lineLabel(line);
+export function lineLabel(line: LabelSource): string {
+  const guess =
+    line.matchSource === ReceiptMatchSource.Fuzzy && line.status !== ReceiptLineStatus.Matched;
+  return (!guess && line.product?.name?.trim()) || newProductName(line);
 }
 
 /** Syrový tisk z účtenky, když se od zobrazeného názvu liší (k porovnání s obrázkem) — jinak `null`. */
-export function lineRawLabel(line: Pick<ReceiptLine, 'labelRaw' | 'labelDisplay'>): string | null {
+export function lineRawLabel(line: LabelSource): string | null {
   return lineLabel(line) === line.labelRaw ? null : line.labelRaw;
 }
 

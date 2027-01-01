@@ -132,8 +132,8 @@ def _add_display_names(out_lines: list[dict], chain: str, dictionary: pretty.Dic
     """Čitelný název a vodítko gramáže ke každému řádku (pretty.py, ai_pretty.py).
 
     Jen návrh pro oči a hledání — `label` (syrový tisk) zůstává beze změny, podle něj se na
-    serveru učí mapování na zboží. Řádku, který katalog už zná (`known`), dá název spárované
-    zboží na serveru — model ho nevymýšlí znovu, zůstane jen záložní název z pravidel.
+    serveru učí mapování na zboží. Řádku, který katalog už zná (`known`), klient ukáže název
+    spárovaného zboží — model ho nevymýšlí znovu, zůstane jen název z pravidel.
     """
     if dictionary is None:
         return
