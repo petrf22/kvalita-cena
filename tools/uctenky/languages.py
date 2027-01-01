@@ -22,7 +22,7 @@ class Language:
     # Tvary do českého zadání modelu: „z NĚMECKÝCH účtenek", „NĚMECKOU diakritiku".
     adjective: str
     diacritics: str
-    # Písmena, která smí model doplnit; jiná kontrola zamítne (ai_pretty.accept). Prázdné = žádná.
+    # Písmena, která smí model doplnit; jiná kontrola zamítne (ai_pretty.merge). Prázdné = žádná.
     letters: str
     # Příklady do zadání: doplněná diakritika a rozepsaná zkratka.
     accent_example: str = ""

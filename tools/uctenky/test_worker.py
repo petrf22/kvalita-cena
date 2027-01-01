@@ -1878,7 +1878,7 @@ CS = languages.LANGUAGES["cs"]
 
 
 class AiPrettyTest(unittest.TestCase):
-    """Kontrola výstupu modelu (ai_pretty.accept) — jen kosmetika projde."""
+    """Kontrola výstupu modelu (ai_pretty.merge) — jen kosmetika projde."""
 
     def test_doplnena_diakritika_a_rozepsana_zkratka_projde(self):
         self.assertIsNone(ai_pretty.accept("Nugeta arasidova 340g", "Nugeta arašídová 340g", CS))
@@ -1896,6 +1896,33 @@ class AiPrettyTest(unittest.TestCase):
 
     def test_vytistenou_diakritiku_model_neodebere(self):
         self.assertIn("slovo", ai_pretty.accept("Ölz sandwich 750g", "Olz sandwich 750g", CS))
+
+    def test_zmenene_slovo_neshodi_zbytek_nazvu(self):
+        for rules, answer, expected in (
+                ("Kureci filet", "Kuřecí filé", "Kuřecí filet"),
+                ("Magnesia prirodni neperliva 1,5l", "Magnesia přirozená neperlivá 1,5l",
+                 "Magnesia prirodni neperlivá 1,5l"),
+                ("Tatra maslo 250g", "Tatra másla 250g", "Tatra maslo 250g")):
+            with self.subTest(rules):
+                text, reasons = ai_pretty.merge(rules, answer, CS)
+                self.assertEqual((text, len(reasons)), (expected, 1))
+
+    def test_zmenene_cislo_nebo_pocet_slov_zahodi_cely_nazev(self):
+        for answer in ("Kuřecí filet 250g", "Kuřecí filet", "Kuřecí filet čerstvý 200g", "", None):
+            with self.subTest(answer):
+                text, reasons = ai_pretty.merge("Kureci filet 200g", answer, CS)
+                self.assertEqual((text, len(reasons)), ("Kureci filet 200g", 1))
+
+    def test_castecne_prijaty_nazev_ma_zdroj_ai_a_vypise_se(self):
+        class Model:
+            def complete(self, names, language):
+                return {"0": "Kuřecí filé"}
+
+        log = []
+        items = [pretty.pretty_label("KURECI FILET", None, pretty.Dictionary(language="cs"))]
+        polished = ai_pretty.polish(items, Model(), "cs", log.append)
+        self.assertEqual((polished[0].text, polished[0].source), ("Kuřecí filet", pretty.SOURCE_AI))
+        self.assertIn("„filet“ → „filé“", log[0])
 
     def test_polish_vezme_jen_co_projde_a_vypadek_neni_chyba(self):
         items = [pretty.pretty_label(raw, "albert", _dictionary())
