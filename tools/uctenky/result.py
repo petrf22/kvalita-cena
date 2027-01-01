@@ -121,7 +121,8 @@ def to_payload(document: dict, raw_text: str | None, model: str,
 
 def _known_request(payload: dict) -> dict:
     """Hlavička určuje obchod, a tím i to, čí naučená označení platí."""
-    header = ("storeName", "storeAddress", "storeIco", "storeCountry", "currency", "currencyPrinted")
+    header = ("storeName", "storeAddress", "storeIco", "storeCountry", "currency", "currencyPrinted",
+              "storeHeadquartersPostalCode")
     return {**{key: payload.get(key) for key in header},
             "lines": [{"label": line["label"], "internalCode": line["internalCode"]} for line in payload["lines"]]}
 

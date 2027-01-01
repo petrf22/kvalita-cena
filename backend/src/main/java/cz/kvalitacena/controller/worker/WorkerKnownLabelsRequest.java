@@ -14,6 +14,7 @@ public record WorkerKnownLabelsRequest(
     String storeCountry,
     String currency,
     Boolean currencyPrinted,
+    String storeHeadquartersPostalCode,
     List<Line> lines) {
 
   public record Line(String label, String internalCode) {
