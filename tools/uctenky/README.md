@@ -150,7 +150,7 @@ Postup:
    **Každý výstup projde kontrolou** `ai_pretty.merge`: stejný počet slov, čísla a jednotky
    beze změny, písmena beze změny kromě PŘIDANÉ diakritiky z abecedy jazyka účtenky (slovenský
    název české „ě" ani „ř" nedostane; němčina smí i „KAESE" → „Käse"), zkratka smí jen pokračovat
-   („sels." → „Selské"). Jiný počet slov nebo změněné číslo zahodí celý výstup. Jednotlivé
+   („sels." → „Selské"). Jiný počet slov, změněné číslo nebo jednotka zahodí celý výstup. Jednotlivé
    slovo, které neprojde („filet" → „filé"), zůstane z pravidel a ostatní se přijmou. Obojí worker
    zapíše do logu, podle něj doplň slovník. Zdroj `AI`. Výpadek modelu není chyba účtenky.
 
