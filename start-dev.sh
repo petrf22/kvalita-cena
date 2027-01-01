@@ -16,7 +16,8 @@
 #   --no-mobile  nestavět APK a nespouštět Android emulátor
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Fyzická cesta (-P) — porovnává se s cestami z /proc a z gitu, které symlinky neobsahují.
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 RUN_DIR="${XDG_RUNTIME_DIR:-/tmp}/kvalitacena-dev"
 
 SEED=1
@@ -46,10 +47,12 @@ done
 
 command -v docker >/dev/null || { echo "Chybí docker." >&2; exit 1; }
 command -v gnome-terminal >/dev/null || { echo "Chybí gnome-terminal." >&2; exit 1; }
+command -v git >/dev/null || { echo "Chybí git." >&2; exit 1; }
+command -v ss >/dev/null || { echo "Chybí ss (balíček iproute2)." >&2; exit 1; }
 
 # Android SDK cesty (mobile/local.properties, stejný zdroj jako Gradle) — adb/emulator
 # nejsou v PATH. Chybějící SDK mobil jen přeskočí, neshodí zbytek skriptu.
-SDK_DIR="$(sed -n 's/^sdk\.dir=//p' "$ROOT_DIR/mobile/local.properties" 2>/dev/null | head -1)"
+SDK_DIR="$(sed -n 's/^sdk\.dir=//p' "$ROOT_DIR/mobile/local.properties" 2>/dev/null | head -1 || true)"
 SDK_DIR="${SDK_DIR:-$HOME/Android/Sdk}"
 ADB="$SDK_DIR/platform-tools/adb"
 EMULATOR="$SDK_DIR/emulator/emulator"
@@ -69,6 +72,47 @@ if [ "$MOBILE" -eq 1 ]; then
     MOBILE=0
   fi
 fi
+
+# Zjistí, jestli už na daném portu něco poslouchá — typicky instance z dřívějška, kterou tenhle
+# skript nespustil (nemá pro ni pidfile) a tudíž by ji na konci ani neuměl zastavit. Bez téhle
+# kontroly by nový gradlew/npm proces na obsazeném portu hned spadl, ale wait_for by to nepoznal —
+# port by dál odpovídal (té staré instanci), takže by to vypadalo jako úspěšný start.
+# Přes ss, ne zkušebním spojením na 127.0.0.1: "localhost" v curl i prohlížeči může vést na ::1,
+# kde může poslouchat někdo jiný.
+port_in_use() {
+  [ -n "$(ss -Hltn "sport = :$1")" ]
+}
+
+# Převzít se smí jen instance spuštěná z TOHOTO checkoutu. Na portu může běžet jiný projekt (4200
+# je výchozí port každé Angular appky) nebo tahle appka z jiného worktree, tedy v jiné verzi —
+# skript by pak otevřel cizí web a tvářil se, že je vše v pořádku. Rozhoduje kořen git worktree,
+# do kterého patří pracovní adresář procesu, ne předpona cesty: worktree může ležet i uvnitř
+# repozitáře. Proces, který nejde zjistit (cizí uživatel, docker), se bere jako cizí. Kontrolují
+# se všechny procesy na portu — na IPv4 a IPv6 mohou být různé. Volný port je v pořádku.
+require_own_port() {
+  local port="$1" what="$2" listeners pids pid cwd
+  listeners="$(ss -Hltnp "sport = :$port")"
+  [ -n "$listeners" ] || return 0
+  if grep -qv 'pid=' <<<"$listeners"; then
+    echo "Port $port ($what) je obsazený a nejde zjistit čím. Uvolni ho a spusť skript znovu." >&2
+    return 1
+  fi
+  pids="$(grep -oP 'pid=\K\d+' <<<"$listeners" | sort -u)"
+  for pid in $pids; do
+    cwd="$(readlink "/proc/$pid/cwd" 2>/dev/null || true)"
+    if [ -z "$cwd" ] || [ "$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null || true)" != "$ROOT_DIR" ]; then
+      echo "Port $port ($what) drží jiná aplikace: PID $pid, spuštěná z ${cwd:-neznámého adresáře}." >&2
+      echo "Ukonči ji a spusť skript znovu." >&2
+      return 1
+    fi
+  done
+}
+
+# Dřív, než se cokoli spustí — skončit až s běžící databází a backendem by bylo zbytečné.
+PORTS_OK=1
+require_own_port 8080 backend || PORTS_OK=0
+require_own_port 4200 frontend || PORTS_OK=0
+[ "$PORTS_OK" -eq 1 ] || exit 1
 
 rm -rf "$RUN_DIR"
 mkdir -p "$RUN_DIR"
@@ -128,15 +172,6 @@ wait_for() {
     waited=$((waited + 2))
   done
   echo " OK"
-}
-
-# Zjistí, jestli už na daném portu na localhostu něco poslouchá — typicky instance
-# z dřívějška, kterou tenhle skript nespustil (nemá pro ni pidfile) a tudíž by ji na konci
-# ani neuměl zastavit. Bez téhle kontroly by nový gradlew/npm proces na obsazeném portu
-# hned spadl, ale wait_for by to nepoznal — port by dál odpovídal (té staré instanci), takže
-# by to vypadalo jako úspěšný start.
-port_in_use() {
-  (echo >"/dev/tcp/127.0.0.1/$1") >/dev/null 2>&1
 }
 
 # Obdoba port_in_use pro emulátor — jakýkoli řádek "emulator-*" v `adb devices` (i ve stavu
@@ -202,8 +237,11 @@ wait_for "databázi (port 5437)" 60 \
   || true
 
 # --- 2. backend ---
+# Od úvodní kontroly mohl port obsadit někdo jiný, vlastník se proto ověřuje i těsně před převzetím
+# a znovu po naběhnutí, než se do služby nahrají data nebo otevře prohlížeč.
 if port_in_use 8080; then
-  echo "Port 8080 už poslouchá (běží tam něco mimo tento skript) — nový backend nespouštím," \
+  require_own_port 8080 backend || exit 1
+  echo "Port 8080 už poslouchá (instance z tohoto adresáře spuštěná mimo tento skript) — nový backend nespouštím," \
        "používám ten stávající. Toto okno ho po ukončení skriptem nezastaví."
 else
   echo "Spouštím backend (profil beta)..."
@@ -211,6 +249,7 @@ else
     "cd '$ROOT_DIR/backend' && SPRING_PROFILES_ACTIVE=beta SPRING_DOCKER_COMPOSE_ENABLED=false ./gradlew bootRun"
 fi
 wait_for "backend (port 8080)" 240 "curl -sf http://localhost:8080/actuator/health" || true
+require_own_port 8080 backend || exit 1
 
 # --- 2b. seed dat (volitelně, až po Liquibase migraci) ---
 if [ "$SEED" -eq 1 ]; then
@@ -221,14 +260,19 @@ fi
 
 # --- 3. frontend ---
 if port_in_use 4200; then
-  echo "Port 4200 už poslouchá (běží tam něco mimo tento skript) — nový frontend nespouštím," \
+  require_own_port 4200 frontend || exit 1
+  echo "Port 4200 už poslouchá (instance z tohoto adresáře spuštěná mimo tento skript) — nový frontend nespouštím," \
        "používám ten stávající. Toto okno ho po ukončení skriptem nezastaví."
 else
   echo "Spouštím frontend..."
+  # npm si po každé instalaci zapíše node_modules/.package-lock.json. Je-li package-lock.json
+  # novější (git pull, přepnutí větve), knihovny neodpovídají a build by spadl na chybějící
+  # závislosti. npm ci, ne install — nesmí přepsat package-lock.json.
   open_window "Kvalita a cena — frontend" "$RUN_DIR/frontend.pid" \
-    "source ~/.nvm/nvm.sh; nvm use 24; cd '$ROOT_DIR/frontend'; [ -d node_modules ] || npm install; npm start"
+    "source ~/.nvm/nvm.sh; nvm use 24; cd '$ROOT_DIR/frontend'; { [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci; } && npm start"
 fi
 if wait_for "frontend (port 4200)" 180 "curl -sf http://localhost:4200"; then
+  require_own_port 4200 frontend || exit 1
   if [ "$OPEN_BROWSER" -eq 1 ]; then
     xdg-open "http://localhost:4200" >/dev/null 2>&1 &
   fi

@@ -9,8 +9,10 @@ backend s profilem `beta`, testovací data z `dev/seed.sql` — vypnutelné pře
 frontend, a Android emulátor s nainstalovanou a spuštěnou appkou — vypnutelný přes `--no-mobile`)
 — každý v samostatném terminálovém okně s živými logy (mobil má navíc okno s logcatem), otevře
 prohlížeč a po stisku klávesy všechny procesy zase ukončí. Název AVD se detekuje automaticky
-(první z `emulator -list-avds`), lze přebít proměnnou prostředí `AVD_NAME`. Postup níž zůstává
-jako referenční, pro ladění jednotlivých kroků zvlášť.
+(první z `emulator -list-avds`), lze přebít proměnnou prostředí `AVD_NAME`. Drží-li port 4200
+nebo 8080 jiný projekt či jiný worktree, skript nic nespustí a vypíše, který proces to je; instanci
+z téhož adresáře převezme. Knihovny webu doinstaluje sám, když se změnil `package-lock.json`.
+Postup níž zůstává jako referenční, pro ladění jednotlivých kroků zvlášť.
 
 ## Předpoklady
 
