@@ -1913,6 +1913,31 @@ class AiPrettyTest(unittest.TestCase):
                 text, reasons = ai_pretty.merge("Kureci filet 200g", answer, CS)
                 self.assertEqual((text, len(reasons)), ("Kureci filet 200g", 1))
 
+    def test_zmenena_samostatna_jednotka_zahodi_cely_nazev(self):
+        # Pravidla lepí k číslu jen gramáž, „cm", „mm", „m" a „ks" zůstávají jako vlastní slovo.
+        for rules, answer in (("Alobal sirka 30 cm", "Alobal šířka 30 mm"),
+                              ("Alobal sirka (30 cm)", "Alobal šířka (30 mm)"),
+                              ("Sacky male 10 ks", "Sáčky malé 10 cm"),
+                              ("Sacky male 10 pd", "Sáčky malé 10 cm")):
+            with self.subTest(rules):
+                text, reasons = ai_pretty.merge(rules, answer, CS)
+                self.assertEqual((text, len(reasons)), (rules, 1))
+                self.assertIn("jednotka", reasons[0])
+
+    def test_velikost_pismene_za_cislem_neni_zmena_jednotky(self):
+        # „10 M" je velikost vajec, ne 10 metrů.
+        self.assertEqual(ai_pretty.merge("Vejce cerstva 10 m", "Vejce čerstvá 10 M", CS),
+                         ("Vejce čerstvá 10 M", []))
+
+    def test_polish_neprijme_nazev_se_zmenenou_jednotkou(self):
+        class Model:
+            def complete(self, names, language):
+                return {"0": "Alobal šířka 30 mm"}
+
+        items = [pretty.pretty_label("ALOBAL SIRKA 30 CM", None, pretty.Dictionary(language="cs"))]
+        polished = ai_pretty.polish(items, Model(), "cs", lambda _line: None)
+        self.assertEqual((polished[0].text, polished[0].source), ("Alobal sirka 30 cm", pretty.SOURCE_RULES))
+
     def test_castecne_prijaty_nazev_ma_zdroj_ai_a_vypise_se(self):
         class Model:
             def complete(self, names, language):
