@@ -12,6 +12,9 @@ za jednoduchost skriptu.
 ### Přidáno
 - Elektronickou účtenku z Rohlíku jde načíst z PDF; soubor přečte přímo prohlížeč a na server odejdou jen vybrané položky, bez jména, adresy a čísla dokladu (web, server)
 
+### Změněno
+- Zboží, které už jednou někdo na účtence z daného obchodu spároval, se ukáže rovnou pod svým názvem z katalogu a rozpoznávání mu název znovu nevymýšlí (server, rozpoznávání účtenek, web, mobil)
+
 ### Opraveno
 - Účtenky z českého Kauflandu: prodejna a datum nákupu se rozpoznají, hlavička se neukazuje jako zboží a vážené zboží má cenu za kilogram místo zaplacené částky (rozpoznávání účtenek)
 

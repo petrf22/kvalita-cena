@@ -9,6 +9,11 @@ paths:
 
 # Pasti: účtenky
 
+- **`ReceiptLine.labelDisplay` je vždy název od workeru, nikdy název spárovaného zboží** — vydaní
+  mobilní klienti jím předvyplňují nové zboží, takže by se název odmítnutého nebo OFF zboží zapsal
+  do katalogu (a `GraphQlSchemaContractTest` změnu významu neodhalí). Název zboží k zobrazení
+  skládá klient z `product` (`lineLabel` na webu, `shownLabel` v mobilu; kromě nepotvrzeného
+  `FUZZY`), k předvyplnění slouží jen `newProductName`.
 - **Řádek účtenky s `matchSource = OFF` je `SUGGESTED` BEZ `product`** — jediná výjimka
   z `chk_receipt_line_product`. Zboží se nad OFF snapshotem založí až potvrzením řádku
   (`ReceiptReviewService.productFromOff` → `OffProductCatalogService.create`), nikdy při

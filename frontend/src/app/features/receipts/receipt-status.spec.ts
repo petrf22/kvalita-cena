@@ -34,6 +34,7 @@ import {
   lineGtin,
   lineLabel,
   lineRawLabel,
+  newProductName,
   lineSummary,
   matchSourceKey,
   nextInGuide,
@@ -317,6 +318,35 @@ describe('název řádku', () => {
     const pretty = line('1', { labelRaw: 'ROHLÍK43GR', labelDisplay: 'Rohlík 43g' });
     expect(lineLabel(pretty)).toBe('Rohlík 43g');
     expect(lineRawLabel(pretty)).toBe('ROHLÍK43GR');
+  });
+
+  it('spárovaný řádek ukáže název zboží, nové zboží se jím nepředvyplní', () => {
+    const product = { id: '7', name: 'Tatra máslo' } as ReceiptLine['product'];
+    const paired = line('1', {
+      labelRaw: 'TATRA MASLO',
+      labelDisplay: 'Tatra maslo',
+      status: 'SUGGESTED',
+      matchSource: 'LABEL',
+      product,
+    });
+    expect(lineLabel(paired)).toBe('Tatra máslo');
+    expect(lineRawLabel(paired)).toBe('TATRA MASLO');
+    expect(newProductName(paired)).toBe('Tatra maslo');
+    expect(newProductName({ ...paired, labelDisplay: null })).toBe('TATRA MASLO');
+  });
+
+  it('odhad mění název až po potvrzení', () => {
+    const product = { id: '7', name: 'Selské mléko' } as ReceiptLine['product'];
+    const fuzzy = line('1', {
+      labelRaw: 'OLMA SELS.MLÉ.',
+      labelDisplay: 'Olma Selské mléko',
+      status: 'SUGGESTED',
+      matchSource: 'FUZZY',
+      product,
+    });
+    expect(lineLabel(fuzzy)).toBe('Olma Selské mléko');
+    expect(newProductName(fuzzy)).toBe('Olma Selské mléko');
+    expect(lineLabel({ ...fuzzy, status: 'MATCHED' })).toBe('Selské mléko');
   });
 
   it('starší účtenka bez čitelného názvu ukáže syrový tisk jen jednou', () => {

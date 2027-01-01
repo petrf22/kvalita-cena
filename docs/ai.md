@@ -169,10 +169,24 @@ balení („8X50ML") je vodítkem celková gramáž (400 ml), protože cena je z
    kategorii, aby se ve VRAM nestřídal s dalším. Má licenci Apache-2.0; pozor, varianty 3B
    a 72B mají vlastní licenci Qwen.
 
-Model tu dělá **jen kosmetiku pod deterministickou kontrolou** (`ai_pretty.accept`). Smí
-doplnit diakritiku, opravit velikost písmen a rozepsat zkratku s tečkou. Kontrola zamítne
-jiný počet slov, změněné číslo nebo jednotku, změněné písmeno i odebranou vytištěnou
-diakritiku („Ölz" → „Olz") a písmeno mimo abecedu jazyka účtenky. Zamítnutý výstup se zahodí. Výpadek modelu není chyba účtenky.
+**Známé označení model znovu nevymýšlí.** Texty na účtenkách se opakují a jednou spárované
+označení už server má (`core.product_store_label`, po prvním potvrzení řádku). Worker se proto
+před krokem 3 zeptá `POST /api/worker/receipts/{id}/known-labels`, které řádky katalog zná (kód
+nebo označení v řetězci či prodejně podle hlavičky), a modelu pošle jen zbytek. Odpověď nese jen
+pořadí řádků. Shoda nehledí na diakritiku, interpunkci ani velikost písmen; text, který OCR
+přečetlo jinak, známý není, dokud ho někdo jednou nepotvrdí. Hlavička se skládá stejně jako
+u výsledku, včetně zahození uloženého sídla řetězce. Klient pak u spárovaného řádku ukáže **název
+zboží z katalogu**. Bere ho z `product`; `labelDisplay` zůstává názvem od workeru, protože jím
+i vydané verze mobilu předvyplňují nové zboží a název odmítnutého zboží nebo název z Open Food
+Facts by se tak dostal do `core.*`. Nepotvrzený odhad (`FUZZY`) název nemění. Když obchod
+z hlavičky poznat nejde nebo je server starší, platí postup výš.
+
+Model tu dělá **jen kosmetiku pod deterministickou kontrolou** (`ai_pretty.merge`). Smí
+doplnit diakritiku, opravit velikost písmen a rozepsat zkratku s tečkou. Jiný počet
+slov, změněné číslo nebo jednotka zahodí celý výstup. Po slovech kontrola zamítne změněné
+písmeno („filet" → „filé"), odebranou vytištěnou diakritiku („Ölz" → „Olz") a písmeno mimo
+abecedu jazyka účtenky: takové slovo zůstane z pravidel a ostatní se přijmou. Výpadek modelu
+není chyba účtenky.
 
 Zadání modelu i slovník jsou **podle jazyka účtenky**, ne české: slovenská účtenka dostane
 slovenskou diakritiku, německá německou. Bez poznaného jazyka se model na názvy neptá

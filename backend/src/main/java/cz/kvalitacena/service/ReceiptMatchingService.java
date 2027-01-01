@@ -235,6 +235,20 @@ public class ReceiptMatchingService {
     }
   }
 
+  /**
+   * Zná už katalog tenhle řádek s jistotou (kód nebo naučené označení, kroky 1–2)? Worker se
+   * u něj neptá modelu na čitelný název — klient ukáže název spárovaného
+   * zboží ({@code ReceiptLine.product}).
+   */
+  public boolean isKnown(String labelRaw, String internalCode, Store store, Long viewerId) {
+    Long chainId = store != null && store.getChain() != null ? store.getChain().getId() : null;
+    if (byCode(internalCode, chainId).isPresent()) {
+      return true;
+    }
+    return store != null && labelRaw != null
+        && !labelRepository.findExact(labelRaw.trim(), store.getId(), chainId, viewerId).isEmpty();
+  }
+
   /** Naučené označení (krok 2 kaskády) pro jeden řádek — obchod je povinný, rozsah je řetězec/provozovna. */
   public Optional<Long> byLabel(ReceiptLine line, Store store, Long viewerId) {
     Long chainId = store.getChain() != null ? store.getChain().getId() : null;

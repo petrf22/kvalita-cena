@@ -2734,7 +2734,8 @@ type ReceiptLine {
   labelRaw: String!
   """
   Čitelný název od workeru (ROHLÍK43GR → Rohlík 43g) — jen pro zobrazení, hledání a předvyplnění
-  nového zboží. Párování se učí podle labelRaw. Null u účtenek zpracovaných dřív.
+  nového zboží. Párování se učí podle labelRaw. Null u účtenek zpracovaných dřív. Název spárovaného
+  zboží tu nikdy není, ten klient bere z product.
   """
   labelDisplay: String
   internalCode: String

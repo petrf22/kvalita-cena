@@ -15,7 +15,7 @@ Slovník platí jen pro jazyk účtenky (languages.py): společná část `slovn
 a nad ní `slovnik/<kód jazyka>/`. Česká zkratka tak nikdy nerozepíše slovenské označení.
 
 Co pravidla nedořeší (chybějící háčky po OCR, neznámé zkratky), může dočistit lokální model
-(ai_pretty.py) — jeho výstup ale projde deterministickou kontrolou (`ai_pretty.accept`).
+(ai_pretty.py) — jeho výstup ale projde deterministickou kontrolou (`ai_pretty.merge`).
 
 Popisky, které už mají malá písmena (TAMDA tiskne „Lenor aviváž 1239ml"), obchod napsal
 čitelně sám — pravidla na nich mění jen bílé znaky, velikost písmen nechávají.

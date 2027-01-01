@@ -257,6 +257,40 @@ class ReceiptLineSelectionTest {
     assertEquals("ROHLÍK43GR", l.rawLabelIfDifferent)
   }
 
+  private fun namedProduct(name: String) =
+    ProductSummary(id = "7", name = name, category = Category(id = "1", name = "Máslo", slug = "maslo", path = "maslo"))
+
+  @Test
+  fun sparovanyRadekUkazeNazevZboziAleNoveZboziJimNepredvyplni() {
+    val paired = line(
+      "1",
+      status = "SUGGESTED",
+      matchSource = "LABEL",
+      labelRaw = "TATRA MASLO",
+      labelDisplay = "Tatra maslo",
+      product = namedProduct("Tatra máslo"),
+    )
+    assertEquals("Tatra máslo", paired.shownLabel)
+    assertEquals("TATRA MASLO", paired.rawLabelIfDifferent)
+    assertEquals("Tatra maslo", paired.newProductName)
+    assertEquals("TATRA MASLO", paired.copy(labelDisplay = null).newProductName)
+  }
+
+  @Test
+  fun odhadMeniNazevAzPoPotvrzeni() {
+    val fuzzy = line(
+      "1",
+      status = "SUGGESTED",
+      matchSource = "FUZZY",
+      labelRaw = "OLMA SELS.MLÉ.",
+      labelDisplay = "Olma Selské mléko",
+      product = namedProduct("Selské mléko"),
+    )
+    assertEquals("Olma Selské mléko", fuzzy.shownLabel)
+    assertEquals("Olma Selské mléko", fuzzy.newProductName)
+    assertEquals("Selské mléko", fuzzy.copy(status = "MATCHED").shownLabel)
+  }
+
   @Test
   fun starsiUctenkaBezCitelnehoNazvu() {
     val l = line("1", labelRaw = "ROHLÍK43GR", labelDisplay = null)

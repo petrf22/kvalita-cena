@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import cz.kvalitacena.config.ReceiptProperties;
 import cz.kvalitacena.controller.worker.WorkerArchiveCandidate;
 import cz.kvalitacena.controller.worker.WorkerCategory;
+import cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest;
 import cz.kvalitacena.controller.worker.WorkerReceiptJob;
 import cz.kvalitacena.controller.worker.WorkerReceiptResult;
 import cz.kvalitacena.db.entity.Category;
@@ -197,6 +198,79 @@ public class ReceiptWorkerService {
     return "already queued (attempts " + tried + ")";
   }
 
+  /**
+   * Indexy řádků, které katalog už zná (kód nebo naučené označení obchodu). Jen u účtenky ve
+   * frontě. Obchod se určí stejně jako v {@link #submitResult}: potvrzený, jinak návrh z hlavičky,
+   * kterou worker právě přečetl. Worker nedostane název ani zboží, jen pořadí řádků.
+   */
+  @Transactional(readOnly = true)
+  public List<Integer> knownLabels(Long receiptId, WorkerKnownLabelsRequest request) {
+    Receipt receipt = receiptRepository.findById(receiptId)
+        .filter(r -> jobRepository.findByReceiptId(receiptId).map(j -> j.getProcessedAt() == null).orElse(false))
+        .orElseThrow(() -> new NotFoundException(ErrorCode.RECEIPT_NOT_FOUND));
+    Store store = receipt.getStoreId() != null
+        ? storeRepository.findById(receipt.getStoreId()).orElse(null)
+        : matchingService.suggestStore(withHeader(receipt, request)).orElse(null);
+    List<WorkerKnownLabelsRequest.Line> lines = Optional.ofNullable(request.lines()).orElse(List.of());
+    List<Integer> known = new ArrayList<>();
+    for (int i = 0; i < Math.min(lines.size(), receiptProperties.getMaxLines()); i++) {
+      WorkerKnownLabelsRequest.Line line = lines.get(i);
+      if (line != null && matchingService.isKnown(truncate(line.label(), 200), truncate(line.internalCode(), 40),
+          store, receipt.getOwnerUserId())) {
+        known.add(i);
+      }
+    }
+    return known;
+  }
+
+  /** Nespravovaná kopie s hlavičkou od workeru — do databáze se nezapisuje, to dělá až výsledek. */
+  private static Receipt withHeader(Receipt receipt, WorkerKnownLabelsRequest request) {
+    Receipt copy = Receipt.builder()
+        .id(receipt.getId())
+        .ownerUserId(receipt.getOwnerUserId())
+        .storeNameRaw(receipt.getStoreNameRaw())
+        .storeAddressRaw(receipt.getStoreAddressRaw())
+        .storeIcoRaw(receipt.getStoreIcoRaw())
+        .storeCountryRaw(receipt.getStoreCountryRaw())
+        .printedCurrency(receipt.getPrintedCurrency())
+        .build();
+    applyHeader(copy, isReprocessing(receipt), new Header(request.storeName(), request.storeAddress(),
+        request.storeIco(), request.storeCountry(), request.currency(), request.currencyPrinted(),
+        request.storeHeadquartersPostalCode()));
+    return copy;
+  }
+
+  private record Header(String storeName, String storeAddress, String storeIco, String storeCountry,
+      String currency, Boolean currencyPrinted, String headquartersPostalCode) {
+  }
+
+  /**
+   * Syrová hlavička, podle které se hledá obchod — společná pro {@link #knownLabels}
+   * a {@link #submitResult}, aby dotaz na známá označení nevybral jiný obchod než výsledek.
+   * Nové rozpoznání starou hodnotu nahradí jen novou (z textu bez patičky by údaj zmizel);
+   * výjimkou je uložené sídlo řetězce, to se zahodí.
+   */
+  private static void applyHeader(Receipt receipt, boolean reprocessing, Header header) {
+    String name = truncate(header.storeName(), 200);
+    String address = truncate(header.storeAddress(), 300);
+    String ico = truncate(header.storeIco(), 20);
+    String country = country(header.storeCountry());
+    String printedCurrency = Boolean.TRUE.equals(header.currencyPrinted()) ? currency(header.currency()) : null;
+    if (reprocessing) {
+      name = firstNonNull(name, receipt.getStoreNameRaw());
+      address = firstNonNull(address, isHeadquarters(receipt.getStoreAddressRaw(), header.headquartersPostalCode())
+          ? null : receipt.getStoreAddressRaw());
+      ico = firstNonNull(ico, receipt.getStoreIcoRaw());
+      country = firstNonNull(country, receipt.getStoreCountryRaw());
+      printedCurrency = firstNonNull(printedCurrency, receipt.getPrintedCurrency());
+    }
+    receipt.setStoreNameRaw(name);
+    receipt.setStoreAddressRaw(address);
+    receipt.setStoreIcoRaw(ico);
+    receipt.setStoreCountryRaw(country);
+    receipt.setPrintedCurrency(printedCurrency);
+  }
+
   @Transactional
   public void submitResult(Long receiptId, WorkerReceiptResult result) {
     ReceiptJob job = jobRepository.findForUpdateByReceiptId(receiptId)
@@ -248,22 +322,19 @@ public class ReceiptWorkerService {
       return;
     }
 
+    // Text bez patičky mohl o DIČ přijít: zůstane-li původní stát, platí i jeho měna — nový odhad
+    // workeru je bez státu jen výchozí CZK.
+    boolean countryLost = reprocessing && country(result.storeCountry()) == null
+        && receipt.getStoreCountryRaw() != null;
+    applyHeader(receipt, reprocessing, new Header(result.storeName(), result.storeAddress(), result.storeIco(),
+        result.storeCountry(), result.currency(), result.currencyPrinted(), result.storeHeadquartersPostalCode()));
     if (reprocessing) {
-      // Údaje, které potvrzuje uživatel (obchod, čas nákupu), se jen doplňují; syrová hlavička
-      // se nahradí jen novou hodnotou — z textu bez patičky by např. datum nákupu chybělo.
-      receipt.setStoreNameRaw(firstNonNull(truncate(result.storeName(), 200), receipt.getStoreNameRaw()));
-      receipt.setStoreAddressRaw(firstNonNull(truncate(result.storeAddress(), 300),
-          isHeadquarters(receipt.getStoreAddressRaw(), result.storeHeadquartersPostalCode())
-              ? null : receipt.getStoreAddressRaw()));
-      receipt.setStoreIcoRaw(firstNonNull(truncate(result.storeIco(), 20), receipt.getStoreIcoRaw()));
+      // Údaje, které potvrzuje uživatel (obchod, čas nákupu), se jen doplňují.
       if (receipt.getPurchasedAt() == null) {
         receipt.setPurchasedAt(purchasedAt(result, now));
       }
       receipt.setTotalAmount(firstNonNull(amount(result.totalAmount()), receipt.getTotalAmount()));
     } else {
-      receipt.setStoreNameRaw(truncate(result.storeName(), 200));
-      receipt.setStoreAddressRaw(truncate(result.storeAddress(), 300));
-      receipt.setStoreIcoRaw(truncate(result.storeIco(), 20));
       receipt.setPurchasedAt(purchasedAt(result, now));
       receipt.setTotalAmount(amount(result.totalAmount()));
     }
@@ -273,17 +344,6 @@ public class ReceiptWorkerService {
     if (!reprocessing || sum.status() != ReceiptSumStatus.UNKNOWN) {
       receipt.setSumStatus(sum.status());
       receipt.setComputedTotal(sum.computedTotal());
-    }
-    String printedCurrency = Boolean.TRUE.equals(result.currencyPrinted()) ? currency(result.currency()) : null;
-    if (!reprocessing || printedCurrency != null) {
-      receipt.setPrintedCurrency(printedCurrency);
-    }
-    // Text bez patičky mohl o DIČ přijít: zůstane-li původní stát, platí i jeho měna — nový odhad
-    // workeru je bez státu jen výchozí CZK.
-    boolean countryLost = reprocessing && country(result.storeCountry()) == null
-        && receipt.getStoreCountryRaw() != null;
-    if (!reprocessing || country(result.storeCountry()) != null) {
-      receipt.setStoreCountryRaw(country(result.storeCountry()));
     }
     // Vytištěná měna platí vždy. Nedoloženou (odvozenou ze země nebo předpokládanou) přebije
     // obchod potvrzený uživatelem (ReceiptReviewService.updateHeader) — ta se tu nepřepisuje.

@@ -40,7 +40,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.graphql.test.tester.ExecutionGraphQlServiceTester;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -112,6 +115,7 @@ class ReceiptFlowIntegrationTest {
   @Autowired private ProductCatalogService catalogService;
   @Autowired private ReceiptItemRematchService rematchService;
   @Autowired private cz.kvalitacena.controller.worker.WorkerReceiptController workerController;
+  @Autowired private org.springframework.graphql.ExecutionGraphQlService graphQlService;
   @Autowired private cz.kvalitacena.config.OpenFoodFactsProperties offProperties;
   @Autowired private cz.kvalitacena.config.ReceiptProperties receiptProperties;
   @Autowired @org.springframework.beans.factory.annotation.Qualifier("receiptTaskExecutor")
@@ -628,6 +632,37 @@ class ReceiptFlowIntegrationTest {
     Receipt receipt = receiptRepository.findById(receiptId).orElseThrow();
     assertThat(receipt.getStoreAddressRaw()).isNull();
     assertThat(receipt.getSuggestedStoreId()).isNull();
+  }
+
+  @Test
+  void knownLabelsIgnoreStoredHeadquartersAddressLikeResult() {
+    Fixture f = fixture();
+    AppUser owner = persistUser();
+    String headquarters = "251 01 Říčany u Prahy";
+    List<WorkerReceiptResult.Line> lines = List.of(
+        displayLine("TATRA MASLO 250G", "Tatra maslo 250g", null, null, null));
+    Long other = uploadWithHeader(owner, "BILLA", headquarters, null, lines);
+    updateHeader(owner.getPublicUid(), other, branch(f, "Plzeňská 1100", "Rokycany", null).getId(), null);
+    Long lineId = lines(other).getFirst().getId();
+    Product butter = chainProduct(f, "Tatra máslo", new BigDecimal("250"), NetContentUom.G);
+    reviewService.matchLine(owner.getPublicUid(), lineId, butter.getId(), false);
+    reviewService.confirmLines(owner.getPublicUid(), other, List.of(lineId), ObservationSource.WEB);
+    Long receiptId = uploadWithHeader(owner, "FIL JIČÍN HUSOVA 1058", headquarters, null, lines);
+
+    workerService.requeue(List.of(receiptId), null);
+    workerService.lease(10);
+    assertThat(knownWithoutAddress(receiptId, null)).containsExactly(0);
+    // Uložené sídlo se zahodí už tady — jinak by se obchod určil jinak než z výsledku.
+    assertThat(knownWithoutAddress(receiptId, "25101")).isEmpty();
+    workerService.submitResult(receiptId, new WorkerReceiptResult(ReceiptProcessingStatus.PROCESSED,
+        "test-model-2", "raw2", null, "BILLA", null, null, null, null, "CZK", lines, null, null, "25101"));
+    assertThat(receiptRepository.findById(receiptId).orElseThrow().getSuggestedStoreId()).isNull();
+  }
+
+  private List<Integer> knownWithoutAddress(Long receiptId, String headquartersPostalCode) {
+    return workerService.knownLabels(receiptId, new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest(
+        "BILLA", null, null, null, "CZK", false, headquartersPostalCode,
+        List.of(new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest.Line("TATRA MASLO 250G", null))));
   }
 
   @Test
@@ -1379,6 +1414,59 @@ class ReceiptFlowIntegrationTest {
     ReceiptLine other = lines(otherReceipt).getFirst();
     assertThat(other.getMatchSource()).isEqualTo(ReceiptMatchSource.LABEL);
     assertThat(other.getProductId()).isEqualTo(right.getId()).isNotEqualTo(guess.getId());
+  }
+
+  @Test
+  void pairedLabelIsKnownToWorkerAndKeepsNameFromReceipt() {
+    Fixture f = fixture();
+    AppUser first = persistUser();
+    Product butter = chainProduct(f, "Tatra máslo", new BigDecimal("250"), NetContentUom.G);
+    Long receiptId = uploadAndProcess(first, f, List.of(
+        displayLine("TATRA MASLO 250G", "Tatra maslo 250g", null, null, null)));
+    updateHeader(first.getPublicUid(), receiptId, f.store().getId(), null);
+    Long lineId = lines(receiptId).getFirst().getId();
+    reviewService.matchLine(first.getPublicUid(), lineId, butter.getId(), false);
+    reviewService.confirmLines(first.getPublicUid(), receiptId, List.of(lineId), ObservationSource.WEB);
+
+    // Účtenka jiného člověka z téhož řetězce: server zná první řádek ještě před výsledkem
+    // (bez ohledu na interpunkci a diakritiku), druhý ne.
+    AppUser second = persistUser();
+    Long other = receiptService.upload(second.getPublicUid(), List.of(jpeg()), 1, false, OffsetDateTime.now(), null)
+        .getId();
+    workerService.lease(10);
+    var lines = List.of(new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest.Line("Tatra máslo. 250G", null),
+        new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest.Line("NEZNAME ZBOZI", null));
+    assertThat(workerService.knownLabels(other, new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest(
+        f.store().getName(), "Hlavní 1, Praha", "CZ" + f.ico(), null, "CZK", false, null, lines))).containsExactly(0);
+    // Bez poznaného obchodu se neví, čí označení platí.
+    assertThat(workerService.knownLabels(other, new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest(
+        null, null, null, null, null, null, null, lines))).isEmpty();
+
+    workerService.submitResult(other, new WorkerReceiptResult(ReceiptProcessingStatus.PROCESSED, "test-model", "raw",
+        null, f.store().getName(), "Hlavní 1, Praha", "CZ" + f.ico(), OffsetDateTime.now().minusHours(2),
+        new BigDecimal("46.52"), "CZK", List.of(
+            displayLine("TATRA MASLO 250G", "Tatra maslo 250g", null, null, null))));
+    ReceiptLine line = lines(other).getFirst();
+    assertThat(line.getMatchSource()).isEqualTo(ReceiptMatchSource.LABEL);
+    // Vydaní mobilní klienti labelDisplay předvyplňují do nového zboží — název spárovaného zboží
+    // v něm být nesmí, ten si klient bere z product.
+    assertThat(line.getProductId()).isEqualTo(butter.getId());
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(second.getPublicUid(), null, List.of()));
+    try {
+      var response = ExecutionGraphQlServiceTester.create(graphQlService)
+          .document("query($id: ID!) { receipt(id: $id) { lines { labelDisplay product { name } } } }")
+          .variable("id", other).execute();
+      response.path("receipt.lines[0].labelDisplay").entity(String.class).isEqualTo("Tatra maslo 250g");
+      response.path("receipt.lines[0].product.name").entity(String.class).isEqualTo("Tatra máslo");
+    } finally {
+      SecurityContextHolder.clearContext();
+    }
+
+    // Hotová účtenka už není ve frontě, worker se na ni ptát nesmí.
+    assertThatThrownBy(() -> workerService.knownLabels(other,
+        new cz.kvalitacena.controller.worker.WorkerKnownLabelsRequest(null, null, null, null, null, null, null, lines)))
+        .isInstanceOf(cz.kvalitacena.exception.NotFoundException.class);
   }
 
   @Test
