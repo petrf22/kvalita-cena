@@ -687,7 +687,7 @@ zboží na katalogovou položku"; soukromí: `docs/soukromi.md`, „Účtenky"; 
   `label_norm` (`core.norm_label` — interpunkce na mezery, pak `core.norm_text`), volitelný
   `internal_code`, `label_display` (čitelný název od workeru — jen pro zobrazení, hledání
   a předvyplnění, mapování se učí podle `label_raw`; `label_display_source` `DICT`/`RULES`/`AI`;
-  u spárovaného řádku API místo něj vrací název zboží, `docs/ai.md`, „Známé označení"),
+  u spárovaného řádku klient místo něj ukáže název zboží, `docs/ai.md`, „Známé označení"),
   `net_content_hint_value` + `net_content_hint_uom` (vodítko gramáže z označení pro odhad,
   nikdy hodnota zboží; obojí, nebo nic), `quantity` + `quantity_unit`
   (`PCS`/`KG`/`L`), `unit_price`, `line_total`, `discount_amount` (sleva z vlastního řádku

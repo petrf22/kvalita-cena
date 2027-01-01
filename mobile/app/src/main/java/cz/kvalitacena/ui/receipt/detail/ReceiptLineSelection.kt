@@ -151,18 +151,22 @@ internal fun publishSummary(sentIds: Collection<String>, result: ConfirmReceiptL
 }
 
 /**
- * Hlavní text řádku: čitelný název od workeru („Rohlík 43g"), u starších účtenek syrový tisk.
- * Slouží i k předvyplnění nového zboží — párování se dál učí podle `labelRaw`.
+ * Předvyplněný název nového zboží: čitelný název od workeru („Rohlík 43g"), u starších účtenek
+ * syrový tisk. Nikdy název spárovaného zboží — to uživatel volbou „Jiné zboží" právě odmítá
+ * a může být z Open Food Facts. Párování se dál učí podle `labelRaw`.
  */
-internal val ReceiptLine.shownLabel: String
+internal val ReceiptLine.newProductName: String
   get() = labelDisplay?.trim()?.takeIf { it.isNotEmpty() } ?: labelRaw
 
 /**
- * Předvyplněný název nového zboží. Spárovaný řádek nese název zboží, které uživatel právě
- * odmítá („Jiné zboží" → založit) — tam se vychází ze syrového tisku.
+ * Hlavní text řádku: u spárovaného název zboží z katalogu, jinak název z účtenky. Nepotvrzený
+ * odhad (`FUZZY`) je jen domněnka, ten název nemění.
  */
-internal val ReceiptLine.newProductName: String
-  get() = if (product != null) labelRaw else shownLabel
+internal val ReceiptLine.shownLabel: String
+  get() {
+    val guess = matchSource == "FUZZY" && status != "MATCHED"
+    return product?.name?.trim()?.takeIf { !guess && it.isNotEmpty() } ?: newProductName
+  }
 
 /** Syrový tisk z pokladny jako sekundární údaj — jen když se od hlavního textu liší. */
 internal val ReceiptLine.rawLabelIfDifferent: String?

@@ -174,11 +174,12 @@ označení už server má (`core.product_store_label`, po prvním potvrzení ř�
 před krokem 3 zeptá `POST /api/worker/receipts/{id}/known-labels`, které řádky katalog zná (kód
 nebo označení v řetězci či prodejně podle hlavičky), a modelu pošle jen zbytek. Odpověď nese jen
 pořadí řádků. Shoda nehledí na diakritiku, interpunkci ani velikost písmen; text, který OCR
-přečetlo jinak, známý není, dokud ho někdo jednou nepotvrdí. Klient pak u spárovaného řádku
-dostane v `labelDisplay` **název zboží z katalogu**. Dosazuje se až při čtení
-(`ReceiptGraphQlController.labelDisplay`), do řádku se neukládá: po zrušení spárování by tam
-zůstal cizí název a název z Open Food Facts do `core.*` nesmí. Nepotvrzený odhad (`FUZZY`) název
-nemění. Když obchod z hlavičky poznat nejde nebo je server starší, platí postup výš.
+přečetlo jinak, známý není, dokud ho někdo jednou nepotvrdí. Hlavička se skládá stejně jako
+u výsledku, včetně zahození uloženého sídla řetězce. Klient pak u spárovaného řádku ukáže **název
+zboží z katalogu**. Bere ho z `product`; `labelDisplay` zůstává názvem od workeru, protože jím
+i vydané verze mobilu předvyplňují nové zboží a název odmítnutého zboží nebo název z Open Food
+Facts by se tak dostal do `core.*`. Nepotvrzený odhad (`FUZZY`) název nemění. Když obchod
+z hlavičky poznat nejde nebo je server starší, platí postup výš.
 
 Model tu dělá **jen kosmetiku pod deterministickou kontrolou** (`ai_pretty.merge`). Smí
 doplnit diakritiku, opravit velikost písmen a rozepsat zkratku s tečkou. Jiný počet
