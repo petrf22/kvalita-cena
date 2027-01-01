@@ -79,6 +79,9 @@ paths:
   znamená i únik platebních údajů — hledej ho jen nad platbou (`normalize.payment_start`).
   Pojistka pro všechny profily je `parse._split_body`: součet pod platbou nebo terminálem zahodí.
   `split_body` profilu proto v parse.py nikdy nevolej přímo.
+  Hranici určí `normalize.payment_boundary` a platí pro součet i pro ořez položek — druhý odhad by
+  buď pustil platbu mezi zboží, nebo smazal „Hotové jídlo". Nový tvar platby přidej tam a ověř, že
+  nechytá zboží („KOOL-AID", „Karta 39,90").
 - **Elektronická účtenka (`origin = ELECTRONIC`) nemá úlohu, obrázky ani souhlas** — kód, který
   u zpracované účtenky čeká `ai.receipt_job`, `images_deleted_at` nebo `consent_version`, na ní
   spadne nebo tvrdí, že se obrázky smazaly. PDF ani jeho text se na server neposílá ani při chybě
