@@ -7,7 +7,7 @@ i v mobilu vznikají z něj přes `tools/version/sync.mjs`, needituj je ručně.
 být na jednom řádku** — parser víceřádkové položky neumí, dlouhý řádek je tu žádoucí kompromis
 za jednoduchost skriptu.
 
-## [Nezveřejněno]
+## [0.15.13] – 2027-01-02
 
 ### Přidáno
 - Elektronickou účtenku z Rohlíku jde načíst z PDF; soubor přečte přímo prohlížeč a na server odejdou jen vybrané položky, bez jména, adresy a čísla dokladu (web, server)
