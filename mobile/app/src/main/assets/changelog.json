@@ -1,5 +1,60 @@
 [
   {
+    "version": "0.15.13",
+    "date": "2027-01-02",
+    "sections": [
+      {
+        "title": "Přidáno",
+        "items": [
+          {
+            "text": "Elektronickou účtenku z Rohlíku jde načíst z PDF; soubor přečte přímo prohlížeč a na server odejdou jen vybrané položky, bez jména, adresy a čísla dokladu",
+            "parts": [
+              "web",
+              "server"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Změněno",
+        "items": [
+          {
+            "text": "Zboží, které už jednou někdo na účtence z daného obchodu spároval, se ukáže rovnou pod svým názvem z katalogu a rozpoznávání mu název znovu nevymýšlí",
+            "parts": [
+              "server",
+              "rozpoznávání účtenek",
+              "web",
+              "mobil"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Opraveno",
+        "items": [
+          {
+            "text": "Účtenky z českého Kauflandu: prodejna a datum nákupu se rozpoznají, hlavička se neukazuje jako zboží a vážené zboží má cenu za kilogram místo zaplacené částky",
+            "parts": [
+              "rozpoznávání účtenek"
+            ]
+          },
+          {
+            "text": "Když se na účtence nepřečte celková částka, nevezme se místo ní částka z platebního terminálu a údaje o platbě kartou se neodešlou na server",
+            "parts": [
+              "rozpoznávání účtenek"
+            ]
+          },
+          {
+            "text": "Součet vytištěný bez diakritiky („Soucet s DPH/VAT\") a daňový rozpis pod ním se neukazují jako zboží, stejně tak poznámka „Naše cena\" na účtenkách COOP",
+            "parts": [
+              "rozpoznávání účtenek"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.15.12",
     "date": "2026-12-28",
     "sections": [
